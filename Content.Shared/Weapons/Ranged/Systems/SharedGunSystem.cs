@@ -46,7 +46,6 @@ using Robust.Shared.Utility;
 using Content.Shared.Item;
 using Content.Shared._Arcane.TapeRecorder; // Arcane
 
-
 namespace Content.Shared.Weapons.Ranged.Systems;
 
 public abstract partial class SharedGunSystem : EntitySystem
@@ -170,10 +169,11 @@ public abstract partial class SharedGunSystem : EntitySystem
         // Arcane-Start
         if (_hands.IsHolding(user.Value, gun.Owner))
         {
-            if (PairInputBlocked(user.Value, msg.Continuous))
+            var paired = TryGetPairedGun(user.Value, gun, out var other);
+            if (PairInputBlocked(user.Value, msg.Continuous, paired))
                 return;
 
-            if (TryGetPairedGun(user.Value, gun, out var other))
+            if (paired)
             {
                 ShootPairFromInput(user.Value, gun, other, GetCoordinates(msg.Coordinates), GetEntity(msg.Target), msg.Continuous);
                 return;
@@ -191,7 +191,8 @@ public abstract partial class SharedGunSystem : EntitySystem
         gun.Comp.ShootCoordinates = coordinates;
         if (gun.Comp.Target == null || !gun.Comp.BurstActivated || !gun.Comp.LockOnTargetBurst)
             gun.Comp.Target = target;
-        AttemptShoot(user, gun);
+        if (AttemptShoot(user, gun) && _hands.IsHolding(user, gun.Owner))
+            RememberSingleTurn(user, gun, continuous);
         if (continuous)
             gun.Comp.ShotCounter = 0;
     }
@@ -219,8 +220,6 @@ public abstract partial class SharedGunSystem : EntitySystem
             return;
 
         StopShooting(userGun);
-
-
     }
 
     public bool CanShoot(GunComponent component)
@@ -326,8 +325,14 @@ public abstract partial class SharedGunSystem : EntitySystem
         return result;
     }
 
-    protected bool AttemptShoot(EntityUid user, Entity<GunComponent> gun) // Arcane-Edit: private > protected for predicted burst continuation
+    // Arcane-Start
+    protected bool AttemptShoot(EntityUid user, Entity<GunComponent> gun)
+        => AttemptShoot(user, gun, null, PairTurn.Unavailable, out _);
+    // Arcane-End
+
+    private bool AttemptShoot(EntityUid user, Entity<GunComponent> gun, TimeSpan? pairedDeadline, PairTurn preceding, out bool empty) // Arcane-Edit: native shot > include optional paired trigger context
     {
+        empty = false; // Arcane
         if (gun.Comp.FireRateModified <= 0f ||
             !_actionBlockerSystem.CanAttack(user))
         {
@@ -345,6 +350,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         var prevention = new ShotAttemptedEvent
         {
             User = user,
+            Quiet = preceding != PairTurn.Unavailable, // Arcane
             Used = gun
         };
         RaiseLocalEvent(gun, ref prevention);
@@ -368,8 +374,15 @@ public abstract partial class SharedGunSystem : EntitySystem
         // First shot
         // Previously we checked shotcounter but in some cases all the bullets got dumped at once
         // curTime - fireRate is insufficient because if you time it just right you can get a 3rd shot out slightly quicker.
-        if (gun.Comp.NextFire < curTime - fireRate || gun.Comp.ShotCounter == 0 && gun.Comp.NextFire < curTime)
+        // Arcane-Edit-Start: Transfer the other hand's fractional clock, never a backlog or an unexpired local delay.
+        if (pairedDeadline is {} deadline)
+        {
+            var due = gun.Comp.NextFire > deadline ? gun.Comp.NextFire : deadline;
+            gun.Comp.NextFire = due <= curTime && due > curTime - fireRate ? due : curTime;
+        }
+        else if (gun.Comp.NextFire < curTime - fireRate || gun.Comp.ShotCounter == 0 && gun.Comp.NextFire < curTime)
             gun.Comp.NextFire = curTime;
+        // Arcane-Edit-End
 
         bool isRechargingGun = HasComp<RechargeBasicEntityAmmoComponent>(gun); // Goobstation
 
@@ -417,7 +430,7 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         if (attemptEv.Cancelled)
         {
-            if (attemptEv.Message != null)
+            if (preceding == PairTurn.Unavailable && attemptEv.Message != null) // Arcane-Edit: avoid a duplicate fallback popup
             {
                 PopupSystem.PopupEntity(attemptEv.Message, gun, user);
             }
@@ -450,9 +463,14 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         if (ev.Ammo.Count <= 0)
         {
-            // triggers effects on the gun if it's empty
-            var emptyGunShotEvent = new OnEmptyGunShotEvent(user);
-            RaiseLocalEvent(gun, ref emptyGunShotEvent);
+            empty = shots > 0; // Arcane
+            // Arcane-Edit-Start: Do not activate two on-empty effects for one dry press.
+            if (preceding != PairTurn.Empty)
+            {
+                var emptyGunShotEvent = new OnEmptyGunShotEvent(user);
+                RaiseLocalEvent(gun, ref emptyGunShotEvent);
+            }
+            // Arcane-Edit-End
 
             // <Trauma>
             if (isRechargingGun)
@@ -472,12 +490,14 @@ public abstract partial class SharedGunSystem : EntitySystem
             // If they're firing an existing clip then don't play anything.
             if (shots > 0)
             {
-                PopupSystem.PopupCursor(ev.Reason ?? Loc.GetString("gun-magazine-fired-empty"), user);
+                if (preceding != PairTurn.Empty) // Arcane
+                    PopupSystem.PopupCursor(ev.Reason ?? Loc.GetString("gun-magazine-fired-empty"), user);
 
                 // Don't spam safety sounds at gun fire rate, play it at a reduced rate.
                 // May cause prediction issues? Needs more tweaking
                 gun.Comp.NextFire = TimeSpan.FromSeconds(Math.Max(lastFire.TotalSeconds + SafetyNextFire, gun.Comp.NextFire.TotalSeconds));
-                Audio.PlayPredicted(gun.Comp.SoundEmpty, gun, user);
+                if (preceding != PairTurn.Empty) // Arcane
+                    Audio.PlayPredicted(gun.Comp.SoundEmpty, gun, user);
                 return false;
             }
 

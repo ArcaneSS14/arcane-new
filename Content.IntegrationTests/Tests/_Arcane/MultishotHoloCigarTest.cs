@@ -2,6 +2,8 @@ using System.Linq;
 using Content.Goobstation.Common.HoloCigar;
 using Content.Goobstation.Common.Weapons.Multishot;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared.CombatMode.Pacification;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Inventory;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Wieldable;
@@ -9,6 +11,7 @@ using Content.Shared.Wieldable.Components;
 using Content.Shared.Timing.Systems;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
+using Content.Shared.Weapons.Ranged.Systems;
 using Content.Trauma.Common.CCVar;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
@@ -184,6 +187,7 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         });
 
         var sounds = new HashSet<EntityUid>();
+        var expectedReady = TimeSpan.Zero;
         await Client.WaitPost(() =>
         {
             CEntMan.RaisePredictiveEvent(new RequestShootEvent { Gun = first, Coordinates = TargetCoords });
@@ -208,7 +212,10 @@ public sealed class MultishotHoloCigarTest : InteractionTest
             {
                 await Server.WaitAssertion(() =>
                 {
-                    Assert.That(SComp<GunComponent>(ToServer(second)).BurstActivated, Is.True);
+                    var burst = SComp<GunComponent>(ToServer(second));
+                    Assert.That(burst.BurstActivated, Is.True);
+                    expectedReady = burst.NextFire + TimeSpan.FromSeconds(1f / burst.BurstFireRateModified) *
+                        (burst.ShotsPerBurstModified - burst.BurstShotsCount) + TimeSpan.FromSeconds(burst.BurstCooldownModified);
                     Assert.That(HandSys.TryDrop(SPlayer, ToServer(first), checkActionBlocker: false), Is.True);
                     Assert.That(HandSys.GetActiveItem(SPlayer), Is.Null);
                 });
@@ -222,7 +229,11 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         }
 
         await Server.WaitAssertion(() =>
-            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - 2)));
+        {
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - 2));
+            Assert.That(SComp<GunComponent>(ToServer(second)).NextFire, Is.EqualTo(expectedReady),
+                "Releasing the key must not re-anchor the accepted burst to a later tick.");
+        });
         Assert.That(sounds.Count, Is.EqualTo(2), "One local sound for each bullet of the accepted offhand burst.");
     }
 
@@ -258,17 +269,18 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         }
     }
 
-    [Test]
-    public async Task WholeBurstsKeepTheSingleGunCadence()
+    [TestCase("WeaponPistolG22", true, 2)]
+    [TestCase("WeaponSubMachineGunC20r", false, 1)]
+    public async Task IdenticalPairsKeepTheSingleGunCadence(string prototype, bool continuous, int groupSize)
     {
         await OverrideCVar(Side.Server, TraumaCVars.SkillsEnabled, false);
-        var first = await PlaceInHands("WeaponPistolG22");
-        var second = await PickupSecond(first, "WeaponPistolG22");
+        var first = await PlaceInHands(prototype);
+        var second = await PickupSecond(first, prototype);
         await SetCombatMode(true);
         await Server.WaitAssertion(() =>
             Assert.That(HandSys.TryDrop(SPlayer, ToServer(second), checkActionBlocker: false), Is.True));
         await RunTicks(5);
-        var single = await RecordShots(first, null, 8);
+        var single = await RecordShots(first, null, 8, continuous);
         await Server.WaitAssertion(() =>
         {
             Assert.That(HandSys.TryPickupAnyHand(SPlayer, ToServer(second), checkActionBlocker: false), Is.True);
@@ -276,11 +288,141 @@ public sealed class MultishotHoloCigarTest : InteractionTest
             HandSys.TrySetActiveHand(SPlayer, hand);
         });
         await RunTicks(5);
-        var paired = await RecordShots(first, second, 8);
+        var paired = await RecordShots(first, second, 8, continuous);
 
-        Assert.That(paired.Select(shot => shot.Hand), Is.EqualTo(new[] { 0, 0, 1, 1, 0, 0, 1, 1 }));
-        Assert.That(paired.Select(shot => shot.Tick), Is.EqualTo(single.Select(shot => shot.Tick)),
-            "A paired burst must have exactly the normal inter-burst delay.");
+        Assert.That(paired.Select(shot => shot.Hand), Is.EqualTo(Enumerable.Range(0, 8).Select(i => i / groupSize % 2)));
+        for (var i = 0; i < paired.Count; i++)
+        {
+            // Different starting ticks can straddle the same fractional deadline by a single 100 ns rounding.
+            var tickTolerance = continuous ? 0 : 1;
+            Assert.That(paired[i].Tick, Is.EqualTo(single[i].Tick).Within(tickTolerance));
+        }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task FormingPairDoesNotEraseAcceptedSoloInput(bool releaseBeforePickup)
+    {
+        var first = await PlaceInHands("WeaponPistolMk58");
+        var second = await PickupSecond(first, "WeaponPistolMk58");
+        await SetCombatMode(true);
+        await Server.WaitAssertion(() =>
+            Assert.That(HandSys.TryDrop(SPlayer, ToServer(second), checkActionBlocker: false), Is.True));
+        await Pair.RunSeconds(2f);
+        await Pair.SyncTicks(targetDelta: 0);
+        var a = SGun.GetAmmoCount(ToServer(first));
+        var b = SGun.GetAmmoCount(ToServer(second));
+        var pull = new RequestShootEvent { Gun = first, Coordinates = TargetCoords };
+        Task Release() => Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(
+            new RequestStopShootEvent { Gun = first }));
+
+        await HoldWithoutRelease(pull, 1);
+        if (releaseBeforePickup)
+            await Release();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(a - 1));
+            Assert.That(SComp<GunComponent>(ToServer(first)).NextFire, Is.GreaterThan(STiming.CurTime + TimeSpan.FromSeconds(TickPeriod)));
+            Assert.That(HandSys.TryPickupAnyHand(SPlayer, ToServer(second), checkActionBlocker: false), Is.True);
+            Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(ToServer(first)));
+            Assert.That(SComp<GunComponent>(ToServer(second)).NextFire, Is.LessThanOrEqualTo(STiming.CurTime));
+        });
+        await HoldWithoutRelease(pull, 1);
+        await Server.WaitAssertion(() => Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(b)));
+
+        await HoldWithoutRelease(pull, STiming.TickRate);
+        var total = SGun.GetAmmoCount(ToServer(first)) + SGun.GetAmmoCount(ToServer(second));
+        Assert.That(total, Is.EqualTo(a + b - (releaseBeforePickup ? 2 : 1)));
+        await Release();
+        await HoldWithoutRelease(pull, 1);
+        await Server.WaitAssertion(() =>
+            Assert.That(SGun.GetAmmoCount(ToServer(first)) + SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(total - 1)));
+    }
+
+    [Test]
+    public async Task EmptyPairConsumesOnePressAndOneDrySound()
+    {
+        var first = await PlaceInHands("WeaponPistolMk58");
+        var second = await PickupSecond(first, "WeaponPistolMk58");
+        await SetCombatMode(true);
+        await Server.WaitAssertion(() =>
+        {
+            foreach (var uid in new[] { ToServer(first), ToServer(second) })
+            {
+                Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(uid, SharedGunSystem.MagazineSlot, null, out _), Is.True);
+                SGun.UseChambered(uid, SComp<ChamberMagazineAmmoProviderComponent>(uid), SPlayer);
+                Assert.That(SGun.GetAmmoCount(uid), Is.Zero);
+            }
+        });
+        await Pair.RunSeconds(2f);
+        await Pair.SyncTicks(targetDelta: 0);
+        var pull = new RequestShootEvent { Gun = first, Coordinates = TargetCoords };
+        await Client.WaitAssertion(() =>
+        {
+            var path = ((SoundPathSpecifier) CEntMan.GetComponent<GunComponent>(ToClient(first)).SoundEmpty!).Path.ToString();
+            int Clicks() => CEntMan.EntityQuery<AudioComponent>().Count(a =>
+                a.FileName == path && CEntMan.GetNetEntity(a.Owner).IsClientSide());
+            var before = Clicks();
+            CEntMan.RaisePredictiveEvent(pull);
+            Assert.That(Clicks() - before, Is.EqualTo(1));
+        });
+
+        await Server.WaitRunTicks(1);
+        var firstClick = TimeSpan.Zero;
+        var secondClick = TimeSpan.Zero;
+        await Server.WaitAssertion(() =>
+        {
+            firstClick = SComp<GunComponent>(ToServer(first)).NextFire;
+            secondClick = SComp<GunComponent>(ToServer(second)).NextFire;
+            Assert.That(firstClick, Is.GreaterThan(STiming.CurTime));
+        });
+        await HoldWithoutRelease(pull, STiming.TickRate + 2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SComp<GunComponent>(ToServer(first)).NextFire, Is.EqualTo(firstClick));
+            Assert.That(SComp<GunComponent>(ToServer(second)).NextFire, Is.EqualTo(secondClick));
+        });
+        await Client.WaitPost(() =>
+        {
+            CEntMan.EntityNetManager.SendSystemNetworkMessage(new RequestStopShootEvent { Gun = first });
+            CEntMan.EntityNetManager.SendSystemNetworkMessage(pull);
+        });
+        await Server.WaitRunTicks(1);
+        await Server.WaitAssertion(() =>
+            Assert.That(SComp<GunComponent>(ToServer(first)).NextFire, Is.GreaterThan(firstClick)));
+    }
+
+    [Test]
+    public async Task RejectedPairRespectsPopupCooldownAndCanUseAllowedOffhand()
+    {
+        var first = await PlaceInHands("WeaponPistolMk58");
+        var second = await PickupSecond(first, "WeaponPistolMk58");
+        await SetCombatMode(true);
+        await Server.WaitPost(() => SEntMan.EnsureComponent<PacifiedComponent>(SPlayer));
+        await Pair.RunSeconds(2f);
+        var before = SGun.GetAmmoCount(ToServer(second));
+        var pull = new RequestShootEvent { Gun = first, Coordinates = TargetCoords };
+        await Pair.SyncTicks(targetDelta: 0);
+        await HoldWithoutRelease(pull, 1);
+        TimeSpan? popupDeadline = null;
+        await Server.WaitAssertion(() =>
+        {
+            var pacified = SComp<PacifiedComponent>(SPlayer);
+            Assert.That(pacified.LastAttackedEntity, Is.EqualTo(ToServer(first)));
+            popupDeadline = pacified.NextPopupTime;
+            Assert.That(popupDeadline, Is.Not.Null);
+        });
+        await HoldWithoutRelease(pull, STiming.TickRate);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SComp<PacifiedComponent>(SPlayer).NextPopupTime, Is.EqualTo(popupDeadline));
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(before));
+            SEntMan.EnsureComponent<PacifismAllowedGunComponent>(ToServer(second));
+        });
+
+        await HoldWithoutRelease(pull, STiming.TickRate);
+        await Server.WaitAssertion(() =>
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(before - 1)));
     }
 
     [Test]
@@ -373,7 +515,17 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         });
     }
 
-    private async Task<List<(int Tick, int Hand)>> RecordShots(NetEntity first, NetEntity? second, int count)
+    // Advance only the server so that the headless client's idle key does not inject a release.
+    private async Task HoldWithoutRelease(RequestShootEvent pull, int ticks)
+    {
+        for (var i = 0; i < ticks; i++)
+        {
+            await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(pull));
+            await Server.WaitRunTicks(1);
+        }
+    }
+
+    private async Task<List<(int Tick, int Hand)>> RecordShots(NetEntity first, NetEntity? second, int count, bool continuous = true)
     {
         await Pair.RunSeconds(2f);
         var firstAmmo = SGun.GetAmmoCount(ToServer(first));
@@ -387,7 +539,7 @@ public sealed class MultishotHoloCigarTest : InteractionTest
                            second is {} offhand && SComp<GunComponent>(ToServer(offhand)).BurstActivated);
             if (!bursting)
                 await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(
-                    new RequestShootEvent { Gun = first, Coordinates = TargetCoords, Continuous = true }));
+                    new RequestShootEvent { Gun = first, Coordinates = TargetCoords, Continuous = continuous }));
             await Server.WaitRunTicks(1);
             await Server.WaitAssertion(() =>
             {

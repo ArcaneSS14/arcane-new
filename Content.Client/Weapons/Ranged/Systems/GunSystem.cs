@@ -36,6 +36,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using SharedGunSystem = Content.Shared.Weapons.Ranged.Systems.SharedGunSystem;
 using TimedDespawnComponent = Robust.Shared.Spawners.TimedDespawnComponent;
+using Content.Shared.Hands.Components; // Arcane
 
 namespace Content.Client.Weapons.Ranged.Systems;
 
@@ -197,10 +198,14 @@ public sealed partial class GunSystem : SharedGunSystem
             return;
         }
 
-        foreach (var item in _hands.EnumerateHeld(entity))
+        if (TryComp<HandsComponent>(entity, out var hands))
         {
-            if (TryComp<GunComponent>(item, out var held) && held.BurstActivated && held.NextFire <= Timing.CurTime)
-                ContinueBurst(entity, (item, held));
+            foreach (var name in hands.SortedHands)
+            {
+                if (_hands.GetHeldItem((entity, hands), name) is {} item &&
+                    TryComp<GunComponent>(item, out var held) && held.BurstActivated && held.NextFire <= Timing.CurTime)
+                    ContinueBurst(entity, (item, held));
+            }
         }
 
         if (!inCombat || !TryGetGun(entity, out var gun))

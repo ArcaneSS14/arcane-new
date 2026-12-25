@@ -8,7 +8,6 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
-using Content.Goobstation.Common.HoloCigar; // Arcane
 
 namespace Content.Goobstation.Shared.Weapons.Multishot;
 
@@ -67,9 +66,12 @@ public sealed partial class SharedMultishotSystem : EntitySystem
         RefreshHeldGuns(args.User);
     }
 
+    /// <summary>
+    /// Recomputes effective accuracy and paired penalties for the guns the user currently holds.
+    /// </summary>
     public void RefreshHeldGuns(EntityUid user)
     {
-        var affected = GetMultishotGuns(user).Count >= 2;
+        var affected = HasTwoEligibleGuns(user);
 
         foreach (var item in _hands.EnumerateHeld(user))
         {
@@ -88,14 +90,9 @@ public sealed partial class SharedMultishotSystem : EntitySystem
         }
     }
 
-    private bool HasMastery(EntityUid user)
-        => TryComp<TheManWhoSoldTheWorldComponent>(user, out var cigar) && cigar.Active;
-
     private bool HolderHasMastery(EntityUid item)
-        => _hands.IsHeld(item, out var user) && HasMastery(user.Value);
+        => _hands.IsHeld(item, out var user) && _gun.HasPairedGunMastery(user.Value);
 
-    private bool CanMultishot(EntityUid gun, bool mastery)
-        => mastery || HasComp<MultishotComponent>(gun);
     // Arcane-Edit-End
 
     private void OnExamined(Entity<MultishotComponent> ent, ref ExaminedEvent args)
@@ -106,21 +103,18 @@ public sealed partial class SharedMultishotSystem : EntitySystem
         args.PushMessage(message);
     }
 
-    /// <summary>
-    /// Return list of guns in hands
-    /// </summary>
-    // Arcane-Edit-Start: Cigar-only guns participate without gaining a temporary component.
-    private List<Entity<GunComponent>> GetMultishotGuns(EntityUid entity)
+    // Arcane-Edit-Start: Unmarked guns can participate without gaining a temporary component.
+    private bool HasTwoEligibleGuns(EntityUid user)
     {
-        var mastery = HasMastery(entity);
-        var result = new List<Entity<GunComponent>>();
-        foreach (var item in _hands.EnumerateHeld(entity))
+        var mastery = _gun.HasPairedGunMastery(user);
+        var count = 0;
+        foreach (var item in _hands.EnumerateHeld(user))
         {
-            if (TryComp<GunComponent>(item, out var gun) && CanMultishot(item, mastery))
-                result.Add((item, gun));
+            if (HasComp<GunComponent>(item) && (mastery || HasComp<MultishotComponent>(item)) && ++count == 2)
+                return true;
         }
 
-        return result;
+        return false;
     }
     // Arcane-Edit-End
 }

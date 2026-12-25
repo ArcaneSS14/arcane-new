@@ -13,6 +13,7 @@ using Robust.Shared.Audio.Systems;
 // Arcane-Start
 using Content.Goobstation.Common.HoloCigar;
 using Content.Goobstation.Shared.Weapons.Multishot;
+using Content.Shared._Arcane.Weapons.Ranged;
 // Arcane-End
 
 namespace Content.Goobstation.Shared.HoloCigar;
@@ -40,7 +41,10 @@ public sealed partial class HoloCigarSystem : EntitySystem
         SubscribeLocalEvent<HoloCigarComponent, GetVerbsEvent<AlternativeVerb>>(OnAddInteractVerb);
 
         SubscribeLocalEvent<TheManWhoSoldTheWorldComponent, MapInitEvent>(OnMapInit);
-        SubscribeLocalEvent<TheManWhoSoldTheWorldComponent, ComponentStartup>(OnComponentStartup); // Arcane
+        // Arcane-Start
+        SubscribeLocalEvent<TheManWhoSoldTheWorldComponent, ComponentStartup>(OnComponentStartup);
+        SubscribeLocalEvent<TheManWhoSoldTheWorldComponent, GetPairedGunMasteryEvent>(OnGetPairedGunMastery);
+        // Arcane-End
         SubscribeLocalEvent<TheManWhoSoldTheWorldComponent, ComponentShutdown>(OnComponentShutdown);
         SubscribeLocalEvent<TheManWhoSoldTheWorldComponent, MobStateChangedEvent>(OnMobStateChangedEvent);
     }
@@ -77,6 +81,11 @@ public sealed partial class HoloCigarSystem : EntitySystem
     }
 
     // Arcane-Start
+    private void OnGetPairedGunMastery(Entity<TheManWhoSoldTheWorldComponent> ent, ref GetPairedGunMasteryEvent args)
+    {
+        args.Granted |= ent.Comp.Active;
+    }
+
     private void OnComponentStartup(Entity<TheManWhoSoldTheWorldComponent> ent, ref ComponentStartup args)
     {
         _multishot.RefreshHeldGuns(ent.Owner);
