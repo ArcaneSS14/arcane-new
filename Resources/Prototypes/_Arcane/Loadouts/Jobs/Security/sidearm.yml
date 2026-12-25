@@ -1,5 +1,6 @@
 - type: loadout
   id: SecurityGunMk58Arcane
+  dummyEntity: WeaponPistolMk58
   equipment:
     pocket2: WeaponPistolMk58
   storage:
@@ -13,6 +14,7 @@
 
 - type: loadout
   id: SecurityGunG22Arcane
+  dummyEntity: WeaponPistolG22
   equipment:
     pocket2: WeaponPistolG22
   storage:
