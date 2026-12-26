@@ -52,11 +52,30 @@
   id: PowerpackRifle10
   name: powerpack (10G minigun)
   components:
+  - type: Sprite
+    layers:
+    - sprite: _Arcane/Objects/Weapons/Guns/LMGs/minigun/legacy.rsi
+      state: notholstered
+      map: ["enum.GunVisualLayers.Base"]
+    - state: tg-mag-1
+      map: ["enum.GunVisualLayers.Mag"]
+  - type: Clothing
+    equippedState: tg-equipped-BACKPACK
+  - type: MagazineVisuals
+    magState: tg-mag
   - type: BallisticAmmoProvider
     proto: CartridgeMinigun
     whitelist:
       tags:
         - CartridgeHeavyRifle
+  - type: ItemSlots
+    slots:
+      item:
+        priority: 2
+        startingItem: WeaponMinigun100Low
+        whitelist:
+          tags:
+          - SlotMinigun
 
 - type: entity
   parent: [BasePowerpackRifle]
