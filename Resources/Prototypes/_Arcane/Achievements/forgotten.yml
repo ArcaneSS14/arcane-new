@@ -139,12 +139,3 @@
   category: Forgotten
   icon: { entity: WeaponRussianRevolver }
   condition: !type:ArchivedAchievementCondition
-
-- type: achievement
-  id: WhoWasThat
-  name: achievement-who-was-that-name
-  description: achievement-who-was-that-desc
-  category: Forgotten
-  icon: { sprite: Mobs/Ghosts/ghost_human.rsi, state: icon }
-  hidden: true
-  condition: !type:ArchivedAchievementCondition

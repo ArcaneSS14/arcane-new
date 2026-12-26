@@ -484,3 +484,17 @@
       - !type:DepartmentCondition
         departments:
         - Science
+
+- type: achievement
+  id: WhoWasThat
+  name: achievement-who-was-that-name
+  description: achievement-who-was-that-desc
+  category: General
+  icon: { sprite: Mobs/Ghosts/ghost_human.rsi, state: icon }
+  hidden: true
+  condition: !type:HugCondition
+    creditTarget: true
+    huggerRequirements:
+    - !type:WhitelistCondition
+      whitelist:
+        components: [Ghost]
