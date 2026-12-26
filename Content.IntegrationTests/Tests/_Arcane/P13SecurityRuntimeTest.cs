@@ -3,6 +3,10 @@ using System.Linq;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Resist;
 using Content.Server.Station.Systems;
+using Content.Shared.Access;
+using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
+using Content.Shared.AlertLevel;
 using Content.Shared.Actions;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DoAfter;
@@ -11,6 +15,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Light.Components;
+using Content.Shared.Lock;
 using Content.Shared.Medical.SuitSensors;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Events;
@@ -21,6 +26,7 @@ using Content.Shared.Timing.Systems;
 using Content.Shared.Turrets;
 using Content.Trauma.Common.Carrying;
 using Content.Trauma.Shared.Carrying;
+using Content.Trauma.Shared.Lockers;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 // Arcane-Start
@@ -124,6 +130,96 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
             Assert.That(interaction.UseInHandInteraction(user, button), Is.True);
             Assert.That(localProbe.Channels, Is.EqualTo(new[] { "Security" }));
             Assert.That(distantProbe.Channels, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task ArmorySafeOverridePreservesAccessAndAlertRestrictions()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var station = SEntMan.SpawnAttachedTo("TestStation", Center);
+            SEntMan.System<ServerStationSystem>().AddGridToStation(station, MapData.Grid);
+            var alerts = SEntMan.System<AlertLevelSystem>();
+            var access = SEntMan.System<AccessReaderSystem>();
+            var locks = SEntMan.System<LockSystem>();
+            var inventory = SEntMan.System<InventorySystem>();
+
+            var users = new[]
+            {
+                (Card: "CaptainIDCard", Armory: true, Bypass: true),
+                (Card: "CentcomIDCard", Armory: true, Bypass: true),
+                (Card: "HoSIDCard", Armory: true, Bypass: false),
+                (Card: "WardenIDCard", Armory: true, Bypass: false),
+                (Card: "SecurityIDCard", Armory: false, Bypass: false),
+            }.Select(role =>
+            {
+                var user = SEntMan.SpawnAttachedTo(Human, Center);
+                var card = SEntMan.SpawnAttachedTo(new EntProtoId(role.Card), Center);
+                Assert.That(inventory.TryEquip(user, card, "id", force: true), Is.True, role.Card);
+                return (role.Card, Uid: user, Id: card, role.Armory, role.Bypass);
+            }).ToArray();
+
+            // Mapped safes with different alert gates and inheritance paths.
+            var safes = new[]
+            {
+                (Proto: "GunSafeRiotLauncher", Blue: true),
+                (Proto: "GunSafeSurplusBallistics", Blue: false),
+            }.Select(safe => (safe.Proto, Uid: SEntMan.SpawnAttachedTo(new EntProtoId(safe.Proto), Center), safe.Blue)).ToArray();
+
+            foreach (var safe in safes)
+            {
+                var alertLock = SComp<StationAlertLevelLockComponent>(safe.Uid);
+                Assert.That(alertLock.Enabled, Is.True, safe.Proto);
+                Assert.That(alertLock.StationId, Is.EqualTo(station), safe.Proto);
+
+                // Command IDs also include Armory. Verify each permitted tag independently.
+                var reader = SComp<AccessReaderComponent>(safe.Uid);
+                foreach (var tag in new ProtoId<AccessLevelPrototype>[] { "Armory", "Captain", "CentralCommand" })
+                    Assert.That(access.AreAccessTagsAllowed(new[] { tag }, reader), Is.True, $"{safe.Proto}: {tag}");
+                Assert.That(access.AreAccessTagsAllowed(new ProtoId<AccessLevelPrototype>[] { "Security" }, reader), Is.False, safe.Proto);
+            }
+
+            foreach (var level in new[] { "Green", "Blue", "Yellow", "Red" })
+            {
+                alerts.SetLevel(station, level, playSound: false, announce: false, force: true);
+                foreach (var safe in safes)
+                {
+                    foreach (var user in users)
+                    {
+                        var context = $"{safe.Proto}, {level}, {user.Card}";
+                        var allowed = user.Bypass || user.Armory && (level == "Red" || level == "Blue" && safe.Blue);
+                        Assert.That(locks.IsLocked(safe.Uid), Is.True, context);
+                        Assert.That(locks.TryUnlock(safe.Uid, user.Uid), Is.EqualTo(allowed), context);
+                        Assert.That(locks.IsLocked(safe.Uid), Is.EqualTo(!allowed), context);
+                        if (allowed)
+                            Assert.That(locks.TryLock(safe.Uid, user.Uid), Is.True, context);
+                    }
+                }
+            }
+
+            var redSafe = safes[1].Uid;
+            var warden = users.Single(user => user.Card == "WardenIDCard").Uid;
+            Assert.That(locks.TryUnlock(redSafe, warden), Is.True);
+            alerts.SetLevel(station, "Green", playSound: false, announce: false, force: true);
+            Assert.That(locks.TryLock(redSafe, warden), Is.True, "Downgrade must still allow re-locking.");
+            Assert.That(locks.TryUnlock(redSafe, warden), Is.False);
+
+            // Centcom's normal ID also carries Captain access; exercise CentralCommand alone.
+            var centcom = users[1];
+            Assert.That(SEntMan.System<SharedAccessSystem>().TrySetTags(centcom.Id, ["CentralCommand"]), Is.True);
+            Assert.That(locks.TryUnlock(redSafe, centcom.Uid), Is.True);
+            Assert.That(locks.TryLock(redSafe, centcom.Uid), Is.True);
+
+            // The alert bypass must not override a rejection by the ordinary reader.
+            var captain = users[0].Uid;
+            var redReader = (redSafe, SComp<AccessReaderComponent>(redSafe));
+            access.AddDenyTag(redReader, "Captain");
+            Assert.That(locks.CanToggleLock(redSafe, captain), Is.True);
+            Assert.That(locks.TryUnlock(redSafe, captain), Is.False);
+            Assert.That(locks.IsLocked(redSafe), Is.True);
+            access.ClearDenyTags(redReader);
+            Assert.That(locks.TryUnlock(redSafe, captain), Is.True);
         });
     }
 

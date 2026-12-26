@@ -137,7 +137,7 @@
     # Arcane-Edit-Start: Restore the brigmedic headset, medical belt and duty sidearm.
     ears: ClothingHeadsetBrigmedic
     belt: ClothingBeltMedicalEMTBrigmedicFilled
-    pocket1: WeaponEarthGovLaserPistol
+    pocket1: WeaponWaterPistolFilledFire
     # Arcane-Edit-End
     pocket2: WeaponDisabler # Arcane
   # Arcane-Start

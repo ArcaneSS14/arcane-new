@@ -247,7 +247,7 @@
       amount: 8
 
 - type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+  parent: [AlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband] # Arcane-Edit: Prioritize the alert-safe access rules
   id: GunSafeRifleLecter
   name: lecter safe
   suffix: Alert Level Lock # WWDP
@@ -267,7 +267,7 @@
       amount: 4
 
 - type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+  parent: [AlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband] # Arcane-Edit: Prioritize the alert-safe access rules
   id: GunSafeSubMachineGunDrozd
   name: drozd safe
   suffix: Alert Level Lock # WWDP
@@ -287,7 +287,7 @@
       amount: 4
 
 - type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+  parent: [AlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband] # Arcane-Edit: Prioritize the alert-safe access rules
   id: GunSafeShotgunEnforcer
   name: enforcer safe
   suffix: Alert Level Lock # WWDP
@@ -307,7 +307,7 @@
       amount: 4
 
 - type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+  parent: [AlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband] # Arcane-Edit: Prioritize the alert-safe access rules
   id: GunSafeShotgunKammerer
   name: kammerer safe
   suffix: Alert Level Lock # WWDP
@@ -328,7 +328,7 @@
 
 - type: entity
   id: GunSafeSubMachineGunWt550
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+  parent: [AlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband] # Arcane-Edit: Prioritize the alert-safe access rules
   name: wt550 safe
   suffix: Alert Level Lock # WWDP
   components:
@@ -347,7 +347,7 @@
       amount: 4
 
 - type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+  parent: [AlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband] # Arcane-Edit: Prioritize the alert-safe access rules
   id: GunSafeLaserCarbineOutdated # Trauma
   name: laser safe
   suffix: Alert Level Lock # WWDP
