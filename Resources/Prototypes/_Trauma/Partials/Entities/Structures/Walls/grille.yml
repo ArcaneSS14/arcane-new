@@ -41,7 +41,7 @@
   id: ClockworkGrille
   description: A flimsy framework of steel rods assembled in traditional Ratvarian fashion.
   components:
-  # Arcane-Edit-Start: Keep the common Arcane atlas and smoothing; the Trauma art is applied in the atlas.
+  # Arcane-Edit-Start: Keep the native Arcane atlas and smoothing; OldArcane selects Trauma art.
   # Retain the native state names and inherited smoothing.
   # Arcane-Edit-End
   - type: Destructible
@@ -64,7 +64,7 @@
 - type: entity
   id: ClockworkGrilleDiagonal
   components:
-  # Arcane-Edit-Start: Keep the common Arcane atlas and smoothing; the Trauma art is applied in the atlas.
+  # Arcane-Edit-Start: Keep the native Arcane atlas and smoothing; OldArcane selects Trauma art.
   # Retain the native state names and inherited smoothing.
   # Arcane-Edit-End
   - type: RustableSurface
@@ -102,7 +102,7 @@
   name: broken clockwork grille
   description: A flimsy framework of steel rods assembled in traditional Ratvarian fashion. It has seen better days.
   components:
-  # Arcane-Edit-Start: Keep the common Arcane atlas and smoothing; the Trauma art is applied in the atlas.
+  # Arcane-Edit-Start: Keep the native Arcane atlas and smoothing; OldArcane selects Trauma art.
   # Retain the native state names and inherited smoothing.
   # Arcane-Edit-End
   - type: RustableSurface

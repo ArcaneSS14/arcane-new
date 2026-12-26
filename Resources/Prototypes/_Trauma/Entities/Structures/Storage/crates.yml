@@ -22,6 +22,5 @@
     sprite: _Arcane/Structures/Storage/Crates/radiation_secure.rsi # Arcane-Edit: _Trauma > _Arcane
   - type: Sprite
     sprite: _Arcane/Structures/Storage/Crates/radiation_secure.rsi # Arcane-Edit: _Trauma > _Arcane
-    offset: 0, 0 # Arcane: Align the shared 32 pixel atlas
   - type: RadiationBlockingContainer
     resistance: 1000

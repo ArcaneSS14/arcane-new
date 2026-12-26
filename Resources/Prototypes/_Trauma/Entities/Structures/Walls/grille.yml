@@ -6,11 +6,11 @@
   name: rusty grille
   description: A flimsy framework of rusted steel rods.
   components:
-  # Arcane-Edit-Start: Use Arcane smoothing and inherit the electrified overlay.
+  # Arcane-Edit-Start: Use the native Arcane grille atlas and smoothing; OldArcane selects Trauma art.
   - type: Sprite
-    sprite: _Trauma/Structures/Walls/grille.rsi
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
   - type: Icon
-    sprite: _Trauma/Structures/Walls/grille.rsi
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
     state: rustfull
   - type: IconSmooth
     key: grilles
@@ -40,7 +40,6 @@
       - doors
       base: rustgrille
       index: 0
-      legacyFrameOrder: true
   # Arcane-Edit-End
   - type: Construction
     graph: RustGrille
@@ -68,11 +67,11 @@
   name: diagonal rusty grille
   description: A flimsy framework of rusted steel rods.
   components:
-  # Arcane-Edit-Start: Use Arcane smoothing and inherit the electrified overlay.
+  # Arcane-Edit-Start: Use the native Arcane grille atlas and smoothing; OldArcane selects Trauma art.
   - type: Sprite
-    sprite: _Trauma/Structures/Walls/grille.rsi
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
   - type: Icon
-    sprite: _Trauma/Structures/Walls/grille.rsi
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
     state: rustdiagonal0
   - type: IconSmooth
     key: grilles
@@ -93,10 +92,10 @@
     graph: RustGrille
     node: rustGrilleBroken
   - type: Sprite
-    sprite: _Trauma/Structures/Walls/grille.rsi # Arcane
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi # Arcane-Edit: Trauma > Arcane native variant
     state: rustgrille_broken
   - type: Icon
-    sprite: _Trauma/Structures/Walls/grille.rsi # Arcane
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi # Arcane-Edit: Trauma > Arcane native variant
     state: rustgrille_broken
 
 - type: entity
@@ -105,11 +104,11 @@
   name: melted grille
   description: A flimsy framework of melted steel rods.
   components:
-  # Arcane-Edit-Start: Use Arcane smoothing and inherit the electrified overlay.
+  # Arcane-Edit-Start: Use the native Arcane grille atlas and smoothing; OldArcane selects Trauma art.
   - type: Sprite
-    sprite: _Trauma/Structures/Walls/grille.rsi
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
   - type: Icon
-    sprite: _Trauma/Structures/Walls/grille.rsi
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
     state: meltedfull
   - type: IconSmooth
     key: grilles
@@ -139,7 +138,6 @@
       - doors
       base: meltedgrille
       index: 0
-      legacyFrameOrder: true
   # Arcane-Edit-End
   - type: Construction
     graph: MeltedGrille
@@ -167,11 +165,11 @@
   name: diagonal melted grille
   description: A flimsy framework of melted steel rods.
   components:
-  # Arcane-Edit-Start: Use Arcane smoothing and inherit the electrified overlay.
+  # Arcane-Edit-Start: Use the native Arcane grille atlas and smoothing; OldArcane selects Trauma art.
   - type: Sprite
-    sprite: _Trauma/Structures/Walls/grille.rsi
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
   - type: Icon
-    sprite: _Trauma/Structures/Walls/grille.rsi
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
     state: melteddiagonal0
   - type: IconSmooth
     key: grilles
@@ -192,8 +190,8 @@
     graph: MeltedGrille
     node: meltedGrilleBroken
   - type: Sprite
-    sprite: _Trauma/Structures/Walls/grille.rsi # Arcane
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi # Arcane-Edit: Trauma > Arcane native variant
     state: meltedgrille_broken
   - type: Icon
-    sprite: _Trauma/Structures/Walls/grille.rsi # Arcane
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi # Arcane-Edit: Trauma > Arcane native variant
     state: meltedgrille_broken
