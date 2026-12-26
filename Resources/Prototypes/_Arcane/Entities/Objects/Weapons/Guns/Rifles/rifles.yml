@@ -7,6 +7,9 @@
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/inteq_akm.rsi
+    scale: 1, 1
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/inteq_akm.rsi
   - type: Clothing
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/inteq_akm.rsi
 

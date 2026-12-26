@@ -134,14 +134,18 @@
   description: A beast designed to shoulder the weight of impossible missions. Uses 5.45 mm rifle ammo. # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: Sprite
-    sprite: _Goobstation/Objects/Weapons/Guns/Rifles/annie.rsi
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/annie/big.rsi # Arcane-Edit: _Goobstation/Objects/Weapons/Guns/Rifles/annie.rsi > _Arcane/Objects/Weapons/Guns/Rifles/annie/big.rsi
     layers:
     - state: base
       map: ["enum.GunVisualLayers.Base"]
     - state: mag-0
       map: ["enum.GunVisualLayers.Mag"]
+  # Arcane-Start
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/annie/tiny.rsi
+  # Arcane-End
   - type: Clothing
-    sprite: _Goobstation/Objects/Weapons/Guns/Rifles/annie.rsi
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/annie/tiny.rsi # Arcane-Edit: _Goobstation/Objects/Weapons/Guns/Rifles/annie.rsi > _Arcane/Objects/Weapons/Guns/Rifles/annie/tiny.rsi
   # Arcane-Start
   - type: GunWieldBonus
     minAngle: -8
