@@ -286,7 +286,7 @@
   - type: SpeakOnUIClosed
     pack: BoozeOMatGoodbyes
   - type: Sprite
-    sprite: Structures/Machines/VendingMachines/boozeomat.rsi
+    sprite: _Arcane/Structures/Machines/VendingMachines/boozeomat.rsi # Arcane-Edit: Structures/Machines/VendingMachines/boozeomat.rsi > _Arcane/Structures/Machines/VendingMachines/boozeomat.rsi
     layers:
     - state: "off"
       map: ["enum.VendingMachineVisualLayers.Base"]

@@ -28,6 +28,7 @@ public abstract partial class SharedSmartFridgeSystem : EntitySystem
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!; // Arcane
 
     public override void Initialize()
     {
@@ -44,6 +45,8 @@ public abstract partial class SharedSmartFridgeSystem : EntitySystem
         // Arcane-Start
         SubscribeLocalEvent<SmartFridgeComponent, RefreshPartsEvent>(OnRefreshParts);
         SubscribeLocalEvent<SmartFridgeComponent, UpgradeExamineEvent>(OnUpgradeExamine);
+        SubscribeLocalEvent<SmartFridgeComponent, ComponentStartup>((ent, ref _) => UpdateFillLevel(ent));
+        SubscribeLocalEvent<SmartFridgeComponent, MapInitEvent>((ent, ref _) => UpdateFillLevel(ent));
         // Arcane-End
 
         Subs.BuiEvents<SmartFridgeComponent>(SmartFridgeUiKey.Key,
@@ -100,6 +103,19 @@ public abstract partial class SharedSmartFridgeSystem : EntitySystem
     }
     // Arcane-End
 
+    // Arcane-Start
+    private void UpdateFillLevel(Entity<SmartFridgeComponent> ent)
+    {
+        if (_timing.ApplyingState || !TryComp<StorageFillVisualizerComponent>(ent, out var visuals) ||
+            !_container.TryGetContainer(ent, ent.Comp.Container, out var container))
+            return;
+
+        var itemsPerLevel = Math.Max(1, ent.Comp.FillItemsPerLevel);
+        var level = (int) Math.Ceiling(container.ContainedEntities.Count / (double) itemsPerLevel);
+        _appearance.SetData(ent, StorageFillVisuals.FillLevel, Math.Min(level, visuals.MaxFillLevels));
+    }
+    // Arcane-End
+
     private void OnInteractUsing(Entity<SmartFridgeComponent> ent, ref InteractUsingEvent args)
     {
         if (args.Handled || !_hands.CanDrop(args.User, args.Used))
@@ -124,6 +140,7 @@ public abstract partial class SharedSmartFridgeSystem : EntitySystem
 
         Dirty(ent);
         UpdateUI(ent);
+        UpdateFillLevel(ent); // Arcane
     }
 
     private void OnItemRemoved(Entity<SmartFridgeComponent> ent, ref EntRemovedFromContainerMessage args)
@@ -140,6 +157,7 @@ public abstract partial class SharedSmartFridgeSystem : EntitySystem
 
         Dirty(ent);
         UpdateUI(ent);
+        UpdateFillLevel(ent); // Arcane
     }
 
     private bool Allowed(Entity<SmartFridgeComponent> machine, EntityUid user)

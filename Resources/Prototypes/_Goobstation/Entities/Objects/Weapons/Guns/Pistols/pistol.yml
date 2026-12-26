@@ -50,9 +50,10 @@
     tags:
     - WeaponPistolDualetta
   - type: Multishot
-    missChance: 0
-    spreadMultiplier: 1
-    spreadAddition: 0
+    # Arcane-Edit-Start: Dualetta retains no paired spread penalty.
+    oneHandedSpreadBonus: 0
+    twoHandedSpreadBonus: 0
+    # Arcane-Edit-End
   - type: RequiresDualWield
     whitelist:
       tags:
@@ -65,7 +66,7 @@
   description: A heavy pistol capable of supplying itself with the ammo on the way using a built-in fabricator.
   components:
   - type: WeaponClass
-    class: Pistol
+    class: Ranged # Arcane-Edit: class: Pistol > class: Ranged
   - type: Item
     size: Small
     shape:

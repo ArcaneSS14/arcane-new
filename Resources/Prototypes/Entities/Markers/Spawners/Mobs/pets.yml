@@ -177,9 +177,13 @@
     layers:
     - state: green
     - state: ai
-  - type: ConditionalSpawner
-    prototypes:
-    - MobMcGriff
+  # Arcane-Edit-Start: Spawn both dogs on map initialization
+  - type: EntityTableSpawner
+    table: !type:AllSelector
+      children:
+      - id: MobMcGriff
+      - id: MobArcaneGuardShepherd
+  # Arcane-Edit-End
 
 - type: entity
   parent: MarkerBase

@@ -2,7 +2,7 @@
 
 - type: gameMap
   id: Marathon
-  mapName: 'Marathon Station'
+  mapName: 'Marathon'
   mapPath: /Maps/_Trauma/marathon.yml
   minPlayers: 35
   maxPlayers: 70
@@ -53,6 +53,7 @@
           HeadOfSecurity: [ 1, 1 ]
           Warden: [ 1, 1 ]
           SecurityOfficer: [ 4, 4 ]
+          Brigmedic: [ 1, 1 ] # Arcane
           Detective: [ 1, 1 ]
           SecurityCadet: [ 4, 4 ]
           # Cargo

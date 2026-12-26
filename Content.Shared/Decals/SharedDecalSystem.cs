@@ -28,6 +28,7 @@ public abstract partial class SharedDecalSystem : EntitySystem
     // Note that this constant is effectively baked into all map files, because of how they save the grid decal component.
     // So if this ever needs changing, the maps need converting.
     public const int ChunkSize = 32;
+    private static readonly Vector2 DecalCenterOffset = new(0.5f); // Arcane
     public static Vector2i GetChunkIndices(Vector2 coordinates) => (coordinates / ChunkSize).Floored();
 
     public override void Initialize()
@@ -56,16 +57,30 @@ public abstract partial class SharedDecalSystem : EntitySystem
             if (!_turf.IsSpace(change.NewTile))
                 continue;
 
-            if (!grid.ChunkCollection.ChunkCollection.TryGetValue(change.ChunkIndex, out var chunk))
+            QueueDecalsOnRemovedTile(grid, change.GridIndices, args.Entity.Comp.TileSize); // Arcane-Edit: Scan one map chunk > Match the rendered tile
+        }
+    }
+
+    // Arcane-Start
+    private void QueueDecalsOnRemovedTile(DecalGridComponent grid, Vector2i tile, ushort tileSize)
+    {
+        // Chunks index the saved origin, not the position of the rendered decal.
+        var origin = (Vector2) tile * tileSize - DecalCenterOffset;
+        var chunks = new ChunkIndicesEnumerator(new Box2(origin, origin + new Vector2(tileSize)), ChunkSize);
+        var storedChunks = grid.ChunkCollection.ChunkCollection;
+        while (chunks.MoveNext(out var index))
+        {
+            if (!storedChunks.TryGetValue(index.Value, out var chunk))
                 continue;
 
-            foreach (var decal in chunk.Decals)
+            foreach (var decal in chunk)
             {
-                if (GetChunkIndices(decal.Coordinates) == change.GridIndices)
+                if (((decal.Coordinates + DecalCenterOffset) / tileSize).Floored() == tile)
                     PredictedQueueDel(decal.Ent.Owner);
             }
         }
     }
+    // Arcane-End
 
     private void OnGridStartup(EntityUid uid, DecalGridComponent component, ComponentStartup args)
     {
@@ -77,7 +92,7 @@ public abstract partial class SharedDecalSystem : EntitySystem
         {
             List<Decal>? invalidDecals = null; // Arcane
             // spawn decal entities from the map's data
-            foreach (var data in chunk.Decals)
+            foreach (var data in chunk) // Arcane-Edit: chunk.Decals > chunk
             {
                 // Arcane-Start
                 if (!ProtoMan.HasIndex<DecalPrototype>(data.Id))
@@ -98,7 +113,7 @@ public abstract partial class SharedDecalSystem : EntitySystem
             if (invalidDecals != null)
             {
                 foreach (var invalid in invalidDecals)
-                    chunk.Decals.Remove(invalid);
+                    chunk.Remove(invalid);
             }
             // Arcane-End
         }
@@ -133,14 +148,14 @@ public abstract partial class SharedDecalSystem : EntitySystem
         var oldGrid = args.OldPosition.EntityId;
         var indices = ent.Comp.Chunk;
         if (oldGrid.IsValid())
-            GetGridChunk(oldGrid, indices)?.Decals.Remove(ent.Comp.Data);
+            GetGridChunk(oldGrid, indices)?.Remove(ent.Comp.Data); // Arcane-Edit: Decals.Remove > Remove
         TryAddToChunk(ent, args.Component);
     }
 
     private void TryAddToChunk(Entity<DecalComponent> ent, TransformComponent xform)
     {
         if (xform.GridUid is { } newGrid)
-            GetGridChunk(newGrid, ent.Comp.Chunk, true)?.Decals.Add(ent.Comp.Data);
+            GetGridChunk(newGrid, ent.Comp.Chunk, true)?.Add(ent.Comp.Data); // Arcane-Edit: Decals.Add > Add
         else
             PredictedQueueDel(ent); // can't have decals in space
     }
@@ -210,10 +225,10 @@ public abstract partial class SharedDecalSystem : EntitySystem
     private EntityUid AddDecal(EntityUid grid, Decal decal, DecalChunk chunk, Vector2i chunkIndices)
     {
         // maps and all code that adds decals have coords as the bottom left of the tile, move it to the center
-        var coords = new EntityCoordinates(grid, decal.Coordinates + new Vector2(0.5f, 0.5f));
+        var coords = new EntityCoordinates(grid, decal.Coordinates + DecalCenterOffset); // Arcane-Edit: Inline offset > Shared decal center offset
         var decalId = PredictedSpawnAtPosition(DecalEntity, coords);
         Xform.SetLocalRotation(decalId, decal.Angle);
-        chunk.Decals.Add(decal);
+        chunk.Add(decal); // Arcane-Edit: Decals.Add > Add
 
         var decalComp = _query.Comp(decalId);
         decal.Ent = (decalId, decalComp);
@@ -237,7 +252,7 @@ public abstract partial class SharedDecalSystem : EntitySystem
             return decalIds;
 
         var dist2 = distance * distance;
-        foreach (var decal in chunk.Decals)
+        foreach (var decal in chunk) // Arcane-Edit: chunk.Decals > chunk
         {
             var ent = decal.Ent;
             if (!TryComp(ent, out TransformComponent? xform))
@@ -271,7 +286,7 @@ public abstract partial class SharedDecalSystem : EntitySystem
             if (!chunkCollection.TryGetValue(chunkOrigin.Value, out var chunk))
                 continue;
 
-            foreach (var decal in chunk.Decals)
+            foreach (var decal in chunk) // Arcane-Edit: chunk.Decals > chunk
             {
                 if (!bounds.Contains(decal.Coordinates))
                     continue;

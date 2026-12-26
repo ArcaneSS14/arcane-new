@@ -134,7 +134,11 @@ public sealed partial class ActionBarUIController : UIController, IActionBarCust
             if (GetPrototype(action) is { } prototype && !_savedPins.IsPinned(prototype))
             {
                 if (_pins.Unpin(action))
-                    slots.Remove(action);
+                {
+                    var position = slots.IndexOf(action);
+                    if (position >= 0)
+                        slots[position] = null;
+                }
             }
         }
 
@@ -151,7 +155,9 @@ public sealed partial class ActionBarUIController : UIController, IActionBarCust
             if (_savedPins.IsPinned(prototype) && !represented.Contains(prototype))
                 continue;
 
-            slots.Remove(placeholder);
+            var position = slots.IndexOf(placeholder);
+            if (position >= 0)
+                slots[position] = null;
             DeletePlaceholder(prototype, placeholder);
         }
 
@@ -189,17 +195,23 @@ public sealed partial class ActionBarUIController : UIController, IActionBarCust
                 && !_pins.IsUnavailable(chosen.Value))
                 _pins.Pin(chosen.Value, prototype, chosenAction.Container);
 
+            var displaced = position < slots.Count && slots[position] != chosen ? slots[position] : null;
             for (var i = 0; i < slots.Count; i++)
             {
                 if (i == position || slots[i] is not { } action)
                     continue;
 
-                if (action == chosen || (GetPrototype(action) == prototype && _pins.Unpin(action)))
+                if (action == chosen)
+                {
+                    slots[i] = displaced;
+                    displaced = null;
+                }
+                else if (GetPrototype(action) == prototype && _pins.Unpin(action))
                     slots[i] = null;
             }
             while (slots.Count <= position)
                 slots.Add(null);
-            if (slots[position] is { } displaced && displaced != chosen)
+            if (displaced != null)
                 slots.Add(displaced);
             slots[position] = chosen;
         }

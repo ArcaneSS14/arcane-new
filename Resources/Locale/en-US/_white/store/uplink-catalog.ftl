@@ -17,4 +17,4 @@ uplink-betrayal-knife-desc =
     Use it in your hand to toggle blink mode.
 
 uplink-experimental-syndicate-teleporter-name = Experimental Syndicate Teleporter
-uplink-experimental-syndicate-teleporter-desc = A self-recharging device that teleports the user forward. In case of teleportation into a wall, uses emergency teleportation. Or gibs the user if it's out of charges.
+uplink-experimental-syndicate-teleporter-desc = A self-recharging device for teleporting 4–8 meters forward. When the user lands in a wall, it uses its remaining charges for emergency teleports until they reach a safe location. Gibs the user if they land in a wall with no charges remaining.

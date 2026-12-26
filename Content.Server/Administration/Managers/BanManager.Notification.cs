@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Content.Shared.Database; // Arcane
 
 namespace Content.Server.Administration.Managers;
 
@@ -47,6 +48,10 @@ public sealed partial class BanManager
             return;
         }
 
+        // Arcane-Start
+        if (ban.Type != BanType.Server)
+            return;
+        // Arcane-End
         KickMatchingConnectedPlayers(ban, "ban notification");
     }
 

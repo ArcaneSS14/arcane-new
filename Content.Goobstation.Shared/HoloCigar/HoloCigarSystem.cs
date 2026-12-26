@@ -10,6 +10,11 @@ using Content.Shared.Verbs;
 using Content.Trauma.Common.Audio;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+// Arcane-Start
+using Content.Goobstation.Common.HoloCigar;
+using Content.Goobstation.Shared.Weapons.Multishot;
+using Content.Shared._Arcane.Weapons.Ranged;
+// Arcane-End
 
 namespace Content.Goobstation.Shared.HoloCigar;
 
@@ -24,6 +29,7 @@ public sealed partial class HoloCigarSystem : EntitySystem
     [Dependency] private INetManager _net = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedMultishotSystem _multishot = default!; // Arcane
 
     private const string LitPrefix = "lit";
     private const string UnlitPrefix = "unlit";
@@ -35,6 +41,10 @@ public sealed partial class HoloCigarSystem : EntitySystem
         SubscribeLocalEvent<HoloCigarComponent, GetVerbsEvent<AlternativeVerb>>(OnAddInteractVerb);
 
         SubscribeLocalEvent<TheManWhoSoldTheWorldComponent, MapInitEvent>(OnMapInit);
+        // Arcane-Start
+        SubscribeLocalEvent<TheManWhoSoldTheWorldComponent, ComponentStartup>(OnComponentStartup);
+        SubscribeLocalEvent<TheManWhoSoldTheWorldComponent, GetPairedGunMasteryEvent>(OnGetPairedGunMastery);
+        // Arcane-End
         SubscribeLocalEvent<TheManWhoSoldTheWorldComponent, ComponentShutdown>(OnComponentShutdown);
         SubscribeLocalEvent<TheManWhoSoldTheWorldComponent, MobStateChangedEvent>(OnMobStateChangedEvent);
     }
@@ -65,17 +75,33 @@ public sealed partial class HoloCigarSystem : EntitySystem
         if (args.NewMobState != MobState.Dead)
             return;
 
-        _audio.Stop(holoCigarComponent.MusicEntity); // no music out of mouth duh
+        holoCigarComponent.MusicEntity = _audio.Stop(holoCigarComponent.MusicEntity); // Arcane-Edit: stop only > stop and clear the audio handle
 
         _audio.PlayPredicted(ent.Comp.DeathAudio, ent, ent, AudioParams.Default.WithVolume(3f));
     }
 
+    // Arcane-Start
+    private void OnGetPairedGunMastery(Entity<TheManWhoSoldTheWorldComponent> ent, ref GetPairedGunMasteryEvent args)
+    {
+        args.Granted |= ent.Comp.Active;
+    }
+
+    private void OnComponentStartup(Entity<TheManWhoSoldTheWorldComponent> ent, ref ComponentStartup args)
+    {
+        _multishot.RefreshHeldGuns(ent.Owner);
+    }
+    // Arcane-End
+
     private void OnComponentShutdown(Entity<TheManWhoSoldTheWorldComponent> ent, ref ComponentShutdown args)
     {
+        // Arcane-Start
+        ent.Comp.Active = false;
+        _multishot.RefreshHeldGuns(ent.Owner);
+        // Arcane-End
         if (!TryComp<HoloCigarComponent>(ent.Comp.HoloCigarEntity, out var holoCigarComponent))
             return;
 
-        _audio.Stop(holoCigarComponent.MusicEntity);
+        holoCigarComponent.MusicEntity = _audio.Stop(holoCigarComponent.MusicEntity); // Arcane-Edit: stop only > stop and clear the audio handle
     }
 
     private void OnMapInit(Entity<TheManWhoSoldTheWorldComponent> ent, ref MapInitEvent args)

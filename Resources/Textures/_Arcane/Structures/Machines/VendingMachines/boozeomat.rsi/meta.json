@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "From BlueMoon-Labs/BlueMoon-Station (https://github.com/BlueMoon-Labs/BlueMoon-Station/blob/5911bc51228d0c3c491587ed49f133cb10a80dfb/icons/obj/vending.dmi). This sprite set was introduced in SmiLeYre's commit 4dd57fe14d8d0f315cc4e71261e2ce06b0d96eec (https://github.com/BlueMoon-Labs/BlueMoon-Station/commit/4dd57fe14d8d0f315cc4e71261e2ce06b0d96eec), adapted into separate base and unshaded RSI layers.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "off"
+    },
+    {
+      "name": "normal-unshaded",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "deny-unshaded",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "broken"
+    },
+    {
+      "name": "panel"
+    }
+  ]
+}

@@ -63,6 +63,10 @@ public sealed partial class BanWebhookSystem : EntitySystem
 
     private async void SendBanWebhook(BanDef def)
     {
+        // Arcane-Start: Punishment bans use the Arcane webhook's localization contracts
+        if (def.Type is not (BanType.Server or BanType.Role))
+            return;
+        // Arcane-End
         if (def.UserIds.Length == 0)
             return; // cant understand mystery userless ban
 

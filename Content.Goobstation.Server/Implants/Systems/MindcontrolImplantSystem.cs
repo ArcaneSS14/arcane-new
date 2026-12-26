@@ -6,6 +6,7 @@ using Content.Goobstation.Shared.Mindcontrol;
 using Content.Shared.Implants;
 using Content.Trauma.Common.Implants;
 using Robust.Shared.Containers;
+using Content.Shared._Arcane.Administration; // Arcane
 
 namespace Content.Goobstation.Server.Implants.Systems;
 
@@ -27,6 +28,10 @@ public sealed partial class MindcontrolImplantSystem : EntitySystem
             return;
 
         var mob = args.Target;
+        // Arcane-Start
+        if (TryComp<PunishmentRestrictionComponent>(mob, out var restriction) && restriction.HardRestricted)
+            return;
+        // Arcane-End
         var comp = EnsureComp<MindcontrolledComponent>(mob);
         comp.Master = args.User;
         _mindcontrol.Start(mob, comp);

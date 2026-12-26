@@ -120,6 +120,17 @@ public sealed partial class AdminNotesLine : BoxContainer
             case NoteType.RoleBan:
                 NoteLabel.SetMessage(FormatRoleBanMessage());
                 break;
+            // Arcane-Start
+            case NoteType.DClassBan:
+                NoteLabel.SetMessage(FormatBanMessageCommon(new StringBuilder(Loc.GetString("admin-notes-type-dclass-ban") + " ")));
+                break;
+            case NoteType.PacifismBan:
+                NoteLabel.SetMessage(FormatBanMessageCommon(new StringBuilder(Loc.GetString("admin-notes-type-pacifism-ban") + " ")));
+                break;
+            case NoteType.HardPacifismBan:
+                NoteLabel.SetMessage(FormatBanMessageCommon(new StringBuilder(Loc.GetString("admin-notes-type-hard-pacifism-ban") + " ")));
+                break;
+            // Arcane-End
             case NoteType.Note:
             case NoteType.Watchlist:
             case NoteType.Message:
@@ -137,6 +148,10 @@ public sealed partial class AdminNotesLine : BoxContainer
 
     private string FormatBanMessage()
     {
+        // Arcane-Start
+        if (Note.UnknownBanType is { } type)
+            return Loc.GetString("admin-notes-unknown-ban", ("type", type), ("reason", Note.Message));
+        // Arcane-End
         var banMessage = new StringBuilder($"{Loc.GetString("admin-notes-banned-from")} {Loc.GetString("admin-notes-the-server")} ");
         return FormatBanMessageCommon(banMessage);
     }
@@ -160,7 +175,7 @@ public sealed partial class AdminNotesLine : BoxContainer
         }
         else
         {
-            sb.Append("for ");
+            sb.Append(Loc.GetString("admin-notes-ban-duration-prefix")).Append(' '); // Arcane-Edit: English literal > Localized duration prefix
             var banLength = Note.ExpiryTime.Value - Note.CreatedAt;
             if (banLength.Days > 0)
                 sb.Append(Loc.GetString("admin-notes-days", ("days", banLength.TotalDays.ToString(".00"))));

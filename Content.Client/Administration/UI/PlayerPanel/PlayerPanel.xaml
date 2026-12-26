@@ -16,6 +16,7 @@
        <Label Name="Notes"/>
        <Label Name="Bans"/>
        <Label Name="RoleBans"/>
+       <Label Name="ActivePunishments"/> <!-- Arcane -->
        <Label Name="SharedConnections"/>
        <Label Name="TrustScore"/>
        <Label Name="AccountCreationDate"/>

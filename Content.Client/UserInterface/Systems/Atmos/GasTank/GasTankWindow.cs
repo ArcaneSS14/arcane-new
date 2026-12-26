@@ -202,12 +202,12 @@ public sealed partial class GasTankWindow
         _lblPressure.SetMarkup(Loc.GetString("gas-tank-window-tank-pressure-text", ("tankPressure", $"{state.TankPressure:0.##}")));
     }
 
-    public void Update(bool canConnectInternals, bool internalsConnected, float outputPressure)
+    public void Update(bool canConnectInternals, bool internalsConnected, float outputPressure, bool forcePressure = false) // Arcane-Edit: Normal updates > Optional rejected-input reset
     {
         _btnInternals.Disabled = !canConnectInternals;
         _lblInternals.SetMarkup(Loc.GetString("gas-tank-window-internal-text",
             ("status", Loc.GetString(internalsConnected ? "gas-tank-window-internal-connected" : "gas-tank-window-internal-disconnected"))));
-        if (!_spbPressure.HasKeyboardFocus())
+        if (forcePressure || !_spbPressure.HasKeyboardFocus()) // Arcane-Edit: Unfocused > Unfocused or forced reset
             // Don't update release pressure if we're currently editing it
             _spbPressure.Value = outputPressure;
     }

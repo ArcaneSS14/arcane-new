@@ -30,7 +30,7 @@ public sealed partial class BanPanel : DefaultWindow
     private string? PlayerUsername { get; set; }
     private (IPAddress, int)? IpAddress { get; set; }
     private ImmutableTypedHwid? Hwid { get; set; }
-    private double TimeEntered { get; set; }
+    private uint? DurationMinutes { get; set; } // Arcane-Edit: Unchecked amount > Validated whole minutes
     private uint Multiplier { get; set; }
     private bool HasBanFlag { get; set; }
     private TimeSpan? ButtonResetOn { get; set; }
@@ -55,7 +55,8 @@ public sealed partial class BanPanel : DefaultWindow
         BasicInfo,
         //Text,
         Players,
-        Roles
+        Roles, // Arcane-Edit: Roles > Roles,
+        Punishments // Arcane
     }
 
     private enum Multipliers
@@ -73,7 +74,12 @@ public sealed partial class BanPanel : DefaultWindow
     {
         None,
         Server,
-        Role
+        Role, // Arcane-Edit: Role > Role,
+        // Arcane-Start
+        DClass,
+        Pacifism,
+        HardPacifism,
+        // Arcane-End
     }
 
     public BanPanel()
@@ -87,6 +93,17 @@ public sealed partial class BanPanel : DefaultWindow
         {
             PlayerNameLine.Editable = PlayerCheckbox.Pressed;
             PlayerNameLine.ModulateSelfOverride = null;
+            // Arcane-Start
+            if (!PlayerCheckbox.Pressed)
+                ErrorLevel &= ~ErrorLevelEnum.PlayerName;
+            else if (string.IsNullOrWhiteSpace(PlayerNameLine.Text))
+            {
+                ErrorLevel |= ErrorLevelEnum.PlayerName;
+                PlayerNameLine.ModulateSelfOverride = Color.Red;
+            }
+            ResetSubmissionConfirmation();
+            UpdateSubmitEnabled();
+            // Arcane-End
         };
         TimeLine.OnTextChanged += OnMinutesChanged;
         MultiplierOption.OnItemSelected += args =>
@@ -151,9 +168,14 @@ public sealed partial class BanPanel : DefaultWindow
         TypeOption.AddItem(Loc.GetString("ban-panel-select"), (int) Types.None);
         TypeOption.AddItem(Loc.GetString("ban-panel-server"), (int) Types.Server);
         TypeOption.AddItem(Loc.GetString("ban-panel-role"), (int) Types.Role);
+        // Arcane-Start
+        TypeOption.AddItem(Loc.GetString("ban-panel-dclass"), (int) Types.DClass);
+        TypeOption.AddItem(Loc.GetString("ban-panel-pacifism"), (int) Types.Pacifism);
+        TypeOption.AddItem(Loc.GetString("ban-panel-hard-pacifism"), (int) Types.HardPacifism);
+        // Arcane-End
 
         ReasonTextEdit.Placeholder = new Rope.Leaf(Loc.GetString("ban-panel-reason"));
-        WebhookReason.Placeholder = new Rope.Leaf("Public reason to show in webhooks, defaults to the true reason above"); // Trauma
+        WebhookReason.Placeholder = new Rope.Leaf(Loc.GetString("ban-panel-webhook-reason-placeholder")); // Arcane-Edit: English literal > Localized placeholder
 
         var departmentJobs = _protoMan.EnumeratePrototypes<DepartmentPrototype>()
                                       .OrderBy(x => x.Weight);
@@ -167,6 +189,7 @@ public sealed partial class BanPanel : DefaultWindow
         var antagRoles = _protoMan.EnumeratePrototypes<AntagPrototype>()
                                   .OrderBy(x => x.ID);
         CreateRoleGroup(AntagPrototype.GroupName, AntagPrototype.GroupColor, antagRoles);
+        InitializePunishmentControls(); // Arcane
     }
 
     /// <summary>
@@ -362,7 +385,7 @@ public sealed partial class BanPanel : DefaultWindow
 
     public void UpdatePlayerData(string playerName)
     {
-        if (string.IsNullOrEmpty(playerName))
+        if (string.IsNullOrEmpty(playerName) && PlayerCheckbox.Pressed) // Arcane-Edit: Always require a name > Require a name only for account bans
         {
             PlayerNameLine.ModulateSelfOverride = Color.Red;
             ErrorLevel |= ErrorLevelEnum.PlayerName;
@@ -390,21 +413,7 @@ public sealed partial class BanPanel : DefaultWindow
 
     private void OnMinutesChanged(LineEdit.LineEditEventArgs args)
     {
-        TimeLine.Text = args.Text;
-        if (!double.TryParse(args.Text, out var result))
-        {
-            ExpiresLabel.Text = Loc.GetString("ban-panel-expiry-error");
-            ErrorLevel |= ErrorLevelEnum.Minutes;
-            TimeLine.ModulateSelfOverride = Color.Red;
-            UpdateSubmitEnabled();
-            return;
-        }
-
-        ErrorLevel &= ~ErrorLevelEnum.Minutes;
-        TimeLine.ModulateSelfOverride = null;
-        TimeEntered = result;
-        UpdateSubmitEnabled();
-        UpdateExpiresLabel();
+        UpdateExpiresLabel(); // Arcane-Edit: Parse only on typing > Revalidate on both amount and unit changes
     }
 
     private void OnMultiplierChanged()
@@ -426,10 +435,26 @@ public sealed partial class BanPanel : DefaultWindow
 
     private void UpdateExpiresLabel()
     {
-        var minutes = (uint) (TimeEntered * Multiplier);
+        // Arcane-Edit-Start
+        var now = DateTimeOffset.Now;
+        DurationMinutes = ReadDuration(now);
+        if (ButtonResetOn != null)
+            ResetSubmissionConfirmation();
+        if (DurationMinutes is not { } minutes)
+        {
+            ExpiresLabel.Text = Loc.GetString("ban-panel-invalid-duration");
+            ErrorLevel |= ErrorLevelEnum.Minutes;
+            TimeLine.ModulateSelfOverride = Color.Red;
+            UpdateSubmitEnabled();
+            return;
+        }
+        ErrorLevel &= ~ErrorLevelEnum.Minutes;
+        TimeLine.ModulateSelfOverride = null;
+        UpdateSubmitEnabled();
+        // Arcane-Edit-End
         ExpiresLabel.Text = minutes == 0
             ? $"{Loc.GetString("admin-note-editor-expiry-label")} {Loc.GetString("server-ban-string-never")}"
-            : $"{Loc.GetString("admin-note-editor-expiry-label")} {DateTime.Now + TimeSpan.FromMinutes(minutes):yyyy/MM/dd HH:mm:ss}";
+            : $"{Loc.GetString("admin-note-editor-expiry-label")} {now.AddMinutes(minutes):yyyy/MM/dd HH:mm:ss}"; // Arcane-Edit: Unchecked instant > Validated instant
     }
 
     private void OnIpChanged()
@@ -444,14 +469,20 @@ public sealed partial class BanPanel : DefaultWindow
         }
         var ip = IpLine.Text;
         var hid = "0";
-        if (ip.Contains('/'))
+        var slash = ip.IndexOf('/'); // Arcane
+        if (slash >= 0) // Arcane-Edit: Split all slashes > Validate the entire prefix
         {
-            var split = ip.Split('/');
-            ip = split[0];
-            hid = split[1];
+            // Arcane-Edit-Start
+            hid = ip[(slash + 1)..];
+            ip = ip[..slash];
+            // Arcane-Edit-End
         }
 
-        if (!IPAddress.TryParse(ip, out var parsedIp) || !byte.TryParse(hid, out var hidInt) || hidInt > 128 || hidInt > 32 && parsedIp.AddressFamily == AddressFamily.InterNetwork)
+        // Arcane-Edit-Start
+        if (!IPAddress.TryParse(ip, out var parsedIp) || !uint.TryParse(hid, out var hidInt) ||
+            !Ban.TryNormalizeMappedAddress(ref parsedIp, ref hidInt) || hidInt > 128 ||
+            hidInt > 32 && parsedIp.AddressFamily == AddressFamily.InterNetwork)
+        // Arcane-Edit-End
         {
             ErrorLevel |= ErrorLevelEnum.IpAddress;
             IpLine.ModulateSelfOverride = Color.Red;
@@ -461,7 +492,7 @@ public sealed partial class BanPanel : DefaultWindow
 
         if (hidInt == 0)
             hidInt = (byte) (parsedIp.AddressFamily == AddressFamily.InterNetworkV6 ? 128 : 32);
-        IpAddress = (parsedIp, hidInt);
+        IpAddress = (parsedIp, (int) hidInt); // Arcane-Edit: byte > Validated prefix
         ErrorLevel &= ~ErrorLevelEnum.IpAddress;
         IpLine.ModulateSelfOverride = null;
         UpdateSubmitEnabled();
@@ -481,24 +512,26 @@ public sealed partial class BanPanel : DefaultWindow
 
         ErrorLevel &= ~ErrorLevelEnum.Hwid;
         HwidLine.ModulateSelfOverride = null;
+        // Arcane-Edit-Start
+        Hwid = LastConnCheckbox.Pressed || !HwidCheckbox.Pressed ? null : hwid;
         UpdateSubmitEnabled();
-
-        if (LastConnCheckbox.Pressed || !HwidCheckbox.Pressed)
-        {
-            Hwid = null;
-            return;
-        }
-        Hwid = hwid;
+        // Arcane-Edit-End
     }
 
     private void OnTypeChanged()
     {
+        UpdatePunishmentSelection(); // Arcane
         TypeOption.ModulateSelfOverride = null;
         Tabs.SetTabVisible((int) TabNumbers.Roles, TypeOption.SelectedId == (int) Types.Role);
             NoteSeverity? newSeverity = null;
             switch (TypeOption.SelectedId)
             {
                 case (int)Types.Server:
+                // Arcane-Start
+                case (int)Types.DClass:
+                case (int)Types.Pacifism:
+                case (int)Types.HardPacifism:
+                // Arcane-End
                 if (Enum.TryParse(_cfg.GetCVar(CCVars.ServerBanDefaultSeverity), true, out NoteSeverity serverSeverity))
                     newSeverity = serverSeverity;
                 else
@@ -528,13 +561,21 @@ public sealed partial class BanPanel : DefaultWindow
 
     private void UpdateSubmitEnabled()
     {
-        SubmitButton.Disabled = ErrorLevel != ErrorLevelEnum.None;
+        // Arcane-Edit-Start
+        SubmitButton.Disabled = _submittingBan || ErrorLevel != ErrorLevelEnum.None ||
+            !PlayerCheckbox.Pressed && IpAddress == null && Hwid == null;
+        // Arcane-Edit-End
     }
 
     private void OnPlayerNameChanged()
     {
         if (PlayerUsername == PlayerNameLine.Text)
             return;
+        // Arcane-Start
+        ResetSubmissionConfirmation();
+        UpdateActivePunishments([], PlayerCheckbox.Pressed && !string.IsNullOrWhiteSpace(PlayerNameLine.Text)
+            ? PunishmentListStatus.Loading : PunishmentListStatus.None);
+        // Arcane-End
         PlayerUsername = PlayerNameLine.Text;
         if (!PlayerCheckbox.Pressed)
             return;
@@ -561,6 +602,15 @@ public sealed partial class BanPanel : DefaultWindow
 
     private void SubmitButtonOnOnPressed(BaseButton.ButtonEventArgs obj)
     {
+        // Arcane-Start
+        if (_submittingBan)
+            return;
+        if (DurationMinutes is not { } minutes || !Ban.IsDurationInRange(minutes, DateTimeOffset.Now))
+        {
+            UpdateExpiresLabel();
+            return;
+        }
+        // Arcane-End
         ProtoId<JobPrototype>[]? jobs = null;
         ProtoId<AntagPrototype>[]? antags = null;
 
@@ -625,7 +675,7 @@ public sealed partial class BanPanel : DefaultWindow
         {
             ButtonResetOn = _gameTiming.CurTime.Add(TimeSpan.FromSeconds(3));
             SubmitButton.ModulateSelfOverride = Color.Red;
-            SubmitButton.Text = Loc.GetString("ban-panel-confirm");
+            SubmitButton.Text = Loc.GetString("ban-panel-confirm-type", ("type", SelectedBanCaption())); // Arcane-Edit: Generic confirmation > Selected type
 
             return;
         }
@@ -634,7 +684,7 @@ public sealed partial class BanPanel : DefaultWindow
         var useLastIp = IpCheckbox.Pressed && LastConnCheckbox.Pressed && IpAddress is null;
         var useLastHwid = HwidCheckbox.Pressed && LastConnCheckbox.Pressed && Hwid is null;
         var severity = (NoteSeverity) SeverityOption.SelectedId;
-        var erase = EraseCheckbox.Pressed;
+        var erase = TypeOption.SelectedId == (int) Types.Server && EraseCheckbox.Pressed; // Arcane-Edit: EraseCheckbox.Pressed > Server type && EraseCheckbox.Pressed
 
         var ban = new Ban(
             player,
@@ -642,18 +692,29 @@ public sealed partial class BanPanel : DefaultWindow
             useLastIp,
             Hwid,
             useLastHwid,
-            (uint)(TimeEntered * Multiplier),
+            minutes, // Arcane-Edit: Unchecked cast > Validated whole minutes
             reason,
             severity,
             jobs,
             antags,
             erase
         );
+        // Arcane-Start
+        ban.Type = (Types)TypeOption.SelectedId switch
+        {
+            Types.Role => BanType.Role,
+            Types.DClass => BanType.DClass,
+            Types.Pacifism => BanType.Pacifism,
+            Types.HardPacifism => BanType.HardPacifism,
+            _ => BanType.Server,
+        };
+        // Arcane-End
         // <Trauma>
         var webhookReason = Rope.Collapse(WebhookReason.TextRope);
         ban.WebhookReason = string.IsNullOrEmpty(webhookReason) ? null : webhookReason;
         // </Trauma>
 
+        ResetSubmissionConfirmation(); // Arcane
         BanSubmitted?.Invoke(ban);
     }
 
@@ -666,7 +727,7 @@ public sealed partial class BanPanel : DefaultWindow
         {
             ButtonResetOn = null;
             SubmitButton.ModulateSelfOverride = null;
-            SubmitButton.Text = Loc.GetString("ban-panel-submit");
+            SubmitButton.Text = SubmitActionCaption(); // Arcane-Edit: Generic submit > Selected action
         }
     }
 }

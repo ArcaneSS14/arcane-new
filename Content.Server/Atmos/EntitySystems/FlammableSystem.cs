@@ -35,7 +35,10 @@ using Robust.Shared.Physics.Systems;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
-using Content.Shared.Repairable; // Arcane
+// Arcane-Start
+using Content.Shared._Arcane.Administration;
+using Content.Shared.Repairable;
+// Arcane-End
 
 namespace Content.Server.Atmos.EntitySystems
 {
@@ -57,6 +60,7 @@ namespace Content.Server.Atmos.EntitySystems
         [Dependency] private AudioSystem _audio = default!;
         [Dependency] private IRobustRandom _random = default!;
         [Dependency] private IGameTiming _timing = default!;
+        [Dependency] private PunishmentRestrictionChecksSystem _punishment = default!; // Arcane
 
         [Dependency] private EntityQuery<InventoryComponent> _inventoryQuery = default!;
         [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
@@ -169,6 +173,13 @@ namespace Content.Server.Atmos.EntitySystems
             if (!isHotEvent.IsHot)
                 return;
 
+            // Arcane-Start
+            if (_punishment.BlockAction(args.User))
+            {
+                args.Handled = true;
+                return;
+            }
+            // Arcane-End
             Ignite(uid, args.Used, flammable, args.User);
             args.Handled = true;
         }

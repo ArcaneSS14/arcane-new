@@ -59,6 +59,9 @@ public sealed partial class ServerStationJobsSystem
         if (!ProtoMan.HasIndex(job) || !_player.TryGetSessionById(player, out var session))
             return false;
 
+        if (ProtoMan.Index(job).RestrictedDClassOnly && !_banManager.IsDClassBanned(session))
+            return false;
+
         var (whitelist, blacklist) = antags.GetValueOrDefault(session);
         if ((whitelist != null && !whitelist.Contains(job))
             || blacklist?.Contains(job) == true

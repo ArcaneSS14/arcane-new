@@ -13,8 +13,11 @@ using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Enums;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Timing; // Arcane
 using static Robust.Shared.Maths.Color;
+// Arcane-Start
+using Content.Client.Viewport;
+using Robust.Shared.Timing;
+// Arcane-End
 
 namespace Content.Client.Overlays;
 
@@ -61,6 +64,8 @@ public sealed class EntityHealthBarOverlay : Overlay
         _damageable = _entManager.System<DamageableSystem>();
     }
 
+    protected override bool BeforeDraw(in OverlayDrawArgs args) => !SceneScreenshotPass.SuppressHud(args.Viewport); // Arcane
+
     protected override void Draw(in OverlayDrawArgs args)
     {
         var handle = args.WorldHandle;
@@ -106,8 +111,9 @@ public sealed class EntityHealthBarOverlay : Overlay
             if (GetCachedProgress(uid, mobStateComponent, damageableComponent, mobThresholdsComponent) is not { } deathProgress) // Arcane-Edit: CalcProgress > GetCachedProgress
                 continue;
 
-            var worldPosition = _transform.GetWorldPosition(xform);
-            var worldMatrix = Matrix3Helpers.CreateTranslation(worldPosition);
+            // Arcane-Edit-Start: Reuse the world position used for visibility.
+            var worldMatrix = Matrix3Helpers.CreateTranslation(worldPos);
+            // Arcane-Edit-End
 
             var scaledWorld = Matrix3x2.Multiply(scaleMatrix, worldMatrix);
             var matty = Matrix3x2.Multiply(rotationMatrix, scaledWorld);
@@ -173,7 +179,7 @@ public sealed class EntityHealthBarOverlay : Overlay
     /// </summary>
     private (float ratio, bool inCrit)? CalcProgress(EntityUid uid, MobStateComponent component, DamageableComponent dmg, MobThresholdsComponent thresholds)
     {
-        var totalDamage = _mobThresholdSystem.CheckVitalDamage((uid, dmg)); // Trauma - use vital damage instead of GetTotalDamage
+        FixedPoint2 GetVitalDamage() => _mobThresholdSystem.CheckVitalDamage((uid, dmg)); // Arcane-Edit: Eager totalDamage local > GetVitalDamage() on demand
         if (_mobStateSystem.IsAlive(uid, component))
         {
             // Trauma - check softcrit first so it looks like old behaviour
@@ -182,7 +188,7 @@ public sealed class EntityHealthBarOverlay : Overlay
                 !_mobThresholdSystem.TryGetThresholdForState(uid, MobState.Dead, out threshold, thresholds))
                 return (1, false);
 
-            var ratio = 1 - ((FixedPoint2)(totalDamage / threshold)).Float();
+            var ratio = 1 - ((FixedPoint2)(GetVitalDamage() / threshold)).Float(); // Arcane-Edit: totalDamage > GetVitalDamage()
             return (ratio, false);
         }
 
@@ -196,7 +202,7 @@ public sealed class EntityHealthBarOverlay : Overlay
                 return (1, true);
             }
 
-            var ratio = 1 - ((totalDamage - critThreshold) / (deadThreshold - critThreshold)).Value.Float();
+            var ratio = 1 - ((GetVitalDamage() - critThreshold) / (deadThreshold - critThreshold)).Value.Float(); // Arcane-Edit: totalDamage > GetVitalDamage()
 
             return (ratio, true);
         }

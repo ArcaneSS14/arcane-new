@@ -15,6 +15,7 @@ using Content.Trauma.Shared.CosmicCult.Components;
 using Content.Trauma.Shared.CosmicCult.Prototypes;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Content.Shared._Arcane.Administration; // Arcane
 
 namespace Content.Trauma.Server.CosmicCult.Abilities;
 
@@ -48,6 +49,10 @@ public sealed partial class CosmicConversionSystem : EntitySystem
     {
         var target = args.Target;
 
+        // Arcane-Start
+        if (TryComp<PunishmentRestrictionComponent>(target, out var restriction) && restriction.HardRestricted)
+            return;
+        // Arcane-End
         if (!_mind.TryGetMind(target, out _, out _))
         {
             _popup.PopupEntity(Loc.GetString("cosmicability-convert-mindless"), ent, ent);

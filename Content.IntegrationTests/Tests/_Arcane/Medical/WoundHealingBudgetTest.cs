@@ -1,5 +1,6 @@
 #nullable enable
 using System.Linq;
+using Content.Arcane.Common.Medical.Skills;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Tests.Interaction;
@@ -10,11 +11,16 @@ using Content.Medical.Shared.DoAfter;
 using Content.Medical.Shared.Traumas;
 using Content.Medical.Shared.Wounds;
 using Content.Shared.Body;
+using Content.Shared.Body.Components;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DoAfter;
+using Content.Shared.FixedPoint;
 using Content.Shared.Medical;
 using Content.Shared.Medical.Healing;
+using Content.Shared.Metabolism;
 using Content.Shared.Stacks;
 using Content.Trauma.Shared.Knowledge.Systems;
 using Robust.Shared.GameObjects;
@@ -28,11 +34,54 @@ public sealed class WoundHealingBudgetTest : InteractionTest
     protected override string PlayerPrototype => "MobHuman";
     private static readonly EntProtoId BluntWound = "Blunt";
     private static readonly EntProtoId FirstAid = "FirstAidKnowledge";
+    private static readonly ProtoId<ReagentPrototype> Water = "Water";
+    private static readonly ProtoId<ReagentPrototype> Sugar = "Sugar";
     [SidedDependency(Side.Server)] private readonly BodySystem _body = null!;
     [SidedDependency(Side.Server)] private readonly WoundSystem _wounds = null!;
     [SidedDependency(Side.Server)] private readonly TraumaSystem _trauma = null!;
     [SidedDependency(Side.Server)] private readonly DamageableSystem _damage = null!;
     [SidedDependency(Side.Server)] private readonly SharedKnowledgeSystem _knowledge = null!;
+    [SidedDependency(Side.Server)] private readonly SharedSolutionContainerSystem _solutions = null!;
+
+    [TestCase("MobHuman", "Blood", 240, 81, 279, 0)]
+    [TestCase("MobGingerbread", "Butter", 300, 200, 320, 200)]
+    public async Task BloodPackFillsOnlyUsefulSpace(string species, string reagent, int initial, int water, int expected, int sugar)
+    {
+        await SpawnTarget(species);
+        var pack = await PlaceInHands("Bloodpack", 2);
+        await Server.WaitPost(() =>
+        {
+            var patient = STarget!.Value;
+            var stream = SComp<BloodstreamComponent>(patient);
+            stream.NextUpdate = STiming.CurTime + TimeSpan.FromMinutes(1);
+            foreach (var organ in _body.GetOrgans<MetabolizerComponent>(patient))
+                organ.Comp.NextUpdate = stream.NextUpdate;
+            Assert.That(_solutions.ResolveSolution(patient, stream.BloodSolutionName, ref stream.BloodSolution, out var blood), Is.True);
+            blood!.RemoveAllSolution();
+            blood.AddReagent(reagent, initial);
+            if (sugar > 0)
+                blood.AddReagent(Sugar.Id, sugar);
+            blood.AddReagent(Water.Id, water);
+            var uid = SEntMan.GetEntity(pack);
+            var heal = SComp<HealingComponent>(uid);
+            heal.Delay = TimeSpan.FromSeconds(0.1);
+            SEntMan.Dirty(uid, heal);
+        });
+
+        await Interact(awaitDoAfters: false);
+        await RunSeconds(0.4f);
+        await Server.WaitPost(() =>
+        {
+            var blood = SComp<BloodstreamComponent>(STarget!.Value).BloodSolution!.Value.Comp.Solution;
+            Assert.That(blood.Volume, Is.EqualTo(blood.MaxVolume));
+            Assert.That(blood.GetTotalPrototypeQuantity(reagent), Is.EqualTo((FixedPoint2) expected));
+            Assert.That(blood.GetTotalPrototypeQuantity(Sugar), Is.EqualTo((FixedPoint2) sugar));
+            Assert.That(blood.GetTotalPrototypeQuantity(Water), Is.EqualTo((FixedPoint2) water));
+            Assert.That(SComp<StackComponent>(SEntMan.GetEntity(pack)).Count, Is.EqualTo(1));
+            Assert.That(SComp<DoAfterComponent>(SPlayer).DoAfters.Values.Any(d =>
+                !d.Cancelled && !d.Completed && d.Args.Event is HealingDoAfterEvent), Is.False);
+        });
+    }
 
     [TestCase(false)]
     [TestCase(true)]
@@ -124,17 +173,22 @@ public sealed class WoundHealingBudgetTest : InteractionTest
         });
     }
 
-    [Test]
-    public async Task RepeatedHealingKeepsTheUsersDelayModifier()
+    [TestCase(0.5f, 0.8f)]
+    [TestCase(0.9f, 0.6f)]
+    public async Task RepeatedHealingKeepsConfiguredDelayAndTheUsersModifier(float baseDelay, float limbMultiplier)
     {
         await SpawnTarget("MobHuman");
         var pack = await PlaceInHands("Brutepack", 3);
+        var expectedDelay = 0d;
         await Server.WaitPost(() =>
         {
             var patient = STarget!.Value;
             var hand = _body.GetOrgan(SPlayer, "HandLeft")!.Value;
-            SEntMan.EnsureComponent<DoAfterDelayMultiplierComponent>(hand).Multiplier = 0.8f;
-            _knowledge.EnsureKnowledge(_knowledge.GetContainer(SPlayer)!.Value, FirstAid, 50);
+            SEntMan.EnsureComponent<DoAfterDelayMultiplierComponent>(hand).Multiplier = limbMultiplier;
+            _knowledge.EnsureKnowledge(_knowledge.GetContainer(SPlayer)!.Value, FirstAid, 5);
+            var skillTime = new GetHealingTimeMultiplierEvent(1f);
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref skillTime);
+            expectedDelay = baseDelay * limbMultiplier * skillTime.Multiplier;
 
             var selection = new GetTargetedPartEvent(patient);
             SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref selection);
@@ -145,7 +199,7 @@ public sealed class WoundHealingBudgetTest : InteractionTest
             var uid = SEntMan.GetEntity(pack);
             var healing = SComp<HealingComponent>(uid);
             healing.Damage = new DamageSpecifier { DamageDict = { ["Blunt"] = -5 } };
-            healing.Delay = TimeSpan.FromSeconds(1);
+            healing.Delay = TimeSpan.FromSeconds(baseDelay);
             SEntMan.Dirty(uid, healing);
         });
 
@@ -156,15 +210,15 @@ public sealed class WoundHealingBudgetTest : InteractionTest
         {
             var after = GetActiveHealing();
             started = after.StartTime;
-            Assert.That(after.Args.Delay.TotalSeconds, Is.EqualTo(0.8).Within(0.001), "first dose");
+            Assert.That(after.Args.Delay.TotalSeconds, Is.EqualTo(expectedDelay).Within(0.001), "first dose");
         });
 
-        await RunSeconds(0.9f);
+        await RunSeconds((float) expectedDelay + 0.1f);
         await Server.WaitPost(() =>
         {
             var after = GetActiveHealing();
             Assert.That(after.StartTime, Is.GreaterThan(started), "the first dose really completed");
-            Assert.That(after.Args.Delay.TotalSeconds, Is.EqualTo(0.8).Within(0.001), "repeated dose");
+            Assert.That(after.Args.Delay.TotalSeconds, Is.EqualTo(expectedDelay).Within(0.001), "repeated dose");
         });
 
         Content.Shared.DoAfter.DoAfter GetActiveHealing() => SComp<DoAfterComponent>(SPlayer).DoAfters.Values

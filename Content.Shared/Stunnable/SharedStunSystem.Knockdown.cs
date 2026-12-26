@@ -377,7 +377,7 @@ public abstract partial class SharedStunSystem
         return !ev.Cancelled;
     }
 
-    private bool StandingBlocked(Entity<KnockedDownComponent> entity)
+    public bool StandingBlocked(Entity<KnockedDownComponent> entity) // Arcane-Edit: private > public
     {
         if (!TryStand(entity))
             return true;

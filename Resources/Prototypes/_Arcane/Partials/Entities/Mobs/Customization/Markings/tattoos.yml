@@ -43,18 +43,19 @@
   groupWhitelist:
   - Demon
   - Felinid
+  - Milira
   - Oni
   - Harpy
   - Tajaran
   - Rodentia
   - Shadowkin
   - Plasmaman
-
 - type: marking
   id: TattooEyeLeft
   groupWhitelist:
   - Demon
   - Felinid
+  - Milira
   - Oni
   - Harpy
   - Tajaran

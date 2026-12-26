@@ -48,6 +48,10 @@
             - !type:EntityAnchored {}
           steps:
             - material: Plasteel
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               amount: 2
               doAfter: 1
 
@@ -295,9 +299,11 @@
             - tool: Prying
               doAfter: 5
 
+    # Arcane-Start: Preserve the existing reinforced girder edges when the Trauma partial adds leadWall.
     - node: reinforcedGirder
       entity: ReinforcedGirder
       edges:
+    # Arcane-End
         - to: reinforcedWall
           completed:
             - !type:SnapToGrid
@@ -306,6 +312,10 @@
             - !type:EntityAnchored { }
           steps:
             - material: Plasteel
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               amount: 2
               doAfter: 1
 
@@ -317,11 +327,23 @@
             - !type:EntityAnchored { }
           steps:
             - material: MetalRod
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               amount: 4
               doAfter: 1
             - tool: Screwing
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 2
             - material: Plasteel
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               amount: 2
               doAfter: 1
 
@@ -330,11 +352,23 @@
             - !type:EntityAnchored { }
           steps:
             - material: Steel
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               amount: 1
               doAfter: 1
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 4
             - material: Plasteel
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               amount: 1
               doAfter: 1
 
@@ -349,6 +383,10 @@
             - !type:EntityAnchored { }
           steps:
             - tool: Cutting
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 2
 
         # Arcane-Start: reinforced secret door from an unanchored reinforced girder
@@ -360,8 +398,25 @@
             anchored: false
           steps:
           - material: Plasteel
+            skills:
+              EngineeringKnowledge: 2
             amount: 2
             doAfter: 2
+        # Arcane-End
+
+        # Arcane-Start: Preserve reinforced girder edges while adding lead walls with the engineering skill requirement.
+        - to: leadWall
+          completed:
+            - !type:SnapToGrid
+              southRotation: true
+          conditions:
+            - !type:EntityAnchored { }
+          steps:
+            - material: Lead
+              skills:
+                EngineeringKnowledge: 2
+              amount: 2
+              doAfter: 1
         # Arcane-End
 
     - node: reinforcedWall
@@ -374,46 +429,82 @@
               amount: 2
           steps:
             - tool: Cutting
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 5
             - tool: Screwing
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 5
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 4
             - tool: Prying
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
             - tool: Anchoring
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 3
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 10
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 2
             - tool: Prying
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 1
             - tool: Screwing
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 0
             - tool: Cutting
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
 
     - node: reinforcedWallChitin
@@ -426,46 +517,82 @@
               amount: 2
           steps:
             - tool: Cutting
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 5
             - tool: Screwing
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 5
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 4
             - tool: Prying
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
             - tool: Anchoring
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 3
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 10
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 2
             - tool: Prying
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 1
             - tool: Screwing
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ReinforcedWallVisuals.DeconstructionStage"
                   data: 0
             - tool: Cutting
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
 
     - node: shuttleWall
@@ -481,48 +608,88 @@
               amount: 4
           steps:
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 10
             - tool: Cutting
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ShuttleWallVisuals.DeconstructionStage"
                   data: 5
             - tool: Screwing
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 2
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 5
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ShuttleWallVisuals.DeconstructionStage"
                   data: 4
             - tool: Prying
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 2
             - tool: Anchoring
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ShuttleWallVisuals.DeconstructionStage"
                   data: 3
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 10
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ShuttleWallVisuals.DeconstructionStage"
                   data: 2
             - tool: Prying
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ShuttleWallVisuals.DeconstructionStage"
                   data: 1
             - tool: Screwing
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
               completed:
                 - !type:VisualizerDataInt
                   key: "enum.ShuttleWallVisuals.DeconstructionStage"
                   data: 0
             - tool: Cutting
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 4
 
     - node: diagonalshuttleWall
@@ -539,24 +706,64 @@
           steps:
           #To-Do: Add deconstruct visuals
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 5
             - tool: Cutting
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
             - tool: Screwing
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 5
             - tool: Prying
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
             - tool: Anchoring
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 10
             - tool: Prying
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
             - tool: Screwing
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
             - tool: Cutting
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 1
 
     - node: wallrust
@@ -577,10 +784,18 @@
         - to: reinforcedWall
           steps:
             - tool: Welding
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 5 # Arcane-Edit: 2 > 5
         - to: reinforcedWall
           steps:
             - tool: Brushing
+              # Arcane-Start
+              skills:
+                EngineeringKnowledge: 2
+              # Arcane-End
               doAfter: 4
 
     # Arcane-Start
@@ -612,5 +827,7 @@
           amount: 2
         steps:
         - tool: Welding
+          skills:
+            EngineeringKnowledge: 2
           doAfter: 10
     # Arcane-End

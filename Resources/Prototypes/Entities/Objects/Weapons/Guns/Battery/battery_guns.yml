@@ -24,6 +24,7 @@
     startingCharge: 1000
   - type: StaticPrice
     price: 500
+  - type: Multishot # Arcane
 
 - type: entity
   abstract: true
@@ -151,6 +152,7 @@
     quickEquip: false
     slots:
     - Belt
+  - type: Multishot # Arcane
 
 - type: entity
   name: svalinn laser pistol
@@ -616,7 +618,7 @@
   components:
   # <Trauma>
   - type: WeaponClass
-    class: NonLethal
+    class: MeleeWeapon # Arcane-Edit: class: NonLethal > class: MeleeWeapon
   # </Trauma>
   - type: Sprite
     sprite: Objects/Weapons/Guns/Battery/practice_disabler.rsi

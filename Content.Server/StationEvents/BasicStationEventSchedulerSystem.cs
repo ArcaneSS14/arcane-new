@@ -52,12 +52,16 @@ namespace Content.Server.StationEvents
 
                 if (eventScheduler.TimeUntilNextEvent > 0)
                 {
-                    eventScheduler.TimeUntilNextEvent -= frameTime * _event.EventSpeedup; // Goobstation
+                    eventScheduler.TimeUntilNextEvent -= frameTime * (eventScheduler.IgnoreEventSpeedup ? 1f : _event.EventSpeedup); // Arcane-Edit: _event.EventSpeedup > (eventScheduler.IgnoreEventSpeedup ? 1f : _event.EventSpeedup)
                     continue;
                 }
 
-                _event.RunRandomEvent(eventScheduler.ScheduledGameRules);
+                var scheduled = _event.RunRandomEvent(eventScheduler.ScheduledGameRules); // Arcane-Edit: Ignore scheduling result > Track successful scheduling.
                 ResetTimer(eventScheduler);
+                // Arcane-Start
+                if (!scheduled)
+                    continue;
+                // Arcane-End
                 // <Trauma>
                 var ev = new RuleScheduledEvent();
                 RaiseLocalEvent(uid, ref ev);
@@ -66,7 +70,7 @@ namespace Content.Server.StationEvents
         }
 
         /// <summary>
-        /// Reset the event timer once the event is done.
+        /// Sets the delay before the next scheduling attempt. <!-- Arcane-Edit: Event completion > Next scheduling attempt. -->
         /// </summary>
         private void ResetTimer(BasicStationEventSchedulerComponent component)
         {

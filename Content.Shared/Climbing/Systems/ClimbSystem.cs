@@ -25,6 +25,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+using Content.Shared.Movement.Components; // Arcane
 
 namespace Content.Shared.Climbing.Systems;
 
@@ -224,7 +225,8 @@ public sealed partial class ClimbSystem : VirtualController
         if (ev.Cancelled)
             return false;
 
-        var args = new DoAfterArgs(EntityManager, user, comp.ClimbDelay, new ClimbDoAfterEvent(),
+        var delay = comp.ClimbDelay * (CompOrNull<HerculeanSpineComponent>(user)?.AthleticsMultiplier ?? 1f); // Arcane
+        var args = new DoAfterArgs(EntityManager, user, delay, new ClimbDoAfterEvent(), // Arcane-Edit: comp.ClimbDelay > delay
             entityToMove,
             target: climbable,
             used: entityToMove)
@@ -554,7 +556,12 @@ public sealed partial class ClimbSystem : VirtualController
         StopOrCancelClimb(uid, component);
     }
 
-    private void StopOrCancelClimb(EntityUid uid, ClimbingComponent component)
+    /// <!-- Arcane-Start -->
+    /// <summary>
+    /// Ends an active climb and restores its collision masks, or cancels a pending climb.
+    /// </summary>
+    /// <!-- Arcane-End -->
+    public void StopOrCancelClimb(EntityUid uid, ClimbingComponent component) // Arcane-Edit: private > public
     {
         if (component.IsClimbing)
         {

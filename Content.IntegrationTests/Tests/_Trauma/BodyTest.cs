@@ -8,13 +8,17 @@ using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Polymorph;
 using Content.Trauma.Shared.Body.Chips;
+// Arcane-Start
+using System.Linq;
+using Content.Shared.Preferences;
+// Arcane-End
 
 namespace Content.IntegrationTests.Tests._Trauma;
 
 public sealed class BodyTest : GameTest
 {
     private static EntProtoId Urist = "MobHuman";
-    private static EntProtoId<OrganChipComponent>[] TestChips = ["SkillChipLaser", "SkillChipHeavy", "SkillChipMining"];
+    private static EntProtoId<OrganChipComponent>[] TestChips = ["SkillChipShootingT1", "SkillChipEngineeringT1"]; // Arcane-Edit
     private static ProtoId<PolymorphPrototype> HumanoidPolymorph = "Bananamen";
 
     [SidedDependency(Side.Server)] private BodySystem _body = default!;
@@ -124,6 +128,26 @@ public sealed class BodyTest : GameTest
                         continue;
 
                     var mob = SSpawn(species.Prototype, map.GridCoords);
+                    // Arcane-Start
+                    if (species.ID == HumanoidCharacterProfile.DefaultSpecies.Id)
+                    {
+                        ProtoId<OrganCategoryPrototype> tail = "Tail";
+                        Assert.That(_body.GetOrgan(mob, tail), Is.Null);
+                        var profile = new HumanoidCharacterProfile
+                        {
+                            Appearance = new HumanoidCharacterAppearance(Color.White, Color.White, new()
+                            {
+                                [tail] = new() { [HumanoidVisualLayers.Tail] = [new("VulpTail", [Color.White, Color.Black])] },
+                            }),
+                        };
+                        var visuals = SEntMan.System<SharedVisualBodySystem>();
+                        visuals.ApplyProfileTo(mob, profile);
+                        var selectedTail = _body.GetOrgan(mob, tail);
+                        Assert.That(selectedTail, Is.Not.Null);
+                        var marks = SEntMan.GetComponent<VisualOrganMarkingsComponent>(selectedTail!.Value);
+                        Assert.That(marks.Markings[HumanoidVisualLayers.Tail].Single().MarkingId.Id, Is.EqualTo("VulpTail"));
+                    }
+                    // Arcane-End
                     foreach (var organ in _body.GetOrgans<VisualOrganMarkingsComponent>(mob))
                     {
                         var group = organ.Comp.MarkingData.Group;
@@ -178,7 +202,7 @@ public sealed class BodyTest : GameTest
             {
                 _chip.InstallChip(urist, id);
             }
-            Assert.That(CountChips(urist), Is.EqualTo(3), "Urist should have gained 3 skillchips after installing them");
+            Assert.That(CountChips(urist), Is.EqualTo(2), "Urist should have gained two skillchips after installing them"); // Arcane-Edit
 
             if (_polymorph.PolymorphEntity(urist, HumanoidPolymorph) is not { } nana)
             {
@@ -187,7 +211,7 @@ public sealed class BodyTest : GameTest
             }
 
             Assert.That(CountChips(urist), Is.EqualTo(0), "Urist shouldnt have skillchips after being polymorphed");
-            Assert.That(CountChips(nana), Is.EqualTo(3), "Banana should have transferred urist's skillchip from polymorphing");
+            Assert.That(CountChips(nana), Is.EqualTo(2), "Banana should have transferred both skillchips from polymorphing"); // Arcane-Edit
             SDel(nana);
             SDel(urist);
         });

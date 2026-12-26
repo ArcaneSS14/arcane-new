@@ -75,6 +75,22 @@ public sealed partial record PolymorphConfiguration
     [DataField(serverOnly: true)]
     public bool TransferDamage = true;
 
+    // Arcane-Start
+    /// <summary>
+    /// Whether subdermal implants follow the character between the two bodies.
+    /// When false, each body's implants stay in that body on transformation and reversion.
+    /// </summary>
+    [DataField(serverOnly: true)]
+    public bool TransferSubdermalImplants = true;
+
+    /// <summary>
+    /// Whether martial arts follow the character between the two bodies.
+    /// Other knowledge is transferred normally even when this is false.
+    /// </summary>
+    [DataField(serverOnly: true)]
+    public bool TransferMartialArts = true;
+    // Arcane-End
+
     /// <summary>
     /// Whether or not the entity transfers its name between forms.
     /// </summary>

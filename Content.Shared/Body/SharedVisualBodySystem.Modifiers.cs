@@ -59,7 +59,11 @@ public abstract partial class SharedVisualBodySystem
         if (!Resolve(source, ref source.Comp) || !Resolve(target, ref target.Comp))
             return;
 
-        CopyDirectionalAppearance(source.Owner, target.Owner); // Arcane
+        PrepareCopiedHumanTail(source.Owner, target.Owner); // Arcane
+        // Arcane-Start
+        CopyDirectionalAppearance(source.Owner, target.Owner);
+        CopyArcanaLegAppearance(source.Owner, target.Owner);
+        // Arcane-End
 
         var sourceOrgans = _container.EnsureContainer<Container>(source, BodyComponent.ContainerID);
 
@@ -146,22 +150,33 @@ public abstract partial class SharedVisualBodySystem
         RaiseLocalEvent(ent, ref markingsEvt);
     }
 
-    private void ApplyAppearanceTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterAppearance appearance, Sex sex)
+    private void ApplyAppearanceTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterAppearance appearance, Sex sex, IReadOnlySet<EntityUid>? organs = null) // Arcane-Edit: apply to all organs unless a snapshot is supplied
     {
         if (!Resolve(ent, ref ent.Comp))
             return;
 
         SetEarsAboveHair((ent.Owner, ent.Comp), appearance.EarsAboveHair); // Arcane
 
-        ApplyProfile(ent,
-            new()
+        // Arcane-Edit-Start: Build the appearance data for either relay path.
+        var profile = new OrganProfileData
+        // Arcane-Edit-End
         {
             Sex = sex,
             SkinColor = appearance.SkinColor,
             EyeColor = appearance.EyeColor,
-        });
+        }; // Arcane-Edit: }); > };
 
         var markingsEvt = new ApplyOrganMarkingsEvent(appearance.Markings);
+        // Arcane-Start: Do not apply a disguise profile to organs outside the snapshot.
+        if (organs != null)
+        {
+            RelayProfileEventToOrgans(ent.Owner, organs, new ApplyOrganProfileDataEvent(profile, null));
+            RelayProfileEventToOrgans(ent.Owner, organs, markingsEvt);
+            return;
+        }
+        // Arcane-End
+
+        ApplyProfile(ent, profile); // Arcane
         RaiseLocalEvent(ent, ref markingsEvt);
     }
 
@@ -174,8 +189,54 @@ public abstract partial class SharedVisualBodySystem
     [PublicAPI]
     public void ApplyProfileTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile)
     {
+        PrepareProfileHumanTail(ent.Owner, profile); // Arcane
+        ApplyCompleteAppearanceTo(ent, profile); // Arcane-Edit: ApplyAppearanceTo > ApplyCompleteAppearanceTo
+    }
+
+    // Arcane-Start: Only a complete appearance application sets the wearer's native form.
+    private void ApplyCompleteAppearanceTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile)
+    {
+        if (!Resolve(ent, ref ent.Comp))
+            return;
+
+        ApplyArcanaLegAppearance((ent.Owner, ent.Comp), profile.Appearance, profile.Species.Id == "Demon");
         ApplyAppearanceTo(ent, profile.Appearance, profile.Sex);
     }
+    // Arcane-End
+
+    // Arcane-Start
+    /// <summary>
+    /// Applies a disguise profile's leg appearance and updates only the selected attached organs.
+    /// </summary>
+    public void ApplyProfileTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile, IReadOnlySet<EntityUid> organs)
+        => ApplyProfileTo(ent, profile, organs, GetArcanaLegAppearance(profile.Appearance, profile.Species.Id == "Demon"));
+
+    /// <summary>
+    /// Applies the supplied leg appearance, including a null snapshot when restoring a non-Arcana.
+    /// </summary>
+    public void ApplyProfileTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile,
+        IReadOnlySet<EntityUid> organs, ArcanaLegAppearance? arcanaLegs)
+    {
+        if (!Resolve(ent, ref ent.Comp))
+            return;
+
+        SetArcanaLegAppearance((ent.Owner, ent.Comp), arcanaLegs);
+        ApplyAppearanceTo(ent, profile.Appearance, profile.Sex, organs);
+    }
+
+    private void RelayProfileEventToOrgans<T>(EntityUid body, IReadOnlySet<EntityUid> organs, T args) where T : struct
+    {
+        if (!TryComp<BodyComponent>(body, out var component) || component.Organs == null)
+            return;
+
+        var ev = new BodyRelayedEvent<T>((body, component), args);
+        foreach (var organ in component.Organs.ContainedEntities)
+        {
+            if (organs.Contains(organ))
+                RaiseLocalEvent(organ, ref ev);
+        }
+    }
+    // Arcane-End
 
     /// <summary>
     /// Applies profile data to all visual organs within the body.

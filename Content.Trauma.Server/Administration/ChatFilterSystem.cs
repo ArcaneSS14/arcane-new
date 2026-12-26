@@ -13,6 +13,7 @@ using Content.Trauma.Shared.Administration;
 using Robust.Shared.Configuration;
 using Robust.Shared.Player;
 using System.Text.RegularExpressions;
+using Content.Shared._Arcane.Administration; // Arcane
 
 namespace Content.Trauma.Server.Administration;
 
@@ -26,6 +27,14 @@ public sealed partial class ChatFilterSystem : EntitySystem
     [Dependency] private EntityQuery<ActorComponent> _actorQuery = default!;
 
     private List<(Regex, ChatFilterPrototype)> _filters = new();
+
+    // Arcane-Start
+    [SubscribeLocalEvent]
+    private void OnBanWebhookNameCheck(ref BanWebhookNameCheckEvent args)
+    {
+        args.Allowed &= IsNameAllowed(args.Name, args.Name);
+    }
+    // Arcane-End
 
     public override void Initialize()
     {

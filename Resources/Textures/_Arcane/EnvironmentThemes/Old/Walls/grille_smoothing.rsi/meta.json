@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original artwork by MattFright, modified by LordZirconium | Trauma Station atlas, used by OldArcane environment theme (state aliases as needed).",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "full"
+    },
+    {
+      "name": "broken"
+    },
+    {
+      "name": "grille0",
+      "directions": 4
+    },
+    {
+      "name": "grille1",
+      "directions": 4
+    },
+    {
+      "name": "grille2",
+      "directions": 4
+    },
+    {
+      "name": "grille3",
+      "directions": 4
+    },
+    {
+      "name": "grille4",
+      "directions": 4
+    },
+    {
+      "name": "grille5",
+      "directions": 4
+    },
+    {
+      "name": "grille6",
+      "directions": 4
+    },
+    {
+      "name": "grille7",
+      "directions": 4
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Trauma.Common.Knowledge.Components; // Arcane
 
 namespace Content.Trauma.Common.Knowledge;
 
@@ -40,16 +41,31 @@ public partial record struct KnowledgeProfile
     /// <summary>
     /// Verify potentially outdated/untrusted profile data.
     /// </summary>
-    public static KnowledgeProfile Verify(Dictionary<string, int> mastery, IPrototypeManager proto)
+    public static KnowledgeProfile Verify(Dictionary<string, int> mastery, IPrototypeManager proto, IComponentFactory factory) // Arcane-Edit: Verify(mastery, proto) > Verify(mastery, proto, factory)
     {
         var profile = new KnowledgeProfile();
-        foreach (var (id, change) in mastery)
+        // Arcane-Edit-Start
+        var total = 0;
+        foreach (var (id, level) in mastery)
+        // Arcane-Edit-End
         {
-            // let's hope nobody ever changes a knowledge prototype to become non-knowledge...
-            if (!proto.HasIndex(id))
+            // Arcane-Edit-Start
+            // Deleted skills and non-selectable knowledge do not invalidate the remaining choices.
+            if (!proto.TryIndex<EntityPrototype>(id, out var entity) ||
+                !entity.TryComp<KnowledgeComponent>(out var skill, factory) || skill.Costs is not { } costs)
+            // Arcane-Edit-End
                 continue;
 
-            profile.Mastery[id] = change;
+            // Arcane-Edit-Start
+            if (level < KnowledgeComponent.MinSkillLevel || level > KnowledgeComponent.MaxSkillLevel || level >= costs.Length)
+                return new KnowledgeProfile();
+
+            total += costs[level];
+            if (total > KnowledgeComponent.CharacterPointLimit)
+                return new KnowledgeProfile();
+
+            profile.Mastery[id] = level;
+            // Arcane-Edit-End
         }
         return profile;
     }

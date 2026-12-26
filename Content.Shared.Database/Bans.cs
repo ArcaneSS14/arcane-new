@@ -14,6 +14,11 @@ public enum BanType : byte
     /// A ban from playing one or more roles.
     /// </summary>
     Role,
+    // Arcane-Start
+    DClass = 2,
+    Pacifism = 3,
+    HardPacifism = 4,
+    // Arcane-End
 }
 
 /// <summary>

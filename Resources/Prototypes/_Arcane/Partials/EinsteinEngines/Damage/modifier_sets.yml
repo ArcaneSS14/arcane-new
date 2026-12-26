@@ -1,5 +1,6 @@
 - type: damageModifierSet
   id: IPC
+  organMaterialOnly: true
   coefficients:
     Heat: 1.4
     Radiation: 0.2

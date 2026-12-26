@@ -8,6 +8,10 @@ using Content.Shared.Administration;
 using Content.Shared.Database;
 using Content.Shared.Eui;
 using Robust.Shared.Network;
+// Arcane-Start
+using System.Collections.Immutable;
+using System.Threading.Tasks;
+// Arcane-End
 
 namespace Content.Server.Administration;
 
@@ -39,7 +43,14 @@ public sealed partial class BanPanelEui : BaseEui
     public override EuiStateBase GetNewState()
     {
         var hasBan = _admins.HasAdminFlag(Player, AdminFlags.Ban);
-        return new BanPanelEuiState(PlayerName, hasBan);
+        // Arcane-Edit-Start
+        return new BanPanelEuiState(PlayerName, hasBan)
+        {
+            ActivePunishments = hasBan && _punishmentListStatus == PunishmentListStatus.Ready ? _activePunishments : [],
+            SubmittingBan = hasBan && _submittingBan,
+            RestrictionsStatus = hasBan ? _punishmentListStatus : PunishmentListStatus.None,
+        };
+        // Arcane-Edit-End
     }
 
     public override void HandleMessage(EuiMessageBase msg)
@@ -48,8 +59,13 @@ public sealed partial class BanPanelEui : BaseEui
 
         switch (msg)
         {
+            // Arcane-Start
+            case BanPanelEuiStateMsg.PardonPunishmentRequest r:
+                PardonPunishment(r.PunishmentId);
+                break;
+            // Arcane-End
             case BanPanelEuiStateMsg.CreateBanRequest r:
-                BanPlayer(r.Ban);
+                SubmitBan(r.Ban); // Arcane-Edit: Untracked submission > Per-view submission
                 break;
             case BanPanelEuiStateMsg.GetPlayerInfoRequest r:
                 ChangePlayer(r.PlayerUsername);
@@ -57,7 +73,7 @@ public sealed partial class BanPanelEui : BaseEui
         }
     }
 
-    private async void BanPlayer(Ban ban)
+    private async Task BanPlayer(Ban ban) // Arcane-Edit: async void > Task observed by the submitting view
     {
         if (!_admins.HasAdminFlag(Player, AdminFlags.Ban))
         {
@@ -73,7 +89,32 @@ public sealed partial class BanPanelEui : BaseEui
             return;
         }
 
-        var isRoleBan = ban.BannedJobs?.Length > 0 || ban.BannedAntags?.Length > 0;
+        // Arcane-Start
+        if (!Enum.IsDefined(ban.Type) || !Enum.IsDefined(ban.Severity) || string.IsNullOrWhiteSpace(ban.Reason))
+        {
+            _chat.DispatchServerMessage(Player, Loc.GetString("ban-panel-invalid-selection"));
+            return;
+        }
+
+        if (!Ban.IsDurationInRange(ban.BanDurationMinutes, DateTimeOffset.Now))
+        {
+            _chat.DispatchServerMessage(Player, Loc.GetString("ban-panel-invalid-duration"));
+            return;
+        }
+        // Arcane-End
+
+        var hasRoles = ban.BannedJobs?.Length > 0 || ban.BannedAntags?.Length > 0; // Arcane-Edit: isRoleBan > hasRoles
+        // Arcane-Start
+        if (ban.Type == BanType.Role && !hasRoles ||
+            hasRoles && ban.Type is BanType.DClass or BanType.Pacifism or BanType.HardPacifism)
+        {
+            _chat.DispatchServerMessage(Player, Loc.GetString("ban-panel-invalid-selection"));
+            return;
+        }
+
+        var isRoleBan = ban.Type == BanType.Role || hasRoles;
+        var selection = _punishmentPlayerRevision;
+        // Arcane-End
 
         CreateBanInfo banInfo = isRoleBan ? new CreateRoleBanInfo(ban.Reason) : new CreateServerBanInfo(ban.Reason);
         banInfo.WithWebhookReason(ban.WebhookReason); // Trauma
@@ -86,7 +127,11 @@ public sealed partial class BanPanelEui : BaseEui
         (IPAddress, int)? addressRange = null;
         if (ban.IpAddress is not null)
         {
-            if (!IPAddress.TryParse(ban.IpAddress, out var ipAddress) || !uint.TryParse(ban.IpAddressHid, out var hidInt) || hidInt > Ipv6_CIDR || hidInt > Ipv4_CIDR && ipAddress.AddressFamily == AddressFamily.InterNetwork)
+            // Arcane-Edit-Start
+            if (!IPAddress.TryParse(ban.IpAddress, out var ipAddress) || !uint.TryParse(ban.IpAddressHid, out var hidInt) ||
+                !Ban.TryNormalizeMappedAddress(ref ipAddress, ref hidInt) || hidInt > 128 ||
+                hidInt > Ipv4_CIDR && ipAddress.AddressFamily == AddressFamily.InterNetwork)
+            // Arcane-Edit-End
             {
                 _chat.DispatchServerMessage(Player, Loc.GetString("ban-panel-invalid-ip"));
                 return;
@@ -99,28 +144,29 @@ public sealed partial class BanPanelEui : BaseEui
         }
 
         var targetUid = ban.Target is not null ? PlayerId : null;
-        addressRange = ban.UseLastIp && LastAddress is not null ? (LastAddress, LastAddress.AddressFamily == AddressFamily.InterNetworkV6 ? Ipv6_CIDR : Ipv4_CIDR) : addressRange;
+        addressRange = ban.UseLastIp ? LastBanAddress(LastAddress) : addressRange; // Arcane-Edit: Raw last address > Canonical range of the selected target
         var targetHWid = ban.UseLastHwid ? LastHwid : ban.Hwid;
-        if (ban.Target != null && ban.Target != PlayerName || Guid.TryParse(ban.Target, out var parsed) && parsed != PlayerId)
+        var targetModernHwids = ban.UseLastHwid ? _lastModernHwids : []; // Arcane
+        if (ban.Target != null && (PlayerId == null || ban.Target != PlayerName) || Guid.TryParse(ban.Target, out var parsed) && parsed != PlayerId) // Arcane-Edit: Mismatched target > Unresolved or mismatched target
         {
             var located = await _playerLocator.LookupIdByNameOrIdAsync(ban.Target);
+            // Arcane-Start
+            if (_viewClosed || !_admins.HasAdminFlag(Player, AdminFlags.Ban) ||
+                (selection != _punishmentPlayerRevision && located?.UserId != PlayerId))
+                return;
+            // Arcane-End
             if (located == null)
             {
                 _chat.DispatchServerMessage(Player, Loc.GetString("cmd-ban-player"));
                 return;
             }
             targetUid = located.UserId;
-            var targetAddress = located.LastAddress;
-            if (ban.UseLastIp && targetAddress != null)
-            {
-                if (targetAddress.IsIPv4MappedToIPv6)
-                    targetAddress = targetAddress.MapToIPv4();
-
-                // Ban /64 for IPv6, /32 for IPv4.
-                var hid = targetAddress.AddressFamily == AddressFamily.InterNetworkV6 ? Ipv6_CIDR : Ipv4_CIDR;
-                addressRange = (targetAddress, hid);
-            }
+            // Arcane-Edit-Start
+            if (ban.UseLastIp)
+                addressRange = LastBanAddress(located.LastAddress);
+            // Arcane-Edit-End
             targetHWid = ban.UseLastHwid ? located.LastHWId : ban.Hwid;
+            targetModernHwids = ban.UseLastHwid ? located.LastModernHWIds : []; // Arcane
         }
 
         if (addressRange != null)
@@ -130,6 +176,21 @@ public sealed partial class BanPanelEui : BaseEui
             banInfo.AddUser(targetUid.Value, ban.Target!);
 
         banInfo.AddHWId(targetHWid);
+        // Arcane-Start
+        if (targetModernHwids.IsDefault)
+            targetModernHwids = [];
+        foreach (var hwid in targetModernHwids)
+        {
+            if (targetHWid is { Type: HwidType.Modern } primary && primary.Hwid.AsSpan().SequenceEqual(hwid.AsSpan()))
+                continue;
+            banInfo.AddHWId(new ImmutableTypedHwid(hwid, HwidType.Modern));
+        }
+        // Arcane-End
+
+        // Arcane-Start
+        if (_viewClosed || !_admins.HasAdminFlag(Player, AdminFlags.Ban))
+            return;
+        // Arcane-End
 
         if (isRoleBan)
         {
@@ -148,7 +209,7 @@ public sealed partial class BanPanelEui : BaseEui
         }
         else
         {
-            if (ban.Erase && targetUid is not null)
+            if (ban.Type == BanType.Server && ban.Erase && targetUid is not null) // Arcane-Edit: ban.Erase > Server ban && ban.Erase
             {
                 try
                 {
@@ -161,24 +222,70 @@ public sealed partial class BanPanelEui : BaseEui
                 }
             }
 
-            _banManager.CreateServerBan((CreateServerBanInfo)banInfo);
+            // Arcane-Edit-Start
+            var punishmentInfo = (CreateServerBanInfo)banInfo;
+            switch (ban.Type)
+            {
+                case BanType.DClass:
+                    await _banManager.CreateDClassBan(punishmentInfo);
+                    break;
+                case BanType.Pacifism:
+                    await _banManager.CreatePacifismBan(punishmentInfo);
+                    break;
+                case BanType.HardPacifism:
+                    await _banManager.CreateHardPacifismBan(punishmentInfo);
+                    break;
+                case BanType.Server:
+                    _banManager.CreateServerBan(punishmentInfo);
+                    break;
+            }
+            // Arcane-Edit-End
         }
 
-        Close();
+        if (!_viewClosed && (selection == _punishmentPlayerRevision || targetUid != null && targetUid == PlayerId)) // Arcane
+            Close(); // Arcane-Edit: Always close > Close only the submitted view
     }
 
     public async void ChangePlayer(string playerNameOrId)
     {
-        var located = await _playerLocator.LookupIdByNameOrIdAsync(playerNameOrId);
-        ChangePlayer(located?.UserId, located?.Username ?? string.Empty, located?.LastAddress, located?.LastHWId);
+        // Arcane-Edit-Start
+        ChangePlayer(null, playerNameOrId, null, null);
+        var request = _playerLookupRevision;
+        try
+        {
+            var located = await _playerLocator.LookupIdByNameOrIdAsync(playerNameOrId);
+            if (_viewClosed || request != _playerLookupRevision)
+                return;
+            ChangePlayer(located?.UserId, located?.Username ?? string.Empty, located?.LastAddress, located?.LastHWId,
+                located?.LastModernHWIds ?? [], located?.LastLegacyHWId);
+        }
+        catch (Exception e)
+        {
+            if (_viewClosed || request != _playerLookupRevision || !_admins.HasAdminFlag(Player, AdminFlags.Ban))
+                return;
+            _sawmill.Error($"Error while looking up the ban panel player:\n{e}");
+            _punishmentListStatus = PunishmentListStatus.Failed;
+            StateDirty();
+        }
+        // Arcane-Edit-End
     }
 
-    public void ChangePlayer(NetUserId? playerId, string playerName, IPAddress? lastAddress, ImmutableTypedHwid? lastHwid)
+    public void ChangePlayer(NetUserId? playerId, string playerName, IPAddress? lastAddress, ImmutableTypedHwid? lastHwid, ImmutableArray<ImmutableArray<byte>> lastModernHwids = default, ImmutableArray<byte>? lastLegacyHwid = null) // Arcane-Edit: Four arguments > Optional modern and legacy HWIDs
     {
         PlayerId = playerId;
         PlayerName = playerName;
         LastAddress = lastAddress;
         LastHwid = lastHwid;
+        // Arcane-Start
+        _lastModernHwids = lastModernHwids.IsDefault ? [] : lastModernHwids;
+        _lastLegacyHwid = lastLegacyHwid ?? (lastHwid is { Type: HwidType.Legacy } legacy ? legacy.Hwid : null);
+        _playerLookupRevision++;
+        _activePunishments = [];
+        _punishmentListStatus = string.IsNullOrWhiteSpace(playerName) && playerId == null
+            ? PunishmentListStatus.None : PunishmentListStatus.Loading;
+        _punishmentPlayerRevision++;
+        RefreshPunishments();
+        // Arcane-End
         StateDirty();
     }
 
@@ -186,12 +293,17 @@ public sealed partial class BanPanelEui : BaseEui
     {
         base.Opened();
         _admins.OnPermsChanged += OnPermsChanged;
+        _banManager.PunishmentBansChanged += OnPunishmentChanged; // Arcane
     }
 
     public override void Closed()
     {
         base.Closed();
         _admins.OnPermsChanged -= OnPermsChanged;
+        // Arcane-Start
+        _viewClosed = true;
+        _banManager.PunishmentBansChanged -= OnPunishmentChanged;
+        // Arcane-End
     }
 
     private void OnPermsChanged(AdminPermsChangedEventArgs args)
@@ -201,6 +313,7 @@ public sealed partial class BanPanelEui : BaseEui
             return;
         }
 
+        RefreshPunishments(); // Arcane
         StateDirty();
     }
 }

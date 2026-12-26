@@ -28,9 +28,28 @@ public sealed partial class KnowledgeTab : Control
     private readonly SpriteSystem _sprite;
     // Arcane-Start
     private const float RefreshDelay = 0.25f;
-    private const int ExpertMastery = 3;
 
     private static readonly ProtoId<KnowledgeCategoryPrototype> LanguageCategory = "Language";
+    private static readonly Dictionary<ProtoId<KnowledgeCategoryPrototype>, int> CategoryOrder = new()
+    {
+        ["Medical"] = 0,
+        ["Crafting"] = 1,
+        ["Physical"] = 2,
+        ["MeleeCombat"] = 3,
+        ["RangedCombat"] = 4,
+        [LanguageCategory] = int.MaxValue,
+    };
+    private static readonly Dictionary<EntProtoId, int> SkillOrder = new()
+    {
+        ["FirstAidKnowledge"] = 0,
+        ["SurgeryKnowledge"] = 1,
+        ["EngineeringKnowledge"] = 2,
+        ["ThrowingKnowledge"] = 3,
+        ["MeleeWeaponKnowledge"] = 4,
+        ["MeleeKnowledge"] = 5,
+        ["ShieldKnowledge"] = 6,
+        ["ShootingKnowledge"] = 7,
+    };
 
     private readonly Dictionary<ProtoId<KnowledgeCategoryPrototype>, (Collapsible Group, BoxContainer Stack)> _groups = new();
     private readonly Dictionary<(ProtoId<KnowledgeCategoryPrototype>, string), KnowledgeEntry> _entries = new();
@@ -113,9 +132,13 @@ public sealed partial class KnowledgeTab : Control
         var groupIndex = -1;
         var entryIndex = 0;
         var count = 0;
-        var experts = 0;
         // the only sort on this path, GrabAllKnowledge leaves it to here
-        var sorted = (knowledge ?? []).OrderBy(skill => skill.Category).ThenBy(skill => skill.Info.Name).ThenBy(skill => skill.Info.Id);
+        var sorted = (knowledge ?? [])
+            .OrderBy(skill => CategoryOrder.GetValueOrDefault(skill.Category, int.MaxValue - 1))
+            .ThenBy(skill => skill.Category)
+            .ThenBy(skill => SkillOrder.GetValueOrDefault((EntProtoId) skill.Info.Id, int.MaxValue))
+            .ThenBy(skill => skill.Info.Name)
+            .ThenBy(skill => skill.Info.Id);
         foreach (var (groupId, info) in sorted)
         {
             // sorted by category, so each group only needs finding once
@@ -146,13 +169,11 @@ public sealed partial class KnowledgeTab : Control
                 continue;
 
             count++;
-            if (_knowledge.GetMastery(info.NetLevel) >= ExpertMastery)
-                experts++;
         }
 
         RemoveStale();
         UpdateTitles();
-        KnowledgeSummary.Text = Loc.GetString("knowledge-tab-summary", ("count", count), ("experts", experts));
+        KnowledgeSummary.Text = Loc.GetString("knowledge-tab-summary", ("count", count));
     }
 
     private (Collapsible Group, BoxContainer Stack) EnsureGroup(ProtoId<KnowledgeCategoryPrototype> id)
@@ -169,7 +190,10 @@ public sealed partial class KnowledgeTab : Control
         };
         body.AddChild(stack);
 
-        var group = new Collapsible(Loc.GetString(_proto.Index(id).Name), body);
+        var group = new Collapsible(Loc.GetString(_proto.Index(id).Name), body)
+        {
+            BodyVisible = id != LanguageCategory,
+        };
         KnowledgeBox.AddChild(group);
         return _groups[id] = (group, stack);
     }

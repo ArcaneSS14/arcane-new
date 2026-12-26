@@ -47,14 +47,20 @@ public readonly record struct GhostWarpPortrait(string? Prototype, GhostWarpHuma
 /// </remarks>
 [Serializable, NetSerializable]
 public sealed record GhostWarpHumanoidPortrait(string Species, byte BodySex, bool EarsAboveHair, bool HasCompleteOrganList,
-    List<GhostWarpOrganPortrait> Organs, Dictionary<string, string> Clothing);
+    List<GhostWarpOrganPortrait> Organs, Dictionary<string, string> Clothing, GhostWarpArcanaLegs? ArcanaLegs = null);
+
+/// <summary>
+/// Recipient's leg appearance, independent of the physical organs in the snapshot.
+/// </summary>
+[Serializable, NetSerializable]
+public readonly record struct GhostWarpArcanaLegs(bool Hoofed, Color? LeftHoof, Color? RightHoof);
 
 /// <summary>
 /// Appearance of one visible body part, including a replacement part's sprite and tint.
 /// </summary>
 [Serializable, NetSerializable]
 public sealed record GhostWarpOrganPortrait(string Category, byte Sex, Color SkinColor, Color EyeColor,
-    List<GhostWarpMarkingPortrait> Markings, SpriteSpecifier? Sprite, Color? Tint);
+    List<GhostWarpMarkingPortrait> Markings, SpriteSpecifier? Sprite, Color? Tint, byte? ShapeLayer = null);
 
 [Serializable, NetSerializable]
 public sealed record GhostWarpMarkingPortrait(byte Layer, string Id, List<Color> Colors, bool IsChild);

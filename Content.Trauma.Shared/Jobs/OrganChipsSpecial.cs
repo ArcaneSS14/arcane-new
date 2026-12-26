@@ -13,13 +13,21 @@ public sealed partial class OrganChipsSpecial : JobSpecial
     [DataField(required: true)]
     public List<EntProtoId<OrganChipComponent>> Chips = default!;
 
+    /* // Arcane-Edit-Start
+    /// <summary>
+    /// Optional role-specific brain capacity, used by three-chip roles before neural docks exist.
+    /// </summary>
+    [DataField]
+    public int? Limit;
+
+    */ // Arcane-Edit-End
     public override void AfterEquip(EntityUid mob)
     {
         var entMan = IoCManager.Resolve<IEntityManager>();
         var sys = entMan.System<OrganChipSystem>();
         foreach (var id in Chips)
         {
-            sys.InstallChip(mob, id);
+            sys.InstallChip(mob, id); // Arcane-Edit: Role capacity override > organ-defined capacity
         }
     }
 }

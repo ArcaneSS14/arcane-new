@@ -7,7 +7,7 @@
   components:
   # <Trauma>
   - type: WeaponClass
-    class: Rifle
+    class: Ranged # Arcane-Edit: class: Rifle > class: Ranged
   # </Trauma>
   - type: Sprite
   - type: Item
@@ -67,6 +67,7 @@
     sound:
       collection: RiflesDrop
   # Goobstation edit end
+  - type: Multishot # Arcane
 
 - type: entity
   name: AKM
