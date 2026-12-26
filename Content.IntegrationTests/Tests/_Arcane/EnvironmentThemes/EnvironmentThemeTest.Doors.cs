@@ -13,6 +13,7 @@ using Content.Shared.Tools.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane.EnvironmentThemes;
@@ -182,6 +183,12 @@ public sealed partial class EnvironmentThemeTest
             var uid = CSpawn(prototype);
             var sprite = CComp<SpriteComponent>(uid);
             var reinforced = prototype == "ReinforcedSecretDoor";
+            var door = CComp<DoorComponent>(uid);
+            var playback = reinforced ? 0.6 : 1.2;
+            Assert.That(door.OpeningAnimationTime.TotalSeconds, Is.EqualTo(playback).Within(0.00001));
+            Assert.That(door.ClosingAnimationTime.TotalSeconds, Is.EqualTo(playback).Within(0.00001));
+            foreach (var phase in new[] { door.OpenTimeOne, door.OpenTimeTwo, door.CloseTimeOne, door.CloseTimeTwo })
+                Assert.That(phase.TotalSeconds, Is.EqualTo(0.2).Within(0.00001));
             var count = sprite.AllLayers.Count() - (reinforced ? 4 : 0);
             var body = Layer(uid, DoorVisualLayers.Base);
             var wall = CSpawn("WallReinforced");
@@ -242,10 +249,23 @@ public sealed partial class EnvironmentThemeTest
             {
                 foreach (var finishIn in new[] { OldEnvironment, NativeEnvironment })
                 {
+                    _themes.ApplyTheme(finishIn.Id);
+                    var native = finishIn == NativeEnvironment;
+                    foreach (var name in new[] { door.OpeningSpriteState, door.ClosingSpriteState })
+                    {
+                        Assert.That(body.ActualRsi!.TryGetState(name, out var clip), Is.True);
+                        Assert.That(clip!.AnimationLength, Is.EqualTo(playback).Within(0.00001));
+                        Assert.That(clip.RsiDirections, Is.EqualTo(native ? RsiDirectionType.Dir4 : RsiDirectionType.Dir1));
+                        Assert.That(clip.DelayCount, Is.EqualTo(native ? 15 : 6));
+                    }
+
                     _themes.ApplyTheme(NativeEnvironment.Id);
                     SetDoorState(uid, DoorState.Open);
                     SetDoorState(uid, DoorState.Closing);
                     Assert.That(_animations.HasRunningAnimation(uid, DoorComponent.CloseKey), Is.True);
+                    _animations.FrameUpdate(0.2f);
+                    var elapsed = body.AnimationTime;
+                    Assert.That(elapsed, Is.GreaterThan(0f));
                     SetDoorState(uid, DoorState.Closed);
                     Assert.That(body.Visible, Is.True, "Closing playback must finish before the disguise appears.");
 
@@ -253,10 +273,11 @@ public sealed partial class EnvironmentThemeTest
                     Assert.That(body.Visible, Is.True, "Switching themes must not conceal a running closing animation.");
                     _themes.ApplyTheme(finishIn.Id);
                     Assert.That(body.Visible, Is.True);
+                    Assert.That(body.AnimationTime, Is.EqualTo(elapsed).Within(0.00001));
                     foreach (var key in CComp<IconSmoothComponent>(uid).States.Single().EnumerateLayerKeys())
                         Assert.That(Layer(uid, key).Visible, Is.False);
 
-                    _animations.FrameUpdate((float) CComp<DoorComponent>(uid).ClosingAnimationTime.TotalSeconds + 0.1f);
+                    _animations.FrameUpdate((float) door.ClosingAnimationTime.TotalSeconds - 0.2f + 0.01f);
                     Assert.That(_animations.HasRunningAnimation(uid, DoorComponent.CloseKey), Is.False);
                     Assert.That(body.Visible, Is.False);
                     foreach (var key in CComp<IconSmoothComponent>(uid).States.Single().EnumerateLayerKeys())

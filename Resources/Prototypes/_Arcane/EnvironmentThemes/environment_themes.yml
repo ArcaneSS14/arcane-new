@@ -6,8 +6,8 @@
   defaultAirlockTheme: NewArcaneAirlocks
   sortOrder: 0
   rules:
-  - sourceRsi: _Trauma/Structures/Doors/reinforced_secret_door.rsi
-    targetRsi: _Trauma/Structures/Doors/reinforced_secret_door.rsi
+  - sourceRsi: _Arcane/Structures/Doors/reinforced_secret_door.rsi
+    targetRsi: _Arcane/Structures/Doors/reinforced_secret_door.rsi
     prototypes: [ ReinforcedSecretDoor ]
     secretDoor:
       wallRsi: Structures/Walls/solid-reinforced.rsi
@@ -91,7 +91,7 @@
       - marble
       - grilles
       - doors
-  - sourceRsi: _Trauma/Structures/Doors/reinforced_secret_door.rsi
+  - sourceRsi: _Arcane/Structures/Doors/reinforced_secret_door.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Doors/reinforced-secret-door.rsi
     secretDoor:
       wallRsi: _Arcane/EnvironmentThemes/Old/Walls/solid.rsi
