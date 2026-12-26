@@ -328,19 +328,17 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
             if (!_proto.TryIndex(prototype.Reagent, out ReagentPrototype? proto))
                 continue;
 
-            var reagentName = proto.LocalizedName;
             var reagentId = proto.ID;
             var cost = prototype.Cost;
             var amount = ent.Comp.InjectAmount;
             var borerChemicals = ent.Comp.ChemicalPoints;
             var color = proto.SubstanceColor;
 
-            clones.Add(new CorticalBorerDispenserItem(reagentName,
-                reagentId,
+            clones.Add(new CorticalBorerDispenserItem(reagentId,
                 cost,
                 amount,
                 borerChemicals,
-                color)); // need color and name
+                color));
         }
 
         return clones;

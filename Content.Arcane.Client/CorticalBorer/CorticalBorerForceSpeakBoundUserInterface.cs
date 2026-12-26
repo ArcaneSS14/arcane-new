@@ -15,7 +15,7 @@ public sealed class CorticalBorerForceSpeakBoundUserInterface(EntityUid owner, E
         base.Open();
 
         _window = this.CreateWindow<CorticalBorerForceSpeakWindow>();
-        _window.SetInfoFromEntity(EntMan, Owner);
+        _window.SetGuidebookFromEntity(EntMan, Owner);
         _window.OnForceSpeakButtonPressed += msg =>
         {
             SendMessage(new CorticalBorerForceSpeakMessage(msg));

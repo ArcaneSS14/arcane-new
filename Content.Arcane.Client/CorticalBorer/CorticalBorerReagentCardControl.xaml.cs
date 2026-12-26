@@ -15,12 +15,12 @@ public sealed partial class CorticalBorerReagentCardControl : Control
 {
     public event Action<string>? OnPressed;
 
-    public CorticalBorerReagentCardControl(CorticalBorerDispenserItem set)
+    public CorticalBorerReagentCardControl(CorticalBorerDispenserItem set, string reagentName)
     {
         RobustXamlLoader.Load(this);
 
         ColorPanel.PanelOverride = new StyleBoxFlat{ BackgroundColor = set.ReagentColor};
-        ReagentNameLabel.Text = set.ReagentName;
+        ReagentNameLabel.Text = reagentName;
         FillLabel.Text = Loc.GetString("cortical-borer-dispenser-window-cost", ("cost", set.Cost * set.Amount));
 
         // disable the button if you can't afford it, makes it easier

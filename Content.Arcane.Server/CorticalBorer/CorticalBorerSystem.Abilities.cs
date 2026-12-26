@@ -111,7 +111,7 @@ public sealed partial class CorticalBorerSystem
             Hidden = true,
         };
 
-        _doAfter.TryStartDoAfter(infestArgs);
+        args.Handled = _doAfter.TryStartDoAfter(infestArgs);
     }
 
     // Anything with bloodstream, BUT NOT THIS!!!

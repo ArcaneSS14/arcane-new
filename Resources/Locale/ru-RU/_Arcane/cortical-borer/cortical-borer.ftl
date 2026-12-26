@@ -35,7 +35,7 @@ cortical-borer-willing-no = Нет
 cortical-borer-willing-result-yes = { $host } соглашается стать добровольным носителем.
 cortical-borer-willing-result-no = { $host } отказывается от добровольного подчинения!
 
-cortical-borer-round-end-willing = { $borer } получил { $count ->
+cortical-borer-round-end-willing = { $borer } получил { $count } { $count ->
         [one] добровольного носителя
         [few] добровольных носителя
        *[other] добровольных носителей

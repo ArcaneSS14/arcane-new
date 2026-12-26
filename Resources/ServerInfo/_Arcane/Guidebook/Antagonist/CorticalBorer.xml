@@ -1,59 +1,59 @@
 <Document>
 
-  # Кортикальный паразит
+  # Cortical Borer
 
   <Box>
     <GuideEntityEmbed Entity="MobCorticalBorer"/>
   </Box>
 
-  Кортикальные паразиты — это червеобразные паразиты. Они проникают в мозг существа и питаются за счет тела. Говорят, что они могут разговаривать со своим хозяином, часто пытаясь убедить его сделать определенные вещи по неизвестным причинам.
+  Cortical borers are worm-like parasites that burrow into a creature's brain and live off its body. They can reportedly communicate with their hosts, often persuading them to do things for reasons of their own.
 
-  ## Цели антагониста
+  ## Antagonist objectives
 
-  - Найдите себе как минимум 3-х добровольных носителей.
-  - Отложите минимум 5 яиц.
-  - Останьтесь в живых до конца раунда.
+  - Find at least 3 voluntary hosts.
+  - Lay at least 5 eggs.
+  - Survive until the end of the round.
 
-  ### Введение химикатов
+  ### Injecting chemicals
 
   <Box>
     <GuideEntityEmbed Entity="Beaker"/>
   </Box>
 
-  Кортикальный паразит вводит в организм своего хозяина реагенты, которые могут быть как полезными, так и вредными...
+  A cortical borer can inject reagents into its host. These can be either beneficial or harmful.
 
-  ### Анализ крови
+  ### Checking blood
 
   <Box>
     <GuideEntityEmbed Entity="HandheldHealthAnalyzer"/>
   </Box>
 
-  Кортикальный червь может использовать кровь носителя, чтобы оценить его состояние.
+  A cortical borer can examine its host's blood to assess their condition.
 
-  ### Захват контроля
+  ### Taking control
 
   <Box>
     <GuideEntityEmbed Entity="OrganHumanBrain"/>
   </Box>
 
-  Кортикальный паразит полностью берет под контроль носителя на 40 секунд.
+  A cortical borer can take full control of an unwilling host with a mind or a ghost role for up to 40 seconds. There is no time limit for willing hosts or bodies with neither a mind nor a ghost role.
 
-  ### Откладывание яиц
+  ### Laying eggs
 
   <Box>
     <GuideEntityEmbed Entity="CorticalBorerEgg"/>
   </Box>
 
-  Находясь внутри носителя, кортикальный паразит может отложить яйцо, потратив химические очки. Захватывать контроль над телом для этого не требуется.
+  While inside a host, a cortical borer can spend chemical points to lay an egg. Taking control of the host's body is not required.
 
-  ## Как остановить их?
+  ## How can they be stopped?
 
   <Box>
     <GuideEntityEmbed Entity="JugSugar"/>
     <GuideEntityEmbed Entity="ModsuitHelmet"/>
   </Box>
 
-  Хотя эти существа могут быть полезны, все же есть риск, что вы впустите их в свой организм. Ношение шлема вообще не позволит им проникнуть в ваш организм. Употребление сахара в пищу предотвратит его попадание в ваш организм и заблокирует способности того, который уже находится внутри вас, пока сахар есть в крови. Они могут быть удалены из вашего организма с помощью операции на мозге, но перед этим рекомендуется употребить сахар, чтобы они не захватили ваш организм во время операции.
-  Однако, если одного из ваших коллег всё же захватил паразит, вы сможете понять это по крайне необычным движениям, несвойственным обычному члену экипажа.
+  Although these creatures can be helpful, letting them into your body carries risks. Only helmets that currently cover the mouth and prevent eating and drinking protect against infestation. An ordinary open helmet will not protect you. Sugar in the bloodstream prevents infestation and blocks most active abilities of a borer already inside, including taking control; checking blood and relinquishing control remain available. Brain surgery can remove borers, but consuming sugar beforehand is recommended so the borer cannot take control during the operation.
+  If a borer has taken control of a crewmate, you may notice unusually unnatural movements.
 
 </Document>
