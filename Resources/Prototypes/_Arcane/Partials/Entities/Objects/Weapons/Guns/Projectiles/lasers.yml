@@ -107,9 +107,9 @@
     color: "#2684ff"
   - type: Projectile
     damage:
-      types:
+      types: !Clear
         Ion: 11
-        Heat: 2
+        Shock: 2
 
 - type: entity
   id: SMGLaserXray
