@@ -99,6 +99,11 @@ public abstract partial class SharedWieldableSystem : EntitySystem
         {
             args.Cancel();
 
+            // Arcane-Start: The pending burst must not resume when its required grip returns.
+            if (args.Used.Owner == uid && args.Used.Comp.BurstActivated)
+                args.Used.Comp.ShootCoordinates = null;
+            // Arcane-End
+
             var time = _timing.CurTime;
             if (time > component.LastPopup + component.PopupCooldown &&
                 //!(HasComp<MeleeWeaponComponent>(uid) && // Trauma - many guns have melee for barrel/stock hits

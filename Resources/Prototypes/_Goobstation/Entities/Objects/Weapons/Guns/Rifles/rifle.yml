@@ -4,7 +4,7 @@
   name: Burner
   parent: [BaseWeaponRifle, BaseSyndicateContraband]
   id: WeaponRifleBurner
-  description: A high caliber syndicate gun chambered in .50 caliber, capable of firing anti-materiel and high explosive rounds.
+  description: A high caliber syndicate gun chambered in 12.7 mm, capable of firing anti-materiel and high explosive rounds. # Arcane-Edit: .50 > 12.7 mm
   components:
   - type: WeaponClass
     class: Ranged # fiddy cal # Arcane-Edit: class: Heavy # fiddy cal > class: Ranged # fiddy cal
@@ -17,10 +17,23 @@
         map: ["enum.GunVisualLayers.Mag"]
   - type: Clothing
     sprite: _Goobstation/Objects/Weapons/Guns/Rifles/burner.rsi
+  # Arcane-Start
+  - type: GunWieldBonus
+    minAngle: -22
+    maxAngle: -31
+    angleIncrease: -4
+  # Arcane-End
   - type: Gun
-    fireRate: 1.5
+    # Arcane-Start
+    minAngle: 24
+    maxAngle: 40
+    angleIncrease: 6
+    angleDecay: 20
+    # Arcane-End
+    fireRate: 2 # Arcane-Edit: 1.5 > 2
+    cameraRecoilScalar: 6 # Arcane
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/sniper.ogg
+      collection: 50bmgShot # Arcane-Edit: sniper.ogg > 50bmgShot
   - type: ChamberMagazineAmmoProvider
     soundRack:
       path: /Audio/Weapons/Guns/Cock/ltrifle_cock.ogg
@@ -60,7 +73,7 @@
   name: M-90
   parent: [BaseWeaponRifle, BaseSyndicateContraband]
   id: WeaponRifleM90
-  description: A revision of the M-90gl that removes the inbuilt grenade launcher. Uses .20 rifle ammo.
+  description: A revision of the M-90gl that removes the inbuilt grenade launcher. Uses 5.56 mm rifle ammo. # Arcane-Edit: .20 > 5.56 mm
   components:
   - type: Sprite
     sprite: _Goobstation/Objects/Weapons/Guns/Rifles/m90.rsi
@@ -99,14 +112,26 @@
     steps: 1
     zeroVisible: true
   - type: Appearance
+  # Arcane-Start
+  - type: GunWieldBonus
+    angleIncrease: -4 # Arcane
+    minAngle: -21
+    maxAngle: -26
+  # Arcane-End
   - type: Gun
-    fireRate: 6
+    # Arcane-Start
+    minAngle: 24
+    maxAngle: 40
+    angleIncrease: 6
+    angleDecay: 20
+    # Arcane-End
+    fireRate: 6.5 # Arcane-Edit: 6 > 6.5
 
 - type: entity
   name: Annie
   parent: [BaseCentcommContraband, BaseWeaponRifle]
   id: WeaponRifleAnnie
-  description: A beast designed to shoulder the weight of impossible missions. Uses .30 rifle ammo.
+  description: A beast designed to shoulder the weight of impossible missions. Uses 5.45 mm rifle ammo. # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: Sprite
     sprite: _Goobstation/Objects/Weapons/Guns/Rifles/annie.rsi
@@ -117,16 +142,28 @@
       map: ["enum.GunVisualLayers.Mag"]
   - type: Clothing
     sprite: _Goobstation/Objects/Weapons/Guns/Rifles/annie.rsi
+  # Arcane-Start
+  - type: GunWieldBonus
+    minAngle: -8
+    maxAngle: -44
+    angleIncrease: -4
+  # Arcane-End
   - type: Gun
+    # Arcane-Start
+    minAngle: 15
+    maxAngle: 58
+    angleIncrease: 3
+    angleDecay: 20
+    # Arcane-End
     availableModes:
     - FullAuto
     - Burst
     burstFireRate: 12
     burstCooldown: 0.8
     shotsPerBurst: 4
-    fireRate: 6.5
+    fireRate: 6 # Arcane-Edit: 6.5 > 6
     soundGunshot:
-      path: /Audio/_Goobstation/Weapons/Guns/Gunshots/thock.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/ak47.ogg # Arcane-Edit
   - type: ChamberMagazineAmmoProvider
     soundRack:
       path: /Audio/Weapons/Guns/Cock/ltrifle_cock.ogg

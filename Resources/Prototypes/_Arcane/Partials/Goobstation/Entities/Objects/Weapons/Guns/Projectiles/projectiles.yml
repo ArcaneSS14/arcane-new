@@ -3,3 +3,39 @@
   components:
   - type: Explosive
     explosionType: !Remove
+
+- type: entity
+  id: BulletPlasmaCutter
+  components:
+  - type: Tracer
+    color: "#e610f6"
+    length: 1.5
+
+- type: entity
+  id: BulletTemperatureCold
+  components:
+  - type: Tracer
+    color: "#00ffff"
+
+- type: entity
+  id: BulletTemperatureHot
+  components:
+  - type: Tracer
+    color: "#ff1141"
+
+- type: entity
+  id: BulletEnergyGunDisabler
+  components:
+  - type: Tracer
+    color: "#54f8fe"
+
+- type: entity
+  id: BulletHighCaliber
+  components:
+  - type: BulletHoleGenerator
+
+- type: entity
+  id: BulletLaserSpreadHeavy
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true

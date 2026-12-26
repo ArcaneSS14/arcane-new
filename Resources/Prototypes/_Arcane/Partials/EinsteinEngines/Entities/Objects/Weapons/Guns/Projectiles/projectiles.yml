@@ -1,0 +1,23 @@
+- type: entity
+  id: BulletGrenadeSpreadBeanbag
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true
+
+- type: entity
+  id: BulletGrenadeSpreadBirdshot
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true
+
+- type: entity
+  id: BulletGrenadeSpread00Buckshot
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true
+
+- type: entity
+  id: BulletGrenadeSpread0000Buckshot
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true

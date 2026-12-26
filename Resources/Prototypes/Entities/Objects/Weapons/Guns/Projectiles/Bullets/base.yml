@@ -48,7 +48,7 @@
     lifetime: 10
   # Arcane-Start
   - type: Tracer
-    color: "#FFFFFFFF"
+    color: "#ffe600" # Arcane-Edit: #FFFFFFFF > #ffe600
     length: 3
   # Arcane-End
 
@@ -116,7 +116,7 @@
     fireStacks: 0.5 # Trauma - was 0.25
   # Arcane-Start
   - type: Tracer
-    color: "#D1B479FF"
+    color: "#ff7349" # Arcane-Edit: #D1B479FF > #ff7349
     length: 3
   # Arcane-End
 
@@ -137,7 +137,7 @@
     increaseOnly: true # Trauma - apply modifiers, but ignore decreases
   # Arcane-Start
   - type: Tracer
-    color: "#71C978FF"
+    color: "#256400" # Arcane-Edit: #71C978FF > #256400
     length: 3
   # Arcane-End
 

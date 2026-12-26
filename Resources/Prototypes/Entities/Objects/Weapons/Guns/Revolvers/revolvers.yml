@@ -113,7 +113,7 @@
   - type: Gun
     fireRate: 3
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/mateba.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Revolvers/mateba.ogg # Arcane-Edit
 
 - type: entity
   parent: WeaponRevolverMateba

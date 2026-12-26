@@ -10,11 +10,17 @@ using Robust.Shared.Prototypes;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Client.Items;
+using Content.Client.Weapons.Ranged.Components;
 using Content.Shared.CCVar;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Trauma.Shared.Executions;
+using Content.Trauma.Shared.Weapons.Ranged;
 using Robust.Client.GameObjects;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
@@ -85,11 +91,12 @@ public sealed class WeaponTests : InteractionTest
         });
     }
 
-    [TestCase("WeaponLaserGunCarbine", false)]
-    [TestCase("WeaponLaserGunCarbine", true)]
-    [TestCase("WeaponRifleFamas", false)]
-    [TestCase("WeaponRifleFamas", true)]
-    public async Task ReleasedBurstFiresThreeShotsAndThreeLocalSounds(string prototype, bool continuous)
+    [TestCase("WeaponLaserGunAssault", false, 3)]
+    [TestCase("WeaponLaserGunAssault", true, 3)]
+    [TestCase("WeaponRifleFamas", false, 3)]
+    [TestCase("WeaponRifleFamas", true, 3)]
+    [TestCase("WeaponSubMachineGunDrozd", false, 4)]
+    public async Task ReleasedBurstFiresExpectedShotsAndLocalSounds(string prototype, bool continuous, int shotsPerBurst)
     {
         await AddAtmosphere();
         TargetCoords = SEntMan.GetNetCoordinates(
@@ -107,6 +114,8 @@ public sealed class WeaponTests : InteractionTest
         await RunTicks(5);
         var startAmmo = SGun.GetAmmoCount(ToServer(weapon));
         var sounds = new HashSet<EntityUid>();
+        var checkReleasedAim = prototype == "WeaponSubMachineGunDrozd";
+        var observationTicks = STiming.TickRate * 3 / 2; // Keep 1.5 s between trigger pulls.
 
         // The trigger is already released when subsequent client/server ticks complete the burst.
         // Repeat the click to cover both a completed burst and the next trigger pull.
@@ -121,9 +130,12 @@ public sealed class WeaponTests : InteractionTest
                     Coordinates = TargetCoords,
                     Continuous = continuous,
                 });
+                if (checkReleasedAim)
+                    CEntMan.RaisePredictiveEvent(new RequestStopShootEvent { Gun = weapon });
             });
 
-            for (var tick = 0; tick < 45; tick++)
+            var sawActiveBurst = false;
+            for (var tick = 0; tick < observationTicks; tick++)
             {
                 await Client.WaitPost(() =>
                 {
@@ -135,14 +147,76 @@ public sealed class WeaponTests : InteractionTest
                     }
                 });
                 await RunTicks(1);
+                if (checkReleasedAim && !sawActiveBurst)
+                {
+                    await Server.WaitAssertion(() =>
+                    {
+                        var gun = SEntMan.GetComponent<GunComponent>(ToServer(weapon));
+                        if (!gun.BurstActivated)
+                            return;
+                        sawActiveBurst = true;
+                        Assert.That(gun.ShootCoordinates, Is.EqualTo(SEntMan.GetCoordinates(TargetCoords)),
+                            "Releasing the trigger must preserve the active burst's accepted aim.");
+                    });
+                }
             }
 
+            if (checkReleasedAim)
+                Assert.That(sawActiveBurst, Is.True);
             await Server.WaitAssertion(() =>
-                Assert.That(SGun.GetAmmoCount(ToServer(weapon)), Is.EqualTo(startAmmo - 3 * burst),
-                    "Releasing the trigger must finish exactly one three-shot burst."));
-            Assert.That(sounds.Count, Is.EqualTo(3 * burst),
+                Assert.That(SGun.GetAmmoCount(ToServer(weapon)), Is.EqualTo(startAmmo - shotsPerBurst * burst),
+                    "Releasing the trigger must finish exactly one burst."));
+            Assert.That(sounds.Count, Is.EqualTo(shotsPerBurst * burst),
                 "Each real shot must produce exactly one predicted gunshot sound.");
         }
+    }
+
+    [Test]
+    public async Task ShotgunHudCountsShellsFromAmmoProvider()
+    {
+        var bulldog = await Spawn("WeaponShotgunBulldog");
+        var tube = await Spawn("WeaponShotgunEnforcer");
+        var rifle = await Spawn("WeaponRifleLecter");
+
+        await Client.WaitAssertion(() =>
+        {
+            var gun = CEntMan.System<SharedGunSystem>();
+            var shotgunMagazine = gun.GetMagazineEntity(ToClient(bulldog));
+            var rifleMagazine = gun.GetMagazineEntity(ToClient(rifle));
+            Assert.That(shotgunMagazine, Is.Not.Null);
+            Assert.That(rifleMagazine, Is.Not.Null);
+            var shellCount = gun.GetAmmoCount(shotgunMagazine!.Value);
+            var rifleCount = gun.GetAmmoCount(rifleMagazine!.Value);
+            Assert.That(shellCount, Is.GreaterThan(0));
+            Assert.That(rifleCount, Is.GreaterThan(0));
+            AssertHud(bulldog, shellCount);
+            var tubeCount = gun.GetAmmoCount(ToClient(tube));
+            Assert.That(tubeCount, Is.GreaterThan(0));
+            AssertHud(tube, tubeCount);
+            AssertHud(rifle, rifleCount);
+        });
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(
+                ToServer(bulldog), SharedGunSystem.MagazineSlot, null, out _), Is.True));
+        await RunTicks(5);
+        await Client.WaitAssertion(() => AssertHud(bulldog, 0));
+
+        void AssertHud(NetEntity weapon, int count)
+        {
+            var uid = ToClient(weapon);
+            Assert.That(CEntMan.HasComponent<CustomSpriteAmmoCounterComponent>(uid), Is.False);
+            var message = new ItemStatusCollectMessage();
+            CEntMan.EventBus.RaiseLocalEvent(uid, message, true);
+            var control = CEntMan.GetComponent<AmmoCounterComponent>(uid).Control;
+            Assert.That(control, Is.Not.Null);
+            Assert.That(message.Controls, Does.Contain(control));
+            Assert.That(Descendants(control!).OfType<Label>().Any(label => label.Visible && label.Text == $"x{count:00}"),
+                Is.True, $"HUD must display {count} rounds for {weapon}.");
+        }
+
+        static IEnumerable<Control> Descendants(Control control)
+            => control.Children.SelectMany(child => Descendants(child).Prepend(child));
     }
 
     [Test]
@@ -186,7 +260,9 @@ public sealed class WeaponTests : InteractionTest
             Assert.That(SEntMan.EntityQuery<ProjectileComponent>().Count(), Is.EqualTo(1));
         });
 
-        var projectile = SEntMan.GetNetEntity(SEntMan.EntityQuery<ProjectileComponent>().Single().Owner);
+        var projectileComponent = SEntMan.EntityQuery<ProjectileComponent>().Single();
+        var projectile = SEntMan.GetNetEntity(projectileComponent.Owner);
+        var unresistedDamage = projectileComponent.Damage.GetTotal();
         await RunTicks(2);
         await Client.WaitAssertion(() =>
         {
@@ -199,12 +275,22 @@ public sealed class WeaponTests : InteractionTest
         await RunTicks(30);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.System<DamageableSystem>().GetTotalDamage(ToServer(wall)),
-                Is.GreaterThan(FixedPoint2.Zero), "The server's projectile must still collide and deal damage.");
+            var damageSystem = SEntMan.System<DamageableSystem>();
+            Assert.That(damageSystem.UniversalProjectileDamageModifier, Is.EqualTo(1f));
+            Assert.That(damageSystem.UniversalAllDamageModifier, Is.EqualTo(1f));
+            Assert.That(damageSystem.GetTotalDamage(ToServer(wall)),
+                Is.GreaterThan(FixedPoint2.Zero).And.LessThan(unresistedDamage),
+                "The server's projectile must collide and deal damage reduced by the wall's material resistance.");
+            Assert.That(SEntMan.GetComponent<BulletHoleComponent>(ToServer(wall)).HolePositions, Has.Count.EqualTo(1),
+                "A kinetic 5.56 mm round must create exactly one wall bullet hole.");
             Assert.That(SEntMan.EntityQuery<ProjectileComponent>(), Is.Empty);
         });
         await Client.WaitAssertion(() =>
-            Assert.That(CEntMan.EntityQuery<ProjectileComponent>(), Is.Empty));
+        {
+            Assert.That(CEntMan.EntityQuery<ProjectileComponent>(), Is.Empty);
+            Assert.That(CEntMan.GetComponent<BulletHoleComponent>(ToClient(wall)).HolePositions, Has.Count.EqualTo(1),
+                "The persistent wall mark must replicate to the observing client.");
+        });
     }
     // Arcane-End
 

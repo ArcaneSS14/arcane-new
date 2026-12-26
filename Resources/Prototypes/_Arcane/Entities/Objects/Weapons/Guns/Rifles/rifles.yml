@@ -3,7 +3,7 @@
   id: WeaponRifleInteQAKM
   name: InteQ AKM
   suffix: Rifle
-  description: Iconic weapon of war. Uses .30 rifle ammo. It is painted in the InteQ brand color.
+  description: Iconic weapon of war. Uses 5.45 mm rifle ammo. It is painted in the InteQ brand color.
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/inteq_akm.rsi
@@ -28,7 +28,12 @@
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/m16/tiny.rsi
   - type: Item
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/m16/tiny.rsi
+  - type: GunWieldBonus
+    minAngle: -22
+    maxAngle: -31
+    angleIncrease: -4
   - type: Gun
+    angleIncrease: 6
     angleDecay: 20
     minAngle: 24
     maxAngle: 38
@@ -77,7 +82,7 @@
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/famas/tiny.rsi
   - type: GunWieldBonus
     minAngle: -23
-    maxAngle: -43
+    maxAngle: -40
     angleIncrease: -5
   - type: Gun
     angleDecay: 45
@@ -85,7 +90,7 @@
     minAngle: 24
     maxAngle: 45
     burstFireRate: 14
-    burstCooldown: 0.35
+    burstCooldown: 0.45
     fireRate: 4
     soundGunshot:
       path: /Audio/_Arcane/Weapons/Guns/Rifles/556rifle.ogg
@@ -114,3 +119,334 @@
     steps: 1
     zeroVisible: true
   - type: Appearance
+
+- type: entity
+  parent: [BaseWeaponRifle, BaseSecurityContraband]
+  id: WeaponRifleAUG
+  name: AUG
+  description: A bullpup rifle used as a reserve assault rifle for the UEG. It has a built-in handguard and sight for increased accuracy and reduced recoil. Chambered in 5.56 mm rifle.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/aug/big.rsi
+    scale: 0.9, 0.9
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-0
+      map: ["enum.GunVisualLayers.Mag"]
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/aug/tiny.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/aug/tiny.rsi
+  - type: GunWieldBonus
+    minAngle: -23
+    maxAngle: -36
+    angleIncrease: -6
+  - type: Gun
+    angleDecay: 60
+    angleIncrease: 8
+    fireRate: 4.5
+    minAngle: 24
+    maxAngle: 45
+    soundEmpty:
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/rifle_empty.ogg
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/556rifle.ogg
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        startingItem: MagazineRifle
+        insertSound: /Audio/Weapons/Guns/MagIn/ltrifle_magin.ogg
+        ejectSound: /Audio/_Arcane/Weapons/Guns/Rifles/556_unload.ogg
+        priority: 2
+        whitelist:
+          tags:
+            - MagazineRifle
+        blacklist:
+          tags:
+            - MagazineRifle762
+      gun_chamber:
+        startingItem: CartridgeRifle
+        priority: 1
+        whitelist:
+          tags:
+            - CartridgeRifle
+  - type: MagazineVisuals
+    magState: mag
+    steps: 1
+    zeroVisible: true
+  - type: Appearance
+  - type: CursorOffsetRequiresWield
+  - type: EyeCursorOffset
+    maxOffset: 3
+    pvsIncrease: 0.3
+  - type: UseDelay
+    delay: 0.5
+  - type: UseDelayBlockShoot
+
+- type: entity
+  parent: [BaseWeaponRifle, BaseSecurityContraband]
+  id: WeaponRifleM28
+  name: M-28
+  description: A former standard-issue EarthGov army rifle. Feeds from 7.62 mm rifle magazines.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/m28/big.rsi
+    scale: 0.9, 0.9
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-0
+      map: ["enum.GunVisualLayers.Mag"]
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/m28/tiny.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/m28/tiny.rsi
+  - type: GunWieldBonus
+    minAngle: -27
+    maxAngle: -30
+    angleIncrease: -4
+  - type: Gun
+    angleDecay: 40
+    angleIncrease: 8.5
+    cameraRecoilScalar: 5
+    minAngle: 30
+    maxAngle: 70
+    fireRate: 4.5
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/Snipers/svd.ogg
+    soundEmpty:
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/rifle_empty.ogg
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: MagazineRifle762
+        insertSound: /Audio/_Arcane/Weapons/Guns/Rifles/762_reload.ogg
+        ejectSound: /Audio/_Arcane/Weapons/Guns/Rifles/762_unload.ogg
+        priority: 2
+        whitelist:
+          tags:
+          - MagazineRifle762
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        name: Chamber
+        startingItem: CartridgeRifle762
+        priority: 1
+        whitelist:
+          tags:
+          - CartridgeRifle762
+  - type: MagazineVisuals
+    magState: mag
+    steps: 1
+    zeroVisible: true
+  - type: Appearance
+
+- type: entity
+  parent: [BaseWeaponRifle, BaseSecurityContraband]
+  id: WeaponRifleBR64
+  name: BR-64
+  description: A heavy San Cristo Arms battle rifle. It feeds .45 Magnum rounds from a dedicated 18-round magazine.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/br-64/big.rsi
+    scale: 0.9, 0.9
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-0
+      map: ["enum.GunVisualLayers.Mag"]
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/br-64/tiny.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/br-64/tiny.rsi
+  - type: GunWieldBonus
+    minAngle: -23
+    maxAngle: -43
+    angleIncrease: -4
+  - type: Gun
+    fireRate: 2
+    angleDecay: 20
+    angleIncrease: 6
+    minAngle: 24
+    maxAngle: 45
+    cameraRecoilScalar: 4
+    soundEmpty:
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/rifle_empty.ogg
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/Snipers/tl127.ogg
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: MagazineHeavyRifleBR64
+        insertSound: /Audio/_Arcane/Weapons/Guns/Rifles/762_reload.ogg
+        ejectSound: /Audio/_Arcane/Weapons/Guns/Rifles/m28_unload.ogg
+        priority: 2
+        whitelist:
+          tags:
+          - MagazineHeavyRifle45
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        name: Chamber
+        startingItem: CartridgeMagnum
+        priority: 1
+        whitelist:
+          tags:
+          - CartridgeMagnum
+  - type: MagazineVisuals
+    magState: mag
+    steps: 1
+    zeroVisible: true
+  - type: Appearance
+
+- type: entity
+  parent: [BaseWeaponRifle, BaseSyndicateContraband]
+  id: WeaponRifleWSPR
+  name: WSPR
+  description: A suppressed Cybersun rifle that feeds from 30-round 9.5 mm caseless rifle magazines.
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Objects/Weapons/Guns/Rifles/wspr.rsi
+    layers:
+    - state: base
+      map:
+      - enum.GunVisualLayers.Base
+    - state: mag-0
+      map:
+      - enum.GunVisualLayers.Mag
+  - type: Item
+    shape:
+    - 0,0,3,2
+  - type: Clothing
+    sprite: _Goobstation/Objects/Weapons/Guns/Rifles/wspr.rsi
+  - type: Gun
+    fireRate: 5.5
+    projectileSpeed: 35
+    minAngle: 24
+    maxAngle: 40
+    angleIncrease: 6
+    angleDecay: 20
+    soundGunshot:
+      path: /Audio/_Goobstation/Weapons/Guns/Gunshots/suppressed_smg.ogg
+      params:
+        volume: -12
+    soundEmpty:
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/rifle_empty.ogg
+  - type: GunWieldBonus
+    minAngle: -22
+    maxAngle: -31
+    angleIncrease: -4
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        startingItem: MagazineCaselessRifle
+        insertSound: /Audio/Weapons/Guns/MagIn/ltrifle_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/ltrifle_magout.ogg
+        priority: 2
+        whitelist:
+          tags:
+          - MagazineCaselessRifle
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        startingItem: CartridgeCaselessRifle
+        priority: 1
+        whitelist:
+          tags:
+          - CartridgeCaselessRifle
+  - type: MagazineVisuals
+    magState: mag
+    steps: 1
+    zeroVisible: true
+  - type: Appearance
+
+- type: entity
+  parent: [BaseItem, BaseGunWieldable, BaseCentcommContraband]
+  id: WeaponRifleMMR2543E
+  name: MMR-2543E
+  description: A Carwo Defense Systems service rifle adapted for emergency response teams. It accepts standard lower-mounted 5.45 mm, 5.56 mm and 7.62 mm rifle magazines, 9.5 mm caseless rifle magazines, lower-fed 9 mm submachine gun box magazines and .160 smart box magazines. Smart ammunition is fired without target guidance.
+  components:
+  - type: WeaponClass
+    class: Ranged
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/mmr2543e/big.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-0
+      map: ["enum.GunVisualLayers.Mag"]
+  - type: Icon
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/mmr2543e/big.rsi
+    state: icon
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/mmr2543e/tiny.rsi
+    size: Huge
+    shape:
+    - 0,0,4,2
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/mmr2543e/tiny.rsi
+    quickEquip: false
+    slots:
+    - Back
+    - suitStorage
+  - type: AmmoCounter
+  - type: GunRequiresWield
+  - type: GunWieldBonus
+    minAngle: -22
+    maxAngle: -31
+    angleIncrease: -4
+  - type: Gun
+    minAngle: 24
+    maxAngle: 40
+    angleIncrease: 6
+    angleDecay: 20
+    fireRate: 4
+    selectedMode: FullAuto
+    availableModes:
+    - SemiAuto
+    - FullAuto
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/556rifle.ogg
+    soundEmpty:
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/rifle_empty.ogg
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: MagazineRifle
+        priority: 2
+        whitelist:
+          tags:
+          - MagazineRifle
+          - MagazineLightRifle
+          - MagazineRifle762
+          - MagazinePistolSubMachineGun
+          - MagazineSMGVector
+          - MagazineSmart
+          - MagazineCaselessRifle
+        blacklist:
+          tags:
+          - MagazineLightRiflePan
+        whitelistFailPopup: gun-magazine-whitelist-fail
+        insertSound: /Audio/Weapons/Guns/MagIn/ltrifle_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/ltrifle_magout.ogg
+  - type: ContainerContainer
+    containers:
+      gun_magazine: !type:ContainerSlot
+  # Direct magazine feeding prevents mixed-caliber chamber states when changing magazines.
+  - type: MagazineAmmoProvider
+  - type: MagazineVisuals
+    magState: mag
+    steps: 1
+    zeroVisible: true
+  - type: Appearance
+  - type: StaticPrice
+    price: 500
+  - type: EmitSoundOnPickup
+    sound:
+      collection: RiflesPickUp
+  - type: EmitSoundOnDrop
+    sound:
+      collection: RiflesDrop
+  - type: EmitSoundOnLand
+    sound:
+      collection: RiflesDrop

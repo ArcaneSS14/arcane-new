@@ -33,13 +33,15 @@
     unwieldOnUse: false
   - type: GunWieldBonus
     minAngle: -20
-    maxAngle: -20
+    maxAngle: -25 # Arcane-Edit: -20 > -25
   - type: Gun
     minAngle: 24
-    maxAngle: 45
-    angleIncrease: 4
+    # Arcane-Edit-Start
+    maxAngle: 50
+    angleIncrease: 2.5
+    # Arcane-Edit-End
     angleDecay: 16
-    fireRate: 8
+    fireRate: 7.5 # Arcane-Edit: 8 > 7.5
     selectedMode: FullAuto
     availableModes:
       - FullAuto
@@ -81,7 +83,7 @@
   name: L6 SAW
   id: WeaponLightMachineGunL6
   parent: [BaseWeaponLightMachineGun, BaseSyndicateContraband]
-  description: Developed by Waffle Corp, the L6 Squad Automatic Weapon is a deadly light machine gun often used by the Gorlex Marauders. Although bulky and cumbersome, its heavy barrel and high ammo capacity make it perfect for suppressing combatants with a hail of bullets. Feeds from .30 ammo belts.
+  description: Developed by Waffle Corp, the L6 Squad Automatic Weapon is a deadly light machine gun often used by the Gorlex Marauders. Although bulky and cumbersome, its heavy barrel and high ammo capacity make it perfect for suppressing combatants with a hail of bullets. Feeds from 5.45 mm ammo belts. # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/LMGs/l6.rsi
@@ -97,24 +99,28 @@
   - type: Appearance
   - type: StaticPrice
     price: 10000
+  # Arcane-Start
+  - type: Gun
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/Rifles/ak47.ogg
+  # Arcane-End
 
 - type: entity
   name: L6C ROW
   id: WeaponLightMachineGunL6C
   parent: BaseItem
-  description: A L6 SAW for use by cyborgs. Creates .30 rifle ammo on the fly from an internal ammo fabricator, which slowly self-charges.
+  description: A L6 SAW for use by cyborgs. Creates 5.45 mm rifle ammo on the fly from an internal ammo fabricator, which slowly self-charges. # Arcane-Edit: .30 > 5.45 mm
   components:
     - type: Gun
       minAngle: 4
       maxAngle: 25
-      angleIncrease: 4
+      angleIncrease: 2 # Arcane-Edit: 4 > 2
       angleDecay: 16
-      fireRate: 8
+      fireRate: 7.5 # Arcane-Edit: 8 > 7.5
       selectedMode: FullAuto
       availableModes:
         - FullAuto
       soundGunshot:
-        path: /Audio/Weapons/Guns/Gunshots/lmg.ogg
+        path: /Audio/_Arcane/Weapons/Guns/Rifles/ak47.ogg # Arcane-Edit
       soundEmpty:
         path: /Audio/Weapons/Guns/Empty/lmg_empty.ogg
     - type: Sprite

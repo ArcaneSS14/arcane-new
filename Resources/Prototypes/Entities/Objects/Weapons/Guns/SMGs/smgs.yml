@@ -30,6 +30,7 @@
     - FullAuto
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/smg.ogg
+    soundEmpty: /Audio/_Arcane/Weapons/Guns/Rifles/rifle_empty.ogg # Arcane
     defaultDirection: 1, 0
   - type: ChamberMagazineAmmoProvider
     soundRack:
@@ -63,7 +64,7 @@
   name: Atreides
   parent: [BaseWeaponSubMachineGun, BaseSecurityContraband]
   id: WeaponSubMachineGunAtreides
-  description: A rare machine pistol hailing from the Corporate Wars. Its extremely high fire rate and compact profile make it useful in close quarters combat. Despite its age, it is in remarkably good condition. Feeds from .35 SMG magazines.
+  description: A rare machine pistol hailing from the Corporate Wars. Its extremely high fire rate and compact profile make it useful in close quarters combat. Despite its age, it is in remarkably good condition. Feeds from 9 mm SMG magazines. # Arcane-Edit: .35 > 9 mm
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/SMGs/atreides.rsi
@@ -73,9 +74,10 @@
     - state: mag-0
       map: ["enum.GunVisualLayers.Mag"]
   - type: Gun
+    maxAngle: 13 # Arcane
     fireRate: 10
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/atreides.ogg
+      path: /Audio/_Arcane/Weapons/Guns/SMGs/mp7.ogg # Arcane-Edit
   - type: MagazineVisuals
     magState: mag
     steps: 1
@@ -86,7 +88,7 @@
   name: C-20r submachine gun
   parent: [BaseWeaponSubMachineGun, BaseSyndicateContraband]
   id: WeaponSubMachineGunC20r
-  description: A classic and widespread submachine gun, infamous for its use by the Gorlex Marauders. One of the first homegrown Waffle Corp. designs, it remains in service today. Feeds from .35 SMG magazines.
+  description: A classic and widespread submachine gun, infamous for its use by the Gorlex Marauders. One of the first homegrown Waffle Corp. designs, it remains in service today. Feeds from 9 mm SMG magazines. # Arcane-Edit: .35 > 9 mm
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/SMGs/c20r.rsi
@@ -128,15 +130,17 @@
   name: C-20r ROW #I think ROW stands for Recharging Onboard Weapon so i'm following the L6C's example
   id: WeaponSubMachineGunC20rROW
   parent: BaseItem
-  description: A burst-fire C-20r submachine gun for use by cyborgs. Creates .35 caliber ammo on the fly from an internal ammo fabricator, which slowly self-charges.
+  description: A burst-fire C-20r submachine gun for use by cyborgs. Creates 9 mm caliber ammo on the fly from an internal ammo fabricator, which slowly self-charges. # Arcane-Edit: .35 > 9 mm
   components:
   - type: Gun
     minAngle: 2
     maxAngle: 16
     angleIncrease: 4
     angleDecay: 16
-    fireRate: 8
-    burstFireRate: 8
+    # Arcane-Edit-Start
+    fireRate: 9
+    burstFireRate: 9
+    # Arcane-Edit-End
     selectedMode: Burst
     availableModes:
     - Burst
@@ -170,7 +174,7 @@
   name: Drozd
   parent: [BaseWeaponSubMachineGun, BaseSecurityContraband]
   id: WeaponSubMachineGunDrozd
-  description: A modern SMG manufactured by Nanotrasen’s Small Arms Division. It features an exceptional rate of fire in burst mode, useful for holding defensive angles or engaging hostiles at longer ranges. Feeds from .35 SMG magazines.
+  description: A modern SMG manufactured by Nanotrasen’s Small Arms Division. It features an exceptional rate of fire in burst mode, useful for holding defensive angles or engaging hostiles at longer ranges. Feeds from 9 mm SMG magazines. # Arcane-Edit: .35 > 9 mm
   components:
     - type: Sprite
       sprite: Objects/Weapons/Guns/SMGs/drozd.rsi
@@ -185,22 +189,22 @@
       unwieldOnUse: false
     - type: GunWieldBonus
       minAngle: -19
-      maxAngle: -14
+      maxAngle: -19 # Arcane-Edit: -14 > -19
     - type: Gun
       minAngle: 21
-      maxAngle: 32
+      maxAngle: 25 # Arcane-Edit: 32 > 25
       angleIncrease: 1.5
       angleDecay: 16
       fireRate: 6
       burstFireRate: 18
       soundGunshot:
-        path: /Audio/Weapons/Guns/Gunshots/atreides.ogg
+        path: /Audio/_Arcane/Weapons/Guns/SMGs/mp7.ogg # Arcane-Edit
       selectedMode: Burst
       availableModes:
       - Burst
       - FullAuto
       - SemiAuto
-      shotsPerBurst: 3
+      shotsPerBurst: 4 # Arcane-Edit: 3 > 4
       burstCooldown: 0.375
     - type: ItemSlots
       slots:
@@ -230,7 +234,7 @@
   name: WT550
   parent: [BaseWeaponSubMachineGun, BaseSecurityContraband]
   id: WeaponSubMachineGunWt550
-  description: A truly unique firearm, the WT550 was designed by Nanotrasen's Small Arms Division as a compact submachine gun fully controllable with one hand. It contains an exotic internal recoil buffer and feeds from special top-mounted .35 magazines.
+  description: A truly unique firearm, the WT550 was designed by Nanotrasen's Small Arms Division as a compact submachine gun fully controllable with one hand. It contains an exotic internal recoil buffer and feeds from special top-mounted 9 mm magazines. # Arcane-Edit: .35 > 9 mm
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/SMGs/wt550.rsi
@@ -316,8 +320,10 @@
       map: ["enum.GunVisualLayers.Base"]
   - type: Gun
     fireRate: 9
-    minAngle: 25
-    maxAngle: 32
+    # Arcane-Edit-Start
+    minAngle: 15
+    maxAngle: 27
+    # Arcane-Edit-End
     availableModes:
     - FullAuto
     soundGunshot:
@@ -327,7 +333,9 @@
   - type: Appearance
   - type: StaticPrice
     price: 5000
-  - type: MeleeWeapon
-    damage:
-      types:
-        Blunt: 8
+  # Arcane-Edit-Start: Inherit native SMG melee instead of the local override
+  # - type: MeleeWeapon
+  #   damage:
+  #     types:
+  #       Blunt: 8
+  # Arcane-Edit-End

@@ -1,0 +1,46 @@
+- type: listing
+  id: UplinkMagazinePistolSubMachineGun
+  cost:
+    Telecrystal: 5
+
+- type: listing
+  id: UplinkMosinAmmo
+  cost:
+    Telecrystal: 14
+
+- type: listing
+  id: UplinkEstocAmmo
+  cost:
+    Telecrystal: 7
+  conditions: !Clear []
+
+- type: listing
+  id: UplinkMagazinePistolCaselessRifle
+  cost:
+    Telecrystal: 2
+
+- type: listing
+  id: UplinkMagazineShotgunSlug
+  cost:
+    Telecrystal: 4
+
+- type: listing
+  id: UplinkPistol9mmMagazine
+  cost:
+    Telecrystal: 2
+
+- type: listing
+  id: GrenadeFrag
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+
+- type: listing
+  id: GrenadeBlast
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink

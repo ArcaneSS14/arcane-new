@@ -294,21 +294,30 @@
   - type: Appearance
 
 - type: entity
-  name: laser gun
+  abstract: true # Arcane-Edit: name: laser gun > abstract: true
   parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband] # Trauma - BaseWeaponLaser > BaseWeaponBattery
-  id: WeaponLaserCarbine
-  description: Favoured by Nanotrasen Security for being cheap and easy to use.
+  # Arcane-Edit-Start: The common Type 5 chassis is not itself an upgrade target.
+  id: BaseWeaponLaserCarbine
+  # Arcane-Edit-End
   components:
   - type: Gun # Trauma
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto
-    fireRate: 2
+    fireRate: 3 # Arcane-Edit: 2 > 3
+    projectileSpeed: 30 # Arcane
     soundGunshot:
       path: /Audio/_Trauma/Weapons/Guns/Gunshots/laser2.ogg # Trauma
   - type: BatteryAmmoProvider
-    proto: LaserGunBullet # Trauma
-    fireCost: 20 # Trauma, was 25, 50 shots
+    # Arcane-Edit-Start
+    proto: LaserType5Bolt
+    fireCost: 25
+    # Arcane-Edit-End
+  # Arcane-Start
+  - type: Battery
+    maxCharge: 1250
+    startingCharge: 1250
+  # Arcane-End
   - type: Item
     size: Large
   - type: Sprite
@@ -329,9 +338,21 @@
   - type: StaticPrice
     price: 420
 
+# Arcane-Start
+- type: entity
+  parent: BaseWeaponLaserCarbine
+  id: WeaponLaserCarbine
+  name: laser gun
+  description: Favoured by Nanotrasen Security for being cheap and easy to use.
+  components:
+  - type: Construction
+    graph: UpgradeWeaponLaserHellfire
+    node: start
+# Arcane-End
+
 - type: entity
   name: practice laser gun # Trauma
-  parent: WeaponLaserCarbine # Trauma - [BaseLaserRifle, BaseGunWieldable] > WeaponLaserCarbine
+  parent: BaseWeaponLaserCarbine # Arcane-Edit: WeaponLaserCarbine > BaseWeaponLaserCarbine
   id: WeaponLaserCarbinePractice
   description: This modified laser carbine fires nearly harmless beams in the 40-watt range, for target practice.
   components:
@@ -642,6 +663,7 @@
     price: 100
   - type: Gun
     fireRate: 2
+    projectileSpeed: 26 # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
   - type: BatteryAmmoProvider
@@ -673,9 +695,16 @@
     slots:
       - suitStorage
       - Belt
+  # Arcane-Start
+  - type: Battery
+    maxCharge: 500
+    startingCharge: 500
+  # Arcane-End
   - type: BatteryAmmoProvider
-    proto: BulletDisabler
-    fireCost: 40
+    # Arcane-Edit-Start
+    proto: BulletDisablerArcane
+    fireCost: 25
+    # Arcane-Edit-End
   - type: GuideHelp
     guides:
     - Security
@@ -716,13 +745,14 @@
   - type: Gun
     selectedMode: FullAuto
     fireRate: 4.5
+    projectileSpeed: 26 # Arcane
     availableModes:
       - SemiAuto
       - FullAuto
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
   - type: BatteryAmmoProvider
-    proto: BulletDisablerSmgSlowing
+    proto: BulletDisablerSmgArcane # Arcane-Edit: BulletDisablerSmgSlowing > BulletDisablerSmgArcane
     fireCost: 25
   - type: MagazineVisuals
     magState: mag
@@ -875,7 +905,7 @@
 
 - type: entity
   name: C.H.I.M.P. handcannon
-  parent: [BaseWeaponBatterySmall, BaseScienceContraband, BaseSidearmFlashlightMount] # Arcane-Edit
+  parent: [BasePistolWhip, BaseWeaponBatterySmall, BaseScienceContraband, BaseSidearmFlashlightMount] # Arcane-Edit
   id: WeaponPistolCHIMP
   description: Just because it's a little C.H.I.M.P. doesn't mean it can't punch like an A.P.E.
   components:

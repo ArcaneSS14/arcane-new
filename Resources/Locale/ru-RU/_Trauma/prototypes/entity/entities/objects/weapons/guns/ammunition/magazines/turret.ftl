@@ -1,11 +1,11 @@
-ent-BaseMagazineTurret = магазин (.22 Short)
+ent-BaseMagazineTurret = магазин (5×23 мм, гильзовые патроны)
     .desc = Магазин на 60 малокалиберных патронов. Часто используется в противопехотных турелях.
 
-ent-BaseMagazineTurretEmpty = магазин (.22 Short)
+ent-BaseMagazineTurretEmpty = магазин (5×23 мм, гильзовые патроны)
     .desc = Магазин на 60 малокалиберных патронов. Часто используется в противопехотных турелях.
 
-ent-BaseMagazineTurretHeavy = дисковый магазин (.22 Short)
+ent-BaseMagazineTurretHeavy = дисковый магазин (5×23 мм, гильзовые патроны)
     .desc = Дисковый магазин на 240 малокалиберных патронов. Любим коммунистами и прочими засранцами.
 
-ent-BaseMagazineTurretHeavyEmpty = дисковый магазин (.22 Short)
+ent-BaseMagazineTurretHeavyEmpty = дисковый магазин (5×23 мм, гильзовые патроны)
     .desc = Дисковый магазин на 240 малокалиберных патронов. Любим коммунистами и прочими засранцами.

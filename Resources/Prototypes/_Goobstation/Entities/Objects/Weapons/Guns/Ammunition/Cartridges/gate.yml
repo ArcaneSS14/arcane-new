@@ -26,6 +26,15 @@
   components:
   - type: CartridgeAmmo
     proto: BulletG8Demolishing
+  # Arcane-Start: Orion ammunition appearance
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_60_casing.rsi
+    layers:
+    - state: base
+      map: ["enum.AmmoVisualLayers.Base"]
+  - type: SpentAmmoVisuals
+    state: base
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgeG8
@@ -34,6 +43,13 @@
   description: Shots "The Bolt of Zeus" bullet, shocking everyone on its way and creating an energy vortex at its destination point, that creates a massive explosion on overcharge.
   components:
   - type: Sprite
-    sprite: Objects/Weapons/Guns/Ammunition/Casings/anomalous_casing.rsi
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_60_casing.rsi # Arcane-Edit: anomalous_casing.rsi > orion_60_casing.rsi
+  # Arcane-Start: Orion hypercharged live and spent art
+    layers:
+    - state: hypercharged
+      map: ["enum.AmmoVisualLayers.Base"]
+  - type: SpentAmmoVisuals
+    state: hypercharged
+  # Arcane-End
   - type: CartridgeAmmo
     proto: BulletG8Hypercharged

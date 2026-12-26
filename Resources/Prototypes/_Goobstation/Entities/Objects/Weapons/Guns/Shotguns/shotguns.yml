@@ -33,7 +33,7 @@
     availableModes:
     - SemiAuto
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
+      collection: AutoShotgunShot # Arcane-Edit
     soundEmpty:
       path: /Audio/Weapons/Guns/Empty/empty.ogg
   - type: ItemSlots
@@ -85,7 +85,11 @@
     sprite: _Goobstation/Objects/Weapons/Guns/Lever/combatshotgun.rsi
   - type: GunRequiresWield # remove when inaccuracy on spreads is fixed
   - type: Gun
-    fireRate: 1
+    fireRate: 2 # Arcane-Edit: 1 > 2
+  # Arcane-Start
+  - type: GunSpreadModifier
+    spread: 0.7
+  # Arcane-End
   - type: Tag
     tags:
     - WeaponShotgunKammerer

@@ -17,6 +17,10 @@
   - ModularReceiver
   - BoxLethalshot
   - BoxShotgunSlug
+  - MagazineBoxShotgunHighCaliber
+  - MagazineBoxShotgunSlugHighCaliber
+  - MagazineBoxShotgunPracticeHighCaliber
+  - MagazineBoxShotgunBeanbagHighCaliber
   - MagazineBoxMagnum
   - MagazineBoxPistol
   - MagazineBoxRifle
@@ -49,6 +53,11 @@
   - MagazineBoxGaussgunDisc
   - MagazineBoxGaussgunShard
   - MagazineGaussgun
+  - MagazineRifle762Empty
+  - MagazineRifle762
+  - MagazineBoxRifle762
+  - MagazineRifle762Practice
+  - MagazineBoxRifle762Practice
   position: 0,0
 
 - type: technology
@@ -204,6 +213,7 @@
     OrdnanceExplosiveHighyieldbomb: 10000
   recipeUnlocks:
   - BoxShotgunIncendiary
+  - MagazineBoxShotgunIncendiaryHighCaliber
   - MagazineRifleIncendiary
   - MagazinePistolIncendiary
   - MagazinePistolSubMachineGunIncendiary
@@ -217,6 +227,8 @@
   - PowerCageMedium
   - PowerCageSmall
   - PowerCageHigh
+  - MagazineRifle762Incendiary
+  - MagazineBoxRifle762Incendiary
   position: -2,-4
 
 - type: technology
@@ -245,6 +257,8 @@
   - MagazineBoxRifleUranium
   - BoxShotgunUranium
   - MagazineBoxShotgunUraniumHighCaliber
+  - MagazineRifle762Uranium
+  - MagazineBoxRifle762Uranium
   position: -3,-5
 
 - type: technology
@@ -269,6 +283,7 @@
   - PowerCellIonSniper
   - PowerCellIonSMG
   - WeaponDisablerSMG
+  - WeaponEnergyDragnet
   - WeaponEnergyTurretSecurityControlPanelElectronics
   position: 2,-3
 
@@ -317,6 +332,7 @@
   recipeUnlocks:
   - WeaponLaserCarbine
   - WeaponLaserCannon
+  - WeaponLaserHellfireUpgradeKit
   - WeaponLaserCellSMG
   - PowerCellIRSMG
   - PortableRecharger

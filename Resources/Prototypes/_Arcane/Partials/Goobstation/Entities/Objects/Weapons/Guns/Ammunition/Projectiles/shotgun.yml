@@ -1,0 +1,54 @@
+# The collision starts the loaded scatter payload; the child timer triggers its effect.
+- type: entity
+  id: BulletSlugHeavyHighExplosive
+  components:
+  - type: TriggerOnCollide
+    keyOut: timer
+
+- type: entity
+  id: BulletShrapnelHeavyHighExplosive
+  components:
+  - type: TimerTrigger
+    popup: null
+    examinable: false
+  - type: ExplodeOnTrigger
+    keysIn:
+    - timer
+
+- type: entity
+  id: HighCaliberPelletShotgun
+  components:
+  - type: BulletHoleGenerator
+
+- type: entity
+  id: HighCaliberPelletShotgunIncendiary
+  components:
+  - type: BulletHoleGenerator
+
+- type: entity
+  id: HighCaliberPelletShotgunUranium
+  components:
+  - type: BulletHoleGenerator
+
+- type: entity
+  id: PelletShotgunSlugHighCaliber
+  components:
+  - type: BulletHoleGenerator
+
+- type: entity
+  id: HeavyPelletShotgunSpread
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true
+
+- type: entity
+  id: HighCaliberPelletGrenadeSpread
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true
+
+- type: entity
+  id: HighCaliberPelletShotgunUraniumSpread
+  components:
+  - type: ProjectileSpread
+    spread: 6

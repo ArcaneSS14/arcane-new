@@ -1,17 +1,20 @@
 - type: entity
   parent: [ BaseItem, BaseSecurityContraband ]
   id: SpeedLoaderLightRifle
-  name: "speed loader (.30 rifle)"
-  description: 5-round 'stripper clip' for quickly reloading the Kardashev-Mosin. Intended to hold general-purpose kinetic ammunition.
+  name: "speed loader (7.62 mm rifle)" # Arcane-Edit: .30 > 7.62 mm
+  description: 10-round 'stripper clip' for quickly reloading the Kardashev-Mosin. Intended to hold general-purpose kinetic ammunition. # Arcane-Edit: 5 > 10
   components:
   - type: SpeedLoader
   - type: BallisticAmmoProvider
+    fillDelay: 0.1 # Arcane
     mayTransfer: true
     whitelist:
       tags:
-      - CartridgeLightRifle
-    capacity: 5
-    proto: CartridgeLightRifle
+      # Arcane-Edit-Start
+      - CartridgeRifle762
+    capacity: 10
+    proto: CartridgeRifle762
+    # Arcane-Edit-End
   - type: Sprite
     sprite: Objects/Weapons/Guns/Ammunition/SpeedLoaders/LightRifle/light_rifle_speed_loader.rsi
     layers:

@@ -16,6 +16,11 @@
     layers:
     - state: spark
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#ffff33"
+    length: 1.5
+  # Arcane-End
   - type: Physics
   - type: Fixtures
     fixtures:
@@ -104,6 +109,11 @@
     layers:
     - state: omnilaser
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#33cfff"
+    length: 1.5
+  # Arcane-End
   - type: Physics
   - type: Fixtures
     fixtures:
@@ -151,6 +161,11 @@
     layers:
     - state: omnilaser
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#33cfff"
+    length: 1.5
+  # Arcane-End
   - type: Physics
   - type: Fixtures
     fixtures:
@@ -197,6 +212,11 @@
     layers:
     - state: omnilaser
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#33cfff"
+    length: 1.5
+  # Arcane-End
   - type: Physics
   - type: Fixtures
     fixtures:

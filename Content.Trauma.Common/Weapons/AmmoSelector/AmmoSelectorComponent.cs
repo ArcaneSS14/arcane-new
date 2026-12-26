@@ -4,7 +4,7 @@ using Robust.Shared.Audio;
 
 namespace Content.Trauma.Common.Weapons.AmmoSelector;
 
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(raiseAfterAutoHandleState: true)] // Arcane-Edit: Restore mode-specific local provider data on state application.
 public sealed partial class AmmoSelectorComponent : Component
 {
     [DataField, AutoNetworkedField]

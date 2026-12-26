@@ -1,7 +1,7 @@
 {
     "version": 1,
     "license": "CC-BY-SA-3.0",
-    "copyright": "Taken/modified from tgstation at https://github.com/tgstation/tgstation/pull/21818/commits/8959238828600d01ee7c8165a0dd29007570a454, backpack sprite by Peptide, backpack sling sprite edited by Boaz1111",
+    "copyright": "Taken/modified from tgstation at https://github.com/tgstation/tgstation/pull/21818/commits/8959238828600d01ee7c8165a0dd29007570a454, backpack sprite by Peptide, backpack sling sprite edited by Boaz1111, all edited by DVDPlayerOfDiscordFame. Source: https://github.com/impstation/imp-station-14/tree/ab8cda3dc0cb25ae239e68e1b0441ed0a5c89d1e/Resources/Textures/_Impstation/Objects/Weapons/Guns/Launchers/rocket.rsi.",
     "size": {
         "x": 32,
         "y": 32

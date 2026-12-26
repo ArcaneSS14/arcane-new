@@ -9,6 +9,8 @@
     class: Ranged # Arcane-Edit: class: Pistol > class: Ranged
   - type: Gun
     fireRate: 2
+  - type: RevolverAmmoProvider # Arcane
+    soundSpin: /Audio/_Arcane/Weapons/Guns/Revolvers/revolver_spin.ogg
   - type: EmitSoundOnPickup
     sound:
       collection: RevolversPickUp
@@ -29,7 +31,7 @@
   id: WeaponRevolverMateba
   components:
   - type: Gun
-    fireRate: 4
+    fireRate: 3 # Arcane-Edit: 4 > 3
   - type: RevolverAmmoProvider
     whitelist:
       tags:
@@ -40,12 +42,12 @@
     chambers: [ True, True, True, True, True, True, True ]
     ammoSlots: [ null, null, null, null, null, null, null ]
     soundEject:
-      path: /Audio/Weapons/Guns/MagOut/revolver_magout.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Revolvers/revolver_unload.ogg # Arcane-Edit
     soundInsert:
-      path: /Audio/Weapons/Guns/MagIn/revolver_magin.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Revolvers/revolver_load.ogg # Arcane-Edit
 
 - type: entity
   id: WeaponRevolverPython
   components:
   - type: Gun
-    fireRate: 2
+    fireRate: 2.5 # Arcane-Edit: 2 > 2.5

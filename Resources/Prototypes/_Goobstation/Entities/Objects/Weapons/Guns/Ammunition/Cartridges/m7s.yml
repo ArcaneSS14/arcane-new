@@ -2,7 +2,7 @@
 
 - type: entity
   id: CartridgeLowCaliber
-  name: cartridge (5x23mm)
+  name: cartridge (5x23 mm caseless) # Arcane-Edit: Identify the caseless variant
   parent: BaseCartridge
   components:
   - type: Sprite

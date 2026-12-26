@@ -11,21 +11,24 @@
   id: MagazineBoxPistolInteQ
   result: MagazineBoxPistolInteQ
   materials:
-    Steel: 350
+    Steel: 1120
+    Gunpowder: 560
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineBoxLightRifleInteQ
   result: MagazineBoxLightRifleInteQ
   materials:
-    Steel: 1100
+    Steel: 1600
+    Gunpowder: 960
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineBoxShotgunInteQ
   result: MagazineBoxShotgunInteQ
   materials:
-    Steel: 650
+    Steel: 3200
+    Gunpowder: 1600
 
 - type: latheRecipe
   id: ClothingEyesGogglessInteQ

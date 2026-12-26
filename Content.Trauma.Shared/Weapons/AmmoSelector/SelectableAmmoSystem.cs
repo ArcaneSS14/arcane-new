@@ -64,6 +64,18 @@ public sealed partial class SelectableAmmoSystem : CommonSelectableAmmoSystem
         if (!ProtoMan.Resolve(proto, out var index))
             return false;
 
+        // Arcane-Start: Allow opt-in mode-specific validation.
+        var previous = ent.Comp.CurrentlySelected;
+        var changed = previous != proto;
+        if (changed)
+        {
+            var attempt = new AmmoModeChangingEvent(previous, proto);
+            RaiseLocalEvent(ent, ref attempt);
+            if (attempt.Cancelled)
+                return false;
+        }
+
+        // Arcane-End
         if (!SetProviderProto(ent, index))
             return false;
 
@@ -86,11 +98,25 @@ public sealed partial class SelectableAmmoSystem : CommonSelectableAmmoSystem
         _appearance.SetData(ent, AmmoSelectorVisuals.Selected, proto.Id);
 
         Dirty(ent);
+        // Arcane-Start
+        if (changed)
+        {
+            var ev = new AmmoModeChangedEvent(previous, proto);
+            RaiseLocalEvent(ent, ref ev);
+        }
+        // Arcane-End
         return true;
     }
 
     private string? GetProviderProtoName(EntityUid uid)
     {
+        // Arcane-Start
+        if (TryComp<AmmoSelectorComponent>(uid, out var selector) &&
+            selector.CurrentlySelected is { } selected && ProtoMan.Resolve(selected, out var mode) &&
+            mode.ModeName is { } name)
+            return Loc.GetString(name);
+        // Arcane-End
+
         // TODO: fuck you, event
         if (TryComp(uid, out BasicEntityAmmoProviderComponent? basic) && basic.Proto != null)
             return ProtoMan.Resolve(basic.Proto, out var index) ? index.Name : null;

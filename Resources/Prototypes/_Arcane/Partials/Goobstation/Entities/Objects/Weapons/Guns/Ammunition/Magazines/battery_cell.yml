@@ -1,0 +1,30 @@
+- type: entity
+  id: PowerCellIRSniper
+  components:
+  - type: BatteryAmmoProvider
+    fireCost: 240
+
+- type: entity
+  id: PowerCellXraySniper
+  components:
+  - type: BatteryAmmoProvider
+    fireCost: 240
+
+- type: entity
+  id: PowerCellOverchargedSniper
+  components:
+  - type: BatteryAmmoProvider
+    fireCost: 240
+
+- type: entity
+  id: PowerCellIonSniper
+  components:
+  - type: BatteryAmmoProvider
+    fireCost: 240
+
+- type: entity
+  id: PowerCellOverchargedRevolver
+  components:
+  - type: Battery
+    maxCharge: 240
+    startingCharge: 240

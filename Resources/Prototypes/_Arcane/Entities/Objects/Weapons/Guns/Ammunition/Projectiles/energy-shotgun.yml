@@ -1,11 +1,269 @@
 
 - type: entity
-  parent: BulletDisablerSmgSpread
+  parent: BulletDisablerSmgArcane
   id: BulletDisablerShotgunSpread
+  localizationId: ent-BulletDisablerShotgunSpread
   name: disabling laser barrage
   categories: [ HideSpawnMenu ]
   components:
   - type: ProjectileSpread
-    proto: BulletDisablerSmgStunning
+    proto: BulletDisablerSmgArcane
     count: 4
     spread: 9
+    scaleImpactVolume: true
+
+- type: entity
+  parent: [BaseBullet]
+  id: BulletDragnetSnare
+  name: hardlight net projectile
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/dragnet.rsi
+    noRot: true
+    layers:
+    - state: projectile
+      shader: unshaded
+  - type: Reflective
+    reflective:
+    - Energy
+  - type: FlyBySound
+    sound:
+      collection: EnergyMiss
+  - type: Projectile
+    penetrationThreshold: 0
+    impactEffect: null
+    damage:
+      types:
+        Heat: 0
+    soundHit: /Audio/Effects/snap.ogg
+    forceSound: true
+  - type: Tracer
+    color: "#3de4e4"
+    length: 1
+  - type: TimedDespawn
+    lifetime: 0.2 # Approximately five tiles at the projector's speed.
+  - type: DragnetProjectile
+    trap: DragnetSnare
+    reboundTiles: 1
+    reboundSpeed: 5
+
+- type: entity
+  id: DragnetSnare
+  name: hardlight net
+  description: A short-lived net that catches someone crossing it.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/dragnet.rsi
+    drawdepth: FloorObjects
+    layers:
+    - state: trap
+      shader: unshaded
+  - type: Clickable
+  - type: InteractionOutline
+  - type: CollisionWake
+    enabled: false
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      net:
+        shape: !type:PhysShapeAabb
+          bounds: "-0.35,-0.35,0.35,0.35"
+        hard: false
+        layer:
+        - LowImpassable
+  - type: StepTrigger
+    requiredTriggeredSpeed: 0.1
+    intersectRatio: 0.3
+  - type: Ensnaring
+    freeTime: 3
+    breakoutTime: 3
+    walkSpeed: 0.5
+    sprintSpeed: 0.5
+    staminaDamage: 0
+    maxEnsnares: 1
+    canMoveBreakout: true
+    destroyOnRemove: true
+  - type: TimedDespawn
+    lifetime: 10
+  - type: DragnetTrap
+
+- type: entity
+  abstract: true
+  parent: [SidearmBulletBase]
+  id: SaibasanPlasmaProjectile
+  components:
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape: !type:PhysShapeAabb
+          bounds: "-0.15,-0.3,0.15,0.3"
+        hard: false
+        mask:
+        - Opaque
+        - BulletImpassable
+      fly-by:
+        shape: !type:PhysShapeCircle
+          radius: 1.5
+        layer:
+        - Impassable
+        - MidImpassable
+        - HighImpassable
+        - LowImpassable
+        hard: false
+
+- type: entity
+  parent: [SaibasanPlasmaProjectile]
+  id: HoshiShotgunBolt
+  name: Saibasan scatter bolt
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    layers:
+    - state: because_it_doesnt_miss
+      shader: unshaded
+  - type: Projectile
+    penetrationThreshold: 0
+    damage:
+      types:
+        Heat: 10
+  - type: Tracer
+    color: "#7A0BB7"
+    length: 1.5
+  - type: TimedDespawn
+    lifetime: 0.25
+
+- type: entity
+  parent: [HoshiShotgunBolt]
+  id: HoshiShotgunSpread
+  name: Saibasan laser scatter
+  categories: [HideSpawnMenu]
+  components:
+  - type: ProjectileSpread
+    proto: HoshiShotgunBolt
+    count: 5
+    spread: 24
+    scaleImpactVolume: true
+
+- type: entity
+  parent: [SaibasanPlasmaProjectile]
+  id: HoshiFlareBolt
+  name: Hoshi plasma flare
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    layers:
+    - state: flare
+      shader: unshaded
+  - type: Projectile
+    penetrationThreshold: 0
+    damage:
+      types:
+        Heat: 18
+  - type: Tracer
+    color: "#77BD5D"
+    length: 1.5
+  - type: TimedDespawn
+    lifetime: 0.5
+  - type: SaibasanTerminalProjectile
+    payload: HoshiFlareLight
+    targetHitKey: ignite
+  - type: FireStackOnTrigger
+    keysIn:
+    - ignite
+    targetUser: true
+    fireStacks: 2
+    doIgnite: true
+
+- type: entity
+  id: HoshiFlareLight
+  name: plasma flare
+  description: A burning glob of plasma that provides temporary illumination.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    drawdepth: Effects
+    layers:
+    - state: flare_burn
+    - state: flare_burn-on
+      shader: unshaded
+  - type: PointLight
+    enabled: true
+    color: "#77BD5D"
+    radius: 4
+    energy: 2
+  - type: TimedDespawn
+    lifetime: 240
+
+- type: entity
+  parent: [SaibasanPlasmaProjectile]
+  id: HyeseongLauncherBolt
+  name: Hyeseong plasma grenade
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    layers:
+    - state: grenade
+      shader: unshaded
+  - type: Projectile
+    penetrationThreshold: 0
+    damage:
+      types:
+        Heat: 40
+  - type: Tracer
+    color: "#77BD5D"
+    length: 1.5
+  - type: TimedDespawn
+    lifetime: 0.5
+  - type: SaibasanTerminalProjectile
+    payload: HyeseongPlasmaBurst
+    payloadTriggerKey: trigger
+
+- type: entity
+  parent: [SaibasanPlasmaProjectile]
+  id: HyeseongPlasmaShard
+  name: Hyeseong plasma globule
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    layers:
+    - state: flare
+      shader: unshaded
+  - type: Projectile
+    penetrationThreshold: 0
+    damage:
+      types:
+        Heat: 8
+  - type: Tracer
+    color: "#77BD5D"
+    length: 1.5
+  - type: TimedDespawn
+    lifetime: 0.2
+
+- type: entity
+  id: HyeseongPlasmaBurst
+  name: plasma burst
+  categories: [HideSpawnMenu]
+  components:
+  - type: ContainerContainer
+    containers:
+      cluster-payload: !type:Container
+  - type: ProjectileGrenade
+    triggerKey: trigger
+    fillPrototype: HyeseongPlasmaShard
+    capacity: 16
+    minVelocity: 10
+    maxVelocity: 10
+  - type: EmitSoundOnTrigger
+    sound: /Audio/Weapons/Guns/Hits/laser_sear_wall.ogg
+    positional: true
+  - type: DeleteOnTrigger
+  - type: TimedDespawn
+    lifetime: 1

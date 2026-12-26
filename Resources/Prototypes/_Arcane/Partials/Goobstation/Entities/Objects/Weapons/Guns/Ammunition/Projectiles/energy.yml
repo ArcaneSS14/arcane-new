@@ -1,0 +1,24 @@
+- type: entity
+  id: RifleBulletEnergyGunIon
+  components:
+  - type: Tracer
+    color: "#0000ff"
+    length: 1.5
+
+- type: entity
+  id: RifleBulletEnergyGunAsh
+  components:
+  - type: Tracer
+    color: "#ff3a33"
+    length: 1.5
+
+- type: entity
+  id: RifleBulletEnergyGunOverchargeLethal
+  components:
+  - type: Tracer
+    color: "#ff0000"
+    length: 1.5
+  - type: Projectile
+    damage:
+      types:
+        Heat: 30

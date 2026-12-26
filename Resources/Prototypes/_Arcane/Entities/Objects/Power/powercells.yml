@@ -43,6 +43,8 @@
   - type: Battery
     maxCharge: 2500
     startingCharge: 2500
+  - type: BatteryAmmoProvider
+    proto: LaserSidearmBulletCharged
 
 - type: entity
   parent: PowerCellBluespace
@@ -70,6 +72,8 @@
   - type: Battery
     maxCharge: 1300
     startingCharge: 1300
+  - type: BatteryAmmoProvider
+    proto: LaserSidearmBulletCharged
   - type: BatterySelfRecharger
     autoRechargeRate: 15
     autoRechargePauseTime: 3
@@ -100,6 +104,8 @@
   - type: Battery
     maxCharge: 3500
     startingCharge: 3500
+  - type: BatteryAmmoProvider
+    proto: LaserSidearmBulletCharged
   - type: BatterySelfRecharger
     autoRechargeRate: 30
 
@@ -129,5 +135,7 @@
   - type: Battery
     maxCharge: 1200
     startingCharge: 1200
+  - type: BatteryAmmoProvider
+    proto: LaserSidearmBulletCharged
   - type: BatterySelfRecharger
     autoRechargeRate: 40

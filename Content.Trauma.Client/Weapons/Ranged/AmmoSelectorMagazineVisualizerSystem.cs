@@ -7,7 +7,7 @@ using Content.Shared.Weapons.Ranged.Systems;
 
 namespace Content.Trauma.Client.Weapons.Ranged;
 
-public sealed class AmmoSelectorMagazineVisualizerSystem : VisualizerSystem<AmmoSelectorMagazineVisualsComponent>
+public sealed partial class AmmoSelectorMagazineVisualizerSystem : VisualizerSystem<AmmoSelectorMagazineVisualsComponent> // Arcane-Edit: class > partial class
 {
     protected override void OnAppearanceChange(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, ref AppearanceChangeEvent args)
     {
@@ -15,16 +15,27 @@ public sealed class AmmoSelectorMagazineVisualizerSystem : VisualizerSystem<Ammo
         count ??= 0;
         args.AppearanceData.TryGetValue(AmmoVisuals.AmmoMax, out var capacity);
         capacity ??= int.MaxValue;
-        var step = ContentHelpers.RoundToLevels((int)count, (int)capacity, component.MagSteps);
 
         if (!args.AppearanceData.TryGetValue(AmmoSelectorVisuals.Selected, out var selection))
             return;
+
+        // Arcane-Start
+        if (UpdateSwitchAnimation(uid, component, (string)selection))
+            return;
+        // Arcane-End
 
         if (!component.MagStates.TryGetValue((string) selection, out var state))
         {
             Log.Error($"{ToPrettyString(uid)} cannot handle ammo selection {selection}.");
             return;
         }
+
+        // Arcane-Start: Preserve the original charge segment count for each mode.
+        var levels = component.ModeSteps.TryGetValue((string)selection, out var modeSteps)
+            ? modeSteps
+            : component.MagSteps;
+        var step = ContentHelpers.RoundToLevels((int)count, (int)capacity, levels);
+        // Arcane-End
 
         // have to check if the layers exist because otherwise it will throw error logs
         // we handle both mag and mag unshaded layers because a gun could have a magazine with unshaded glowy bits and both layers would coexist

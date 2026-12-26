@@ -1,0 +1,10 @@
+- type: entity
+  abstract: true
+  id: BaseWeaponShotgun
+  components:
+  - !Remove type: CustomSpriteAmmoCounter
+
+- type: entity
+  id: WeaponShotgunBulldog
+  components:
+  - !Remove type: CustomSpriteAmmoCounter

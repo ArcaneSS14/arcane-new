@@ -10,5 +10,10 @@
   components:
   - type: WeaponClass
     class: Ranged # Arcane-Edit: class: Shotgun > class: Ranged
+  # Arcane-Start
+  - type: GunSpreadModifier
+    spread: 1.3
+  # Arcane-End
   - type: Gun
-    fireRate: 1.5
+    cameraRecoilScalar: 3 # Arcane
+    fireRate: 3 # Arcane-Edit: 1.5 > 3
