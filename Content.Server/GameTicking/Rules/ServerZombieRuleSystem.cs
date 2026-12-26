@@ -65,9 +65,9 @@ public sealed partial class ServerZombieRuleSystem : ZombieRuleSystem
             _roundEnd.DoRoundEndBehavior(zombieRuleComponent.ZombieRoundEndBehavior, zombieRuleComponent.ZombieEvacShuttleTime);
         }
 
-        // we include dead for this count because we don't want to end the round
-        // when everyone gets on the shuttle.
-        if (GetInfectedFraction() >= 1) // Oops, all zombies
+        // Arcane-Edit-Start: Evacuated survivors still count toward the instant victory condition.
+        if (GetInfectedFraction(includeOffStation: true, includeDead: true) >= 1)
+        // Arcane-Edit-End
             _roundEnd.EndRound();
     }
 

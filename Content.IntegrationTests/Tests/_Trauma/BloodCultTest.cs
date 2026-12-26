@@ -351,7 +351,7 @@ public sealed class BloodCultTest : InteractionTest
 
             // Arcane-Start: The shell copies cult ownership before transferring the mind.
             var construct = SSpawn(rule.HarvesterPrototype, coords);
-            _cult.CopyMember(shard, construct);
+            _cult.CopyMember(shard.Owner, construct);
             var shardMind = _mind.GetMind(shard)!.Value;
             _mind.TransferTo(shardMind, construct);
             Assert.That(rule.Constructs.Count(member => member == construct), Is.EqualTo(1));

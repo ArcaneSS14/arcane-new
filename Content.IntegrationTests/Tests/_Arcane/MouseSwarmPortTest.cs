@@ -22,6 +22,10 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Events;
+using Content.Shared.Nutrition.Components;
+using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Weapons.Melee;
 using Robust.Shared.Containers;
 using Robust.Shared.Player;
@@ -87,16 +91,31 @@ public sealed class MouseSwarmPortTest : InteractionTest
             netHost = SEntMan.GetNetEntity(host);
             var middle = SpawnMouse();
             var member = SpawnMouse("MobMouse2");
+            var speed = SEntMan.GetComponent<MovementSpeedModifierComponent>(host);
+            Assert.That(speed.BaseWalkSpeed, Is.EqualTo(2.5f));
+            Assert.That(speed.BaseSprintSpeed, Is.EqualTo(5f));
+            var walk = speed.CurrentWalkSpeed;
+            var sprint = speed.CurrentSprintSpeed;
+            var satiation = SEntMan.System<SatiationSystem>();
+            var food = new Entity<SatiationComponent>(host, SEntMan.GetComponent<SatiationComponent>(host));
+            satiation.SetValue(food, SatiationSystem.Hunger, 9f);
+            satiation.SetValue(food, SatiationSystem.Thirst, 9f);
+            Assert.That(speed.CurrentWalkSpeed, Is.EqualTo(walk));
+            Assert.That(speed.CurrentSprintSpeed, Is.EqualTo(sprint));
             var melee = SEntMan.GetComponent<MeleeWeaponComponent>(host);
             expected = new DamageSpecifier(melee.Damage) + Blunt(7);
             Assert.That(Join(middle, member), Is.True);
             Assert.That(Join(host, middle), Is.True);
             Assert.That(Join(host, middle), Is.False);
+            Assert.That(speed.CurrentWalkSpeed, Is.EqualTo(walk));
+            Assert.That(speed.CurrentSprintSpeed, Is.EqualTo(sprint));
 
             // Action and damage are deliberately in one simulation batch, before queued deletion.
             HurtChest(middle, 100);
             Assert.That(SEntMan.GetComponent<MouseSwarmComponent>(host).Members, Has.Count.EqualTo(2));
             melee.Damage += Blunt(7); // An unrelated modifier must survive component cleanup.
+            var move = new SpriteMoveEvent(true);
+            SEntMan.EventBus.RaiseLocalEvent(host, ref move);
         });
         await RunTicks(3);
         await RunUntilSynced();
@@ -105,8 +124,31 @@ public sealed class MouseSwarmPortTest : InteractionTest
         {
             var uid = ToClient(netHost);
             Assert.That(CEntMan.GetComponent<MouseSwarmComponent>(uid).Members, Has.Count.EqualTo(2));
-            Assert.That(CEntMan.System<Robust.Client.GameObjects.SpriteSystem>()
-                .LayerMapTryGet(uid, "mouse-swarm-1", out _, false), Is.True);
+            var sprites = CEntMan.System<Robust.Client.GameObjects.SpriteSystem>();
+            Assert.That(sprites.TryGetLayer(uid, "mouse-swarm-0", out var first, false), Is.True);
+            Assert.That(sprites.TryGetLayer(uid, "mouse-swarm-1", out var second, false), Is.True);
+            Assert.That(sprites.TryGetLayer(uid, "movement", out var body, false), Is.True);
+            Assert.That(body!.State.Name, Is.EqualTo("mouse-moving-0"));
+            Assert.That(first!.State.Name, Is.EqualTo("mouse-moving-0"));
+            Assert.That(second!.State.Name, Is.EqualTo("mouse-moving-2"));
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var move = new SpriteMoveEvent(false);
+            SEntMan.EventBus.RaiseLocalEvent(host, ref move);
+        });
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var uid = ToClient(netHost);
+            var sprites = CEntMan.System<Robust.Client.GameObjects.SpriteSystem>();
+            Assert.That(sprites.TryGetLayer(uid, "mouse-swarm-0", out var first, false), Is.True);
+            Assert.That(sprites.TryGetLayer(uid, "mouse-swarm-1", out var second, false), Is.True);
+            Assert.That(sprites.TryGetLayer(uid, "movement", out var body, false), Is.True);
+            Assert.That(body!.State.Name, Is.EqualTo("mouse-0"));
+            Assert.That(first!.State.Name, Is.EqualTo("mouse-0"));
+            Assert.That(second!.State.Name, Is.EqualTo("mouse-2"));
         });
 
         await Server.WaitAssertion(() =>
