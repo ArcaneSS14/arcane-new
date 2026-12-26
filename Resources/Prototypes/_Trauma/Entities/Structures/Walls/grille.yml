@@ -1,0 +1,197 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: Grille
+  id: RustGrille
+  name: rusty grille
+  description: A flimsy framework of rusted steel rods.
+  components:
+  # Arcane-Edit-Start: Use the native Arcane grille atlas and smoothing; OldArcane selects Trauma art.
+  - type: Sprite
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
+  - type: Icon
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
+    state: rustfull
+  - type: IconSmooth
+    key: grilles
+    states:
+    - !type:CornerSpriteSmoothing
+      mask:
+      - windows
+      - windows-reinf
+      - windows-tinted
+      - windows-plasma
+      - windows-plasma-reinf
+      - windows-uranium
+      - windows-uranium-reinf
+      - windows-exo
+      - windows-exo-borg
+      - windows-shuttle
+      - windows-plastitanium
+      - windows-regal
+      - walls-exo
+      - walls-exo-borg
+      - walls-shuttle
+      - walls-plastitanium
+      - walls-material
+      - marble
+      - walls
+      - grilles
+      - doors
+      base: rustgrille
+      index: 0
+  # Arcane-Edit-End
+  - type: Construction
+    graph: RustGrille
+    node: rustGrille
+  - type: Destructible
+    thresholds: !Clear
+    - trigger:
+        !type:DamageTrigger
+        damage: 200
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+    - trigger:
+        !type:DamageTrigger
+        damage: 30
+      behaviors:
+      - !type:ChangeConstructionNodeBehavior
+        node: rustGrilleBroken
+      - !type:DoActsBehavior
+        acts: ["Breakage"]
+
+- type: entity
+  parent: GrilleDiagonal
+  id: RustGrilleDiagonal
+  name: diagonal rusty grille
+  description: A flimsy framework of rusted steel rods.
+  components:
+  # Arcane-Edit-Start: Use the native Arcane grille atlas and smoothing; OldArcane selects Trauma art.
+  - type: Sprite
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
+  - type: Icon
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
+    state: rustdiagonal0
+  - type: IconSmooth
+    key: grilles
+    states:
+    - !type:DiagonalSpriteSmoothing
+      mask: [ walls, windows, grilles, marble, doors ]
+      base: rustdiagonal
+      index: 0
+  # Arcane-Edit-End
+
+- type: entity
+  parent: GrilleBroken
+  id: RustGrilleBroken
+  name: broken rusty grille
+  description: A flimsy framework of rusted steel rods. It has seen better days.
+  components:
+  - type: Construction
+    graph: RustGrille
+    node: rustGrilleBroken
+  - type: Sprite
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi # Arcane-Edit: Trauma > Arcane native variant
+    state: rustgrille_broken
+  - type: Icon
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi # Arcane-Edit: Trauma > Arcane native variant
+    state: rustgrille_broken
+
+- type: entity
+  parent: Grille
+  id: MeltedGrille
+  name: melted grille
+  description: A flimsy framework of melted steel rods.
+  components:
+  # Arcane-Edit-Start: Use the native Arcane grille atlas and smoothing; OldArcane selects Trauma art.
+  - type: Sprite
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
+  - type: Icon
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
+    state: meltedfull
+  - type: IconSmooth
+    key: grilles
+    states:
+    - !type:CornerSpriteSmoothing
+      mask:
+      - windows
+      - windows-reinf
+      - windows-tinted
+      - windows-plasma
+      - windows-plasma-reinf
+      - windows-uranium
+      - windows-uranium-reinf
+      - windows-exo
+      - windows-exo-borg
+      - windows-shuttle
+      - windows-plastitanium
+      - windows-regal
+      - walls-exo
+      - walls-exo-borg
+      - walls-shuttle
+      - walls-plastitanium
+      - walls-material
+      - marble
+      - walls
+      - grilles
+      - doors
+      base: meltedgrille
+      index: 0
+  # Arcane-Edit-End
+  - type: Construction
+    graph: MeltedGrille
+    node: meltedGrille
+  - type: Destructible
+    thresholds: !Clear
+    - trigger:
+        !type:DamageTrigger
+        damage: 200
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+    - trigger:
+        !type:DamageTrigger
+        damage: 30
+      behaviors:
+      - !type:ChangeConstructionNodeBehavior
+        node: meltedGrilleBroken
+      - !type:DoActsBehavior
+        acts: ["Breakage"]
+
+- type: entity
+  parent: GrilleDiagonal
+  id: MeltedGrilleDiagonal
+  name: diagonal melted grille
+  description: A flimsy framework of melted steel rods.
+  components:
+  # Arcane-Edit-Start: Use the native Arcane grille atlas and smoothing; OldArcane selects Trauma art.
+  - type: Sprite
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
+  - type: Icon
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi
+    state: melteddiagonal0
+  - type: IconSmooth
+    key: grilles
+    states:
+    - !type:DiagonalSpriteSmoothing
+      mask: [ walls, windows, grilles, marble, doors ]
+      base: melteddiagonal
+      index: 0
+  # Arcane-Edit-End
+
+- type: entity
+  parent: GrilleBroken
+  id: MeltedGrilleBroken
+  name: broken melted grille
+  description: A flimsy framework of melted steel rods. It has seen better days.
+  components:
+  - type: Construction
+    graph: MeltedGrille
+    node: meltedGrilleBroken
+  - type: Sprite
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi # Arcane-Edit: Trauma > Arcane native variant
+    state: meltedgrille_broken
+  - type: Icon
+    sprite: _Arcane/Structures/Walls/grille-variants.rsi # Arcane-Edit: Trauma > Arcane native variant
+    state: meltedgrille_broken
