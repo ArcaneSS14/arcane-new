@@ -28,6 +28,8 @@ using Content.Trauma.Common.GameTicking;
 */ // Arcane-Edit-End
 using Robust.Shared.Player;
 
+using Content.Goobstation.Server.Blob.StationEvents; // Arcane
+
 namespace Content.Goobstation.Server.Blob.GameTicking;
 
 public sealed partial class BlobRuleSystem : GameRuleSystem<BlobRuleComponent>
@@ -43,6 +45,30 @@ public sealed partial class BlobRuleSystem : GameRuleSystem<BlobRuleComponent>
         ActiveCaptureTick?.Invoke((uid, component));
     }
     // Arcane-Edit-End
+
+    // Arcane-Start
+    public void EnsureCaptureRule()
+    {
+        EntityUid? pending = null;
+        foreach (var rule in GameTicker.GetAddedGameRules<BlobRuleComponent>())
+        {
+            var uid = rule.Owner;
+            if (TerminatingOrDeleted(uid) || EntityManager.IsQueuedForDeletion(uid))
+                continue;
+
+            if (HasComp<ActiveGameRuleComponent>(uid))
+                return;
+
+            if (MetaData(uid).EntityPrototype?.ID == BlobSpawnRule.BlobRule.Id)
+                pending ??= uid;
+        }
+
+        if (pending is not { } existing)
+            GameTicker.StartGameRule(BlobSpawnRule.BlobRule);
+        else if (!HasComp<DelayedStartRuleComponent>(existing))
+            GameTicker.StartGameRule((existing, null));
+    }
+    // Arcane-End
 
     public void MakeBlob(EntityUid player)
     {

@@ -252,6 +252,9 @@ public sealed partial class BlobVictoryCaptureSystem
             return;
 
         EnsureOutbreakRule();
+        if (_outbreakDefeat.Rule == null && _station.GetOwningStation(core.Owner) != null)
+            _blobRules.EnsureCaptureRule();
+
         _outbreakDefeat.ObserveCore();
 
         if (TryGetCaptureGrid(core.Owner, out var state))

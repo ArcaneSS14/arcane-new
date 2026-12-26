@@ -30,6 +30,9 @@ public sealed partial class BlobRuleComponent : Component
     /// </summary>
     [DataField]
     public TimeSpan VictoryWarning = TimeSpan.FromSeconds(45);
+
+    [DataField]
+    public SoundSpecifier VictoryWarningAudio = new SoundPathSpecifier("/Audio/Machines/Nuke/nuke_alarm.ogg");
     // Arcane-Edit-End
 
     /// <summary>

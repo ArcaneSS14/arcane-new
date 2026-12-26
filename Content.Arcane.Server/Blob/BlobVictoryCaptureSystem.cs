@@ -254,7 +254,7 @@ public sealed partial class BlobVictoryCaptureSystem : EntitySystem
                             Loc.GetString("blob-alert-victory-warning", ("seconds", (int) Math.Ceiling(blobRuleComp.VictoryWarning.TotalSeconds))),
                             stationName,
                             true,
-                            null,
+                            blobRuleComp.VictoryWarningAudio,
                             Color.Red);
                         return false;
                     }

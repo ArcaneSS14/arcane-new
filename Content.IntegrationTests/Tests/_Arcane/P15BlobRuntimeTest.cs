@@ -5,11 +5,14 @@ using Content.Arcane.Common.Blob;
 using Content.Arcane.Server.Blob;
 using Content.Arcane.Shared.Blob;
 using Content.Goobstation.Server.Blob;
+using Content.Goobstation.Server.Blob.StationEvents;
 using Content.Goobstation.Shared.Blob;
 using Content.Goobstation.Shared.Blob.Components;
 using Content.Goobstation.Shared.GameTicking.Rules;
+using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Medical.Common.Targeting;
+using Content.Server.GameTicking;
 using Content.Server.Station.Systems;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
@@ -18,6 +21,7 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Explosion.Components;
+using Content.Shared.GameTicking;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
@@ -183,6 +187,36 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             system.ChangeChem(core.AsNullable(), Cryogenic);
             Assert.That(naut.DamageModifierSetId, Is.EqualTo(SProtoMan.Index(Cryogenic).DamageModifiers));
         });
+    }
+
+    private static PoolSettings CaptureRoundPair => new() { Connected = true, DummyTicker = false, Dirty = true };
+
+    [Test]
+    [PairConfig(nameof(CaptureRoundPair))]
+    public async Task ManualCoresStartOnlyOneCaptureRuleAndSampleTheirCells()
+    {
+        var east = Center.Offset(Vector2.UnitX);
+        await SetTile(Plating, SEntMan.GetNetCoordinates(east), MapData.Grid);
+        await Server.WaitAssertion(() =>
+        {
+            var ticker = SEntMan.System<ServerGameTicker>();
+            Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
+            Assert.That(ticker.GetActiveGameRules<BlobRuleComponent>(), Is.Empty);
+            SSpawnAtPosition(HallwayArea, Center);
+            SSpawnAtPosition(HallwayArea, east);
+            SEntMan.System<ServerStationSystem>().InitializeNewStation(new StationConfig
+            {
+                StationPrototype = TestStationPrototype,
+                StationComponentOverrides = new(),
+            }, new[] { MapData.Grid.Owner });
+            CreateCore();
+            var coordinator = ticker.GetActiveGameRules<BlobRuleComponent>().Single().Owner;
+            Assert.That(ticker.GetActiveGameRules(BlobSpawnRule.BlobRule), Is.EqualTo(new[] { coordinator }));
+            CreateCore(east);
+            Assert.That(ticker.GetActiveGameRules<BlobRuleComponent>().Select(rule => rule.Owner), Is.EqualTo(new[] { coordinator }));
+        });
+        await Pair.RunTicksSync(3);
+        await Server.WaitAssertion(() => Assert.That(SEntMan.System<BlobVictoryCaptureSystem>().GetCapturedTileCount(MapData.Grid.Owner), Is.EqualTo(2)));
     }
 
     [Test]

@@ -15,7 +15,7 @@ public sealed partial class BlobVictoryCaptureVisualsSystem : EntitySystem
         if (!_grids.Add(ent.Owner) || _overlay != null)
             return;
 
-        _overlay = new BlobVictoryCaptureOverlay(EntityManager);
+        _overlay = new BlobVictoryCaptureOverlay(EntityManager, _grids);
         _overlays.AddOverlay(_overlay);
     }
 
