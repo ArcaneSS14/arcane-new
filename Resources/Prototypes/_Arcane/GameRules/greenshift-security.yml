@@ -1,0 +1,63 @@
+- type: entity
+  id: ArcaneGreenshiftSecurity
+  parent: BaseGameRule
+  components:
+  - type: GreenshiftSecurityRule
+    department: Security
+    consoleAlertLevels: [Green, Blue, Yellow]
+    safeParent: GunSafe
+    emptySafe: GunSafeEmptyRed
+    trainingReplacements:
+      WeaponDisabler: WeaponDisablerPractice
+      WeaponEnergyShotgun: WeaponLaserCarbinePractice
+      WeaponLaserCarbine: WeaponLaserCarbinePractice
+      WeaponLaserGunCarbine: WeaponLaserCarbinePractice
+      WeaponLaserSidearm: WeaponDisablerPractice
+    preservedParents:
+    - BaseCartridgeCap
+    - BaseFireExtinguisher
+    - BaseSpeedLoaderCap
+    - BaseToyGun
+    - WeaponSprayNozzle
+    - WeaponDisablerPractice
+    - WeaponLaserCarbinePractice
+    - GrenadeDummy
+    - GrenadeFoamDart
+    - GrenadeFoamDartModular
+    - GrenadeShrapnelFoam
+    - MagazineFoamBox
+    - CartridgeCaselessRiflePractice
+    - CartridgeLightRiflePractice
+    - CartridgeMagnumPractice
+    - CartridgePistolPractice
+    - CartridgeRiflePractice
+    - ShellShotgunPractice
+    - BoxShotgunPractice
+    - MagazineBoxCaselessRiflePractice
+    - MagazineBoxLightRiflePractice
+    - MagazineBoxMagnumPractice
+    - MagazineBoxPistolPractice
+    - MagazineBoxRiflePractice
+    - MagazineLightRiflePractice
+    - MagazineLightRiflePractice20rd
+    - MagazineMagnumPractice
+    - MagazinePistolCaselessRiflePractice
+    - MagazinePistolHighCapacityPractice
+    - MagazinePistolPractice
+    - MagazinePistolSubMachineGunPractice
+    - MagazineRiflePractice
+    - SpeedLoaderMagnumPractice
+    restrictedParents:
+    - BaseGrenade
+    - BaseModularGrenadeCase
+    - BaseSword
+    - CombatKnife
+    - EnergySword
+    - EnergySwordDoubleBase
+    - GrenadeBase
+    - KukriKnife
+    - PepperSpray
+    - Stunbaton
+    - ThrowingKnife
+    - Truncheon
+    - WeaponBillyClub

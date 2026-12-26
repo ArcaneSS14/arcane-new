@@ -66,6 +66,11 @@ public sealed partial class AlertLevelSystem : EntitySystem
 
         foreach (var levelId in station.Comp.AvailableAlertLevels)
         {
+            // Arcane-Start
+            if (!IsConsoleAlertLevelAllowed((station, station.Comp), levelId))
+                continue;
+            // Arcane-End
+
             if (!_prototype.Resolve(levelId, out var level))
                 continue;
 
