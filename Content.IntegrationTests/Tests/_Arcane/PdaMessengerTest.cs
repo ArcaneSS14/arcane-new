@@ -287,7 +287,8 @@ public sealed partial class PdaMessengerTest : InteractionTest
             }
 
             // The pin refresh, not an earlier delivery or history request, must be the first snapshot.
-            Assert.That(Card(recipient).History.ContainsKey(id), Is.False);
+            IReadOnlyDictionary<string, PdaMessengerConversation> beforePin = Card(recipient).History;
+            Assert.That(beforePin.ContainsKey(id), Is.False);
             // Exercise the real relay protocol without waiting for the unrelated UI post cooldown.
             var pin = new PdaMessengerMutationPayload
             {
