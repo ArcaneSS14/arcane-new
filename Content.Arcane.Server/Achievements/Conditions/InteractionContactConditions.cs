@@ -1,49 +1,11 @@
-using Content.Shared.EntityConditions;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Humanoid;
-using Content.Shared.Interaction.Events;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Prototypes;
 
 namespace Content.Arcane.Server.Achievements.Conditions;
-
-public sealed partial class HugCondition : AchievementCondition
-{
-    [DataField] public bool CreditTarget;
-    [DataField] public bool SameName;
-    [DataField] public EntityCondition[]? HuggerRequirements;
-}
-
-public sealed partial class HugConditionSystem : AchievementConditionSystem<HugCondition>
-{
-    [Dependency] private SharedEntityConditionsSystem _conditions = default!;
-
-    public override void Initialize()
-    {
-        base.Initialize();
-        SubscribeLocalEvent<HumanoidProfileComponent, InteractionSuccessEvent>(OnHugged);
-        SubscribeLocalEvent<HumanoidProfileComponent, GhostHugSuccessEvent>(OnGhostHugged);
-    }
-
-    private void OnHugged(Entity<HumanoidProfileComponent> ent, ref InteractionSuccessEvent args) => ProgressHug(ent, args.User);
-
-    private void OnGhostHugged(Entity<HumanoidProfileComponent> ent, ref GhostHugSuccessEvent args) => ProgressHug(ent, args.User);
-
-    private void ProgressHug(Entity<HumanoidProfileComponent> ent, EntityUid user)
-    {
-        if (user == ent.Owner)
-            return;
-        foreach (var (proto, condition) in Entries)
-        {
-            if (condition.SameName && Name(user) != Name(ent)
-                || condition.HuggerRequirements is { } requirements && !_conditions.TryConditions(user, requirements))
-                continue;
-            Achievements.AddProgress(condition.CreditTarget ? ent : user, proto);
-        }
-    }
-}
 
 public sealed partial class HarmBatonCondition : AchievementCondition;
 
