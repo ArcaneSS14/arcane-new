@@ -21,14 +21,8 @@ public sealed partial class CorticalBorerComponent : Component
     [ViewVariables]
     public EntityUid? Host = null;
 
-    [DataField]
-    public HashSet<EntityUid> WillingHosts = new();
-
-    /// <summary>
-    ///     How many eggs this borer has laid during the round.
-    /// </summary>
-    [DataField]
-    public int EggsLaid;
+    // Agreement belongs to a particular mind in a particular body, not the next occupant.
+    public readonly HashSet<(EntityUid Host, EntityUid Mind)> ConsentingHosts = new();
 
     /// <summary>
     ///     Objectives assigned to the cortical borer role.

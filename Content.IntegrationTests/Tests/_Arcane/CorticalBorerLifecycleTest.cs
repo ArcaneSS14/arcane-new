@@ -21,6 +21,10 @@ using Content.Shared.StatusIcon.Components;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
 using Content.Arcane.Server.CorticalBorer;
+using Content.Arcane.Server.CorticalBorer.Objectives;
+using Content.Server.Objectives;
+using Content.Server.Objectives.Components;
+using Content.Shared.GameTicking;
 using Content.Arcane.Shared.CorticalBorer.Components;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Atmos.Components;
@@ -32,6 +36,10 @@ using Content.Server.Medical.Components;
 using Content.Shared.Body;
 using Content.Shared.MedicalScanner;
 using Content.Trauma.Common.Medical.HealthAnalyzer;
+using Content.Server.Polymorph.Systems;
+using Content.Shared.Interaction.Components;
+using Content.Shared.Polymorph;
+using Robust.Shared.Containers;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -40,6 +48,54 @@ public sealed class CorticalBorerLifecycleTest : GameTest
     private static readonly ProtoId<JobPrototype> Captain = "Captain";
     private static readonly ProtoId<JobPrototype> Chemist = "Chemist";
     private static readonly ProtoId<OrganCategoryPrototype> Brain = "Brain";
+
+    [Test]
+    public async Task DispenserRequiresCurrentHostAndOwnerAndAvoidsUpdatesAtCap()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var worm = SSpawnAtPosition("MobCorticalBorer", map.GridCoords);
+            var host = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var borer = SComp<CorticalBorerComponent>(worm);
+            var system = Server.System<CorticalBorerSystem>();
+            var ui = Server.System<SharedUserInterfaceSystem>();
+            var key = CorticalBorerDispenserUiKey.Key;
+
+            ui.OpenUi(worm, key, worm);
+            Assert.That(ui.IsUiOpen(worm, key), Is.False);
+            Assert.That(system.InfestTarget((worm, borer), host), Is.True);
+            ui.OpenUi(worm, key, host);
+            Assert.That(ui.IsUiOpen(worm, key, host), Is.False);
+            ui.OpenUi(worm, key, worm);
+            Assert.That(ui.IsUiOpen(worm, key, worm), Is.True);
+            Assert.That(ui.TryGetUiState<CorticalBorerDispenserBoundUserInterfaceState>(worm, key, out _), Is.True);
+
+            var amount = borer.InjectAmount;
+            var changedAmount = amount == 1 ? 5 : 1;
+            ui.RaiseUiMessage(worm, key, new CorticalBorerDispenserSetInjectAmountMessage(changedAmount) { Actor = host });
+            Assert.That(borer.InjectAmount, Is.EqualTo(amount));
+            ui.OpenUi(worm, HealthAnalyzerUiKey.Key, worm);
+            ui.RaiseUiMessage(worm, HealthAnalyzerUiKey.Key,
+                new CorticalBorerDispenserSetInjectAmountMessage(changedAmount) { Actor = worm });
+            Assert.That(borer.InjectAmount, Is.EqualTo(amount));
+            ui.RaiseUiMessage(worm, key, new CorticalBorerDispenserSetInjectAmountMessage(changedAmount) { Actor = worm });
+            Assert.That(borer.InjectAmount, Is.EqualTo(changedAmount));
+
+            system.UpdateChemicals((worm, borer), borer.ChemicalPointCap);
+            Assert.That(borer.ChemicalPoints, Is.EqualTo(borer.ChemicalPointCap));
+            Assert.That(ui.TryGetUiState<CorticalBorerDispenserBoundUserInterfaceState>(worm, key, out var cappedState), Is.True);
+            system.UpdateChemicals((worm, borer), borer.ChemicalGenerationRate);
+            Assert.That(ui.TryGetUiState<CorticalBorerDispenserBoundUserInterfaceState>(worm, key, out var unchangedState), Is.True);
+            Assert.That(unchangedState, Is.SameAs(cappedState));
+
+            system.UpdateChemicals((worm, borer), -1);
+            Assert.That(ui.TryGetUiState<CorticalBorerDispenserBoundUserInterfaceState>(worm, key, out var spentState), Is.True);
+            Assert.That(spentState, Is.Not.SameAs(cappedState));
+            Assert.That(system.TryEjectBorer((worm, borer)), Is.True);
+            Assert.That(ui.IsUiOpen(worm, key), Is.False);
+        });
+    }
 
     [Test]
     public async Task InfestationAndEjectionRestoreSpeechAndPressureState()
@@ -246,14 +302,14 @@ public sealed class CorticalBorerLifecycleTest : GameTest
                 Assert.That(beforeMindChange, Is.Not.Null);
                 Assert.That(first!.IsShutDown, Is.True);
                 first!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(true));
-                Assert.That(borer.WillingHosts, Is.Empty);
+                Assert.That(system.IsWillingHost((worm, borer), host), Is.False);
 
                 var other = SSpawnAtPosition("MobHuman", map.GridCoords);
                 minds.TransferTo(hostMind.Value, other, mind: hostMind.Value.Comp);
                 Assert.That(beforeMindChange!.IsShutDown, Is.True);
                 minds.TransferTo(hostMind.Value, host, mind: hostMind.Value.Comp);
                 beforeMindChange!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(true));
-                Assert.That(borer.WillingHosts, Is.Empty);
+                Assert.That(system.IsWillingHost((worm, borer), host), Is.False);
 
                 beforeEject = system.AskForWillingHost((worm, borer));
                 Assert.That(beforeEject, Is.Not.Null);
@@ -270,17 +326,39 @@ public sealed class CorticalBorerLifecycleTest : GameTest
                 system.InfestTarget((worm, borer), host);
 
                 beforeEject!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(true));
-                Assert.That(borer.WillingHosts, Is.Empty);
+                Assert.That(system.IsWillingHost((worm, borer), host), Is.False);
 
                 var current = system.AskForWillingHost((worm, borer));
                 Assert.That(current, Is.Not.Null);
                 current!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(true));
-                Assert.That(borer.WillingHosts, Does.Contain(host));
+                Assert.That(system.IsWillingHost((worm, borer), host), Is.True);
                 Assert.That(current!.IsShutDown, Is.True);
 
                 first!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(false));
                 beforeEject!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(false));
-                Assert.That(borer.WillingHosts, Does.Contain(host));
+                Assert.That(system.IsWillingHost((worm, borer), host), Is.True);
+
+                var minds = Server.System<SharedMindSystem>();
+                var wormMind = minds.CreateMind(null);
+                minds.TransferTo(wormMind, worm, mind: wormMind);
+                var infestation = SComp<CorticalBorerInfestedComponent>(host);
+                system.TakeControlHost((worm, borer), infestation);
+                Assert.That(system.IsWillingHost((worm, borer), host), Is.True);
+                Assert.That(infestation.ControlTimeEnd, Is.Null);
+                system.EndControl((host, infestation));
+
+                var otherBody = SSpawnAtPosition("MobHuman", map.GridCoords);
+                minds.TransferTo(hostMind!.Value, otherBody, mind: hostMind.Value.Comp);
+                var replacement = minds.CreateMind(null);
+                minds.TransferTo(replacement, host, mind: replacement);
+                Assert.That(system.IsWillingHost((worm, borer), host), Is.False);
+                system.TakeControlHost((worm, borer), infestation);
+                Assert.That(infestation.ControlTimeEnd, Is.Not.Null);
+                system.EndControl((host, infestation));
+
+                minds.TransferTo(replacement, null, createGhost: false, mind: replacement);
+                minds.TransferTo(hostMind.Value, host, mind: hostMind.Value.Comp);
+                Assert.That(system.IsWillingHost((worm, borer), host), Is.True);
             });
         }
         finally
@@ -293,6 +371,240 @@ public sealed class CorticalBorerLifecycleTest : GameTest
                 Server.PlayerMan.SetAttachedEntity(session, previousAttachment);
             });
         }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FailedEjectionAndExternalHolderRemovalPreserveMinds(bool deleteHolder)
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid worm = default, host = default;
+        Entity<MindComponent> wormMind = default, hostMind = default;
+        await Server.WaitAssertion(() =>
+        {
+            worm = SSpawnAtPosition("MobCorticalBorer", map.GridCoords);
+            host = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var borer = SComp<CorticalBorerComponent>(worm);
+            var system = Server.System<CorticalBorerSystem>();
+            var minds = Server.System<SharedMindSystem>();
+            wormMind = minds.CreateMind(null);
+            hostMind = minds.CreateMind(null);
+            minds.TransferTo(wormMind, worm, mind: wormMind);
+            minds.TransferTo(hostMind, host, mind: hostMind);
+            system.InfestTarget((worm, borer), host);
+            var infested = SComp<CorticalBorerInfestedComponent>(host);
+            system.TakeControlHost((worm, borer), infested);
+
+            // The deferred mind-removal callback must not undo an already returned controller.
+            var other = SSpawnAtPosition("MobHuman", map.GridCoords);
+            minds.TransferTo(wormMind, other, mind: wormMind);
+            minds.TransferTo(wormMind, host, mind: wormMind);
+        });
+
+        await Pair.RunTicksSync(2);
+        await Server.WaitAssertion(() =>
+        {
+            var borer = SComp<CorticalBorerComponent>(worm);
+            var system = Server.System<CorticalBorerSystem>();
+            var infested = SComp<CorticalBorerInfestedComponent>(host);
+            Assert.That(borer.ControllingHost, Is.True);
+            Assert.That(wormMind.Comp.OwnedEntity, Is.EqualTo(host));
+            var holder = hostMind.Comp.OwnedEntity!.Value;
+            Assert.That(infested.ControlContainer.Contains(holder), Is.True);
+
+            SEntMan.EnsureComponent<UnremoveableComponent>(worm).DeleteOnDrop = false;
+            Assert.That(system.TryEjectBorer((worm, borer)), Is.False);
+            Assert.That(borer.Host, Is.EqualTo(host));
+            Assert.That(borer.ControllingHost, Is.True);
+            Assert.That(SComp<SpeechComponent>(worm).Enabled, Is.True);
+            Assert.That(SComp<BarotraumaComponent>(worm).HasImmunity, Is.True);
+            Assert.That(SHasComp<CanEscapeInventoryComponent>(worm), Is.False);
+            Assert.That(wormMind.Comp.OwnedEntity, Is.EqualTo(host));
+            Assert.That(hostMind.Comp.OwnedEntity, Is.EqualTo(holder));
+
+            var containers = Server.System<SharedContainerSystem>();
+            if (deleteHolder)
+                SEntMan.DeleteEntity(holder);
+            else
+                Assert.That(containers.Remove(holder, infested.ControlContainer, force: true), Is.True);
+
+            Assert.That(borer.Host, Is.Null);
+            Assert.That(borer.ControllingHost, Is.False);
+            Assert.That(wormMind.Comp.OwnedEntity, Is.EqualTo(worm));
+            if (deleteHolder)
+            {
+                Assert.That(SEntMan.Deleted(holder), Is.True);
+                Assert.That(hostMind.Comp.OwnedEntity, Is.Not.EqualTo(holder));
+                Assert.That(hostMind.Comp.OwnedEntity, Is.Not.EqualTo(host));
+            }
+            else
+                Assert.That(hostMind.Comp.OwnedEntity, Is.EqualTo(host));
+            Assert.That(SComp<SpeechComponent>(worm).Enabled, Is.False);
+            Assert.That(SHasComp<CanEscapeInventoryComponent>(worm), Is.True);
+        });
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    public async Task ExternalInfestationRemovalCleansUp(int path)
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid worm = default, host = default;
+        await Server.WaitAssertion(() =>
+        {
+            worm = SSpawnAtPosition("MobCorticalBorer", map.GridCoords);
+            host = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var borer = SComp<CorticalBorerComponent>(worm);
+            var system = Server.System<CorticalBorerSystem>();
+            system.InfestTarget((worm, borer), host);
+            Assert.That(system.TryToggleCheckBlood((worm, borer)), Is.True);
+
+            if (path == 0)
+                Assert.That(Server.System<SharedContainerSystem>().Remove(worm,
+                    SComp<CorticalBorerInfestedComponent>(host).InfestationContainer, force: true), Is.True);
+            else if (path == 1)
+                SEntMan.RemoveComponent<CorticalBorerInfestedComponent>(host);
+            else
+                SEntMan.RemoveComponent<CorticalBorerComponent>(worm);
+
+            Assert.That(borer.Host, Is.Null);
+            Assert.That(SComp<SpeechComponent>(worm).Enabled, Is.False);
+            Assert.That(SHasComp<CanEscapeInventoryComponent>(worm), Is.True);
+            Assert.That(SComp<HealthAnalyzerComponent>(worm).ScannedEntity, Is.Null);
+            Assert.That(Server.System<SharedUserInterfaceSystem>().IsUiOpen(worm, HealthAnalyzerUiKey.Key), Is.False);
+            Assert.That(SComp<TransformComponent>(worm).ParentUid, Is.Not.EqualTo(host));
+        });
+        await Pair.RunTicksSync(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SHasComp<CorticalBorerInfestedComponent>(host), Is.False);
+            Assert.That(SComp<BarotraumaComponent>(worm).HasImmunity, Is.False);
+            Assert.That(SHasComp<CanEscapeInventoryComponent>(worm), Is.True);
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PolymorphAndRevertTransferTheOriginalHostMind(bool deleteForm)
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var worm = SSpawnAtPosition("MobCorticalBorer", map.GridCoords);
+            var host = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var borer = SComp<CorticalBorerComponent>(worm);
+            var system = Server.System<CorticalBorerSystem>();
+            var minds = Server.System<SharedMindSystem>();
+            var poly = Server.System<PolymorphSystem>();
+            var wormMind = minds.CreateMind(null);
+            var hostMind = minds.CreateMind(null);
+            minds.TransferTo(wormMind, worm, mind: wormMind);
+            minds.TransferTo(hostMind, host, mind: hostMind);
+            system.InfestTarget((worm, borer), host);
+            system.TakeControlHost((worm, borer), SComp<CorticalBorerInfestedComponent>(host));
+
+            var form = poly.PolymorphEntity(host, new PolymorphConfiguration
+            {
+                Entity = "MobHuman",
+                Forced = true,
+                TransferDamage = false,
+                RevertOnDelete = true,
+                Delay = 0,
+            });
+            Assert.That(form, Is.Not.Null);
+            Assert.That(borer.Host, Is.Null);
+            Assert.That(wormMind.Comp.OwnedEntity, Is.EqualTo(worm));
+            Assert.That(hostMind.Comp.OwnedEntity, Is.EqualTo(form));
+            system.InfestTarget((worm, borer), form!.Value);
+            system.TakeControlHost((worm, borer), SComp<CorticalBorerInfestedComponent>(form.Value));
+
+            if (deleteForm)
+                SEntMan.DeleteEntity(form.Value);
+            else
+                Assert.That(poly.RevertPolymorph(form.Value), Is.EqualTo(host));
+
+            Assert.That(SEntMan.Deleted(worm), Is.False);
+            Assert.That(borer.Host, Is.Null);
+            Assert.That(wormMind.Comp.OwnedEntity, Is.EqualTo(worm));
+            Assert.That(hostMind.Comp.OwnedEntity, Is.EqualTo(host));
+            Assert.That(SHasComp<CanEscapeInventoryComponent>(worm), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task RoundEndUsesMindObjectivesWithoutAnActiveInfestation()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var egg = SSpawnAtPosition("CorticalBorerEgg", map.GridCoords);
+            var eggSpawner = SComp<GhostRoleMobSpawnerComponent>(egg);
+            var worm = SSpawnAtPosition(eggSpawner.Prototype!.Value.Id, map.GridCoords);
+            var minds = Server.System<SharedMindSystem>();
+            var roles = Server.System<SharedRoleSystem>();
+            var mind = minds.CreateMind(null, "EggReportBorer");
+            minds.TransferTo(mind, worm, mind: mind.Comp);
+            roles.MindAddRoles(mind.Owner, SComp<GhostRoleComponent>(egg).MindRoles, mind.Comp);
+
+            var other = SSpawnAtPosition("MobCorticalBorer", map.GridCoords);
+            var otherMind = minds.CreateMind(null, "OtherReportBorer");
+            minds.TransferTo(otherMind, other, mind: otherMind.Comp);
+            roles.MindAddRoles(otherMind.Owner, SComp<GhostRoleComponent>(other).MindRoles, otherMind.Comp);
+
+            var unclaimed = SSpawnAtPosition("MobCorticalBorer", map.GridCoords);
+            Server.System<MetaDataSystem>().SetEntityName(unclaimed, "UnclaimedReportBorer");
+            var borer = SComp<CorticalBorerComponent>(worm);
+            var host = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var borerSystem = Server.System<CorticalBorerSystem>();
+            borerSystem.InfestTarget((worm, borer), host);
+
+            Assert.That(roles.MindHasRole<CorticalBorerRoleComponent>(mind, out var role), Is.True);
+            role!.Value.Comp2.WillingHosts.Add(host);
+            borerSystem.UpdateChemicals((worm, borer), borer.EggCost);
+            var actions = Server.System<SharedActionsSystem>();
+            Assert.That(actions.TryGetActionById(worm, "ActionBorerLayEggHost", out var layEgg), Is.True);
+            Assert.That(actions.PerformAction(worm, layEgg!.Value), Is.True);
+            Assert.That(role.Value.Comp2.EggsLaid, Is.EqualTo(1));
+
+            var objectives = Server.System<ObjectivesSystem>();
+            var willing = mind.Comp.Objectives.Single(uid => SHasComp<CorticalBorerWillingHostsConditionComponent>(uid));
+            var eggs = mind.Comp.Objectives.Single(uid => SHasComp<CorticalBorerEggsLaidConditionComponent>(uid));
+            var survive = mind.Comp.Objectives.Single(uid => SHasComp<SurviveConditionComponent>(uid));
+            var willingProgress = objectives.GetProgress(willing, mind);
+            var eggProgress = objectives.GetProgress(eggs, mind);
+            Assert.That(willingProgress, Is.EqualTo(MathF.Min(1f, 1f / SComp<CorticalBorerWillingHostsConditionComponent>(willing).Target)));
+            Assert.That(eggProgress, Is.EqualTo(MathF.Min(1f, 1f / SComp<CorticalBorerEggsLaidConditionComponent>(eggs).Target)));
+            Assert.That(objectives.GetProgress(survive, mind), Is.EqualTo(1f));
+            AssertReportOnce();
+
+            var station = SSpawnAtPosition(null, map.GridCoords);
+            SEntMan.EnsureComponent<StationDataComponent>(station);
+            SEntMan.EnsureComponent<StationEventEligibleComponent>(station);
+            Server.System<ServerStationSystem>().AddGridToStation(station, map.GridCoords.EntityId);
+            var ticker = Server.System<ServerGameTicker>();
+            EntProtoId ruleId = "CorticalBorerInfestation";
+            Assert.That(ticker.StartGameRule(ruleId, out var rule), Is.True);
+            var activeRule = rule!.Value.AsNullable();
+            Assert.That(ticker.IsGameRuleActive(activeRule), Is.True);
+            AssertReportOnce();
+
+            SEntMan.DeleteEntity(worm);
+            Assert.That(objectives.GetProgress(willing, mind), Is.EqualTo(willingProgress));
+            Assert.That(objectives.GetProgress(eggs, mind), Is.EqualTo(eggProgress));
+            Assert.That(objectives.GetProgress(survive, mind), Is.EqualTo(0f));
+            Assert.That(ticker.EndGameRule(activeRule), Is.True);
+            AssertReportOnce();
+
+            void AssertReportOnce()
+            {
+                var report = new RoundEndTextAppendEvent();
+                SEntMan.EventBus.RaiseEvent(EventSource.Local, ref report);
+                Assert.That(report.Text.Split("EggReportBorer", StringSplitOptions.None).Length - 1, Is.EqualTo(1));
+                Assert.That(report.Text.Split("OtherReportBorer", StringSplitOptions.None).Length - 1, Is.EqualTo(1));
+                Assert.That(report.Text, Does.Not.Contain("UnclaimedReportBorer"));
+            }
+        });
     }
 
     [TestCase("MobCorticalBorer")]

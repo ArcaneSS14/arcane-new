@@ -1,10 +1,13 @@
 using Content.Arcane.Shared.CorticalBorer.Components;
 using Content.Shared.Objectives.Components;
+using Content.Shared.Roles;
 
 namespace Content.Arcane.Server.CorticalBorer.Objectives;
 
 public sealed class CorticalBorerEggsLaidConditionSystem : EntitySystem
 {
+    [Dependency] private SharedRoleSystem _roles = default!;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -13,37 +16,13 @@ public sealed class CorticalBorerEggsLaidConditionSystem : EntitySystem
 
     private void OnGetProgress(Entity<CorticalBorerEggsLaidConditionComponent> ent, ref ObjectiveGetProgressEvent args)
     {
-        if (!TryGetBorer(args.Mind.OwnedEntity, out var borer) || ent.Comp.Target <= 0)
+        if (ent.Comp.Target <= 0 ||
+            !_roles.MindHasRole<CorticalBorerRoleComponent>((args.MindId, args.Mind), out var role))
         {
             args.Progress = 0f;
             return;
         }
 
-        args.Progress = MathF.Min(1f, borer.EggsLaid / (float) ent.Comp.Target);
-    }
-
-    private bool TryGetBorer(EntityUid? ownedEntity, out CorticalBorerComponent borer)
-    {
-        if (ownedEntity is not { } entity)
-        {
-            borer = default!;
-            return false;
-        }
-
-        if (TryComp<CorticalBorerComponent>(entity, out var entityBorer))
-        {
-            borer = entityBorer;
-            return true;
-        }
-
-        if (TryComp<CorticalBorerInfestedComponent>(entity, out var infested) &&
-            TryComp<CorticalBorerComponent>(infested.Borer, out var infestedBorer))
-        {
-            borer = infestedBorer;
-            return true;
-        }
-
-        borer = default!;
-        return false;
+        args.Progress = MathF.Min(1f, role.Value.Comp2.EggsLaid / (float) ent.Comp.Target);
     }
 }

@@ -11,6 +11,8 @@ namespace Content.Arcane.Shared.CorticalBorer.Components;
 [RegisterComponent, NetworkedComponent]
 public sealed partial class CorticalBorerInfestedComponent : Component
 {
+    public const string InfestationContainerId = "InfestationContainer";
+
     /// <summary>
     /// Borer in the person
     /// </summary>

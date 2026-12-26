@@ -442,6 +442,11 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
 
         component.Reverted = true;
 
+        // Arcane-Start: Notify container owners before reverting, as on forward polymorph.
+        var beforePolymorphedEv = new BeforePolymorphedEvent();
+        RaiseLocalEvent(uid, ref beforePolymorphedEv);
+        // Arcane-End
+
         // <Trauma>
         if (component.Configuration.TransferDamage)
             _mobThreshold.TransferDamage(uid, parent);

@@ -8,7 +8,7 @@ namespace Content.Arcane.Server.CorticalBorer;
 public sealed class CorticalBorerWillingHostEui(
     Entity<CorticalBorerComponent> borer,
     EntityUid host,
-    EntityUid? hostMind,
+    EntityUid hostMind,
     CorticalBorerSystem system) : BaseEui
 {
     public override void HandleMessage(EuiMessageBase msg)

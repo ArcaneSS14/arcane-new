@@ -11,12 +11,12 @@ using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
 using Content.Server.DoAfter;
 using Content.Server.EUI;
-using Content.Server.GameTicking;
 using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Medical;
 using Content.Server.Medical.Components;
 using Content.Server.Objectives;
+using Content.Server.Polymorph.Components;
 using Content.Server.Stunnable;
 using Content.Arcane.Shared.CorticalBorer;
 using Content.Arcane.Shared.CorticalBorer.Components;
@@ -30,20 +30,19 @@ using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Database;
-using Content.Shared.GameTicking;
-using Content.Shared.GameTicking.Components;
 using Content.Shared.Inventory;
 using Content.Shared.MedicalScanner;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
-using Content.Shared.Mobs.Systems;
 using Content.Shared.Nutrition.Components;
-using Content.Shared.Polymorph;
 using Content.Shared.Popups;
 using Content.Shared.Roles;
+using Content.Trauma.Common.Polymorph;
+using Content.Trauma.Shared.Containers;
 using Robust.Server.GameObjects;
+using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -66,6 +65,7 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
     [Dependency] private UserInterfaceSystem _userInterfaceSystem = default!;
     [Dependency] private ISharedAdminLogManager _admin = default!;
     [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private SharedRoleSystem _roles = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private AlertsSystem _alerts = default!;
     [Dependency] private GhostRoleSystem _ghost = default!;
@@ -75,7 +75,6 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
     [Dependency] private EuiManager _euiManager = default!;
     [Dependency] private ActorSystem _actor = default!;
     [Dependency] private DamageableSystem _damageable = default!;
-    [Dependency] private MobStateSystem _mobState = default!;
 
     private const string HeadSlot = "head";
     private const string HostMindContainer = "PlayerMindContainer";
@@ -102,17 +101,20 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         SubscribeLocalEvent<RoleAddedEvent>(OnRoleAdded);
 
         SubscribeLocalEvent<CorticalBorerComponent, BoundUserInterfaceMessageAttempt>(OnBorerUiAttempt);
+        SubscribeLocalEvent<CorticalBorerComponent, BoundUIOpenedEvent>(OnBorerUiOpened);
         SubscribeLocalEvent<CorticalBorerComponent, BoundUIClosedEvent>(OnBorerUiClosed);
         SubscribeLocalEvent<PlayerDetachedEvent>(OnWillingHostDetached);
         SubscribeLocalEvent<CorticalBorerComponent, CorticalBorerForceSpeakMessage>(OnForceSpeakMessage);
 
         SubscribeLocalEvent<CorticalBorerComponent, CorticalBorerSurgicallyRemovedEvent>(OnSurgicallyRemoved);
         SubscribeLocalEvent<CorticalBorerComponent, EntityTerminatingEvent>(OnBorerTerminating);
+        SubscribeLocalEvent<CorticalBorerComponent, ComponentShutdown>(OnBorerShutdown);
+        SubscribeLocalEvent<CorticalBorerComponent, EntGotRemovedFromContainerMessage>(OnBorerContainerRemoved);
 
-        SubscribeLocalEvent<CorticalBorerInfestedComponent, PolymorphedEvent>(OnHostPolymorphed);
+        SubscribeLocalEvent<CorticalBorerInfestedComponent, BeforePolymorphedEvent>(OnBeforeHostPolymorphed,
+            before: [typeof(ContentContainerSystem)]);
         SubscribeLocalEvent<CorticalBorerInfestedComponent, EntParentChangedMessage>(OnHostParentChanged);
-        SubscribeLocalEvent<RoundEndTextAppendEvent>(OnRoundEndTextAppend);
-        SubscribeLocalEvent<GameRuleComponent, ObjectivesTextGetInfoEvent>(OnObjectivesTextGetInfo);
+        SubscribeLocalEvent<ObjectivesTextCollectEvent>(OnObjectivesTextCollect);
     }
 
     private void OnStartup(Entity<CorticalBorerComponent> ent, ref ComponentStartup args)
@@ -124,7 +126,6 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         }
 
         _alerts.ShowAlert(ent.Owner, ent.Comp.ChemicalAlert);
-        UpdateUiState(ent);
     }
 
     public override void Update(float frameTime)
@@ -153,7 +154,7 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
 
             var chemicalGeneration = comp.ChemicalGenerationRate;
 
-            if (comp.WillingHosts.Contains(comp.Host.Value))
+            if (IsWillingHost((borerUid, comp), comp.Host.Value))
                 chemicalGeneration = (int) MathF.Ceiling(chemicalGeneration * comp.WillingHostChemicalGenerationMultiplier);
 
             UpdateChemicals((borerUid, comp), chemicalGeneration);
@@ -192,24 +193,18 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
     public void UpdateChemicals(Entity<CorticalBorerComponent> ent, int change)
     {
         var (_, comp) = ent;
+        var previous = comp.ChemicalPoints;
+        var current = Math.Clamp(previous + change, 0, comp.ChemicalPointCap);
+        if (previous == current)
+            return;
 
-        if (comp.ChemicalPoints + change >= comp.ChemicalPointCap)
-            comp.ChemicalPoints = comp.ChemicalPointCap;
-        else if (comp.ChemicalPoints + change <= 0)
-            comp.ChemicalPoints = 0;
-        else
-            comp.ChemicalPoints += change;
-
-        if (comp.UiUpdateInterval > 0 && comp.ChemicalPoints % comp.UiUpdateInterval == 0)
+        comp.ChemicalPoints = current;
+        if (UI.IsUiOpen(ent.Owner, CorticalBorerDispenserUiKey.Key, ent.Owner) &&
+            (change < 0 || current == comp.ChemicalPointCap ||
+             comp.UiUpdateInterval > 0 && current / comp.UiUpdateInterval != previous / comp.UiUpdateInterval))
             UpdateUiState(ent);
 
-        _alerts.ShowAlert(ent.Owner, ent.Comp.ChemicalAlert);
-
-        if (comp.Host.HasValue && !HasBorerProtection(comp.Host.Value))
-            _alerts.ClearAlert(ent.Owner, ent.Comp.SugarAlert);
-        else if (comp.Host.HasValue)
-            _alerts.ShowAlert(ent.Owner, ent.Comp.SugarAlert);
-
+        _alerts.ShowAlert(ent.Owner, comp.ChemicalAlert);
         Dirty(ent);
     }
 
@@ -285,10 +280,13 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
     private void OnInjectReagentMessage(Entity<CorticalBorerComponent> ent,
         ref CorticalBorerDispenserInjectMessage message)
     {
+        if (message.UiKey is not CorticalBorerDispenserUiKey.Key ||
+            !CanUseDispenser(ent, message.Actor) ||
+            !UI.IsUiOpen(ent.Owner, CorticalBorerDispenserUiKey.Key, ent.Owner))
+            return;
+
         if (TryGetBorerChemical(message.ChemProtoId, out var chemProto))
             TryInjectHost(ent, chemProto, ent.Comp.InjectAmount);
-
-        UpdateUiState(ent);
     }
 
     private bool TryGetBorerChemical(string reagentId, [NotNullWhen(true)] out CorticalBorerChemicalPrototype? chemical)
@@ -309,7 +307,11 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
     private void OnSetInjectAmountMessage(Entity<CorticalBorerComponent> ent,
         ref CorticalBorerDispenserSetInjectAmountMessage message)
     {
-        if (message.CorticalBorerDispenserDispenseAmount is not (1 or 5 or 10 or 15 or 20 or 25 or 30 or 50 or 100))
+        if (message.UiKey is not CorticalBorerDispenserUiKey.Key ||
+            !CanUseDispenser(ent, message.Actor) ||
+            !UI.IsUiOpen(ent.Owner, CorticalBorerDispenserUiKey.Key, ent.Owner) ||
+            message.CorticalBorerDispenserDispenseAmount == ent.Comp.InjectAmount ||
+            message.CorticalBorerDispenserDispenseAmount is not (1 or 5 or 10 or 15 or 20 or 25 or 30 or 50 or 100))
             return;
 
         ent.Comp.InjectAmount = message.CorticalBorerDispenserDispenseAmount;
@@ -384,16 +386,33 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         StopCheckBlood(borer);
     }
 
-    public override bool TryEjectBorer(Entity<CorticalBorerComponent> ent, bool force = false)
+    protected override void OnInfestationEnded(Entity<CorticalBorerComponent> ent, EntityUid host,
+        CorticalBorerInfestedComponent? infested)
     {
         CancelWillingHostRequest(ent.Owner);
         CloseCheckBlood(ent.Owner);
 
-        if (ent.Comp.ControllingHost && ent.Comp.Host is { } host &&
-            TryComp<CorticalBorerInfestedComponent>(host, out var infested))
+        if (ent.Comp.ControllingHost && infested is not null)
             EndControl((host, infested));
+        else
+            ent.Comp.ControllingHost = false;
+    }
 
-        return base.TryEjectBorer(ent, force);
+    public bool IsWillingHost(Entity<CorticalBorerComponent> borer, EntityUid host)
+    {
+        if (borer.Comp.Host != host)
+            return false;
+
+        if (!borer.Comp.ControllingHost)
+            return _mind.TryGetMind(host, out var mind, out _) &&
+                   borer.Comp.ConsentingHosts.Contains((host, mind.Value));
+
+        // The borer's temporary control must not substitute its own mind for the original host.
+        return TryComp<CorticalBorerInfestedComponent>(host, out var infested) &&
+               infested.Borer == borer && infested.OriginalMindId is { } original &&
+               TryComp<MindComponent>(original, out var originalMind) &&
+               originalMind.OwnedEntity is { } holder && infested.ControlContainer.Contains(holder) &&
+               borer.Comp.ConsentingHosts.Contains((host, original));
     }
 
     public void TakeControlHost(Entity<CorticalBorerComponent> ent, CorticalBorerInfestedComponent infestedComp)
@@ -409,10 +428,11 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
             return;
 
         // If host willing we remove time restriction for control body
+        var willing = IsWillingHost(ent, host);
         if ((TryComp<MindContainerComponent>(host, out var mindContainer) &&
              mindContainer.HasMind ||
              HasComp<GhostRoleComponent>(host)) &&
-            !comp.WillingHosts.Contains(host))
+            !willing)
             infestedComp.ControlTimeEnd = _timing.CurTime + comp.ControlDuration;
         else
             infestedComp.ControlTimeEnd = null;
@@ -464,7 +484,7 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
             infestedComp.RemoveAbilities.Add(actionEnd);
 
         // Voluntary hosts should be able to end control from their mind holder while body is controlled.
-        if (comp.WillingHosts.Contains(host) && hostMindHolder is { } dummy &&
+        if (willing && hostMindHolder is { } dummy &&
             Actions.AddAction(dummy, EndControlAction, worm) is { } borerActionEnd)
             infestedComp.RemoveAbilities.Add(borerActionEnd);
 
@@ -477,7 +497,8 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         _chat.SendAdminAlert(str);
     }
 
-    public void EndControl(Entity<CorticalBorerInfestedComponent> host, bool restoreBorerMind = true)
+    public void EndControl(Entity<CorticalBorerInfestedComponent> host, bool restoreBorerMind = true,
+        EntityUid? revertingTo = null, EntityUid? detachedHolder = null)
     {
         var (infested, infestedComp) = host;
 
@@ -513,9 +534,16 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         if (infestedComp.OriginalMindId is { } original && !TerminatingOrDeleted(original) &&
             TryComp<MindComponent>(original, out var originalMind) &&
             originalMind.OwnedEntity is { } holder &&
-            infestedComp.ControlContainer.ContainedEntities.Contains(holder))
+            (infestedComp.ControlContainer.Contains(holder) || holder == detachedHolder))
         {
-            _mind.TransferTo(original, TerminatingOrDeleted(infested) || _mind.TryGetMind(infested, out _, out _) ? null : infested);
+            // A dying polymorph cannot receive a mind again; restore directly to its surviving original body.
+            EntityUid? destination = TerminatingOrDeleted(infested) ? revertingTo : infested;
+            if (destination is { } target && (TerminatingOrDeleted(target) || _mind.TryGetMind(target, out _, out _)))
+                destination = null;
+
+            _mind.TransferTo(original, destination);
+            if (holder == detachedHolder && !TerminatingOrDeleted(holder))
+                QueueDel(holder);
         }
 
         // Native MindAdded handles unregistering an occupied worm. Reopen only an empty role.
@@ -531,8 +559,21 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         }
     }
 
+    private bool CanUseDispenser(Entity<CorticalBorerComponent> ent, EntityUid actor)
+        => actor == ent.Owner && !TerminatingOrDeleted(ent.Owner) &&
+           ent.Comp.Host is { } host && !TerminatingOrDeleted(host) && !ent.Comp.ControllingHost &&
+           TryComp<CorticalBorerInfestedComponent>(host, out var infested) && infested.Borer == ent;
+
     private void OnBorerUiAttempt(Entity<CorticalBorerComponent> ent, ref BoundUserInterfaceMessageAttempt args)
     {
+        if (args.UiKey is CorticalBorerDispenserUiKey.Key)
+        {
+            if (!CanUseDispenser(ent, args.Actor))
+                args.Cancel();
+
+            return;
+        }
+
         if (args.UiKey is HealthAnalyzerUiKey.Key)
         {
             if (args.Actor != ent.Owner || ent.Comp.Host is null || ent.Comp.ControllingHost)
@@ -549,6 +590,20 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
             !Actions.TryGetActionById(ent.Owner, ForceSpeakAction, out var action) ||
             action.Value.Comp.AttachedEntity != ent.Owner || !action.Value.Comp.Toggled)
             args.Cancel();
+    }
+
+    private void OnBorerUiOpened(EntityUid uid, CorticalBorerComponent comp, BoundUIOpenedEvent args)
+    {
+        if (args.UiKey is not CorticalBorerDispenserUiKey.Key)
+            return;
+
+        if (!CanUseDispenser((uid, comp), args.Actor))
+        {
+            UI.CloseUi(uid, args.UiKey, args.Actor);
+            return;
+        }
+
+        UpdateUiState((uid, comp));
     }
 
     private void OnBorerUiClosed(EntityUid uid, CorticalBorerComponent comp, BoundUIClosedEvent args)
@@ -594,8 +649,9 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
     public CorticalBorerWillingHostEui? AskForWillingHost(Entity<CorticalBorerComponent> borer)
     {
         if (TerminatingOrDeleted(borer) || !TryGetHost(borer, out var host) || borer.Comp.ControllingHost ||
-            TerminatingOrDeleted(host.Value) || borer.Comp.WillingHosts.Contains(host.Value) ||
-            !TryComp<CorticalBorerInfestedComponent>(host.Value, out var infested) || infested.Borer != borer)
+            TerminatingOrDeleted(host.Value) || IsWillingHost(borer, host.Value) ||
+            !TryComp<CorticalBorerInfestedComponent>(host.Value, out var infested) || infested.Borer != borer ||
+            !_mind.TryGetMind(host.Value, out var hostMind, out _))
             return null;
 
         if (!_actor.TryGetSession(host.Value, out var session) || session is null ||
@@ -603,8 +659,7 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
             return null;
 
         CancelWillingHostRequest(borer.Owner);
-        _mind.TryGetMind(host.Value, out var hostMind, out _);
-        var request = new CorticalBorerWillingHostEui(borer, host.Value, hostMind, this);
+        var request = new CorticalBorerWillingHostEui(borer, host.Value, hostMind.Value, this);
         _willingHostRequests.Add(borer.Owner, request);
         _euiManager.OpenEui(request, session);
         return request;
@@ -635,7 +690,7 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
     }
 
     internal void HandleWillingHostChoice(Entity<CorticalBorerComponent> borer,
-        EntityUid host, EntityUid? requestedMind, CorticalBorerWillingHostEui request, bool accepted)
+        EntityUid host, EntityUid requestedMind, CorticalBorerWillingHostEui request, bool accepted)
     {
         if (!IsCurrentWillingHostRequest(borer.Owner, request))
             return;
@@ -645,15 +700,17 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
             borer.Comp.Host != host || borer.Comp.ControllingHost ||
             request.Player.AttachedEntity != host ||
             !TryComp<CorticalBorerInfestedComponent>(host, out var infested) || infested.Borer != borer ||
-            borer.Comp.WillingHosts.Contains(host))
+            IsWillingHost(borer, host))
             return;
 
-        _mind.TryGetMind(host, out var currentMind, out _);
-        if (currentMind != requestedMind)
+        if (!_mind.TryGetMind(host, out var currentMind, out _) || currentMind != requestedMind)
             return;
 
         if (accepted)
-            borer.Comp.WillingHosts.Add(host);
+        {
+            borer.Comp.ConsentingHosts.Add((host, requestedMind));
+            GetBorerRole(borer.Owner)?.WillingHosts.Add(host);
+        }
 
         var msgKey = accepted ? "cortical-borer-willing-result-yes" : "cortical-borer-willing-result-no";
         Popup.PopupEntity(Loc.GetString(msgKey, ("host", Name(host))), borer, borer, PopupType.Medium);
@@ -665,98 +722,32 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         Dirty(borer);
     }
 
-    private void OnObjectivesTextGetInfo(Entity<GameRuleComponent> ent, ref ObjectivesTextGetInfoEvent args)
+    private void OnObjectivesTextCollect(ref ObjectivesTextCollectEvent args)
     {
-        if (MetaData(ent).EntityPrototype?.ID != "CorticalBorerInfestation")
-            return;
-
         var minds = new List<(EntityUid, string)>();
-        var query = EntityQueryEnumerator<MindComponent>();
+        var query = AllEntityQuery<MindComponent>();
         while (query.MoveNext(out var mindUid, out var mind))
         {
-            if (!mind.MindRoleContainer.ContainedEntities.Any(HasComp<CorticalBorerRoleComponent>))
+            if (!_roles.MindHasRole<CorticalBorerRoleComponent>((mindUid, mind), out _))
                 continue;
 
             var name = mind.CharacterName;
             if (string.IsNullOrWhiteSpace(name))
-            {
-                var nameEntity = mind.OwnedEntity ?? mindUid;
-                name = Name(nameEntity);
-            }
-
-            if (string.IsNullOrWhiteSpace(name))
-                name = Name(mindUid);
+                name = Name(mind.OwnedEntity ?? mindUid);
 
             minds.Add((mindUid, FormattedMessage.EscapeText(name)));
         }
 
-        if (minds.Count == 0)
-            return;
-
-        args.Minds = minds;
-        args.AgentName = Loc.GetString("cortical-borer-round-end-agent-name");
+        args.Add(Loc.GetString("cortical-borer-round-end-agent-name"), minds);
     }
 
-    private void OnRoundEndTextAppend(ref RoundEndTextAppendEvent args)
+    private CorticalBorerRoleComponent? GetBorerRole(EntityUid borer)
     {
-        var lines = new List<string>();
-        var borerQuery = EntityQueryEnumerator<CorticalBorerComponent>();
+        if (!_mind.TryGetMind(borer, out var mindId, out var mind) ||
+            !_roles.MindHasRole<CorticalBorerRoleComponent>((mindId.Value, mind), out var role))
+            return null;
 
-        while (borerQuery.MoveNext(out var borerUid, out var borer))
-        {
-            var borerName = Name(borerUid);
-            if (string.IsNullOrWhiteSpace(borerName) && _mind.TryGetMind(borerUid, out var mindId, out var mind))
-                borerName = mind.CharacterName ?? Name(mindId);
-
-            var escapedBorerName = FormattedMessage.EscapeText(borerName);
-            lines.Add(Loc.GetString("objectives-with-objectives",
-                ("custody", string.Empty),
-                ("title", escapedBorerName),
-                ("agent", Loc.GetString("cortical-borer-round-end-agent-name"))));
-
-            AddObjectiveResultLine(lines,
-                Loc.GetString("cortical-borer-round-end-objective-survive"),
-                _mobState.IsAlive(borerUid) ? 1f : 0f);
-
-            AddObjectiveResultLine(lines,
-                Loc.GetString("cortical-borer-round-end-objective-willing", ("current", borer.WillingHosts.Count), ("target", 3)),
-                MathF.Min(1f, borer.WillingHosts.Count / 3f));
-
-            AddObjectiveResultLine(lines,
-                Loc.GetString("cortical-borer-round-end-objective-eggs", ("current", borer.EggsLaid), ("target", 5)),
-                MathF.Min(1f, borer.EggsLaid / 5f));
-
-            var names = borer.WillingHosts
-                .Where(Exists)
-                .Select(host => FormattedMessage.EscapeText(Name(host)))
-                .ToArray();
-
-            if (names.Length == 0)
-                continue;
-
-            lines.Add(Loc.GetString("cortical-borer-round-end-willing",
-                ("borer", escapedBorerName),
-                ("count", names.Length),
-                ("hosts", string.Join(", ", names))));
-        }
-
-        if (lines.Count == 0)
-            return;
-
-        args.AddLine(string.Empty);
-        foreach (var line in lines)
-        {
-            args.AddLine(line);
-        }
-    }
-
-    private void AddObjectiveResultLine(List<string> lines, string objective, float progress)
-    {
-        var key = progress > 0.99f
-            ? "objectives-objective-success"
-            : "objectives-objective-fail";
-
-        lines.Add($"- {Loc.GetString(key, ("objective", objective), ("progress", progress))}");
+        return role.Value.Comp2;
     }
 
     private void OnSurgicallyRemoved(Entity<CorticalBorerComponent> ent, ref CorticalBorerSurgicallyRemovedEvent args)
@@ -787,21 +778,24 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         EnsureBorerObjectives(args.MindId, args.Mind, borer.Objectives);
     }
 
-    private void OnHostPolymorphed(Entity<CorticalBorerInfestedComponent> ent, ref PolymorphedEvent args)
+    private void OnBeforeHostPolymorphed(Entity<CorticalBorerInfestedComponent> ent, ref BeforePolymorphedEvent args)
     {
-        if (!TryComp<CorticalBorerComponent>(ent.Comp.Borer, out var borerComp) || !borerComp.Host.HasValue)
+        if (!TryComp<CorticalBorerComponent>(ent.Comp.Borer, out var borerComp) || borerComp.Host != ent.Owner)
             return;
 
-        _admin.Add(LogType.Action,
-            LogImpact.Low,
-            $"{ToPrettyString(ent.Comp.Borer):actor} was ejected because host {ToPrettyString(ent):target} polymorphed into {ToPrettyString(args.NewEntity)}");
+        if (TerminatingOrDeleted(ent.Owner) &&
+            TryComp<PolymorphedEntityComponent>(ent, out var polymorph) && polymorph.Reverted &&
+            polymorph.Parent is { } parent && borerComp.ControllingHost)
+            EndControl(ent, revertingTo: parent);
 
-        TryEjectBorer((ent.Comp.Borer, borerComp));
+        if (TryEjectBorer((ent.Comp.Borer.Owner, borerComp), force: true))
+            _admin.Add(LogType.Action, LogImpact.Low,
+                $"{ToPrettyString(ent.Comp.Borer):actor} was ejected before host {ToPrettyString(ent):target} polymorphed");
     }
 
     private void OnHostParentChanged(Entity<CorticalBorerInfestedComponent> ent, ref EntParentChangedMessage args)
     {
-        if (!TryComp<CorticalBorerComponent>(ent.Comp.Borer, out var borerComp) || !borerComp.Host.HasValue)
+        if (!TryComp<CorticalBorerComponent>(ent.Comp.Borer, out var borerComp) || borerComp.Host != ent.Owner)
             return;
 
         if (Transform(ent).MapID != MapId.Nullspace)
@@ -811,28 +805,38 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
             LogImpact.Low,
             $"{ToPrettyString(ent.Comp.Borer):actor} was ejected because host {ToPrettyString(ent):target} moved to nullspace");
 
-        TryEjectBorer((ent.Comp.Borer, borerComp));
+        TryEjectBorer((ent.Comp.Borer.Owner, borerComp), force: true);
     }
 
     private void OnBorerTerminating(Entity<CorticalBorerComponent> ent, ref EntityTerminatingEvent args)
     {
         CancelWillingHostRequest(ent.Owner);
-        if (!ent.Comp.Host.HasValue)
+        if (ent.Comp.Host is { } host)
+            CompleteEjection(ent, host);
+    }
+
+    private void OnBorerShutdown(Entity<CorticalBorerComponent> ent, ref ComponentShutdown args)
+    {
+        if (ent.Comp.Host is not { } host)
             return;
 
-        if (!TryComp<CorticalBorerInfestedComponent>(ent.Comp.Host.Value, out var infested) || infested.Borer != ent)
-            return;
+        if (TerminatingOrDeleted(ent.Owner))
+            CompleteEjection(ent, host);
+        else
+            TryEjectBorer(ent, force: true);
+    }
 
-        if (ent.Comp.ControllingHost)
-            EndControl((ent.Comp.Host.Value, infested));
-
-        ent.Comp.WillingHosts.Clear();
-        RemCompDeferred<CorticalBorerInfestedComponent>(ent.Comp.Host.Value);
+    private void OnBorerContainerRemoved(EntityUid uid, CorticalBorerComponent comp, EntGotRemovedFromContainerMessage args)
+    {
+        if (comp.Host is { } host && args.Container.Owner == host &&
+            args.Container.ID == CorticalBorerInfestedComponent.InfestationContainerId)
+            CompleteEjection((uid, comp), host);
     }
 
     public void HandleHostTerminating(Entity<CorticalBorerInfestedComponent> infected)
     {
-        if (!TryComp<CorticalBorerComponent>(infected.Comp.Borer, out var borerComp))
+        if (!TryComp<CorticalBorerComponent>(infected.Comp.Borer, out var borerComp) ||
+            borerComp.Host != infected.Owner)
             return;
 
         // A remaining transform child will be deleted together with the host.

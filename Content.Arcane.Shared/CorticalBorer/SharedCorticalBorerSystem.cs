@@ -67,7 +67,7 @@ public partial class SharedCorticalBorerSystem : EntitySystem
         return solution.Comp.Solution.ContainsReagent(SugarReagentId);
     }
 
-    public void InfestTarget(Entity<CorticalBorerComponent> ent, EntityUid target)
+    public bool InfestTarget(Entity<CorticalBorerComponent> ent, EntityUid target)
     {
         var (uid, comp) = ent;
 
@@ -78,7 +78,7 @@ public partial class SharedCorticalBorerSystem : EntitySystem
         if (!Container.Insert(uid, infestedComp.InfestationContainer))
         {
             RemCompDeferred<CorticalBorerInfestedComponent>(target); // Oh, no it didn't work somehow so remove the comp you just added...
-            return;
+            return false;
         }
 
         // Set up the Borer
@@ -92,6 +92,8 @@ public partial class SharedCorticalBorerSystem : EntitySystem
 
         if (TryComp<DamageableComponent>(ent, out var damComp))
             _damage.SetAllDamage((ent, damComp), FixedPoint2.Zero);
+
+        return true;
     }
 
     public virtual bool TryEjectBorer(Entity<CorticalBorerComponent> ent, bool force = false)
@@ -102,36 +104,51 @@ public partial class SharedCorticalBorerSystem : EntitySystem
         if (TerminatingOrDeleted(ent.Owner))
             return false;
 
-        // Disable physical speech before clearing the host relationship.
-        BorerSpeech.SetSpeech(ent.Owner, false);
-        RemoveInfestedPressureEffect(ent.Owner);
-
-        // Make sure they get out of the host
-        if (!Container.TryRemoveFromContainer(ent.Owner, force))
-        {
-            if (!TerminatingOrDeleted(host))
-                RemCompDeferred<CorticalBorerInfestedComponent>(host);
-
-            ent.Comp.Host = null;
+        // A veto must leave the entire infestation intact. Do not remove the borer from an unrelated container.
+        if (Container.TryGetContainingContainer(ent.Owner, out var container) &&
+            container.Owner == host && container.ID == CorticalBorerInfestedComponent.InfestationContainerId &&
+            !Container.Remove(ent.Owner, container, force: force))
             return false;
-        }
 
-        // close all the UIs that relate to host
-        if (TryComp<UserInterfaceComponent>(ent, out var uic))
-        {
-            UI.CloseUi((ent.Owner,uic), HealthAnalyzerUiKey.Key);
-            UI.CloseUi((ent.Owner,uic), CorticalBorerDispenserUiKey.Key);
-            UI.CloseUi((ent.Owner,uic), CorticalBorerForceSpeakUiKey.Key);
-        }
-
-        if (!TerminatingOrDeleted(host))
-            RemCompDeferred<CorticalBorerInfestedComponent>(host);
-        ent.Comp.Host = null;
-
-        EnsureRegistryComponents(ent, ent.Comp.RemoveOnInfest);
-        RemoveRegistryComponents(ent, ent.Comp.AddOnInfest);
-
+        CompleteEjection(ent, host);
         return true;
+    }
+
+    protected void CompleteEjection(Entity<CorticalBorerComponent> ent, EntityUid host)
+    {
+        if (ent.Comp.Host != host)
+            return;
+
+        // Container removal and component shutdown can both arrive during the same ejection.
+        ent.Comp.Host = null;
+        TryComp<CorticalBorerInfestedComponent>(host, out var infested);
+        if (infested is not null && infested.Borer != ent)
+            infested = null;
+
+        OnInfestationEnded(ent, host, infested);
+
+        if (!TerminatingOrDeleted(ent.Owner))
+        {
+            BorerSpeech.SetSpeech(ent.Owner, false);
+            RemoveInfestedPressureEffect(ent.Owner);
+            if (TryComp<UserInterfaceComponent>(ent, out var uic))
+            {
+                UI.CloseUi((ent.Owner, uic), HealthAnalyzerUiKey.Key);
+                UI.CloseUi((ent.Owner, uic), CorticalBorerDispenserUiKey.Key);
+                UI.CloseUi((ent.Owner, uic), CorticalBorerForceSpeakUiKey.Key);
+            }
+
+            EnsureRegistryComponents(ent, ent.Comp.RemoveOnInfest);
+            RemoveRegistryComponents(ent, ent.Comp.AddOnInfest);
+        }
+
+        if (infested is not null && !TerminatingOrDeleted(host) && infested.LifeStage <= ComponentLifeStage.Running)
+            RemCompDeferred<CorticalBorerInfestedComponent>(host);
+    }
+
+    protected virtual void OnInfestationEnded(Entity<CorticalBorerComponent> ent, EntityUid host,
+        CorticalBorerInfestedComponent? infested)
+    {
     }
 
     public void LayEgg(Entity<CorticalBorerComponent> ent)

@@ -51,13 +51,12 @@ public sealed partial class CorticalBorerSystem
         if(!TryComp<UserInterfaceComponent>(ent, out var uic))
             return;
 
-        if (!TryGetHost(ent, out var host))
+        if (!TryGetHost(ent, out var host) || !CanUseDispenser(ent, ent.Owner))
             return;
 
         if (!CanUseAbility(ent, host.Value))
             return;
 
-        UpdateUiState(ent);
         UI.TryToggleUi((ent, uic), CorticalBorerDispenserUiKey.Key, ent);
         args.Handled = true;
     }
@@ -148,7 +147,9 @@ public sealed partial class CorticalBorerSystem
         if (attempt.Cancelled)
             return;
 
-        InfestTarget(ent, target);
+        if (!InfestTarget(ent, target))
+            return;
+
         _admin.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(ent):actor} infested {ToPrettyString(target):target}");
         args.Handled = true;
     }
@@ -294,7 +295,7 @@ public sealed partial class CorticalBorerSystem
         if (!TryGetHost(ent, out var host))
             return;
 
-        if (!ent.Comp.WillingHosts.Contains(host.Value))
+        if (!IsWillingHost(ent, host.Value))
             return;
 
         if (!TryComp<CorticalBorerInfestedComponent>(host.Value, out var infestedComp))
@@ -326,7 +327,8 @@ public sealed partial class CorticalBorerSystem
 
         _vomit.Vomit(host.Value, -20, -20); // half as much chem vomit, a lot that is coming up is the egg
         LayEgg(borer);
-        borer.Comp.EggsLaid++;
+        if (GetBorerRole(borer.Owner) is { } role)
+            role.EggsLaid++;
         Dirty(borer);
         UpdateChemicals(borer, -borer.Comp.EggCost);
         _admin.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(borer):actor} laid an egg in host {ToPrettyString(host.Value):target}");
