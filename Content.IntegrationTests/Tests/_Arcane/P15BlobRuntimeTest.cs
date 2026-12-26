@@ -1,9 +1,9 @@
 // Arcane-Start
 #nullable enable
 using System.Linq;
+using Content.Arcane.Common.Blob;
+using Content.Arcane.Server.Blob;
 using Content.Goobstation.Server.Blob;
-using Content.Goobstation.Server.Blob.GameTicking;
-using Content.Goobstation.Server.Blob.NPC.BlobPod;
 using Content.Goobstation.Shared.Blob;
 using Content.Goobstation.Shared.Blob.Components;
 using Content.Goobstation.Shared.GameTicking.Rules;
@@ -21,10 +21,8 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Station;
-using Content.Shared.Station.Components;
 using Content.Shared.Trigger.Components.Effects;
 using Content.Trauma.Common.Interaction;
-using Content.Trauma.Shared.Areas;
 using Robust.Shared.Map;
 using Robust.Shared.Timing;
 
@@ -66,10 +64,12 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             SSpawnAtPosition(HallwayArea, Center);
             SSpawnAtPosition(HallwayArea, otherTile);
 
-            var station = SEntMan.SpawnAttachedTo(null, Center);
-            SEntMan.EnsureComponent<StationDataComponent>(station);
             var stations = SEntMan.System<ServerStationSystem>();
-            stations.AddGridToStation(station, MapData.Grid, owned: true);
+            var station = stations.InitializeNewStation(new StationConfig
+            {
+                StationPrototype = TestStationPrototype,
+                StationComponentOverrides = new(),
+            }, new[] { MapData.Grid.Owner });
             stations.AddGridToStation(station, otherGrid);
 
             var core = CreateCore();
@@ -93,13 +93,9 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             var helmet = SEntMan.SpawnAttachedTo(helmetPrototype, Center);
             Assert.That(inventory.TryEquip(target, helmet, "head", force: true), Is.True);
 
-            var pods = SEntMan.System<ServerBlobPodSystem>();
-            var cores = new HashSet<EntityUid> { core.Owner };
-            var areas = SEntMan.System<AreaSystem>();
-            bool IsMarkedTile(EntityCoordinates coords) =>
-                areas.GetArea(MapData.Grid, coords) is { } area && SHasComp<StationAreaComponent>(area);
+            var capture = SEntMan.System<BlobVictoryCaptureSystem>();
             var countBefore = SEntMan.EntityQuery<BlobPodComponent>().Count();
-            pods.ConvertStationOccupants(MapData.Grid, cores, IsMarkedTile);
+            capture.ConvertStationOccupants(MapData.Grid, core);
 
             Assert.That(inventory.TryGetSlotEntity(target, "head", out var equipped), Is.True);
             Assert.That(equipped, Is.Not.EqualTo(helmet));
@@ -114,7 +110,7 @@ public sealed class P15BlobRuntimeTest : InteractionTest
                 Assert.That(SEntMan.HasComponent<ZombieBlobComponent>(excluded), Is.False);
             Assert.That(SEntMan.EntityQuery<BlobPodComponent>().Count(), Is.EqualTo(countBefore + 1));
 
-            pods.ConvertStationOccupants(MapData.Grid, cores, IsMarkedTile);
+            capture.ConvertStationOccupants(MapData.Grid, core);
             Assert.That(inventory.TryGetSlotEntity(target, "head", out var equippedAgain) && equippedAgain == pod, Is.True);
             Assert.That(SEntMan.EntityQuery<BlobPodComponent>().Count(), Is.EqualTo(countBefore + 1));
         });
@@ -175,27 +171,46 @@ public sealed class P15BlobRuntimeTest : InteractionTest
     [Test]
     public async Task CaptureUsesSharedUniqueStationCellsAndExcludesOtherGrids()
     {
-        Assert.That(BlobRuleSystem.GetContinuousStage(BlobStage.Critical, BlobStage.Begin, hasCore: true), Is.EqualTo(BlobStage.Critical));
-        Assert.That(BlobRuleSystem.GetContinuousStage(BlobStage.Critical, BlobStage.Default, hasCore: false), Is.EqualTo(BlobStage.Default));
+        Assert.That(BlobVictoryCaptureSystem.GetContinuousStage(BlobStage.Critical, BlobStage.Begin, hasCore: true), Is.EqualTo(BlobStage.Critical));
+        Assert.That(BlobVictoryCaptureSystem.GetContinuousStage(BlobStage.Critical, BlobStage.Default, hasCore: false), Is.EqualTo(BlobStage.Default));
 
-        var warning = new BlobRuleSystem.CaptureWarning();
+        var warning = new BlobVictoryCaptureSystem.CaptureWarning();
         var firstUid = new EntityUid(1);
         var secondUid = new EntityUid(2);
+        var defeat = new BlobVictoryCaptureSystem.OutbreakDefeatState();
+        defeat.BindRule(firstUid);
+        Assert.That(defeat.Sample(hasLiveCore: false), Is.Null, "A waiting carrier is not a defeated outbreak.");
+        Assert.That(defeat.Rule, Is.EqualTo(firstUid));
+        defeat.ObserveCore();
+        defeat.MarkDestroyed();
+        Assert.That(defeat.Sample(hasLiveCore: true), Is.Null, "Another live core, including an offgrid core, prevents defeat.");
+        defeat.MarkDestroyed();
+        Assert.That(defeat.Sample(hasLiveCore: false), Is.EqualTo(firstUid));
+        Assert.That(defeat.Sample(hasLiveCore: false), Is.Null, "Defeat must be requested only once.");
+        defeat.BindRule(secondUid);
+        defeat.ObserveCore();
+        Assert.That(defeat.Sample(hasLiveCore: false), Is.Null, "Administrative deletion alone is not destruction.");
+        defeat.BindRule(secondUid);
+        defeat.ObserveCore();
+        defeat.MarkDestroyed();
+        defeat.BindRule(firstUid);
+        Assert.That(defeat.Sample(hasLiveCore: false), Is.EqualTo(secondUid), "A new coordinator must not inherit the old defeat request.");
+
         var originalCores = new HashSet<EntityUid> { firstUid, secondUid };
         var remainingCore = new HashSet<EntityUid> { secondUid };
         var duration = TimeSpan.FromSeconds(45);
 
         warning.Start(TimeSpan.Zero, duration, originalCores);
-        Assert.That(warning.Check(TimeSpan.FromSeconds(44), originalCores, criticalMass: false), Is.EqualTo(BlobRuleSystem.WarningResult.Waiting));
-        Assert.That(warning.Check(duration, originalCores, criticalMass: false), Is.EqualTo(BlobRuleSystem.WarningResult.Ready));
+        Assert.That(warning.Check(TimeSpan.FromSeconds(44), originalCores, criticalMass: false), Is.EqualTo(BlobVictoryCaptureSystem.WarningResult.Waiting));
+        Assert.That(warning.Check(duration, originalCores, criticalMass: false), Is.EqualTo(BlobVictoryCaptureSystem.WarningResult.Ready));
 
         warning.Start(TimeSpan.Zero, duration, originalCores);
-        Assert.That(warning.Check(TimeSpan.FromSeconds(44), remainingCore, criticalMass: false), Is.EqualTo(BlobRuleSystem.WarningResult.Cancelled));
+        Assert.That(warning.Check(TimeSpan.FromSeconds(44), remainingCore, criticalMass: false), Is.EqualTo(BlobVictoryCaptureSystem.WarningResult.Cancelled));
         Assert.That(warning.Deadline, Is.Null);
         warning.Start(TimeSpan.Zero, duration, originalCores);
-        Assert.That(warning.Check(duration, remainingCore, criticalMass: true), Is.EqualTo(BlobRuleSystem.WarningResult.Ready));
+        Assert.That(warning.Check(duration, remainingCore, criticalMass: true), Is.EqualTo(BlobVictoryCaptureSystem.WarningResult.Ready));
         warning.Start(TimeSpan.Zero, duration, originalCores);
-        Assert.That(warning.Check(duration, new HashSet<EntityUid> { new EntityUid(3) }, criticalMass: true), Is.EqualTo(BlobRuleSystem.WarningResult.Cancelled));
+        Assert.That(warning.Check(duration, new HashSet<EntityUid> { new EntityUid(3) }, criticalMass: true), Is.EqualTo(BlobVictoryCaptureSystem.WarningResult.Cancelled));
         Assert.That(warning.Deadline, Is.Null);
 
         var east = Center.Offset(Vector2.UnitX);
@@ -228,7 +243,7 @@ public sealed class P15BlobRuntimeTest : InteractionTest
 
             var first = CreateCore();
             var second = CreateCore(east);
-            var rules = SEntMan.System<BlobRuleSystem>();
+            var rules = SEntMan.System<BlobVictoryCaptureSystem>();
             var system = SEntMan.System<BlobCoreSystem>();
             Assert.That(rules.TryGetCaptureTarget(first, out var grid, out var target), Is.True);
             Assert.That(grid, Is.EqualTo(MapData.Grid.Owner));
@@ -269,7 +284,10 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             Assert.That(rules.GetCapturedTileCount(grid), Is.EqualTo(3));
             Assert.That(rules.GetCaptureProgress(first, out var firstGoal), Is.EqualTo(3f / target));
             Assert.That(firstGoal, Is.EqualTo(target));
-            Assert.That(rules.GetCaptureProgress(second, out _), Is.EqualTo(3f / target));
+            var objective = new BlobCaptureProgressQueryEvent(second.Owner);
+            SEntMan.EventBus.RaiseEvent(EventSource.Local, ref objective);
+            Assert.That(objective.Target, Is.EqualTo(target));
+            Assert.That(objective.Progress, Is.EqualTo(3f / target));
 
             // Objective requests use the cached count, then the next sample excludes queued replacement/death.
             SEntMan.QueueDeleteEntity(extra!.Value);
@@ -292,6 +310,11 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             Assert.That(rules.GetCapturedTileCount(movedGrid), Is.EqualTo(1));
             Assert.That(rules.GetCaptureProgress(second, out var movedGoal), Is.EqualTo(1f / movedTarget));
             Assert.That(movedGoal, Is.EqualTo(movedTarget));
+
+            SEntMan.QueueDeleteEntity(secondary.Owner);
+            Assert.That(rules.TryGetCaptureTarget(second, out _, out _), Is.False);
+            Assert.That(rules.GetCaptureProgress(second, out var deletedGridTarget), Is.Zero);
+            Assert.That(deletedGridTarget, Is.Zero);
         });
     }
 

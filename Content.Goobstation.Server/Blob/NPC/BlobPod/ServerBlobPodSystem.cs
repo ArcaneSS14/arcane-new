@@ -20,18 +20,6 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Player;
 
-// Arcane-Start
-using Content.Goobstation.Common.Blob;
-using Content.Goobstation.Shared.Blob;
-using Content.Medical.Common.Body;
-using Content.Medical.Shared.Body;
-using Content.Shared.NPC.Systems;
-using Content.Shared.Station.Components;
-using Content.Shared.Station.Systems;
-using Robust.Shared.Map;
-using Robust.Shared.Map.Components;
-// Arcane-End
-
 namespace Content.Goobstation.Server.Blob.NPC.BlobPod;
 
 public sealed partial class ServerBlobPodSystem : BlobPodSystem
@@ -46,12 +34,10 @@ public sealed partial class ServerBlobPodSystem : BlobPodSystem
     [Dependency] private SharedMoverController _mover = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     // Arcane-Start
-    [Dependency] private BlobFactorySystem _factory = default!;
-    [Dependency] private BodyPartSystem _parts = default!;
-    [Dependency] private NpcFactionSystem _factions = default!;
-    [Dependency] private StationSystem _station = default!;
-
-    private const string HeadSlot = "head";
+    /// <summary>
+    /// Inventory slot used by a pod while attached to its host.
+    /// </summary>
+    public const string HeadSlot = "head";
     // Arcane-End
 
     [SubscribeLocalEvent]
@@ -83,102 +69,6 @@ public sealed partial class ServerBlobPodSystem : BlobPodSystem
 
         RemCompDeferred(target, zombieBlob);
     }
-
-    // Arcane-Start
-    /// <summary>
-    /// Selects the same representative core for takeover appearance and pod chemistry.
-    /// </summary>
-    public Entity<BlobCoreComponent>? FindWinningCore(EntityUid grid, IReadOnlySet<EntityUid> winningCores)
-    {
-        Entity<BlobCoreComponent>? winningCore = null;
-        foreach (var uid in winningCores)
-        {
-            if (TerminatingOrDeleted(uid) || EntityManager.IsQueuedForDeletion(uid) ||
-                !TryComp<BlobCoreComponent>(uid, out var comp) || Transform(uid).GridUid != grid)
-                continue;
-
-            if (winningCore is not { } selected || uid.Id < selected.Owner.Id)
-                winningCore = (uid, comp);
-        }
-        return winningCore;
-    }
-
-    /// <summary>
-    /// Converts eligible occupants of the winning grid synchronously after the caller commits victory.
-    /// </summary>
-    public void ConvertStationOccupants(EntityUid grid, IReadOnlySet<EntityUid> winningCores, Func<EntityCoordinates, bool> isMarkedTile)
-    {
-        if (TerminatingOrDeleted(grid) ||
-            !HasComp<MapGridComponent>(grid) ||
-            _station.GetOwningStation(grid) is not { } station ||
-            TerminatingOrDeleted(station) || !TryComp<StationDataComponent>(station, out var stationData) ||
-            !stationData.OwnedGrids.Contains(grid))
-            return;
-
-        var winningCore = FindWinningCore(grid, winningCores);
-        if (winningCore is not { } core)
-            return;
-
-        // Snapshot potential targets before any conversion events mutate entity/component membership.
-        var occupants = new List<EntityUid>();
-        var query = EntityQueryEnumerator<HumanoidProfileComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out _, out var xform))
-        {
-            if (xform.GridUid == grid)
-                occupants.Add(uid);
-        }
-
-        foreach (var target in occupants)
-        {
-            if (TerminatingOrDeleted(core) || EntityManager.IsQueuedForDeletion(core) || Transform(core).GridUid != grid)
-                break;
-
-            if (TerminatingOrDeleted(target) || EntityManager.IsQueuedForDeletion(target) ||
-                !TryComp(target, out TransformComponent? xform) || xform.GridUid != grid ||
-                !HasComp<HumanoidProfileComponent>(target) || !_mobs.IsAlive(target) ||
-                HasComp<BlobCarrierComponent>(target) ||
-                HasComp<BlobMobComponent>(target) ||
-                HasComp<ZombieBlobComponent>(target) ||
-                _factions.IsMember(target, ServerZombieBlobSystem.BlobFaction) ||
-                !_inventory.HasSlot(target, HeadSlot) ||
-                _parts.FindBodyPart(target, BodyPartType.Head) == null ||
-                !isMarkedTile(xform.Coordinates))
-                continue;
-
-            _inventory.TryGetSlotEntity(target, HeadSlot, out var helmet);
-            if (HasComp<BlobMobComponent>(helmet))
-                continue;
-
-            var coords = xform.Coordinates;
-            EntityUid? pod = null;
-            var converted = false;
-            try
-            {
-                var spawned = SpawnAtPosition(BlobFactoryComponent.DefaultPod, coords);
-                pod = spawned;
-                if (!TryComp<BlobPodComponent>(spawned, out var spore) ||
-                    !_inventory.CanEquipWithoutActor(target, spawned, HeadSlot, out _, assumeEmpty: true) ||
-                    TerminatingOrDeleted(target) || EntityManager.IsQueuedForDeletion(target) ||
-                    xform.GridUid != grid || xform.Coordinates != coords || !_mobs.IsAlive(target) ||
-                    HasComp<ZombieBlobComponent>(target))
-                    continue;
-
-                _factory.InitializePod((spawned, spore), core);
-                converted = Zombify((spawned, spore), target, broadcastEffects: false);
-            }
-            catch (Exception e)
-            {
-                Log.Error($"Blob victory conversion failed for {target}: {e}");
-            }
-            finally
-            {
-                // A failed attempt must not leave an independently roaming pod.
-                if (!converted && pod is { } failed && !TerminatingOrDeleted(failed))
-                    Del(failed);
-            }
-        }
-    }
-    // Arcane-End
 
     public bool Zombify(Entity<BlobPodComponent> ent, EntityUid target, bool broadcastEffects = true) // Arcane-Edit: always broadcast effects > optional broadcast effects
     {

@@ -1,7 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using Content.Arcane.Common.Blob;
-using Content.Goobstation.Server.Blob.NPC.BlobPod;
 using Content.Goobstation.Shared.Blob.Components;
 using Content.Goobstation.Shared.GameTicking.Rules;
 using Content.Server.Station.Events;
@@ -9,17 +7,17 @@ using Content.Shared.AlertLevel;
 using Content.Shared.Audio;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
-using Content.Shared.GameTicking.Rules;
 using Content.Shared.Station.Components;
+using Content.Trauma.Shared.Areas;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 
-namespace Content.Goobstation.Server.Blob.GameTicking;
+namespace Content.Arcane.Server.Blob;
 
-public sealed partial class BlobRuleSystem
+public sealed partial class BlobVictoryCaptureSystem
 {
     [Dependency] private SharedMapSystem _map = default!;
-    [Dependency] private ServerBlobPodSystem _blobPods = default!;
+    [Dependency] private AreaSystem _areas = default!;
     private static readonly ProtoId<AlertLevelPrototype> StationAlertCleared = "Green";
     private static readonly TimeSpan CaptureCheckInterval = TimeSpan.FromSeconds(10);
 
@@ -32,11 +30,12 @@ public sealed partial class BlobRuleSystem
     private readonly Dictionary<EntityUid, BlobStage> _stationStages = new();
     private readonly Dictionary<EntityUid, BlobStage> _highestStages = new();
     private readonly Dictionary<EntityUid, int> _winningTargets = new();
-    private Func<EntityUid, EntityCoordinates, bool>? _stationAreaCheck;
     private TimeSpan _nextCaptureCheck;
     private TimeSpan? _nextVictoryCheck;
     private bool _victoryCommitted;
     private bool _hasRemainingCore;
+    private bool _hasLiveCore;
+    private readonly OutbreakDefeatState _outbreakDefeat = new();
 
     private sealed class GridCapture(EntityUid station, EntityUid grid, int detect, int critical, int target, bool fixedThresholds)
     {
@@ -56,9 +55,54 @@ public sealed partial class BlobRuleSystem
     }
 
     /// <summary>
+    /// Tracks one collective outbreak and the active rule that owns its defeat.
+    /// </summary>
+    internal sealed class OutbreakDefeatState
+    {
+        public EntityUid? Rule { get; private set; }
+        public bool HasObservedCore { get; private set; }
+        private EntityUid? _pendingRule;
+
+        public void BindRule(EntityUid? rule) => Rule = rule;
+
+        public void ObserveCore() => HasObservedCore = true;
+
+        public void MarkDestroyed()
+        {
+            ObserveCore();
+            _pendingRule ??= Rule;
+        }
+
+        public EntityUid? Sample(bool hasLiveCore)
+        {
+            if (hasLiveCore)
+            {
+                ObserveCore();
+                _pendingRule = null;
+                return null;
+            }
+
+            // Do not lose an active rule before its first carrier transforms.
+            if (!HasObservedCore)
+                return null;
+
+            var defeated = _pendingRule;
+            Reset();
+            return defeated;
+        }
+
+        public void Reset()
+        {
+            Rule = null;
+            HasObservedCore = false;
+            _pendingRule = null;
+        }
+    }
+
+    /// <summary>
     /// Tracks the final warning and the cohort that earned it without wall-clock timers.
     /// </summary>
-    public sealed class CaptureWarning
+    internal sealed class CaptureWarning
     {
         private readonly HashSet<EntityUid> _cores = new();
         public TimeSpan? Deadline { get; private set; }
@@ -97,7 +141,7 @@ public sealed partial class BlobRuleSystem
         }
     }
 
-    public enum WarningResult : byte
+    internal enum WarningResult : byte
     {
         Waiting,
         Cancelled,
@@ -109,16 +153,6 @@ public sealed partial class BlobRuleSystem
     {
         var config = CompOrNull<StationBlobConfigComponent>(ev.Station);
         var fixedThresholds = config?.UseFixedThresholds == true;
-        if (_stationAreaCheck == null)
-        {
-            var areaQuery = new BlobStationAreaQueryEvent();
-            RaiseLocalEvent(ref areaQuery);
-            _stationAreaCheck = areaQuery.IsStationArea;
-        }
-
-        if (!fixedThresholds && _stationAreaCheck == null)
-            return;
-
         var oldTarget = config?.StageTheEnd ?? StationBlobConfigComponent.DefaultStageEnd;
         var oldCritical = config?.StageCritical ?? StationBlobConfigComponent.DefaultStageCritical;
         var oldTargetForRatio = Math.Max(1, oldTarget);
@@ -166,33 +200,66 @@ public sealed partial class BlobRuleSystem
         _stationStages.Clear();
         _highestStages.Clear();
         _winningTargets.Clear();
-        _stationAreaCheck = null;
         _nextCaptureCheck = TimeSpan.Zero;
         _nextVictoryCheck = null;
         _victoryCommitted = false;
         _hasRemainingCore = false;
+        _hasLiveCore = false;
+        _outbreakDefeat.Reset();
     }
 
     [SubscribeLocalEvent]
-    private void OnStationShutdown(Entity<StationDataComponent> station, ref ComponentShutdown args)
+    private void OnRuleStarted(ref GameRuleStartedEvent args)
     {
-        _stationStages.Remove(station.Owner);
-        foreach (var grid in _captureGrids.Keys.ToArray())
+        if (!_victoryCommitted && HasComp<BlobRuleComponent>(args.Rule.Owner) &&
+            (_outbreakDefeat.Rule is not { } current || !IsActiveOutbreakRule(current)))
+            _outbreakDefeat.BindRule(args.Rule.Owner);
+    }
+
+    private bool IsActiveOutbreakRule(EntityUid rule)
+        => !TerminatingOrDeleted(rule) && !EntityManager.IsQueuedForDeletion(rule) &&
+           HasComp<BlobRuleComponent>(rule) && HasComp<GameRuleComponent>(rule) &&
+           HasComp<ActiveGameRuleComponent>(rule);
+
+    private void EnsureOutbreakRule()
+    {
+        if (_outbreakDefeat.Rule is { } current && IsActiveOutbreakRule(current))
+            return;
+
+        // Only choose a fallback if the original coordinator no longer exists.
+        EntityUid? selected = null;
+        var latest = TimeSpan.MinValue;
+        var rules = QueryActiveRules();
+        while (rules.MoveNext(out var uid, out _, out _, out var rule))
         {
-            if (_captureGrids[grid].Station == station.Owner)
-                _captureGrids.Remove(grid);
+            if (TerminatingOrDeleted(uid) || EntityManager.IsQueuedForDeletion(uid))
+                continue;
+
+            if (selected == null || rule.ActivatedAt > latest ||
+                rule.ActivatedAt == latest && uid.Id < selected.Value.Id)
+            {
+                selected = uid;
+                latest = rule.ActivatedAt;
+            }
         }
+
+        _outbreakDefeat.BindRule(selected);
     }
 
-    [SubscribeLocalEvent]
-    private void OnCoreMapInit(Entity<BlobCoreComponent> core, ref MapInitEvent args)
+    private void OnCoreInitialized(Entity<BlobCoreComponent> core)
     {
-        if (GameTicker.RunLevel == GameRunLevel.InRound && TryGetCaptureGrid(core.Owner, out var state))
-            state.FirstCoreAt ??= Timing.CurTime;
+        if (_victoryCommitted || _ticker.RunLevel != GameRunLevel.InRound)
+            return;
+
+        EnsureOutbreakRule();
+        _outbreakDefeat.ObserveCore();
+
+        if (TryGetCaptureGrid(core.Owner, out var state))
+            state.FirstCoreAt ??= _timing.CurTime;
     }
 
     private bool IsStationArea(EntityUid grid, EntityCoordinates coordinates)
-        => _stationAreaCheck?.Invoke(grid, coordinates) == true;
+        => _areas.GetArea(grid, coordinates) is { } area && HasComp<StationAreaComponent>(area);
 
     private bool IsEligibleCaptureCell(EntityUid grid, MapGridComponent mapGrid, Vector2i indices, Tile tile, bool fixedThresholds)
         => !tile.IsEmpty && (fixedThresholds || IsStationArea(grid, _map.GridTileToLocal(grid, mapGrid, indices)));
@@ -208,24 +275,36 @@ public sealed partial class BlobRuleSystem
                IsEligibleCaptureCell(grid, mapGrid, indices, tile, fixedThresholds: false);
     }
 
-    private bool IsActiveGrid(GridCapture state)
-        => !TerminatingOrDeleted(state.Grid) && !TerminatingOrDeleted(state.Station) &&
-           TryComp<StationMemberComponent>(state.Grid, out var member) && member.Station == state.Station &&
-           TryComp<StationDataComponent>(state.Station, out var data) && data.OwnedGrids.Contains(state.Grid);
+    private bool IsActiveGrid(GridCapture state) => IsActiveGrid(state, out _);
+
+    private bool IsActiveGrid(GridCapture state, out bool removed)
+    {
+        if (TerminatingOrDeleted(state.Grid) || EntityManager.IsQueuedForDeletion(state.Grid) ||
+            TerminatingOrDeleted(state.Station) || EntityManager.IsQueuedForDeletion(state.Station) ||
+            !HasComp<MapGridComponent>(state.Grid) || !TryComp<StationDataComponent>(state.Station, out var data))
+        {
+            removed = true;
+            return false;
+        }
+
+        removed = false;
+        return TryComp<StationMemberComponent>(state.Grid, out var member) &&
+               member.Station == state.Station && data.OwnedGrids.Contains(state.Grid);
+    }
 
     private bool TryGetCaptureGrid(EntityUid? core, [NotNullWhen(true)] out GridCapture? state)
     {
         state = null;
         return core is { } uid && TryComp<BlobCoreComponent>(uid, out _) &&
                !TerminatingOrDeleted(uid) && !EntityManager.IsQueuedForDeletion(uid) &&
-               TryComp<TransformComponent>(uid, out var xform) && xform.GridUid is { } grid &&
+               TryComp(uid, out TransformComponent? xform) && xform.GridUid is { } grid &&
                _captureGrids.TryGetValue(grid, out state) && IsActiveGrid(state);
     }
 
     /// <summary>
     /// Gets the fixed, round-start capture target for this core's station grid.
     /// </summary>
-    public bool TryGetCaptureTarget(EntityUid? core, out EntityUid grid, out int target)
+    internal bool TryGetCaptureTarget(EntityUid? core, out EntityUid grid, out int target)
     {
         if (TryGetCaptureGrid(core, out var state))
         {
@@ -249,7 +328,7 @@ public sealed partial class BlobRuleSystem
         {
             if (TerminatingOrDeleted(tile) || EntityManager.IsQueuedForDeletion(tile) ||
                 !TryComp<BlobTileComponent>(tile, out var blobTile) || blobTile.Core != core ||
-                !TryComp<TransformComponent>(tile, out var xform) || !xform.Anchored || xform.GridUid != state.Grid)
+                !TryComp(tile, out TransformComponent? xform) || !xform.Anchored || xform.GridUid != state.Grid)
                 continue;
 
             var indices = _map.TileIndicesFor((state.Grid, grid), xform.Coordinates);
@@ -263,9 +342,10 @@ public sealed partial class BlobRuleSystem
     /// <summary>
     /// Samples all live cores once for the scheduled rule check.
     /// </summary>
-    public void RefreshCaptureCounts()
+    internal void RefreshCaptureCounts()
     {
         _hasRemainingCore = false;
+        _hasLiveCore = false;
         foreach (var state in _captureGrids.Values)
         {
             state.Cells.Clear();
@@ -283,6 +363,9 @@ public sealed partial class BlobRuleSystem
             _hasRemainingCore = true;
             if (EntityManager.IsQueuedForDeletion(ent) || !CheckBlobInStation(ent, xform, out _))
                 continue;
+
+            // Offgrid cores still belong to the outbreak even without a capture target.
+            _hasLiveCore = true;
             if (xform.GridUid is { } grid && _captureGrids.TryGetValue(grid, out var state) && IsActiveGrid(state))
                 AddCoreCells(state, ent, core);
         }
@@ -292,13 +375,13 @@ public sealed partial class BlobRuleSystem
     /// <summary>
     /// Returns the last shared capture sample without walking entities again.
     /// </summary>
-    public int GetCapturedTileCount(EntityUid grid)
+    internal int GetCapturedTileCount(EntityUid grid)
         => _captureGrids.TryGetValue(grid, out var state) ? state.Cells.Count : 0;
 
     /// <summary>
     /// Reports shared capture progress without awarding a win before the warning has finished.
     /// </summary>
-    public float GetCaptureProgress(EntityUid? core, out int target)
+    internal float GetCaptureProgress(EntityUid? core, out int target)
     {
         target = 0;
         if (core is not { } uid)
@@ -318,18 +401,18 @@ public sealed partial class BlobRuleSystem
     /// <summary>
     /// Cancels an abandoned grid's warning and defers the stage reset until after shutdown events.
     /// </summary>
-    public void OnCoreShuttingDown(EntityUid core)
+    private void OnCoreShuttingDown(Entity<BlobCoreComponent> core)
     {
         _nextCaptureCheck = TimeSpan.Zero;
-        if (_victoryCommitted || GameTicker.RunLevel != GameRunLevel.InRound ||
-            !TryComp<TransformComponent>(core, out var xform) || xform.GridUid is not { } grid ||
+        if (_victoryCommitted || _ticker.RunLevel != GameRunLevel.InRound ||
+            !TryComp(core.Owner, out TransformComponent? xform) || xform.GridUid is not { } grid ||
             !_captureGrids.TryGetValue(grid, out var state) || state.Stage == BlobStage.TheEnd)
             return;
 
         var cores = EntityQueryEnumerator<BlobCoreComponent, TransformComponent>();
         while (cores.MoveNext(out var uid, out _, out var other))
         {
-            if (uid != core && other.GridUid == grid && !TerminatingOrDeleted(uid) && !EntityManager.IsQueuedForDeletion(uid))
+            if (uid != core.Owner && other.GridUid == grid && !TerminatingOrDeleted(uid) && !EntityManager.IsQueuedForDeletion(uid))
                 return;
         }
 
@@ -351,12 +434,15 @@ public sealed partial class BlobRuleSystem
     /// <summary>
     /// Preserves the highest outbreak stage until every core has shut down, for last-core achievements.
     /// </summary>
-    public static BlobStage GetContinuousStage(BlobStage previous, BlobStage current, bool hasCore)
+    internal static BlobStage GetContinuousStage(BlobStage previous, BlobStage current, bool hasCore)
         => hasCore && previous > current ? previous : current;
 
     private void UpdateRuleStages(BlobRuleComponent audio)
     {
         _highestStages.Clear();
+        foreach (var station in _stationStages.Keys)
+            _highestStages.TryAdd(station, BlobStage.Default);
+
         var stage = BlobStage.Default;
         foreach (var state in _captureGrids.Values)
         {
@@ -379,10 +465,20 @@ public sealed partial class BlobRuleSystem
 
         foreach (var (station, highest) in _highestStages)
         {
-            if (TerminatingOrDeleted(station) || _stationStages.GetValueOrDefault(station) == highest)
+            if (TerminatingOrDeleted(station) || EntityManager.IsQueuedForDeletion(station) ||
+                !HasComp<StationDataComponent>(station))
+            {
+                _stationStages.Remove(station);
+                continue;
+            }
+
+            if (_stationStages.GetValueOrDefault(station) == highest)
                 continue;
 
-            _stationStages[station] = highest;
+            if (highest == BlobStage.Default)
+                _stationStages.Remove(station);
+            else
+                _stationStages[station] = highest;
             _sound.StopStationEventMusic(station, StationEventMusicType.Blob);
             switch (highest)
             {
@@ -413,20 +509,17 @@ public sealed partial class BlobRuleSystem
             foreach (var core in winners)
                 _winningTargets.TryAdd(core, state.Target);
 
+            var representative = state.FixedThresholds ? null : FindWinningCore(state.Grid, winners);
             try
             {
                 UpdateRuleStages(component);
-                if (!state.FixedThresholds && _blobPods.FindWinningCore(state.Grid, winners) is { } representative &&
-                    TryComp<BlobTileComponent>(representative.Owner, out var tile))
-                {
-                    var capture = new BlobVictoryCaptureEvent(tile.Color);
-                    RaiseLocalEvent(state.Grid, ref capture);
-                }
+                if (representative is { } core && TryComp<BlobTileComponent>(core.Owner, out var tile))
+                    MarkCapturedGrid(state.Grid, tile.Color);
             }
             finally
             {
-                if (!state.FixedThresholds)
-                    _blobPods.ConvertStationOccupants(state.Grid, winners, coords => IsEligibleStationCell(state.Grid, coords));
+                if (representative is { } core)
+                    ConvertStationOccupants(state.Grid, core);
             }
         }
         finally
@@ -435,17 +528,21 @@ public sealed partial class BlobRuleSystem
         }
     }
 
-    protected override void Ended(Entity<BlobRuleComponent> rule, ref GameRuleEndedEvent args)
+    [SubscribeLocalEvent]
+    private void OnRuleEnded(ref GameRuleEndedEvent args)
     {
-        base.Ended(rule, ref args);
-        var rules = QueryActiveRules();
-        if (_victoryCommitted || GameTicker.RunLevel != GameRunLevel.InRound || rules.MoveNext(out _, out _, out _, out _))
+        if (!TryComp<BlobRuleComponent>(args.Rule, out var rule))
             return;
 
+        var rules = QueryActiveRules();
+        if (_victoryCommitted || _ticker.RunLevel != GameRunLevel.InRound || rules.MoveNext(out _, out _, out _, out _))
+            return;
+
+        _outbreakDefeat.Reset();
         foreach (var state in _captureGrids.Values.ToArray())
             ResetCapture(state);
 
-        UpdateRuleStages(rule.Comp);
+        UpdateRuleStages(rule);
         _nextCaptureCheck = TimeSpan.Zero;
         _nextVictoryCheck = null;
     }

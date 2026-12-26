@@ -42,6 +42,13 @@ public abstract partial class BlobCoreSystem : EntitySystem
 
     #region Events
 
+    // Arcane-Start
+    /// <summary>
+    /// Raised after the core's normal map initialization completes.
+    /// </summary>
+    public event Action<Entity<BlobCoreComponent>>? CoreInitialized;
+    // Arcane-End
+
     [SubscribeLocalEvent]
     private void OnMapInit(Entity<BlobCoreComponent> ent, ref MapInitEvent args)
     {
@@ -60,6 +67,7 @@ public abstract partial class BlobCoreSystem : EntitySystem
                 ent.Comp.Actions.Add(action);
         }
         DirtyField(ent, ent.Comp, nameof(BlobCoreComponent.Actions));
+        CoreInitialized?.Invoke(ent); // Arcane
     }
 
 // want to react to healing not just damage dealt

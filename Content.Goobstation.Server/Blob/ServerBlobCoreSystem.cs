@@ -10,14 +10,20 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-using Content.Goobstation.Server.Blob.GameTicking; // Arcane
+using Content.Arcane.Common.Blob; // Arcane
 
 namespace Content.Goobstation.Server.Blob;
 
 public sealed partial class ServerBlobCoreSystem : BlobCoreSystem
 {
     [Dependency] private MetaDataSystem _meta = default!;
-    [Dependency] private BlobRuleSystem _blobRule = default!; // Arcane-Edit: Move capture lifecycle to the rule.
+
+    // Arcane-Start
+    /// <summary>
+    /// Notifies listeners after core achievements have been evaluated and before cleanup is queued.
+    /// </summary>
+    public event Action<Entity<BlobCoreComponent>>? CoreShuttingDown;
+    // Arcane-End
 
     private const double KillCoreJobTime = 0.5;
     private readonly JobQueue _killCoreJobQueue = new(KillCoreJobTime);
@@ -49,7 +55,7 @@ public sealed partial class ServerBlobCoreSystem : BlobCoreSystem
         // Arcane-Start
         var shuttingDown = new BlobCoreShutdownEvent();
         RaiseLocalEvent(ent, ref shuttingDown);
-        _blobRule.OnCoreShuttingDown(ent.Owner);
+        CoreShuttingDown?.Invoke(ent);
         // Arcane-End
         CreateKillBlobCoreJob(ent);
     }
@@ -66,8 +72,9 @@ public sealed partial class ServerBlobCoreSystem : BlobCoreSystem
         }
 
         // Arcane-Edit-Start: Preserve the objective if the core is on a non-capturable grid.
-        _blobRule.TryGetCaptureTarget(observer.Core, out _, out var target);
-        ent.Comp.Target = target;
+        var query = new BlobCaptureProgressQueryEvent(observer.Core);
+        RaiseLocalEvent(ref query);
+        ent.Comp.Target = query.Target;
         // Arcane-Edit-End
     }
 
@@ -85,10 +92,12 @@ public sealed partial class ServerBlobCoreSystem : BlobCoreSystem
         if (!TryComp<BlobObserverComponent>(args.Mind.OwnedEntity, out var observer))
             return;
 
-        args.Progress = _blobRule.GetCaptureProgress(observer.Core, out var target);
-        if (target != ent.Comp.Target)
+        var query = new BlobCaptureProgressQueryEvent(observer.Core);
+        RaiseLocalEvent(ref query);
+        args.Progress = query.Progress;
+        if (query.Target != ent.Comp.Target)
         {
-            ent.Comp.Target = target;
+            ent.Comp.Target = query.Target;
             UpdateCaptureDescription(ent);
         }
         // Arcane-Edit-End
@@ -121,6 +130,6 @@ public sealed partial class ServerBlobCoreSystem : BlobCoreSystem
             Dirty(tile, tileComp);
         }
 
-        // Arcane-Edit: Station alerts and victory state are reconciled by BlobRuleSystem.
+        // Arcane-Edit: Station alerts and victory state are reconciled by the Arcane capture owner.
     }
 }
