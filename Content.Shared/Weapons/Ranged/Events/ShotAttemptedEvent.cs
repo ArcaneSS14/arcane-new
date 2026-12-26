@@ -19,6 +19,13 @@ public record struct ShotAttemptedEvent
     /// </summary>
     public Entity<GunComponent> Used;
 
+    // Arcane-Start
+    /// <summary>
+    /// A fallback hand is being tried after the first hand already reported this trigger pull.
+    /// </summary>
+    public bool Quiet;
+    // Arcane-End
+
     public bool Cancelled { get; private set; }
 
     /// </summary>

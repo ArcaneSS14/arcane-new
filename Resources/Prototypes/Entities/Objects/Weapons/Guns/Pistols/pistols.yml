@@ -69,6 +69,7 @@
   - type: Appearance
   - type: StaticPrice
     price: 500
+  - type: Multishot # Arcane
 
 - type: entity
   name: viper
