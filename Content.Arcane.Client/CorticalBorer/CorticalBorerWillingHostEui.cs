@@ -51,6 +51,7 @@ public sealed class CorticalBorerWillingHostEui : BaseEui
 
     public override void Closed()
     {
+        _responded = true;
         _window.Close();
     }
 }

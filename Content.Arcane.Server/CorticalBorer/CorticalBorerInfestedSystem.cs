@@ -34,6 +34,7 @@ public sealed partial class CorticalBorerInfestedSystem : EntitySystem
         SubscribeLocalEvent<CorticalBorerInfestedComponent, OrganRemovedFromEvent>(OnOrganRemoved);
         SubscribeLocalEvent<CorticalBorerInfestedComponent, MobStateChangedEvent>(OnStateChange);
         SubscribeLocalEvent<CorticalBorerInfestedComponent, MindRemovedMessage>(OnMindRemoved);
+        SubscribeLocalEvent<CorticalBorerInfestedComponent, MindAddedMessage>(OnMindAdded);
         SubscribeLocalEvent<CorticalBorerInfestedComponent, EntityTerminatingEvent>(OnHostTerminating, before: [typeof(MindSystem)]);
     }
 
@@ -92,10 +93,21 @@ public sealed partial class CorticalBorerInfestedSystem : EntitySystem
         EndControlAndEject(infected);
     }
 
+    private void OnMindAdded(Entity<CorticalBorerInfestedComponent> infested, ref MindAddedMessage args)
+    {
+        if (TryGetBorer(infested, out var borerComp) && borerComp.Host == infested.Owner)
+            _borer.CancelWillingHostRequest(infested.Comp.Borer.Owner);
+    }
+
     private void OnMindRemoved(EntityUid host, CorticalBorerInfestedComponent infested, MindRemovedMessage args)
     {
-        if (!TryGetBorer((host, infested), out var borerComp) || !borerComp.ControllingHost ||
-            args.Mind.Owner != infested.BorerMindId)
+        if (!TryGetBorer((host, infested), out var borerComp))
+            return;
+
+        if (borerComp.Host == host)
+            _borer.CancelWillingHostRequest(infested.Borer.Owner);
+
+        if (!borerComp.ControllingHost || args.Mind.Owner != infested.BorerMindId)
             return;
 
         var borer = infested.Borer.Owner;

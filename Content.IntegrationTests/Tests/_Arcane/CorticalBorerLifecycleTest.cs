@@ -27,6 +27,11 @@ using Content.Server.Atmos.Components;
 using Content.Shared.Speech;
 using Content.Shared.StatusEffectNew;
 using Robust.Shared.GameObjects;
+using Content.Medical.Common.Body;
+using Content.Server.Medical.Components;
+using Content.Shared.Body;
+using Content.Shared.MedicalScanner;
+using Content.Trauma.Common.Medical.HealthAnalyzer;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -34,6 +39,7 @@ public sealed class CorticalBorerLifecycleTest : GameTest
 {
     private static readonly ProtoId<JobPrototype> Captain = "Captain";
     private static readonly ProtoId<JobPrototype> Chemist = "Chemist";
+    private static readonly ProtoId<OrganCategoryPrototype> Brain = "Brain";
 
     [Test]
     public async Task InfestationAndEjectionRestoreSpeechAndPressureState()
@@ -159,6 +165,134 @@ public sealed class CorticalBorerLifecycleTest : GameTest
             ui.OpenUi(worm, key, worm);
             Assert.That(ui.IsUiOpen(worm, key), Is.False, "Closing consumes this activation even while the cooldown is active.");
         });
+    }
+
+    [Test]
+    public async Task CheckBloodUsesNativeScanAndClearsItOnExit()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var worm = SSpawnAtPosition("MobCorticalBorer", map.GridCoords);
+            var host = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var borer = SComp<CorticalBorerComponent>(worm);
+            var system = Server.System<CorticalBorerSystem>();
+            var actions = Server.System<SharedActionsSystem>();
+            var ui = Server.System<SharedUserInterfaceSystem>();
+            var key = HealthAnalyzerUiKey.Key;
+            system.InfestTarget((worm, borer), host);
+
+            Assert.That(actions.TryGetActionById(worm, "ActionBorerCheckBlood", out var action), Is.True);
+            Assert.That(actions.PerformAction(worm, action!.Value), Is.True);
+            var scanner = SComp<HealthAnalyzerComponent>(worm);
+            Assert.That(scanner.ScannedEntity, Is.EqualTo(host));
+            Assert.That(ui.IsUiOpen(worm, key, worm), Is.True);
+            ui.OpenUi(worm, key, host);
+            Assert.That(ui.IsUiOpen(worm, key, host), Is.False);
+
+            var brain = Server.System<BodySystem>().GetOrgan(host, Brain);
+            Assert.That(brain, Is.Not.Null);
+            ui.RaiseUiMessage(worm, key, new HealthAnalyzerPartMessage(Brain) { Actor = worm });
+            Assert.That(scanner.CurrentBodyPart, Is.EqualTo(brain), "The native part handler must work inside the host.");
+            ui.CloseUi(worm, key, worm);
+            AssertCleared();
+
+            Assert.That(system.TryToggleCheckBlood((worm, borer)), Is.True);
+            Assert.That(scanner.ScannedEntity, Is.EqualTo(host));
+            Assert.That(scanner.CurrentBodyPart, Is.Null);
+            ui.RaiseUiMessage(worm, key, new HealthAnalyzerPartMessage(Brain) { Actor = worm });
+            Assert.That(scanner.CurrentBodyPart, Is.EqualTo(brain));
+            Assert.That(system.TryEjectBorer((worm, borer)), Is.True);
+            AssertCleared();
+            ui.RaiseUiMessage(worm, key, new HealthAnalyzerPartMessage(Brain) { Actor = worm });
+            AssertCleared();
+
+            void AssertCleared()
+            {
+                Assert.That(ui.IsUiOpen(worm, key), Is.False);
+                Assert.That(scanner.ScannedEntity, Is.Null);
+                Assert.That(scanner.CurrentBodyPart, Is.Null);
+                Assert.That(scanner.LastHandheldScan, Is.Null);
+            }
+        });
+    }
+
+    [Test]
+    public async Task ObsoleteWillingHostRequestsCannotChangeConsent()
+    {
+        var map = await Pair.CreateTestMap();
+        var session = ServerSession!;
+        var previousAttachment = session.AttachedEntity;
+        EntityUid worm = default, host = default;
+        Entity<MindComponent>? hostMind = null;
+        CorticalBorerWillingHostEui? first = null, beforeEject = null;
+        try
+        {
+            await Server.WaitAssertion(() =>
+            {
+                worm = SSpawnAtPosition("MobCorticalBorer", map.GridCoords);
+                host = SSpawnAtPosition("MobHuman", map.GridCoords);
+                var borer = SComp<CorticalBorerComponent>(worm);
+                var system = Server.System<CorticalBorerSystem>();
+                var minds = Server.System<SharedMindSystem>();
+                hostMind = minds.CreateMind(session.UserId);
+                minds.TransferTo(hostMind.Value, host, mind: hostMind.Value.Comp);
+                Assert.That(session.AttachedEntity, Is.EqualTo(host));
+                system.InfestTarget((worm, borer), host);
+
+                first = system.AskForWillingHost((worm, borer));
+                var beforeMindChange = system.AskForWillingHost((worm, borer));
+                Assert.That(first, Is.Not.Null);
+                Assert.That(beforeMindChange, Is.Not.Null);
+                Assert.That(first!.IsShutDown, Is.True);
+                first!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(true));
+                Assert.That(borer.WillingHosts, Is.Empty);
+
+                var other = SSpawnAtPosition("MobHuman", map.GridCoords);
+                minds.TransferTo(hostMind.Value, other, mind: hostMind.Value.Comp);
+                Assert.That(beforeMindChange!.IsShutDown, Is.True);
+                minds.TransferTo(hostMind.Value, host, mind: hostMind.Value.Comp);
+                beforeMindChange!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(true));
+                Assert.That(borer.WillingHosts, Is.Empty);
+
+                beforeEject = system.AskForWillingHost((worm, borer));
+                Assert.That(beforeEject, Is.Not.Null);
+                Assert.That(system.TryEjectBorer((worm, borer)), Is.True);
+                Assert.That(beforeEject!.IsShutDown, Is.True);
+            });
+
+            // Ejection removes the infested component deferred; reinfest the same host after culling.
+            await Pair.RunTicksSync(2);
+            await Server.WaitAssertion(() =>
+            {
+                var borer = SComp<CorticalBorerComponent>(worm);
+                var system = Server.System<CorticalBorerSystem>();
+                system.InfestTarget((worm, borer), host);
+
+                beforeEject!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(true));
+                Assert.That(borer.WillingHosts, Is.Empty);
+
+                var current = system.AskForWillingHost((worm, borer));
+                Assert.That(current, Is.Not.Null);
+                current!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(true));
+                Assert.That(borer.WillingHosts, Does.Contain(host));
+                Assert.That(current!.IsShutDown, Is.True);
+
+                first!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(false));
+                beforeEject!.HandleMessage(new CorticalBorerWillingHostChoiceMessage(false));
+                Assert.That(borer.WillingHosts, Does.Contain(host));
+            });
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                if (hostMind is { } mind)
+                    Server.System<SharedMindSystem>().WipeMind(mind);
+
+                Server.PlayerMan.SetAttachedEntity(session, previousAttachment);
+            });
+        }
     }
 
     [TestCase("MobCorticalBorer")]
