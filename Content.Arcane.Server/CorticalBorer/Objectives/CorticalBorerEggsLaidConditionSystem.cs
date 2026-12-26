@@ -4,7 +4,7 @@ using Content.Shared.Roles;
 
 namespace Content.Arcane.Server.CorticalBorer.Objectives;
 
-public sealed class CorticalBorerEggsLaidConditionSystem : EntitySystem
+public sealed partial class CorticalBorerEggsLaidConditionSystem : EntitySystem
 {
     [Dependency] private SharedRoleSystem _roles = default!;
 

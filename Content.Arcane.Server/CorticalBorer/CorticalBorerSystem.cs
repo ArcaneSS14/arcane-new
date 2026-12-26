@@ -405,7 +405,7 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
 
         if (!borer.Comp.ControllingHost)
             return _mind.TryGetMind(host, out var mind, out _) &&
-                   borer.Comp.ConsentingHosts.Contains((host, mind.Value));
+                   borer.Comp.ConsentingHosts.Contains((host, mind));
 
         // The borer's temporary control must not substitute its own mind for the original host.
         return TryComp<CorticalBorerInfestedComponent>(host, out var infested) &&
@@ -659,7 +659,7 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
             return null;
 
         CancelWillingHostRequest(borer.Owner);
-        var request = new CorticalBorerWillingHostEui(borer, host.Value, hostMind.Value, this);
+        var request = new CorticalBorerWillingHostEui(borer, host.Value, hostMind, this);
         _willingHostRequests.Add(borer.Owner, request);
         _euiManager.OpenEui(request, session);
         return request;
@@ -744,7 +744,7 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
     private CorticalBorerRoleComponent? GetBorerRole(EntityUid borer)
     {
         if (!_mind.TryGetMind(borer, out var mindId, out var mind) ||
-            !_roles.MindHasRole<CorticalBorerRoleComponent>((mindId.Value, mind), out var role))
+            !_roles.MindHasRole<CorticalBorerRoleComponent>((mindId, mind), out var role))
             return null;
 
         return role.Value.Comp2;
