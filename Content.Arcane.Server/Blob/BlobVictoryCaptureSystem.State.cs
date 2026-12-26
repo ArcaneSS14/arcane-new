@@ -51,6 +51,7 @@ public sealed partial class BlobVictoryCaptureSystem
         public BlobStage Stage;
         public TimeSpan? FirstCoreAt;
         public bool ShuttleArrivedAnnounced;
+        public bool VictoryAlarmPlayed;
         public bool NeedsReset;
     }
 

@@ -31,6 +31,12 @@ public sealed partial class BlobRuleComponent : Component
     [DataField]
     public TimeSpan VictoryWarning = TimeSpan.FromSeconds(45);
 
+    /// <summary>
+    /// Lead time for the station siren, as in the nuclear device countdown.
+    /// </summary>
+    [DataField]
+    public TimeSpan VictoryAlarmTime = TimeSpan.FromSeconds(10);
+
     [DataField]
     public SoundSpecifier VictoryWarningAudio = new SoundPathSpecifier("/Audio/Machines/Nuke/nuke_alarm.ogg");
     // Arcane-Edit-End

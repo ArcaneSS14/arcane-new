@@ -10,6 +10,7 @@ using Content.Server.Chat.Systems;
 using Content.Server.RoundEnd;
 using Content.Server.Shuttles.Systems;
 using Content.Shared.AlertLevel;
+using Content.Shared.Audio;
 using Content.Shared.Destructible;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
@@ -17,6 +18,8 @@ using Content.Shared.Maps;
 using Content.Shared.Station.Components;
 using Content.Shared.Station.Systems;
 using Content.Trauma.Common.GameTicking;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
@@ -35,6 +38,7 @@ public sealed partial class BlobVictoryCaptureSystem : EntitySystem
     [Dependency] private IChatManager _chatMan = default!;
     [Dependency] private EmergencyShuttleSystem _emergency = default!;
     [Dependency] private ServerGlobalSoundSystem _sound = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private CommonNewAntagOrEvacSystem _antagEvac = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -169,8 +173,26 @@ public sealed partial class BlobVictoryCaptureSystem : EntitySystem
                 return;
             }
 
-            if (state.Warning.Deadline is { } victory && (_nextVictoryCheck is not { } next || victory < next))
-                _nextVictoryCheck = victory;
+            if (state.Warning.Deadline is { } victory)
+            {
+                var nextCheck = victory;
+                if (!state.VictoryAlarmPlayed)
+                {
+                    var alarmAt = victory - component.VictoryAlarmTime;
+                    if (now >= alarmAt)
+                    {
+                        state.VictoryAlarmPlayed = true;
+                        _sound.PlayGlobalOnStation(state.Grid, _audio.ResolveSound(component.VictoryWarningAudio),
+                            new AudioParams { Volume = -5f });
+                        _sound.StopStationEventMusic(state.Grid, StationEventMusicType.Blob);
+                    }
+                    else if (alarmAt < nextCheck)
+                        nextCheck = alarmAt;
+                }
+
+                if (_nextVictoryCheck is not { } next || nextCheck < next)
+                    _nextVictoryCheck = nextCheck;
+            }
 
             if (!state.FixedThresholds && state.Stage == BlobStage.Default && state.FirstCoreAt is { } spawned)
             {
@@ -291,12 +313,13 @@ public sealed partial class BlobVictoryCaptureSystem : EntitySystem
                     if (!state.FixedThresholds)
                     {
                         state.Warning.Start(now, blobRuleComp.VictoryWarning, state.Cores);
+                        state.VictoryAlarmPlayed = false;
                         _alertLevel.SetLevel(station, StationAlertCritical, true, true, true, true);
                         _chat.DispatchGlobalAnnouncement(
                             Loc.GetString("blob-alert-victory-warning", ("seconds", (int) Math.Ceiling(blobRuleComp.VictoryWarning.TotalSeconds))),
                             stationName,
                             true,
-                            blobRuleComp.VictoryWarningAudio,
+                            null,
                             Color.Red);
                         return false;
                     }
