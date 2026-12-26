@@ -36,6 +36,9 @@ Restored files:
 - `Shotguns/v51_4.ogg`
 - `SMGs/mp5_reload.ogg`
 - `SMGs/mp5_unload.ogg`
-- `SMGs/mp7.ogg`
 - `SMGs/vector_fire.ogg`
 - `Snipers/tl127.ogg`
+
+## Replaced sounds
+
+- `SMGs/mp7.ogg`: copied byte-for-byte from [Impstation’s pistolfree.ogg](https://github.com/Impstation/imp-station-14/blob/c869b8989fa946399d7486e975b7fc792e498f1f/Resources/Audio/_Impstation/Weapons/Guns/Gunshots/pistolfree.ogg). License and original sound credits: [SMGs/attributions.yml](SMGs/attributions.yml).
