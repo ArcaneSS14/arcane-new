@@ -1,4 +1,5 @@
 using Content.Arcane.Common.Medical.Wounds;
+using Content.Medical.Shared.Body;
 using Content.Medical.Shared.Traumas;
 using Content.Medical.Shared.Wounds;
 using Content.Shared.Damage;
@@ -11,6 +12,7 @@ public sealed partial class WoundTreatmentSystem : EntitySystem
 {
     [Dependency] private WoundSystem _wounds = default!;
     [Dependency] private DamageableSystem _damage = default!;
+    [Dependency] private BodyBloodstreamSystem _bloodstream = default!;
 
     public override void Initialize()
     {
@@ -42,15 +44,12 @@ public sealed partial class WoundTreatmentSystem : EntitySystem
             if (args.Remaining <= 0)
                 break;
 
-            if (!TryComp<BleedInflicterComponent>(wound, out var bleed) || !bleed.IsBleeding || bleed.BleedingAmount <= 0)
+            if (!TryComp<BleedInflicterComponent>(wound, out var bleed))
                 continue;
 
-            // Preserve the repair tool's raw bleed budget across wounds and limbs.
-            var spent = FixedPoint2.Min(bleed.BleedingAmountRaw, args.Remaining);
-            bleed.BleedingAmountRaw -= spent;
+            var spent = _bloodstream.ReduceWoundBleedingByBudget((wound.Owner, bleed), args.Remaining);
             args.Remaining -= spent;
-            DirtyField(wound, bleed, nameof(BleedInflicterComponent.BleedingAmountRaw));
-            if (bleed.BleedingAmount <= 0)
+            if (spent > 0 && bleed.BleedingAmount <= 0)
             {
                 // Healing runs in this same pass, before the next bloodstream update.
                 bleed.IsBleeding = false;

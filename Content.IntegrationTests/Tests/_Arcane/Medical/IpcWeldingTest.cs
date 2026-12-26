@@ -1,6 +1,8 @@
 #nullable enable
 using System.Linq;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Medical.Common.Targeting;
+using Content.Medical.Shared.Targeting;
 using Content.Medical.Shared.Traumas;
 using Content.Medical.Shared.Wounds;
 using Content.Server.Atmos.Components;
@@ -122,8 +124,9 @@ public sealed class IpcWeldingTest : InteractionTest
         await Server.WaitAssertion(() => Assert.That(limbs.Sum(limb => Severity(Part(limb), "Piercing")), Is.Zero));
     }
 
-    [Test]
-    public async Task BleedBudgetFlowsAcrossWoundsAndLimbsWithoutBypassingBlockers()
+    [TestCase(1f, 5f, 1f)]
+    [TestCase(1.25f, 6f, 1.5f)]
+    public async Task BleedBudgetFlowsAcrossWoundsAndLimbsWithoutBypassingBlockers(float scaling, float budget, float expectedRemaining)
     {
         await SetUpRepair();
         var bleeds = new List<BleedInflicterComponent>();
@@ -131,14 +134,16 @@ public sealed class IpcWeldingTest : InteractionTest
         {
             var toolSettings = SComp<RepairableComponent>(_patient);
             toolSettings.AutoDoAfter = false;
-            toolSettings.BleedStopAmount = 5;
+            toolSettings.BleedStopAmount = budget;
+            SEntMan.EnsureComponent<TargetingComponent>(SPlayer);
+            SEntMan.System<SharedTargetingSystem>().SetTarget(SPlayer, TargetBodyPart.LeftArm);
             foreach (var (limb, type) in new[] { ("ArmLeft", "Slash"), ("ArmLeft", "Piercing"), ("ArmRight", "Piercing") })
             {
                 var wound = Injure(Part(limb), type, 10, woundOnly: true);
                 wound.Comp.CanBeHealed = false;
                 var bleed = SComp<BleedInflicterComponent>(wound.Owner);
                 bleed.BleedingAmountRaw = 2;
-                bleed.Scaling = 1;
+                bleed.Scaling = scaling;
                 bleed.IsBleeding = true;
                 bleeds.Add(bleed);
             }
@@ -147,7 +152,8 @@ public sealed class IpcWeldingTest : InteractionTest
         await RunSeconds(4f);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(bleeds.Sum(b => b.BleedingAmountRaw.Float()), Is.EqualTo(1));
+            Assert.That(bleeds.Sum(b => b.BleedingAmount.Float()), Is.EqualTo(expectedRemaining));
+            Assert.That(bleeds[2].BleedingAmount.Float(), Is.EqualTo(expectedRemaining));
             Assert.That(bleeds.Count(b => b.IsBleeding), Is.EqualTo(1));
             Assert.That(Severity(Part("ArmLeft"), "Slash") + Severity(Part("ArmLeft"), "Piercing")
                 + Severity(Part("ArmRight"), "Piercing"), Is.EqualTo(30));
