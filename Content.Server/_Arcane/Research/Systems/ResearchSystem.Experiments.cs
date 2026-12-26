@@ -509,14 +509,16 @@ public sealed partial class ResearchSystem
         if (Factory.TryGetRegistration("Silicon", out var silicon) && HasComp(subject, silicon.Type))
             return true;
 
-        return TryComp<HumanoidProfileComponent>(subject, out var humanoid) && humanoid.Species == "IPC";
+        return TryComp<HumanoidProfileComponent>(subject, out var humanoid)
+               && (humanoid.Species == "IPC" || humanoid.Species == "Synth");
     }
 
     private bool IsNonBaselineHumanoid(EntityUid subject)
     {
         return TryComp<HumanoidProfileComponent>(subject, out var humanoid)
                && humanoid.Species != "Human"
-               && humanoid.Species != "IPC";
+               && humanoid.Species != "IPC"
+               && humanoid.Species != "Synth";
     }
 
     private bool HasAugmentedOrgans(EntityUid subject)
