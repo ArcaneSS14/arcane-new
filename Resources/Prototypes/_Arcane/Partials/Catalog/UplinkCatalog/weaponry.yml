@@ -45,7 +45,7 @@
 - type: listing
   id: UplinkEstocBundle
   cost:
-    Telecrystal: 60
+    Telecrystal: 61
   productEntity: WeaponRifleEstoc
   conditions: !Clear []
 
