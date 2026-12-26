@@ -323,24 +323,36 @@ public sealed partial class BodyBloodstreamSystem : EntitySystem
         {
             foreach (var wound in wounds)
             {
-                if (!_bleedQuery.TryComp(wound, out var bleed) || !bleed.IsBleeding || bleed.BleedingAmount <= 0)
+                if (!_bleedQuery.TryComp(wound, out var bleed))
                     continue;
 
-                var before = bleed.BleedingAmount;
-                // Scaling changes effective bleed; spend the observed reduction, not raw severity.
-                var raw = before <= budget ? bleed.BleedingAmountRaw : budget / bleed.Scaling;
-                if (raw <= 0)
-                    continue;
-
-                bleed.BleedingAmountRaw -= raw;
-                DirtyField(wound, bleed, nameof(BleedInflicterComponent.BleedingAmountRaw));
-                budget -= before - bleed.BleedingAmount;
+                budget -= ReduceWoundBleedingByBudget((wound.Owner, bleed), budget);
                 if (budget <= 0)
                     break;
             }
         }
 
         RefreshBleeding((patient.Owner, body), patient.Comp);
+    }
+
+    /// <summary>
+    /// Spends a budget on one wound, returning the effective bleeding reduction.
+    /// </summary>
+    public FixedPoint2 ReduceWoundBleedingByBudget(Entity<BleedInflicterComponent> wound, FixedPoint2 budget)
+    {
+        var bleed = wound.Comp;
+        var before = bleed.BleedingAmount;
+        if (budget <= 0 || !bleed.IsBleeding || before <= 0)
+            return FixedPoint2.Zero;
+
+        // Scaling changes effective bleed; spend the observed reduction, not raw severity.
+        var raw = before <= budget ? bleed.BleedingAmountRaw : budget / bleed.Scaling;
+        if (raw <= 0)
+            return FixedPoint2.Zero;
+
+        bleed.BleedingAmountRaw -= raw;
+        DirtyField(wound.Owner, bleed, nameof(BleedInflicterComponent.BleedingAmountRaw));
+        return before - bleed.BleedingAmount;
     }
     // Arcane-End
 
