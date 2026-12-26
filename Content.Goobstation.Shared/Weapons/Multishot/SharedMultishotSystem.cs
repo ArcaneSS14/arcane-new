@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Goobstation.Common.Weapons.Multishot;
-using Content.Goobstation.Shared.Weapons.MissChance;
 using Content.Shared.Examine;
 using Content.Shared.Hands;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Weapons.Ranged.Components;
-using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
+using Content.Goobstation.Common.Weapons.Ranged; // Arcane
 
 namespace Content.Goobstation.Shared.Weapons.Multishot;
 
@@ -15,7 +14,6 @@ public sealed partial class SharedMultishotSystem : EntitySystem
 {
     [Dependency] private SharedGunSystem _gun = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private MissChanceSystem _miss = default!;
 
     public override void Initialize()
     {
@@ -25,27 +23,23 @@ public sealed partial class SharedMultishotSystem : EntitySystem
         SubscribeLocalEvent<GunComponent, GotEquippedHandEvent>(OnEquipWeapon);
         SubscribeLocalEvent<GunComponent, GotUnequippedHandEvent>(OnUnequipWeapon);
         // Arcane-Edit-End
-        SubscribeLocalEvent<MultishotComponent, GunRefreshModifiersEvent>(OnRefreshModifiers);
-        SubscribeLocalEvent<MultishotComponent, AmmoShotEvent>(OnAmmoShot);
+        SubscribeLocalEvent<MultishotComponent, GetRecoilModifiersEvent>(OnGetRecoilModifiers); // Arcane-Edit: use native shot spread
         SubscribeLocalEvent<MultishotComponent, ExaminedEvent>(OnExamined);
     }
 
-    private void OnAmmoShot(EntityUid uid, MultishotComponent comp, ref AmmoShotEvent args)
+    // Arcane-Edit-Start: Paired fire adds spread through the native shot event.
+    private void OnGetRecoilModifiers(Entity<MultishotComponent> ent, ref GetRecoilModifiersEvent args)
     {
-        if (!comp.MultishotAffected || HolderHasMastery(uid)) // Arcane-Edit: Skip the paired penalty for the cigar wearer.
+        if (args.Gun != ent.Owner || !ent.Comp.MultishotAffected ||
+            !_hands.IsHolding(args.User, ent.Owner) || _gun.HasPairedGunMastery(args.User))
             return;
 
-        args.FiredProjectiles.ForEach(ent => _miss.ApplyMissChance(ent, comp.MissChance));
+        args.FlatAngle += GetPairedSpread(ent);
     }
 
-    private void OnRefreshModifiers(EntityUid uid, MultishotComponent comp, ref GunRefreshModifiersEvent args)
-    {
-        if (!comp.MultishotAffected || HolderHasMastery(uid)) // Arcane-Edit: Skip the paired penalty for the cigar wearer.
-            return;
-
-        args.MaxAngle = args.MaxAngle * comp.SpreadMultiplier + Angle.FromDegrees(comp.SpreadAddition);
-        args.MinAngle = args.MinAngle * comp.SpreadMultiplier + Angle.FromDegrees(comp.SpreadAddition);
-    }
+    private Angle GetPairedSpread(Entity<MultishotComponent> ent)
+        => _gun.IsTwoHandedGun(ent.Owner) ? ent.Comp.TwoHandedSpreadBonus : ent.Comp.OneHandedSpreadBonus;
+    // Arcane-Edit-End
 
     // Arcane-Edit-Start: Derive the effect from current ownership rather than changing gun prototype fields.
     private void OnEquipWeapon(Entity<GunComponent> weapon, ref GotEquippedHandEvent args)
@@ -98,8 +92,10 @@ public sealed partial class SharedMultishotSystem : EntitySystem
     private void OnExamined(Entity<MultishotComponent> ent, ref ExaminedEvent args)
     {
         var message = new FormattedMessage();
-        var chance = (MathF.Round((HolderHasMastery(ent.Owner) ? 0f : ent.Comp.MissChance) * 100f)).ToString(); // Arcane-Edit: effective miss chance
-        message.AddText(Loc.GetString(ent.Comp.ExamineMessage, ("chance", chance)));
+        // Arcane-Edit-Start: Report the additional spread, accounting for the holder's mastery.
+        var spread = HolderHasMastery(ent.Owner) ? Angle.Zero : GetPairedSpread(ent);
+        message.AddText(Loc.GetString(ent.Comp.ExamineMessage, ("angle", Math.Round(spread.Degrees, 2))));
+        // Arcane-Edit-End
         args.PushMessage(message);
     }
 

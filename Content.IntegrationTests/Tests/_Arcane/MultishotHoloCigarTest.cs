@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Arcane.Shared.Sprinting;
 using Content.Goobstation.Common.HoloCigar;
 using Content.Goobstation.Common.Weapons.Multishot;
 using Content.IntegrationTests.Tests.Interaction;
@@ -30,19 +31,23 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         await OverrideCVar(Side.Server, TraumaCVars.SkillsEnabled, false);
         var first = await PlaceInHands("WeaponPistolMk58");
         Angle singleAngle = default;
+        await Client.WaitAssertion(() => Assert.That(CEntMan.ComponentFactory.TryGetRegistration("MissChance", out _), Is.False));
         await Server.WaitAssertion(() =>
         {
+            Assert.That(SEntMan.ComponentFactory.TryGetRegistration("MissChance", out _), Is.False);
             singleAngle = SComp<GunComponent>(ToServer(first)).MaxAngleModified;
+            Assert.That(SGun.GetRecoilModifiers(ToServer(first), SPlayer).FlatAngle.Degrees, Is.Zero);
         });
 
         var second = await PickupSecond(first, "WeaponPistolMk58");
-        Angle pairedAngle = default;
         await Server.WaitAssertion(() =>
         {
             Assert.That(SComp<MultishotComponent>(ToServer(first)).MultishotAffected, Is.True);
             Assert.That(SComp<MultishotComponent>(ToServer(second)).MultishotAffected, Is.True);
-            pairedAngle = SComp<GunComponent>(ToServer(first)).MaxAngleModified;
-            Assert.That(pairedAngle.Degrees, Is.EqualTo(singleAngle.Degrees * 2 + 20).Within(0.01));
+            Assert.That(SComp<GunComponent>(ToServer(first)).MaxAngleModified, Is.EqualTo(singleAngle));
+            var recoil = SGun.GetRecoilModifiers(ToServer(first), SPlayer);
+            Assert.That(recoil.Modifier, Is.EqualTo(1f));
+            Assert.That(recoil.Apply(singleAngle).Degrees, Is.EqualTo(singleAngle.Degrees + 7.5).Within(0.01));
         });
 
         await SetCombatMode(true);
@@ -53,8 +58,8 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(SComp<TheManWhoSoldTheWorldComponent>(SPlayer).Active, Is.True);
-            Assert.That(SComp<GunComponent>(ToServer(first)).MaxAngleModified.Degrees,
-                Is.EqualTo(singleAngle.Degrees).Within(0.01));
+            Assert.That(SComp<GunComponent>(ToServer(first)).MaxAngleModified, Is.EqualTo(singleAngle));
+            Assert.That(SGun.GetRecoilModifiers(ToServer(first), SPlayer).FlatAngle.Degrees, Is.Zero);
         });
 
         await AssertInputConsumes(first, second, true);
@@ -62,9 +67,46 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(SHasComp<TheManWhoSoldTheWorldComponent>(SPlayer), Is.False);
-            Assert.That(SComp<GunComponent>(ToServer(first)).MaxAngleModified.Degrees,
-                Is.EqualTo(pairedAngle.Degrees).Within(0.01));
-            Assert.That(SComp<MultishotComponent>(ToServer(first)).MissChance, Is.EqualTo(0.2f));
+            Assert.That(SComp<GunComponent>(ToServer(first)).MaxAngleModified, Is.EqualTo(singleAngle));
+            Assert.That(SGun.GetRecoilModifiers(ToServer(first), SPlayer).FlatAngle.Degrees, Is.EqualTo(7.5).Within(0.01));
+        });
+    }
+
+    [TestCase("WeaponPistolMk58", 7.5, 7.5)]
+    [TestCase("WeaponRifleLecter", 15.0, 15.0)]
+    [TestCase("WeaponPistolDualetta", 0.0, 7.5)]
+    public async Task PairedSpreadStacksAdditivelyWithSprinting(string prototype, double pairSpread, double sprintSpread)
+    {
+        await OverrideCVar(Side.Server, TraumaCVars.SkillsEnabled, false);
+        var first = await PlaceInHands(prototype);
+        await PickupSecond(first, prototype);
+
+        await Server.WaitAssertion(() =>
+        {
+            var uid = ToServer(first);
+            var gun = SComp<GunComponent>(uid);
+            var sprinter = SEntMan.EnsureComponent<SprinterComponent>(SPlayer);
+            Assert.That(sprinter.IsSprinting, Is.False);
+            var baseAngle = gun.MaxAngleModified;
+            var stationary = SGun.GetRecoilModifiers(uid, SPlayer);
+            Assert.That(stationary.Modifier, Is.EqualTo(1f));
+            Assert.That(stationary.FlatAngle.Degrees, Is.EqualTo(pairSpread).Within(0.01));
+            Assert.That(stationary.Apply(baseAngle).Degrees, Is.EqualTo(baseAngle.Degrees + pairSpread).Within(0.01));
+
+            // Exercise the real recoil event on a sprinting holder, without coupling it to movement or stamina.
+            sprinter.IsSprinting = true;
+            try
+            {
+                var sprinting = SGun.GetRecoilModifiers(uid, SPlayer);
+                Assert.That(sprinting.Modifier, Is.EqualTo(1.3f).Within(0.001));
+                Assert.That(sprinting.FlatAngle.Degrees, Is.EqualTo(pairSpread + sprintSpread).Within(0.01));
+                Assert.That(sprinting.Apply(baseAngle).Degrees,
+                    Is.EqualTo(baseAngle.Degrees * 1.3 + pairSpread + sprintSpread).Within(0.01));
+            }
+            finally
+            {
+                sprinter.IsSprinting = false;
+            }
         });
     }
 

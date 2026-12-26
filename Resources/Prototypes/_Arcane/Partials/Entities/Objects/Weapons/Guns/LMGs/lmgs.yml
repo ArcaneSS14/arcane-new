@@ -2,4 +2,3 @@
   id: BaseWeaponLightMachineGun
   components:
   - type: Multishot
-    missChance: 0.4
