@@ -17,6 +17,7 @@
   defaultSoundsBySex:
   - MaleTajaran
   - FemaleTajaran
+  - MaleTajaran
   voices:
   - MaleTajaran
   - FemaleTajaran
