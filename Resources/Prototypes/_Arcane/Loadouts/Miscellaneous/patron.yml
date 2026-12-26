@@ -439,6 +439,36 @@
   equipment:
     neck: ClothingCloakSolemnQM
 
+- type: loadout
+  id: SpiritWarriorAttirePatron
+  effects:
+  - !type:SponsorRequirementLoadoutEffect
+    roles:
+    - SponsorTier2
+    - AdminBenefit
+  equipment:
+    jumpsuit: ClothingUniformSpiritWarrior
+
+- type: loadout
+  id: StellaronHunterOutfitPatron
+  effects:
+  - !type:SponsorRequirementLoadoutEffect
+    roles:
+    - SponsorTier2
+    - AdminBenefit
+  equipment:
+    jumpsuit: ClothingUniformStellaronHunter
+
+- type: loadout
+  id: StellaronHunterCloakPatron
+  effects:
+  - !type:SponsorRequirementLoadoutEffect
+    roles:
+    - SponsorTier2
+    - AdminBenefit
+  equipment:
+    neck: ClothingCloakStellaronHunter
+
 # Service
 
 - type: loadout
