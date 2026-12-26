@@ -21,7 +21,10 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
-using Content.Arcane.Common.ServerProtection; // Arcane
+// Arcane-Start
+using Content.Arcane.Common.ServerProtection;
+using Content.Shared._Arcane.Administration;
+// Arcane-End
 
 namespace Content.Server.Administration.Managers;
 
@@ -64,39 +67,66 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
 
         _userDbData.AddOnLoadPlayer(CachePlayerData);
         _userDbData.AddOnPlayerDisconnect(ClearPlayerData);
+        InitializePunishmentBans(); // Arcane
     }
 
     private async Task CachePlayerData(ICommonSession player, CancellationToken cancel)
     {
         var flags = await _db.GetBanExemption(player.UserId, cancel);
 
+        // Arcane-Start
+        cancel.ThrowIfCancellationRequested();
+        if (player.Status == SessionStatus.Disconnected)
+            return;
+        // Arcane-End
         var netChannel = player.Channel;
         ImmutableArray<byte>? hwId = netChannel.UserData.HWId.Length == 0 ? null : netChannel.UserData.HWId;
         var modernHwids = netChannel.UserData.ModernHWIds;
-        var roleBans = await _db.GetBansAsync(
-            netChannel.RemoteEndPoint.Address,
-            player.UserId,
-            hwId,
-            modernHwids,
-            false,
-            type: BanType.Role);
-
-        var userRoleBans = new List<BanDef>();
-        foreach (var ban in roleBans)
+        // Arcane-Edit-Start: Load role and punishment bans together; bound retries of invalidated snapshots.
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            userRoleBans.Add(ban);
+            cancel.ThrowIfCancellationRequested();
+            if (player.Status == SessionStatus.Disconnected)
+                return;
+            var revision = _sessionBanRevisions.GetValueOrDefault(player);
+            var bans = await _db.GetActiveRoleAndPunishmentBansAsync(netChannel.RemoteEndPoint.Address, player.UserId,
+                hwId, modernHwids, cancel);
+            cancel.ThrowIfCancellationRequested();
+            if (player.Status == SessionStatus.Disconnected)
+                return;
+            if (revision != _sessionBanRevisions.GetValueOrDefault(player))
+                continue;
+
+            var roleBans = new List<BanDef>();
+            var punishments = new List<BanDef>();
+            foreach (var ban in bans)
+            {
+                if (ban.Type == BanType.Role)
+                    roleBans.Add(ban);
+                else
+                    punishments.Add(ban);
+            }
+            _cachedBanExemptions[player] = flags;
+            _cachedRoleBans[player] = roleBans;
+            var hadPrevious = _cachedPunishmentBans.Remove(player);
+            if (punishments.Count > 0)
+                _cachedPunishmentBans[player] = punishments;
+            if (hadPrevious || punishments.Count > 0)
+            {
+                RecalculatePunishmentExpiration();
+                RaisePunishmentBansChanged(player);
+            }
+            SendRoleBans(player);
+            return;
         }
-
-        cancel.ThrowIfCancellationRequested();
-        _cachedBanExemptions[player] = flags;
-        _cachedRoleBans[player] = userRoleBans;
-
-        SendRoleBans(player);
+        throw new InvalidOperationException("Ban data changed during all three login load attempts.");
+        // Arcane-Edit-End
     }
 
     private void ClearPlayerData(ICommonSession player)
     {
         _cachedBanExemptions.Remove(player);
+        ClearPunishmentBans(player); // Arcane
     }
 
     public void Restart()
@@ -119,6 +149,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         {
             roleBans.RemoveAll(ban => DateTimeOffset.Now > ban.ExpirationTime);
         }
+        RestartPunishmentBans(); // Arcane
     }
 
     #region Server Bans
@@ -212,11 +243,13 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         {
             UserId = player.UserId,
             Address = player.Channel.RemoteEndPoint.Address,
-            HWId = player.Channel.UserData.HWId,
-            ModernHWIds = player.Channel.UserData.ModernHWIds,
+            // Arcane-Edit-Start
+            HWId = player.Channel.UserData.HWId.IsDefaultOrEmpty ? null : player.Channel.UserData.HWId,
+            ModernHWIds = player.Channel.UserData.ModernHWIds.IsDefaultOrEmpty ? null : player.Channel.UserData.ModernHWIds,
+            // Arcane-Edit-End
             // It's possible for the player to not have cached data loading yet due to coincidental timing.
             // If this is the case, we assume they have all flags to avoid false-positives.
-            ExemptFlags = _cachedBanExemptions.GetValueOrDefault(player, ServerBanExemptFlags.All),
+            ExemptFlags = ban.Type == BanType.Server ? _cachedBanExemptions.GetValueOrDefault(player, ServerBanExemptFlags.All) : ServerBanExemptFlags.None, // Arcane-Edit: Any ban exemptions > Server ban exemptions
             IsNewPlayer = false,
         };
 
@@ -357,30 +390,35 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
 
     private async Task AddRoleBan(BanDef banDef)
     {
-        banDef = await _db.AddBanAsync(banDef);
+        banDef = (await _db.AddBanAsync(banDef)).WithWebhookReason(banDef.WebhookReason); // Arcane-Edit: database copy > preserve public webhook reason
         OnBanCreated?.Invoke(banDef); // Trauma
 
         foreach (var user in banDef.UserIds)
         {
-            if (_playerManager.TryGetSessionById(user, out var player)
-                && _cachedRoleBans.TryGetValue(player, out var cachedBans))
+            // Arcane-Edit-Start
+            if (_playerManager.TryGetSessionById(user, out var player))
             {
-                cachedBans.Add(banDef);
+                InvalidateSessionBanLoad(player);
+                if (_cachedRoleBans.TryGetValue(player, out var cachedBans))
+                    cachedBans.Add(banDef);
             }
+            // Arcane-Edit-End
         }
     }
 
-    public async Task<string> PardonRoleBan(int banId, NetUserId? unbanningAdmin, DateTimeOffset unbanTime)
+    public async Task<string> PardonRoleBan(int banId, NetUserId? unbanningAdmin, DateTimeOffset unbanTime, BanDef? knownBan = null) // Arcane-Edit: ID lookup > Optional known row
     {
-        var ban = await _db.GetBanAsync(banId);
+        var ban = knownBan ?? await _db.GetBanAsync(banId); // Arcane-Edit: DB lookup > Reuse authoritative row
 
         if (ban == null)
         {
             return $"No ban found with id {banId}";
         }
 
-        if (ban.Type != BanType.Role)
-            throw new InvalidOperationException("Ban was not a role ban!");
+        // Arcane-Edit-Start
+        if (ban.Type != BanType.Role || ban.Id != banId)
+            throw new InvalidOperationException("Ban was not the requested role ban!");
+        // Arcane-Edit-End
 
         if (ban.Unban != null)
         {
@@ -395,20 +433,19 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
             return response.ToString();
         }
 
-        await _db.AddUnbanAsync(new UnbanDef(banId, unbanningAdmin, DateTimeOffset.Now));
-
-        foreach (var user in ban.UserIds)
+        // Arcane-Edit-Start: Clear the role ban from all matching online caches, not just direct account selectors.
+        await _db.AddUnbanAsync(new UnbanDef(banId, unbanningAdmin, unbanTime));
+        foreach (var session in _playerManager.Sessions)
         {
-            if (_playerManager.TryGetSessionById(user, out var session)
-                && _cachedRoleBans.TryGetValue(session, out var roleBans))
-            {
-                roleBans.RemoveAll(roleBan => roleBan.Id == ban.Id);
+            var removed = _cachedRoleBans.TryGetValue(session, out var roleBans) && roleBans.RemoveAll(roleBan => roleBan.Id == banId) > 0;
+            if (removed || BanMatchesPlayer(session, ban))
+                InvalidateSessionBanLoad(session);
+            if (removed)
                 SendRoleBans(session);
-            }
-
         }
+        // Arcane-Edit-End
 
-        return $"Pardoned ban with id {banId}";
+        return Loc.GetString("cmd-pardon-success", ("id", banId)); // Arcane-Edit: English response > Localized successful pardon
     }
 
     public HashSet<ProtoId<JobPrototype>>? GetJobBans(NetUserId playerUserId)
@@ -431,6 +468,10 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
 
     private HashSet<ProtoId<T>>? GetRoleBans<T>(ICommonSession playerSession) where T : class, IPrototype
     {
+        // Arcane-Start
+        if (IsDClassBanned(playerSession) || IsHardPacifismBanned(playerSession))
+            return GetPunishmentRoleBans<T>(playerSession);
+        // Arcane-End
         if (!_cachedRoleBans.TryGetValue(playerSession, out var roleBans))
             return null;
 
@@ -448,6 +489,11 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         if (!_playerManager.TryGetSessionById(playerUserId, out var session))
             return null;
 
+        // Arcane-Start
+        if (IsDClassBanned(session) || IsHardPacifismBanned(session))
+            return GetPunishmentRoleBans(session);
+        // Arcane-End
+
         return _cachedRoleBans.TryGetValue(session, out var roleBans)
             ? roleBans.SelectMany(banDef => banDef.Roles ?? []).ToHashSet()
             : null;
@@ -455,11 +501,22 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
 
     public bool IsRoleBanned(ICommonSession player, params List<ProtoId<JobPrototype>> jobs)
     {
+        // Arcane-Start
+        if (IsDClassBanned(player))
+            return jobs.Any(job => job != PunishmentRestrictionConstants.DClassJob);
+
+        if (IsHardPacifismBanned(player) && jobs.Any(job => _hardPacifismBannedJobs.Contains(job)))
+            return true;
+        // Arcane-End
         return IsRoleBanned<JobPrototype>(player, jobs);
     }
 
     public bool IsRoleBanned(ICommonSession player, params List<ProtoId<AntagPrototype>> antags)
     {
+        // Arcane-Start
+        if (IsDClassBanned(player) || IsHardPacifismBanned(player))
+            return antags.Count > 0;
+        // Arcane-End
         return IsRoleBanned<AntagPrototype>(player, antags);
     }
 
@@ -484,10 +541,24 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
 
     public void SendRoleBans(ICommonSession pSession)
     {
+        // Arcane-Start
+        var dclass = IsDClassBanned(pSession);
+        var hard = IsHardPacifismBanned(pSession);
+        var jobs = GetExplicitRoleBans<JobPrototype>(pSession);
+        if (!dclass && hard)
+            jobs.UnionWith(_hardPacifismBannedJobs);
+        // Arcane-End
         var bans = new MsgRoleBans()
         {
-            JobBans = (GetRoleBans<JobPrototype>(pSession) ?? []).ToList(),
-            AntagBans = (GetRoleBans<AntagPrototype>(pSession) ?? []).ToList(),
+            // Arcane-Edit-Start
+            JobBans = jobs.ToList(),
+            AntagBans = GetExplicitRoleBans<AntagPrototype>(pSession).ToList(),
+            // Arcane-Edit-End
+            // Arcane-Start
+            DClassRestricted = dclass,
+            PacifismRestricted = IsPacifismBanned(pSession),
+            HardPacifismRestricted = hard,
+            // Arcane-End
         };
 
         _sawmill.Debug($"Sent role bans to {pSession.Name}");

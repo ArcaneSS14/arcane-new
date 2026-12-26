@@ -64,6 +64,7 @@ public sealed partial class PlayerPanelEui : BaseEui
         PlayerPanel.SetUsername(s.Username);
         PlayerPanel.SetPlaytime(s.Playtime);
         PlayerPanel.SetBans(s.TotalBans, s.TotalRoleBans);
+        PlayerPanel.SetActivePunishments(s.ActivePunishmentBans); // Arcane
         PlayerPanel.SetNotes(s.TotalNotes);
         PlayerPanel.SetWhitelisted(s.Whitelisted);
         PlayerPanel.SetSharedConnections(s.SharedConnections);

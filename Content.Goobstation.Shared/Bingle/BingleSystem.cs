@@ -64,21 +64,28 @@ public sealed partial class BingleSystem : EntitySystem
         component.Upgraded = true;
     }
 
+    [SubscribeLocalEvent] // Arcane
     private void OnUpgradeAction(EntityUid uid, BingleComponent component, BingleUpgradeActionEvent args)
     {
+        // Arcane-Start
+        if (args.Handled || !component.Upgraded || component.UpgradedID is not { } target)
+            return;
+        // Arcane-End
+
         // This is to support 1 unified way for every bingle variant to polymorph
         // Excuse the hard coding, I really wanted to just make a copy of BinglePolymorph prototype and use it
         // But holy fucking shit polymorph system sucks
-        _polymorph.PolymorphEntity(uid, new PolymorphConfiguration
+        args.Handled = _polymorph.PolymorphEntity(uid, new PolymorphConfiguration // Arcane-Edit: Discarded result > report whether evolution succeeded
         {
-            Entity = component.UpgradedID,
+            Entity = target, // Arcane-Edit: component.UpgradedID > non-null target
             Forced = true,
             TransferName = true,
             TransferHumanoidAppearance = false,
             Inventory = PolymorphInventoryChange.Drop,
             RevertOnDeath = false,
             RevertOnCrit = false,
-        });
+            RevertOnDelete = false, // Arcane
+        }) != null; // Arcane-Edit: Unchecked call > handled only for a new entity
     }
 
     private void OnAttackAttempt(EntityUid uid, BingleComponent component, AttackAttemptEvent args)

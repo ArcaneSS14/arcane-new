@@ -269,11 +269,14 @@ public sealed partial class PdaMessengerTest : InteractionTest
         // A genuine pin refresh can be the first snapshot after reception resumes, before the next keepalive.
         await WaitToPost();
         await Send(sender, new PdaMessengerCommand(PdaMessengerAction.Pin, id, postId));
+        await Pair.RunUntilSynced();
         await Server.WaitAssertion(() =>
         {
+            Assert.That(Relay.Conversations[id].PinnedMessageId, Is.EqualTo(postId));
             IReadOnlyDictionary<string, PdaMessengerConversation> history = Card(recipient).History;
-            Assert.That(history[id].PinnedMessageId, Is.EqualTo(postId));
-            Assert.That(history[id].Messages.Single().IsRead, Is.False);
+            Assert.That(history.TryGetValue(id, out var conversation), Is.True);
+            Assert.That(conversation!.PinnedMessageId, Is.EqualTo(postId));
+            Assert.That(conversation.Messages.Single().IsRead, Is.False);
             IReadOnlyDictionary<string, HashSet<int>> unread = Cartridge(recipient).Unread;
             Assert.That(unread.TryGetValue(id, out var ids) && ids.SetEquals(new[] { postId }), Is.True);
         });

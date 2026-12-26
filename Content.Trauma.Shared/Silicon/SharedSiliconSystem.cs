@@ -51,6 +51,10 @@ public sealed partial class SharedSiliconChargeSystem : EntitySystem
         }
 
         var speedMod = component.SpeedModifierThresholds[closest];
+        // Arcane-Start
+        if (component.ChargeState == 0 && !component.ChargeDepleted && component.LowChargeSpeedModifier is { } lowCharge)
+            speedMod = lowCharge;
+        // Arcane-End
 
         args.ModifySpeed(speedMod, speedMod);
     }
@@ -87,4 +91,4 @@ public sealed partial class SharedSiliconChargeSystem : EntitySystem
 ///     Event raised when a Silicon's charge state needs to be updated.
 /// </summary>
 [ByRefEvent]
-public record struct SiliconChargeStateUpdateEvent(short ChargePercent);
+public record struct SiliconChargeStateUpdateEvent(short ChargePercent, bool ChargeDepleted); // Arcane-Edit: short ChargePercent > short ChargePercent, bool ChargeDepleted

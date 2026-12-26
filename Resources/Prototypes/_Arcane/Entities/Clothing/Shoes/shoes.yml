@@ -52,6 +52,7 @@
     sprite: _Arcane/Clothing/Shoes/Sponsor/livsey.rsi
   - type: Clothing
     sprite: _Arcane/Clothing/Shoes/Sponsor/livsey.rsi
+    hoofFit: shoes-wide
 
 - type: entity
   parent: ClothingShoesBase
@@ -88,6 +89,7 @@
     sprite: _Arcane/Clothing/Shoes/Sponsor/jester_shoes.rsi
   - type: Clothing
     sprite: _Arcane/Clothing/Shoes/Sponsor/jester_shoes.rsi
+    hoofFit: shoes-wide
 
 - type: entity
   parent: ClothingShoesBase
@@ -100,6 +102,7 @@
     sprite: _Arcane/Clothing/Shoes/Sponsor/twilight_sparkle.rsi
   - type: Clothing
     sprite: _Arcane/Clothing/Shoes/Sponsor/twilight_sparkle.rsi
+    hoofFit: shoes-cuff
 
 - type: entity
   parent: ClothingShoesBase

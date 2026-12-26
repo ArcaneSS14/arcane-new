@@ -11,6 +11,7 @@
   - type: Lathe
     dynamicPacks:
     - PaintingTools
+    - ArcanePitbikeParts
 
 - type: entity
   id: ScienceTechFab

@@ -339,11 +339,15 @@
   suffix: D-Class
   components:
   - type: DelayedGhostRole
+    # Arcane-Start
+    restrictedDClassOnly: true
+    job: DClass
+    # Arcane-End
     name: ghost-role-information-reinforcement-DClass-name
     description: ghost-role-information-DClass-description
     rules: ghost-role-information-freeagent-rules
     mindRoles:
-    - MindRoleGhostRoleFreeAgent
+    - MindRoleGhostRoleFreeAgentHarmless # Arcane-Edit: MindRoleGhostRoleFreeAgent > MindRoleGhostRoleFreeAgentHarmless
   - type: GhostCharacterSpawner
     components:
     - type: Loadout

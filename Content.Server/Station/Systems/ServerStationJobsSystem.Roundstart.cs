@@ -104,6 +104,7 @@ public sealed partial class ServerStationJobsSystem
 
         // Player <-> (job, station)
         var assigned = new Dictionary<NetUserId, (ProtoId<JobPrototype>?, EntityUid)>(profiles.Count);
+        AssignPunishmentJobs(profiles, stations, assigned); // Arcane
 
         // The maximum jobs left on each station. This is modified as players are assigned.
         var stationJobs = new Dictionary<EntityUid, Dictionary<ProtoId<JobPrototype>, int?>>();
@@ -389,7 +390,7 @@ public sealed partial class ServerStationJobsSystem
                 if (!profile.JobPriorities.TryGetValue(jobId, out var priority) || priority == JobPriority.Never)
                     continue;
 
-                if (!ProtoMan.Resolve(jobId, out _))
+                if (!ProtoMan.Resolve(jobId, out var jobProto) || jobProto.RestrictedDClassOnly && !_banManager.IsDClassBanned(session)) // Arcane-Edit: Resolved job > Resolved job available to this session
                     continue;
 
                 if (whitelist != null && !whitelist.Contains(jobId))

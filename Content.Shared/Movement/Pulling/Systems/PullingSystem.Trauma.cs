@@ -184,6 +184,7 @@ public sealed partial class PullingSystem
     {
         if (!Resolve(pullable.Owner, ref pullable.Comp)
             || !Resolve(puller.Owner, ref puller.Comp)
+            || (puller.Comp.RequiresGrabStageOverride && grabStageOverride == null) // Arcane-Edit
             || !pullable.Comp.CanBeGrabbed
             || HasComp<PacifiedComponent>(puller)
             || !HasComp<MobStateComponent>(pullable)
@@ -263,6 +264,20 @@ public sealed partial class PullingSystem
         _color.RaiseEffect(Color.Yellow, new List<EntityUid> { pullable }, filter);
         return true;
     }
+
+    // Arcane-Edit-Start
+    /// <summary>
+    /// Attempts to tighten an existing pull into a hard grab using the standard grab checks and effects.
+    /// </summary>
+    public bool TryUpgradeToHardGrab(Entity<PullerComponent> puller, Entity<PullableComponent> pullable)
+    {
+        if (pullable.Comp.GrabStage >= GrabStage.Hard || !CanPull(puller, pullable, puller.Comp))
+            return false;
+
+        return TryGrab((pullable.Owner, pullable.Comp), (puller.Owner, puller.Comp), grabStageOverride: GrabStage.Hard)
+            && pullable.Comp.GrabStage == GrabStage.Hard;
+    }
+    // Arcane-Edit-End
 
     public bool TrySetGrabStages(Entity<PullerComponent> puller, Entity<PullableComponent> pullable, GrabStage stage, float escapeAttemptModifier = 1f)
     {

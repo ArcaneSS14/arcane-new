@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Arcane.Shared.Photography;
 using Content.Shared.ActionBlocker;
 using Content.Shared.GameTicking;
@@ -49,19 +50,32 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         SubscribeLocalEvent<PictureTakerComponent, PhotographPrintedEvent>(OnPrinted);
         SubscribeLocalEvent<ScenePhotoComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<ScenePhotoComponent, ComponentShutdown>(OnShutdown);
-        SubscribeLocalEvent<ScenePhotoComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
-        SubscribeLocalEvent<ScenePhotoComponent, UseInHandEvent>(OnUsePhoto, before: [typeof(ActivatableUISystem)]);
-        SubscribeLocalEvent<ScenePhotoComponent, BoundUIClosedEvent>(OnClose);
-        Subs.BuiEvents<ScenePhotoComponent>(ScenePhotoUiKey.Key, s => s.Event<ScenePhotoLoadMessage>(OnLoad));
+        SubscribeLocalEvent<PhotographComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
+        SubscribeLocalEvent<PhotographComponent, UseInHandEvent>(OnUsePhoto, before: [typeof(ActivatableUISystem)]);
+        SubscribeLocalEvent<PhotographComponent, BoundUIClosedEvent>(OnClose);
+        Subs.BuiEvents<PhotographComponent>(ScenePhotoUiKey.Key, s => s.Event<ScenePhotoLoadMessage>(OnLoad));
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        InitializeInscription();
         _net.RegisterNetMessage<ScenePhotoUploadMessage>(OnCapture, NetMessageAccept.Server);
     }
 
     private void OnStartPhoto(EntityUid uid)
     {
         _stored.Add(uid);
+        EnsurePhotoUi(uid);
+    }
+
+    private void EnsurePhotoUi(EntityUid uid)
+    {
         if (!_ui.HasUi(uid, ScenePhotoUiKey.Key))
+        {
             _ui.SetUi(uid, ScenePhotoUiKey.Key, new InterfaceData("ScenePhotoBoundUserInterface"));
+            UpdateInscriptionUi(uid);
+            return;
+        }
+
+        if (!_ui.TryGetUiState<ScenePhotoInscriptionState>(uid, ScenePhotoUiKey.Key, out _))
+            UpdateInscriptionUi(uid);
     }
 
     private void OnStartup(Entity<ScenePhotoComponent> ent, ref ComponentStartup args)
@@ -175,16 +189,25 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         => _blocker.CanInteract(viewer, photo) && _interaction.IsAccessible(viewer, photo) &&
            _interaction.InRangeUnobstructed(viewer, photo);
 
-    private void OnUsePhoto(EntityUid uid, ScenePhotoComponent photo, UseInHandEvent ev)
+    private void OnUsePhoto(EntityUid uid, PhotographComponent photo, UseInHandEvent ev)
     {
-        if (!ev.Handled && ScenePhotoRules.ValidImage(photo.Pixels) && _hands.GetActiveItem(ev.User) == uid &&
-            CanView(ev.User, uid))
-            ev.Handled = _ui.TryOpenUi(uid, ScenePhotoUiKey.Key, ev.User);
+        if (!ev.Handled && _hands.GetActiveItem(ev.User) == uid)
+            ev.Handled = TryOpenPhoto(uid, ev.User);
     }
 
-    private void OnVerbs(Entity<ScenePhotoComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
+    private bool TryOpenPhoto(EntityUid photo, EntityUid viewer)
     {
-        if (!args.CanAccess || !args.CanInteract || !ScenePhotoRules.ValidImage(ent.Comp.Pixels))
+        if (TerminatingOrDeleted(photo) || !CanView(viewer, photo))
+            return false;
+
+        EnsurePhotoUi(photo);
+        return _ui.IsUiOpen(photo, ScenePhotoUiKey.Key, viewer) ||
+               _ui.TryOpenUi(photo, ScenePhotoUiKey.Key, viewer);
+    }
+
+    private void OnVerbs(Entity<PhotographComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract)
             return;
 
         var viewer = args.User;
@@ -192,28 +215,35 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         {
             Text = Loc.GetString("scene-photo-view"),
             Priority = 5,
-            Act = () =>
-            {
-                if (!TerminatingOrDeleted(ent.Owner) && CanView(viewer, ent.Owner))
-                    _ui.TryOpenUi(ent.Owner, ScenePhotoUiKey.Key, viewer);
-            },
+            Act = () => TryOpenPhoto(ent.Owner, viewer),
         });
     }
 
-    private void OnLoad(Entity<ScenePhotoComponent> ent, ref ScenePhotoLoadMessage args)
+    private void OnLoad(Entity<PhotographComponent> ent, ref ScenePhotoLoadMessage args)
     {
-        if (!_ui.IsUiOpen(ent.Owner, ScenePhotoUiKey.Key, args.Actor) ||
-            ent.Comp.Pixels is not { Length: ScenePhotoRules.PixelBytes } pixels ||
-            !CanView(args.Actor, ent.Owner) || !_sentImages.Add((ent.Owner, args.Actor)))
+        if (!_ui.IsUiOpen(ent.Owner, ScenePhotoUiKey.Key, args.Actor) || !CanView(args.Actor, ent.Owner))
             return;
 
-        _ui.ServerSendUiMessage(ent.Owner, ScenePhotoUiKey.Key, new ScenePhotoImageMessage(pixels), args.Actor);
+        var pixels = CompOrNull<ScenePhotoComponent>(ent)?.Pixels;
+        if (!ScenePhotoRules.ValidImage(pixels))
+        {
+            // The camera hands over the print before the frame upload completes.
+            if (_pending.Values.Any(capture => capture.Photo == ent.Owner && capture.Until > _timing.RealTime))
+                return;
+
+            pixels = null;
+        }
+
+        if (_sentImages.Add((ent.Owner, args.Actor)))
+            _ui.ServerSendUiMessage(ent.Owner, ScenePhotoUiKey.Key, new ScenePhotoImageMessage(pixels), args.Actor);
     }
 
-    private void OnClose(Entity<ScenePhotoComponent> ent, ref BoundUIClosedEvent args)
+    private void OnClose(Entity<PhotographComponent> ent, ref BoundUIClosedEvent args)
     {
         if (Equals(args.UiKey, ScenePhotoUiKey.Key))
             _sentImages.Remove((ent.Owner, args.Actor));
+        else if (Equals(args.UiKey, ScenePhotoUiKey.EditCaption))
+            CompOrNull<ScenePhotoInscriptionComponent>(ent)?.Editors.Remove(args.Actor);
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)

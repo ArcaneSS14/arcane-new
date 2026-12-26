@@ -97,8 +97,15 @@ public sealed partial class FoldableSystem : EntitySystem
 
     private void OnInsertEvent(EntityUid uid, FoldableComponent component, ContainerGettingInsertedAttemptEvent args)
     {
+        // Arcane-Edit-Start: Allow the specific destination to opt out of the folding restriction.
         if (!component.IsFolded && !component.CanFoldInsideContainer)
-            args.Cancel();
+        {
+            var ev = new UnfoldedContainerInsertAttemptEvent(uid, args.Container);
+            RaiseLocalEvent(args.Container.Owner, ref ev);
+            if (!ev.Allowed)
+                args.Cancel();
+        }
+        // Arcane-Edit-End
     }
 
     public bool TryToggleFold(EntityUid uid, FoldableComponent comp, EntityUid? folder = null)
@@ -195,3 +202,12 @@ public record struct FoldAttemptEvent(FoldableComponent Comp, bool Cancelled = f
 /// <param name="User">The player who did the folding.</param>
 [ByRefEvent]
 public readonly record struct FoldedEvent(bool IsFolded, EntityUid? User);
+
+// Arcane-Start
+/// <summary>
+/// Raised on the destination container's owner for an unfolded entity that would normally be rejected.
+/// Allowing it only bypasses the folding restriction, not other container checks.
+/// </summary>
+[ByRefEvent]
+public record struct UnfoldedContainerInsertAttemptEvent(EntityUid Entity, BaseContainer Container, bool Allowed = false);
+// Arcane-End

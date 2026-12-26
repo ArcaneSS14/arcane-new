@@ -14,6 +14,11 @@ using Content.Shared.Station.Systems;
 using Robust.Server.Player;
 using Robust.Shared.Utility;
 
+// Arcane-Start
+using Content.Server.Administration.Managers;
+using Content.Shared._Arcane.Administration;
+// Arcane-End
+
 namespace Content.Server.GameTicking.Rules;
 
 /// <summary>
@@ -29,6 +34,7 @@ public sealed partial class DeathMatchRuleSystem : GameRuleSystem<DeathMatchRule
     [Dependency] private RoundEndSystem _roundEnd = default!;
     [Dependency] private StationSpawningSystem _stationSpawning = default!;
     [Dependency] private EntityTableSystem _entityTable = default!;
+    [Dependency] private IBanManager _bans = default!; // Arcane
 
     public override void Initialize()
     {
@@ -42,6 +48,10 @@ public sealed partial class DeathMatchRuleSystem : GameRuleSystem<DeathMatchRule
 
     private void OnBeforeSpawn(PlayerBeforeSpawnEvent ev)
     {
+        // Arcane-Start: Let the ticker revalidate an explicit D-class request even if the ban expired during admission.
+        if (ev.JobId == PunishmentRestrictionConstants.DClassJob.Id || _bans.IsDClassBanned(ev.Player))
+            return;
+        // Arcane-End
         var query = EntityQueryEnumerator<DeathMatchRuleComponent, RespawnTrackerComponent, PointManagerComponent, GameRuleComponent>();
         while (query.MoveNext(out var uid, out var dm, out var tracker, out var point, out var rule))
         {

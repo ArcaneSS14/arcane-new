@@ -63,6 +63,10 @@
       params:
         maxDistance: 5
   - type: TriggerOnSpawn
+  # Arcane-Start: Remove the sound source after its 7.19-second playback finishes.
+  - type: TimedDespawn
+    lifetime: 8
+  # Arcane-End
 
 - type: entity
   id: SpawnSupplypodLandingAnimation

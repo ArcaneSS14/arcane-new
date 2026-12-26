@@ -1,5 +1,6 @@
 - type: marking
   id: MiliraWings
+  wingTipGradient: true
   bodyPart: Wings
   groupWhitelist: [ Milira ]
   sprites:
@@ -24,6 +25,7 @@
 
 - type: marking
   id: MiliraWingsOpen
+  wingTipGradient: true
   bodyPart: Wings
   groupWhitelist: []
   sprites:
@@ -100,7 +102,6 @@
 - type: marking
   id: MiliraLeftAntenna
   bodyPart: HeadTop
-  renderAfter: headMarkings
   groupWhitelist: [ Milira ]
   sprites:
   - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
@@ -111,7 +112,6 @@
 - type: marking
   id: MiliraRightAntenna
   bodyPart: HeadTop
-  renderAfter: headMarkings
   groupWhitelist: [ Milira ]
   sprites:
   - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
@@ -122,7 +122,6 @@
 - type: marking
   id: MiliraCrown
   bodyPart: HeadTop
-  renderAfter: headMarkings
   groupWhitelist: [ Milira ]
   sprites:
   - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
@@ -139,7 +138,7 @@
 - type: marking
   id: MiliraTorsoLines
   bodyPart: Chest
-  renderAfter: socks
+  renderAfter: bareFeet
   groupWhitelist: [ Milira ]
   sprites:
   - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
@@ -164,7 +163,7 @@
 - type: marking
   id: MiliraScapularProsthesis
   bodyPart: Chest
-  renderAfter: socks
+  renderAfter: bareFeet
   groupWhitelist: [ Milira ]
   sprites:
   - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
@@ -173,7 +172,7 @@
 - type: marking
   id: MiliraStarglazer
   bodyPart: Special
-  renderAfter: socks
+  renderAfter: bareFeet
   groupWhitelist: [ Milira ]
   childMarkingsSuffix: [ LeftArm, RightArm, LeftLeg, RightLeg, LeftHand, RightHand ]
   sprites:
@@ -183,7 +182,7 @@
 - type: marking
   id: MiliraStarglazerLeftArm
   bodyPart: LArm
-  renderAfter: socks
+  renderAfter: bareFeet
   requiredOrgan: ArmLeft
   groupWhitelist: []
   forcedColoring: true
@@ -200,7 +199,7 @@
 - type: marking
   id: MiliraStarglazerRightArm
   bodyPart: RArm
-  renderAfter: socks
+  renderAfter: bareFeet
   requiredOrgan: ArmRight
   groupWhitelist: []
   forcedColoring: true
@@ -217,7 +216,7 @@
 - type: marking
   id: MiliraStarglazerLeftLeg
   bodyPart: LLeg
-  renderAfter: socks
+  renderAfter: bareFeet
   requiredOrgan: LegLeft
   groupWhitelist: []
   forcedColoring: true
@@ -234,7 +233,7 @@
 - type: marking
   id: MiliraStarglazerRightLeg
   bodyPart: RLeg
-  renderAfter: socks
+  renderAfter: bareFeet
   requiredOrgan: LegRight
   groupWhitelist: []
   forcedColoring: true

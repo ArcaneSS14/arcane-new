@@ -33,7 +33,7 @@ Use the lift and collector on the handle, then use a swab on the stain. Remain s
 
 If the original can be carried, bag it after sampling. One bag fits one eligible item. Attach a paper label using the bag's context menu. For example: “Case 12-C, marker 2, crate handle, 12:16.” If the item is already sealed, you must open its bag to collect a sample; use a new bag to seal it again. [textlink="Bagging and storing the original" link="Forensics"].
 
-## 4. Analyze the samples and compare a reference
+## 4. Analyze samples and check matches
 <Box>
   <GuideEntityEmbed Entity="ArcaneForensicMicroscope" Caption="Microscope"/>
   <GuideEntityEmbed Entity="ArcaneAdvancedForensicScanner" Caption="Advanced scanner"/>
@@ -41,7 +41,9 @@ If the original can be carried, bag it after sampling. One bag fits one eligible
 </Box>
 Power the office microscope. Insert a physical sample, open the window, and select Analyze sample. Check the tray number, wait for the result, and withdraw the sample. Repeat for samples 4, 5, and 6. The advanced R&amp;D scanner can also analyze a separate sample, but not the original object or its sealed bag. The ordinary scanner cannot perform full analysis.
 
-Select sample 4. Hold a used reference fingerprint pad in your active hand and choose Compare reference. A compatible fragment is not an identification and never reveals its missing marks. Dark fibers could match more than one item of clothing. An analyzed, fresh blood sample may be usable with BloodTrak; analyzing an old sample again does not restore its freshness.
+Select report No. 4 and expand “Fingerprints”. With Security or Detective access on the same station, the instrument compares full traces to station records. A partial trace can suggest candidates but cannot identify a person. If there is no exact match and you have a person to check, hold a used reference pad in your active hand and choose “Compare reference”. [textlink="How to compare fingerprints" link="ArcaneForensicControlGuide"].
+
+A dark fiber can match several items of clothing. An analyzed fresh blood sample may provide a lead for BloodTrak; reanalyzing old blood does not make it fresh.
 
 Check the time, shared source, and sample number in the history. Use Print selected on the records you need. Clearing the history after confirming does not affect the paper reports or the physical samples.
 

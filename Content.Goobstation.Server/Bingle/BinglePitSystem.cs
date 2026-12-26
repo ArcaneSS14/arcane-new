@@ -28,6 +28,10 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+// Arcane-Start
+using Content.Shared.Buckle.Components;
+using Content.Shared.Foldable;
+// Arcane-End
 
 namespace Content.Goobstation.Server.Bingle;
 
@@ -74,7 +78,19 @@ public sealed partial class BinglePitSystem : EntitySystem
         SubscribeLocalEvent<BinglePitComponent, EntRemovedFromContainerMessage>(OnRemovedFromContainer);
         SubscribeLocalEvent<BinglePitFallingComponent, UpdateCanMoveEvent>(OnUpdateCanMove);
         SubscribeLocalEvent<RoundEndTextAppendEvent>(OnRoundEndTextAppend);
+        SubscribeLocalEvent<BinglePitComponent, UnfoldedContainerInsertAttemptEvent>(OnUnfoldedContainerInsertAttempt); // Arcane
     }
+
+    // Arcane-Start
+    private void OnUnfoldedContainerInsertAttempt(EntityUid uid, BinglePitComponent component, ref UnfoldedContainerInsertAttemptEvent args)
+    {
+        if (args.Container != component.Pit || Transform(args.Entity).Anchored
+            || TryComp<StrapComponent>(args.Entity, out var strap) && strap.BuckledEntities.Count != 0)
+            return;
+
+        args.Allowed = true;
+    }
+    // Arcane-End
 
     private void OnRemovedFromContainer(Entity<BinglePitComponent> ent, ref EntRemovedFromContainerMessage args)
     {
@@ -91,9 +107,18 @@ public sealed partial class BinglePitSystem : EntitySystem
             if (_timing.CurTime < falling.NextDeletionTime)
                 continue;
 
-            _containerSystem.Insert(uid, falling.Pit.Comp.Pit);
-            EnsureComp<StunnedComponent>(uid); // used stunned to prevent any funny being done inside the pit
+            // Arcane-Edit-Start: Only stun and reward entities that actually enter the pit.
+            var pit = falling.Pit;
             RemCompDeferred(uid, falling);
+            if (TerminatingOrDeleted(pit.Owner) ||
+                EntityManager.IsQueuedForDeletion(pit.Owner) ||
+                EntityManager.IsQueuedForDeletion(uid) ||
+                !_containerSystem.Insert(uid, pit.Comp.Pit))
+                continue;
+
+            EnsureComp<StunnedComponent>(uid); // Keep swallowed entities from acting inside the pit.
+            CreditSwallowedEntity(pit.Owner, pit.Comp, uid);
+            // Arcane-Edit-End
         }
     }
 
@@ -129,15 +154,18 @@ public sealed partial class BinglePitSystem : EntitySystem
 
         StartFalling(uid, component, args.Tripper);
 
+        /* // Arcane-Edit-Start: Check the spawn threshold after insertion instead of first contact.
         if (component.BinglePoints >= (component.SpawnNewAt * component.Level))
         {
             SpawnBingle(uid, component);
             component.BinglePoints -= (component.SpawnNewAt * component.Level);
         }
+        */ // Arcane-Edit-End
     }
 
     private void StartFalling(EntityUid uid, BinglePitComponent component, EntityUid tripper, bool playSound = true)
     {
+        /* // Arcane-Edit-Start: Move credit to successful container insertion.
         if (!_mob.IsDead(tripper))
             component.BinglePoints += component.PointsForAlive;
         else
@@ -147,6 +175,7 @@ public sealed partial class BinglePitSystem : EntitySystem
 
         if (_query.HasComp(tripper))
             component.BinglePoints += (component.SpawnNewAt * component.Level) / 4; //recycling a bingle returns a quarter bingle.
+        */ // Arcane-Edit-End
 
         if (TryComp<PullableComponent>(tripper, out var pullable) && pullable.BeingPulled)
             _pulling.TryStopPull(tripper, pullable, ignoreGrab: true);
@@ -158,8 +187,30 @@ public sealed partial class BinglePitSystem : EntitySystem
 
         if (playSound)
             _audio.PlayPvs(component.FallingSound, uid);
-
     }
+
+    // Arcane-Start: Credit only swallowed entities and retain the price before a level increase.
+    private void CreditSwallowedEntity(EntityUid uid, BinglePitComponent component, EntityUid tripper)
+    {
+        if (!_mob.IsDead(tripper))
+            component.BinglePoints += component.PointsForAlive;
+        else
+            component.BinglePoints++;
+        if (HasComp<HumanoidProfileComponent>(tripper))
+            component.BinglePoints += component.SpawnNewAt * component.Level; // throwing a humanoid in the pit  will spawn a new bingle
+
+        if (_query.HasComp(tripper))
+            component.BinglePoints += (component.SpawnNewAt * component.Level) / 4; //recycling a bingle returns a quarter bingle.
+
+        // SpawnBingle can increase the level; do not recalculate its cost afterwards.
+        var cost = component.SpawnNewAt * component.Level;
+        if (component.BinglePoints >= cost)
+        {
+            SpawnBingle(uid, component);
+            component.BinglePoints -= cost;
+        }
+    }
+    // Arcane-End
 
     private void OnStepTriggerAttempt(EntityUid uid, BinglePitComponent component, ref StepTriggerAttemptEvent args)
         => args.Continue = true;

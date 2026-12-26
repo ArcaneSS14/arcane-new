@@ -37,6 +37,7 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
     [Dependency] private IEyeManager _eyeManager = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private BodySystem _body = default!;
+    [Dependency] private VisualBodySystem _visualBody = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
 
     private static readonly object[] LegLayers =
@@ -188,7 +189,10 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
         => Invalidate(uid);
 
     private void OnBodyState(EntityUid uid, VisualBodyComponent component, ref AfterAutoHandleStateEvent args)
-        => Invalidate(uid);
+    {
+        _visualBody.RefreshArcanaLegAppearance(uid);
+        Invalidate(uid);
+    }
 
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
     {

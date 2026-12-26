@@ -3,10 +3,12 @@
 [textlink="Back to Forensics" link="Forensics"]
 
 ## How it works
-The left and right hands leave different prints. A mechanical signature belongs to that prosthesis. Some gloves leave a fragment and others conceal the print; hidden parts cannot be reconstructed. Compare the result with other case evidence, not as proof of identity.
+The left and right hands leave different prints. The station record is used to check both hand codes; the code in the report is not meant for a manual search through the crew list. A mechanical hand’s print belongs to that prosthesis, so an unmatched full trace is not necessarily fake.
+
+Some gloves leave a fragment; others conceal the print entirely. Missing parts cannot be reconstructed. A list of compatible records gives leads, not an identification.
 
 ## Example
-If only a compatible fragment is available, look for a witness, timestamp or recording.
+A full trace from a door handle can match a crew record. It does not tell you when the print was left or whether the person was involved. If you have only a compatible fragment, look for another piece of evidence: witness testimony, a recording or another trace.
 
 ## Related equipment
 [textlink="Fingerprint reference pad" link="ArcaneForensicControlGuide"]; [textlink="Fingerprint lift" link="ArcaneForensicsFingerprintLift"]; [textlink="Fiber collector" link="ArcaneForensicsFiberCollector"].

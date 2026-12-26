@@ -80,14 +80,17 @@ namespace Content.Server.Database
             ImmutableArray<ImmutableArray<byte>>? modernHWIds,
             BanType type)
         {
-            if (address == null && userId == null && hwId == null)
+            // Arcane-Edit-Start
+            if (address == null && userId == null && (hwId == null || hwId.Value.IsDefaultOrEmpty) &&
+                (modernHWIds == null || modernHWIds.Value.IsDefaultOrEmpty))
+            // Arcane-Edit-End
             {
                 throw new ArgumentException("Address, userId, and hwId cannot all be null");
             }
 
             await using var db = await GetDbImpl();
 
-            var exempt = await GetBanExemptionCore(db, userId);
+            var exempt = type == BanType.Server ? await GetBanExemptionCore(db, userId) : null; // Arcane-Edit: Any ban exemptions > Server ban exemptions
             var newPlayer = userId == null || !await PlayerRecordExists(db, userId.Value);
             var query = MakeBanLookupQuery(address, userId, hwId, modernHWIds, db, includeUnbanned: false, exempt, newPlayer, type)
                 .OrderByDescending(b => b.BanTime);
@@ -104,14 +107,17 @@ namespace Content.Server.Database
             bool includeUnbanned,
             BanType type)
         {
-            if (address == null && userId == null && hwId == null)
+            // Arcane-Edit-Start
+            if (address == null && userId == null && (hwId == null || hwId.Value.IsDefaultOrEmpty) &&
+                (modernHWIds == null || modernHWIds.Value.IsDefaultOrEmpty))
+            // Arcane-Edit-End
             {
                 throw new ArgumentException("Address, userId, and hwId cannot all be null");
             }
 
             await using var db = await GetDbImpl();
 
-            var exempt = type == BanType.Role ? null : await GetBanExemptionCore(db, userId);
+            var exempt = type != BanType.Server ? null : await GetBanExemptionCore(db, userId); // Arcane-Edit: type == BanType.Role > type != BanType.Server
             var newPlayer = !await db.PgDbContext.Player.AnyAsync(p => p.UserId == userId);
             var query = MakeBanLookupQuery(address, userId, hwId, modernHWIds, db, includeUnbanned, exempt, newPlayer, type);
             var queryBans = await query.ToArrayAsync();
@@ -140,9 +146,20 @@ namespace Content.Server.Database
             bool includeUnbanned,
             ServerBanExemptFlags? exemptFlags,
             bool newPlayer,
-            BanType type)
+            BanType type, bool includePunishments = false) // Arcane-Edit: Single type > Optional punishment types
         {
-            DebugTools.Assert(!(address == null && userId == null && hwId == null));
+            // Arcane-Start
+            if (hwId is { IsDefaultOrEmpty: true })
+                hwId = null;
+            if (modernHWIds is { IsDefault: true })
+                modernHWIds = null;
+            // Arcane-End
+            DebugTools.Assert(address != null || userId != null || hwId != null || modernHWIds?.Any() == true); // Arcane-Edit: IP/UserID/legacy HWID > Any supported identity
+
+            // Arcane-Start: Match the normalized address representation stored by BanDef.
+            if (address is { IsIPv4MappedToIPv6: true })
+                address = address.MapToIPv4();
+            // Arcane-End
 
             var selectorQueries = new List<IQueryable<IBanSelector>>();
 
@@ -200,7 +217,10 @@ namespace Content.Server.Database
             }
 
             return banQuery
-                .Where(b => b.Type == type)
+                // Arcane-Edit-Start
+                .Where(b => b.Type == type || includePunishments &&
+                    (b.Type == BanType.DClass || b.Type == BanType.Pacifism || b.Type == BanType.HardPacifism))
+                // Arcane-Edit-End
                 .ApplyIncludes(GetBanDefIncludes(type))
                 .AsSplitQuery();
         }

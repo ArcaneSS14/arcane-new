@@ -68,6 +68,14 @@ public sealed partial class JobPrototype : IPrototype
     [DataField]
     public bool SetPreference = true;
 
+    // Arcane-Start
+    /// <summary>
+    /// Available only to sessions with an active D-class punishment ban.
+    /// </summary>
+    [DataField]
+    public bool RestrictedDClassOnly;
+    // Arcane-End
+
     /// <summary>
     /// Should the selected traits be applied for this job?
     /// </summary>

@@ -9,6 +9,7 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Emp;
 using Content.Shared.Examine;
+using Content.Shared.Ghost.Roles;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
@@ -268,6 +269,10 @@ public sealed partial class CloneProjectorSystem : EntitySystem
             RoleDescription = projector.Comp.GhostRoleDescription,
             RoleRules = projector.Comp.GhostRoleRules,
             MindRoles = [GeminiRole],
+            // The familiar's menu category is separate from the antag prototype used for eligibility.
+            MenuCategory = GhostRoleMenuCategory.Station,
+            // Use the source projector icon because the clone has dynamically assembled humanoid visuals.
+            MenuIconPrototype = MetaData(projector.Owner).EntityPrototype?.ID,
             MakeSentient = false,
         };
         AddComp(clone, role);

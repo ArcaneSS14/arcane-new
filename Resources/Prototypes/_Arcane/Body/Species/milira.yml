@@ -17,6 +17,9 @@
     enum.HumanoidVisualLayers.HeadSide:
       limit: 4
       required: false
+    enum.HumanoidVisualLayers.Eyes:
+      limit: 4
+      required: false
     enum.HumanoidVisualLayers.Chest:
       limit: 10
       required: false

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Vulpkanin footwear displacement by Litogin, adapted for Arcana character previews.",
+  "size": { "x": 32, "y": 32 },
+  "load": { "srgb": false },
+  "states": [
+    { "name": "shoes-cuff", "directions": 4 },
+    { "name": "shoes-open", "directions": 4 },
+    { "name": "shoes-wide", "directions": 4 }
+  ]
+}

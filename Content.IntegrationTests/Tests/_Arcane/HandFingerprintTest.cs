@@ -72,7 +72,7 @@ public sealed class HandFingerprintTest : InteractionTest
             Assert.That(fingerprints.TryApplyTrace(destination, mask), Is.True);
             Assert.That(fingerprints.TryApplyTrace(destination, mask), Is.False);
             Assert.That(fingerprints.GetTraces(destination), Is.EqualTo(new[] { new ForensicFingerprintTrace(mask, true) }));
-            Assert.That(fingerprints.FindCandidates(wearer, destination, mask), Is.Empty);
+            Assert.That(fingerprints.FindCandidates(wearer, destination, mask, out _), Is.Empty);
         });
     }
 

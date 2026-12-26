@@ -299,9 +299,11 @@
             - tool: Prying
               doAfter: 5
 
+    # Arcane-Start: Preserve the existing reinforced girder edges when the Trauma partial adds leadWall.
     - node: reinforcedGirder
       entity: ReinforcedGirder
       edges:
+    # Arcane-End
         - to: reinforcedWall
           completed:
             - !type:SnapToGrid
@@ -400,6 +402,21 @@
               EngineeringKnowledge: 2
             amount: 2
             doAfter: 2
+        # Arcane-End
+
+        # Arcane-Start: Preserve reinforced girder edges while adding lead walls with the engineering skill requirement.
+        - to: leadWall
+          completed:
+            - !type:SnapToGrid
+              southRotation: true
+          conditions:
+            - !type:EntityAnchored { }
+          steps:
+            - material: Lead
+              skills:
+                EngineeringKnowledge: 2
+              amount: 2
+              doAfter: 1
         # Arcane-End
 
     - node: reinforcedWall

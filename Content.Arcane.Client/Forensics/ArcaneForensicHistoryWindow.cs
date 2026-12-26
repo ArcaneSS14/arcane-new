@@ -428,14 +428,7 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
         if (summary.Truncated)
             AddText(_report, Loc.GetString("arcane-forensic-traces-truncated"));
 
-        var prints = new string[detail.Fingerprints.Length];
-        for (var i = 0; i < detail.Fingerprints.Length; i++)
-        {
-            var entry = detail.Fingerprints[i];
-            var key = !entry.Partial ? "arcane-forensic-fingerprint-full" :
-                entry.Candidates.Length > 1 ? "arcane-forensic-fingerprint-candidates" : "arcane-forensic-fingerprint-insufficient";
-            prints[i] = Loc.GetString(key, ("pattern", entry.Pattern), ("candidates", string.Join(", ", entry.Candidates)));
-        }
+        var prints = detail.Fingerprints.Select(entry => ForensicReportText.FormatFingerprint(entry, includeFullLookup: true)).ToArray();
         AddSection("forensic-scanner-interface-fingerprints", "ArcaneFingerprintLift", prints);
         AddSection("forensic-scanner-interface-fibers", "ArcaneFiberCollector", detail.Fibers);
         AddSection("arcane-forensic-blood-dna", "ArcaneBloodSwab", detail.Dna.Select(ForensicReportText.FormatDna).ToArray());

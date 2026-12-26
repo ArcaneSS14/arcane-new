@@ -1,3 +1,4 @@
+using Content.Shared.Ghost.Roles;
 using Content.Shared.Roles;
 using Robust.Shared.Prototypes;
 
@@ -23,4 +24,10 @@ public sealed partial class GhostRoleComponent
     /// </summary>
     [DataField]
     public EntProtoId? MenuIconPrototype;
+
+    /// <summary>
+    /// Optional category shown only in the ghost role menu, independent of role eligibility and bans.
+    /// </summary>
+    [DataField]
+    public GhostRoleMenuCategory? MenuCategory;
 }

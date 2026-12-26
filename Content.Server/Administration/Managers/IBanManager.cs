@@ -6,6 +6,7 @@ using Content.Shared.Roles;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Content.Server.Database; // Arcane
 
 namespace Content.Server.Administration.Managers;
 
@@ -13,6 +14,53 @@ public interface IBanManager
 {
     public void Initialize();
     public void Restart();
+
+    // Arcane-Start
+    /// <summary>
+    /// Creates a punishment ban without disconnecting matching players.
+    /// </summary>
+    Task<BanDef> CreateDClassBan(CreateServerBanInfo banInfo);
+    Task<BanDef> CreatePacifismBan(CreateServerBanInfo banInfo);
+    Task<BanDef> CreateHardPacifismBan(CreateServerBanInfo banInfo);
+
+    /// <summary>
+    /// Checks active, unpardoned punishment bans for the session or connected account.
+    /// </summary>
+    bool IsDClassBanned(ICommonSession player);
+    bool IsDClassBanned(NetUserId userId);
+    bool IsPacifismBanned(ICommonSession player);
+    bool IsPacifismBanned(NetUserId userId);
+    bool IsHardPacifismBanned(ICommonSession player);
+    bool IsHardPacifismBanned(NetUserId userId);
+
+    /// <summary>
+    /// Returns the active punishment with the highest display priority.
+    /// </summary>
+    BanDef? GetHighestActivePunishmentBan(ICommonSession player);
+    IReadOnlySet<ProtoId<JobPrototype>> HardPacifismBannedJobs { get; }
+
+    /// <summary>
+    /// Refreshes online restrictions immediately after a ban has been pardoned in the database.
+    /// </summary>
+    void OnPunishmentBanPardoned(BanDef ban, UnbanDef unban);
+
+    /// <summary>
+    /// Invalidates open moderation views after a punishment is created, edited, pardoned or expires.
+    /// </summary>
+    event Action<BanDef?>? PunishmentBansChanged;
+
+    /// <summary>
+    /// Persists an edit and updates matching sessions from the committed values.
+    /// </summary>
+    Task<bool> TryEditPunishmentBanAsync(int banId, string reason, NoteSeverity severity,
+        DateTimeOffset? expiration, Guid editedBy, DateTimeOffset editedAt, Func<bool> canEdit);
+
+    /// <summary>
+    /// Nearest online punishment deadline; null avoids clock reads and cache traversal on idle ticks.
+    /// </summary>
+    DateTimeOffset? NextPunishmentExpiration { get; }
+    void ExpirePunishmentBans(DateTimeOffset now);
+    // Arcane-End
 
     /// <summary>
     /// Create a server ban in the database, blocking connection for matching players.
@@ -63,7 +111,8 @@ public interface IBanManager
     /// <param name="banId">The id of the role ban to pardon.</param>
     /// <param name="unbanningAdmin">The admin, if any, that pardoned the role ban.</param>
     /// <param name="unbanTime">The time at which this role ban was pardoned.</param>
-    public Task<string> PardonRoleBan(int banId, NetUserId? unbanningAdmin, DateTimeOffset unbanTime);
+    /// <param name="knownBan">The authoritative row already read by a caller, if available.</param> <!-- Arcane -->
+    public Task<string> PardonRoleBan(int banId, NetUserId? unbanningAdmin, DateTimeOffset unbanTime, BanDef? knownBan = null); // Arcane-Edit: ID lookup > Optional known row
 
     /// <summary>
     /// Sends role bans to the target

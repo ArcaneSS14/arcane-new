@@ -106,6 +106,7 @@
         color: "#2d2d2d"
   - type: Clothing
     sprite: Clothing/Shoes/Misc/sandals.rsi
+    hoofFit: shoes-open # Arcane
     clothingVisuals:
       shoes:
       - state: equipped-FEET
@@ -132,6 +133,7 @@
         color: "#603000"
   - type: Clothing
     sprite: Clothing/Shoes/Misc/sandals.rsi
+    hoofFit: shoes-open # Arcane
     clothingVisuals:
       shoes:
       - state: equipped-FEET

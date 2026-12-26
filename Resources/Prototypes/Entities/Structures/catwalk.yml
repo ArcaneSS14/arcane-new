@@ -24,6 +24,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ catwalk ]
       base: catwalk_
+      legacyFrameOrder: true
     # Arcane-Edit-End
   - type: FootstepModifier
     footstepSoundCollection:

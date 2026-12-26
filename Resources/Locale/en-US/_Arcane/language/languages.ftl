@@ -37,3 +37,7 @@ language-Dwarvish-description = The rough, stone-hard tongue of dwarves. Outside
 language-Miliran-name = Aelris
 chat-language-Miliran-name = Aelris
 language-Miliran-description = The language of the Milira. Its flowing vowels are punctuated by soft, breathy consonants.
+
+language-CorporateVeya-name = Corporate Veya
+chat-language-CorporateVeya-name = Corporate Veya
+language-CorporateVeya-description = The common corporate language Veya.

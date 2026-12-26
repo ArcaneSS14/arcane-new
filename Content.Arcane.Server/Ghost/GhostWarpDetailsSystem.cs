@@ -271,9 +271,12 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
                 break;
             }
 
+            byte? shapeLayer = null;
             var markings = new List<GhostWarpMarkingPortrait>();
             if (TryComp<VisualOrganMarkingsComponent>(organ.Owner, out var visualMarkings))
             {
+                if (profile.Species.Id == "Demon" && visualMarkings.ShapeLayer is { } shape)
+                    shapeLayer = (byte) shape;
                 foreach (var (layer, values) in visualMarkings.Markings)
                 {
                     foreach (var marking in values)
@@ -294,7 +297,7 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
                     ? new SpriteSpecifier.Texture(new ResPath(texture))
                     : null;
             organs.Add(new GhostWarpOrganPortrait(category.Id, (byte) organProfile.Sex, organProfile.SkinColor,
-                organProfile.EyeColor, markings, sprite, data.Color));
+                organProfile.EyeColor, markings, sprite, data.Color, shapeLayer));
         }
 
         const SlotFlags visibleClothing = SlotFlags.HEAD | SlotFlags.EYES | SlotFlags.EARS | SlotFlags.EARSRIGHT |
@@ -312,8 +315,11 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
                 clothing[slot.Name] = displayedPrototype;
         }
 
+        GhostWarpArcanaLegs? legs = profile.Species.Id == "Demon" && visualBody.ArcanaLegs is { } form
+            ? new GhostWarpArcanaLegs(form.Hoofed, form.LeftHoof, form.RightHoof)
+            : null;
         return new GhostWarpPortrait(meta.EntityPrototype?.ID,
-            new GhostWarpHumanoidPortrait(profile.Species.Id, (byte) profile.Sex, visualBody.EarsAboveHair, hasCompleteOrganList, organs, clothing));
+            new GhostWarpHumanoidPortrait(profile.Species.Id, (byte) profile.Sex, visualBody.EarsAboveHair, hasCompleteOrganList, organs, clothing, legs));
     }
 
     private GlobalAntagonistPrototype? FindAntagonist(EntityUid uid,

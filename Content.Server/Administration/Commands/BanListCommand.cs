@@ -5,6 +5,10 @@ using Content.Server.EUI;
 using Content.Shared.Administration;
 using Robust.Server.Player;
 using Robust.Shared.Console;
+// Arcane-Start
+using Content.Server.Administration.Managers;
+using Content.Shared.Database;
+// Arcane-End
 
 namespace Content.Server.Administration.Commands;
 
@@ -18,6 +22,7 @@ public sealed partial class BanListCommand : LocalizedCommands
     [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private IServerDbManager _dbManager = default!;
     [Dependency] private EuiManager _eui = default!;
+    [Dependency] private IAdminManager _admins = default!; // Arcane
 
     public override string Command => "banlist";
 
@@ -40,6 +45,10 @@ public sealed partial class BanListCommand : LocalizedCommands
         if (shell.Player is not { } player)
         {
             var bans = await _dbManager.GetBansAsync(data.LastAddress, data.UserId, data.LastLegacyHWId, data.LastModernHWIds, false);
+            // Arcane-Start
+            bans.AddRange(await _dbManager.GetBansAsync(data.LastAddress, data.UserId, data.LastLegacyHWId, data.LastModernHWIds, false, BanType.Role));
+            bans.AddRange(await _dbManager.GetPunishmentBansAsync(data.LastAddress, data.UserId, data.LastLegacyHWId, data.LastModernHWIds));
+            // Arcane-End
 
             if (bans.Count == 0)
             {
@@ -49,13 +58,17 @@ public sealed partial class BanListCommand : LocalizedCommands
 
             foreach (var ban in bans)
             {
-                var msg = $"{ban.Id}: {ban.Reason}";
+                var msg = $"[{ban.Type} #{ban.Id}] {ban.Reason}"; // Arcane-Edit: ID/reason > Type/#ID/reason
                 shell.WriteLine(msg);
             }
 
             return;
         }
 
+        // Arcane-Start
+        if (!_admins.HasAdminFlag(player, AdminFlags.Ban))
+            return;
+        // Arcane-End
         var ui = new BanListEui();
         _eui.OpenEui(ui, player);
         await ui.ChangeBanListPlayer(data.UserId);

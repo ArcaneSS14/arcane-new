@@ -807,9 +807,9 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
         }
         if (hasPhoto)
         {
-            var disclaimer = ScenePhotoTexture.Disclaimer();
-            body.AddChild(disclaimer);
-            _refreshViewerLocalization += () => ScenePhotoTexture.SetDisclaimer(disclaimer);
+            var certification = new RichTextLabel { HorizontalExpand = true };
+            body.AddChild(certification);
+            _refreshViewerLocalization += () => ScenePhotoTexture.SetCertification(certification, detail.PhotoInscription);
         }
         if (detail.FieldSample is { } identity)
         {

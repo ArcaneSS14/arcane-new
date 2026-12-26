@@ -7,6 +7,7 @@ using Content.Shared.Administration.BanList;
 using Content.Shared.Eui;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
+using Content.Shared.Database; // Arcane
 
 namespace Content.Client.Administration.UI.BanList;
 
@@ -27,6 +28,7 @@ public sealed partial class BanListEui : BaseEui
 
         RoleBanControl = BanWindow.RoleBanList;
         RoleBanControl.LineIdsClicked += OnLineIdsClicked;
+        BanWindow.PunishmentBanList.LineIdsClicked += OnLineIdsClicked; // Arcane
     }
 
     private BanListWindow BanWindow { get; }
@@ -36,12 +38,7 @@ public sealed partial class BanListEui : BaseEui
 
     private void OnClosed()
     {
-        if (_popup != null)
-        {
-            _popup.Close();
-            _popup.Dispose();
-            _popup = null;
-        }
+        _popup?.Close(); // Arcane-Edit: Close and dispose > Close and detach on hide
 
         SendMessage(new CloseEuiMessage());
     }
@@ -57,11 +54,13 @@ public sealed partial class BanListEui : BaseEui
         if (state is not BanListEuiState s)
             return;
 
+        _popup?.Close(); // Arcane
         BanWindow.SetTitlePlayer(s.BanListPlayerName);
 
         s.Bans.Sort((a, b) => a.BanTime.CompareTo(b.BanTime));
         BanControl.SetBans(s.Bans);
         RoleBanControl.SetRoleBans(s.RoleBans);
+        BanWindow.PunishmentBanList.SetBans(s.PunishmentBans); // Arcane
     }
 
     public override void Opened()
@@ -77,6 +76,17 @@ public sealed partial class BanListEui : BaseEui
     public static void SetData<T>(IBanListLine<T> line, SharedBan ban) where T : SharedBan
     {
         line.Reason.Text = ban.Reason;
+        // Arcane-Start
+        var typeKey = ban.Type switch
+        {
+            BanType.DClass => "ban-list-type-dclass",
+            BanType.Pacifism => "ban-list-type-pacifism",
+            BanType.HardPacifism => "ban-list-type-hard-pacifism",
+            _ => null,
+        };
+        if (typeKey != null)
+            line.Reason.Text = $"[{Loc.GetString(typeKey)}] {ban.Reason}";
+        // Arcane-End
         line.BanTime.Text = FormatDate(ban.BanTime);
         line.Expires.Text = ban.ExpirationTime == null
             ? Loc.GetString("ban-list-permanent")
@@ -97,8 +107,7 @@ public sealed partial class BanListEui : BaseEui
 
     private void OnLineIdsClicked<T>(IBanListLine<T> line) where T : SharedBan
     {
-        _popup?.Close();
-        _popup = null;
+        _popup?.Close(); // Arcane-Edit: Close and clear > Clear the reference on hide
 
         var ban = line.Ban;
         var id = ban.Id == null ? string.Empty : Loc.GetString("ban-list-id", ("id", ban.Id.Value));
@@ -111,6 +120,7 @@ public sealed partial class BanListEui : BaseEui
             : Loc.GetString("ban-list-guid", ("guid", string.Join(',', ban.UserIds)));
 
         _popup = new BanListIdsPopup(id, ip, hwid, guid);
+        _popup.OnPopupHide += () => _popup = null; // Arcane
 
         var box = UIBox2.FromDimensions(_ui.MousePositionScaled.Position, new Vector2(1, 1));
         _popup.Open(box);

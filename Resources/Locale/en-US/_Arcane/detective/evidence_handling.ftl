@@ -37,8 +37,14 @@ arcane-forensic-blood-dna = Blood / DNA
 arcane-forensic-no-traces = No detectable traces.
 arcane-forensic-traces-truncated = The sample reached its trace limit. Some traces were not collected.
 arcane-forensic-fingerprint-full = Full trace: { $pattern }
-arcane-forensic-fingerprint-insufficient = Partial trace: { $pattern } · not enough data
-arcane-forensic-fingerprint-candidates = Partial trace: { $pattern } · possible matches: { $candidates }
+arcane-forensic-fingerprint-partial = Partial trace: { $pattern } (visible: { $visible } of { $total } characters)
+arcane-forensic-fingerprint-result = { $trace } · { $result }
+arcane-forensic-fingerprint-insufficient = Too little of the trace to identify anyone
+arcane-forensic-fingerprint-candidates = Possible matches: { $candidates }
+arcane-forensic-fingerprint-matches = Exact station record match: { $candidates }
+arcane-forensic-fingerprint-no-match = No match in station records
+arcane-forensic-fingerprint-too-many = Too many matches in station records
+arcane-forensic-fingerprint-unavailable = Station record lookup unavailable
 arcane-forensic-sample-slot = Sample tray
 arcane-forensic-sample-unused = This collector has not been used.
 

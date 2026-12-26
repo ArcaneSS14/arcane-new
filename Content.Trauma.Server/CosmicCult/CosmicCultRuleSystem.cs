@@ -53,6 +53,7 @@ using Robust.Shared.Enums;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Content.Shared._Arcane.Administration; // Arcane
 
 namespace Content.Trauma.Server.CosmicCult;
 
@@ -389,6 +390,10 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
     #region De- & Conversion
     public void TryStartCult(EntityUid uid, Entity<CosmicCultRuleComponent> rule)
     {
+        // Arcane-Start
+        if (TryComp<PunishmentRestrictionComponent>(uid, out var restriction) && restriction.HardRestricted)
+            return;
+        // Arcane-End
         if (!_mind.TryGetMind(uid, out var mindId, out var mind))
             return;
 
@@ -469,6 +474,10 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
 
     public void CosmicConversion(EntityUid converter, EntityUid uid)
     {
+        // Arcane-Start
+        if (TryComp<PunishmentRestrictionComponent>(uid, out var restriction) && restriction.HardRestricted)
+            return;
+        // Arcane-End
         if (AssociatedGamerule(converter) is not { } cult
         || !_mind.TryGetMind(uid, out var mindId, out var mind)
         || _mindShield.IsShielded(uid)
