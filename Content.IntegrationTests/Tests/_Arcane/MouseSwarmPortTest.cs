@@ -154,7 +154,8 @@ public sealed class MouseSwarmPortTest : InteractionTest
             Assert.That(trauma.ApplyBoneTrauma((torso, bone), (oldWound, inflicter), 3), Is.True);
             var kidneys = SEntMan.System<BodySystem>().GetOrgan(host, Kidneys)!.Value;
             var organ = SEntMan.GetComponent<InternalChildOrganComponent>(kidneys);
-            var injury = trauma.AddTrauma(kidneys, torso, (oldWound, inflicter), TraumaType.OrganDamage, 1);
+            ProtoId<OrganCategoryPrototype>? traumaSource = null;
+            var injury = trauma.AddTrauma(kidneys, torso, (oldWound, inflicter), TraumaType.OrganDamage, 1, traumaSource);
             Assert.That(injury, Is.Not.EqualTo(EntityUid.Invalid));
             const string woundEffect = "test-swarm-wound";
             const string unrelatedEffect = "test-swarm-unrelated";
