@@ -1,5 +1,4 @@
 // <Trauma>
-using Content.Goobstation.Common.Weapons.Multishot;
 using Content.Goobstation.Common.Weapons.Ranged;
 using Content.Lavaland.Common.Weapons.Ranged;
 using Content.Shared.Mech.Components;

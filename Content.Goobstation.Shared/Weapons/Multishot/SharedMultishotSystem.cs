@@ -23,7 +23,7 @@ public sealed partial class SharedMultishotSystem : EntitySystem
         SubscribeLocalEvent<GunComponent, GotEquippedHandEvent>(OnEquipWeapon);
         SubscribeLocalEvent<GunComponent, GotUnequippedHandEvent>(OnUnequipWeapon);
         // Arcane-Edit-End
-        SubscribeLocalEvent<MultishotComponent, GetRecoilModifiersEvent>(OnGetRecoilModifiers); // Arcane-Edit: use native shot spread
+        SubscribeLocalEvent<MultishotComponent, GetRecoilModifiersEvent>(OnGetRecoilModifiers); // Arcane-Edit: GunRefreshModifiersEvent and AmmoShotEvent > GetRecoilModifiersEvent
         SubscribeLocalEvent<MultishotComponent, ExaminedEvent>(OnExamined);
     }
 
@@ -49,7 +49,7 @@ public sealed partial class SharedMultishotSystem : EntitySystem
 
     private void OnUnequipWeapon(Entity<GunComponent> weapon, ref GotUnequippedHandEvent args)
     {
-        _gun.OnPairedGunUnequipped(weapon, args.User); // Arcane
+        _gun.OnPairedGunUnequipped(weapon, args.User);
         if (TryComp<MultishotComponent>(weapon.Owner, out var multishot) && multishot.MultishotAffected)
         {
             multishot.MultishotAffected = false;
@@ -83,11 +83,12 @@ public sealed partial class SharedMultishotSystem : EntitySystem
             _gun.RefreshModifiers((item, gun), user);
         }
     }
+    // Arcane-Edit-End
 
+    // Arcane-Start
     private bool HolderHasMastery(EntityUid item)
         => _hands.IsHeld(item, out var user) && _gun.HasPairedGunMastery(user.Value);
-
-    // Arcane-Edit-End
+    // Arcane-End
 
     private void OnExamined(Entity<MultishotComponent> ent, ref ExaminedEvent args)
     {

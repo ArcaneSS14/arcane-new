@@ -50,9 +50,9 @@ public sealed partial class GunSystem
                     || _hands.IsHolding(parent, uid)
                     || (TryGetGun(parent, out var heldGun) && heldGun.Owner == uid))
                 // Arcane-Edit-End
-                    ContinueBurst(parent, (uid, gun)); // Arcane-Edit: continue the same burst with its paired cooldown
+                    ContinueBurst(parent, (uid, gun)); // Arcane-Edit: AttemptShoot(parent, (uid, gun)) > ContinueBurst(parent, (uid, gun))
                 else
-                    ContinueBurst(uid, (uid, gun)); // Arcane-Edit: continue the same burst
+                    ContinueBurst(uid, (uid, gun)); // Arcane-Edit: AttemptShoot(uid, (uid, gun)) > ContinueBurst(uid, (uid, gun))
             }
         }
     }

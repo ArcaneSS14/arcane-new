@@ -207,7 +207,9 @@ public sealed partial class GunSystem : SharedGunSystem
                     ContinueBurst(entity, (item, held));
             }
         }
+        // Arcane-End
 
+        // Arcane-Edit-Start: Preserve an accepted burst when the active hand changes.
         if (!inCombat || !TryGetGun(entity, out var gun))
         {
             if (Timing.IsFirstTimePredicted && HasPairTrigger(entity))
@@ -217,7 +219,9 @@ public sealed partial class GunSystem : SharedGunSystem
 
         if (!_hands.IsHolding(entity, gun.Owner) && gun.Comp.BurstActivated && gun.Comp.NextFire <= Timing.CurTime)
             ContinueBurst(entity, gun);
+        // Arcane-Edit-End
 
+        // Arcane-Start: Send trigger requests only on the first prediction pass.
         if (!Timing.IsFirstTimePredicted)
             return;
         // Arcane-End

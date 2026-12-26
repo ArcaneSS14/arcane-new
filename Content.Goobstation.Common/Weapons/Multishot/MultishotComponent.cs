@@ -11,7 +11,7 @@ namespace Content.Goobstation.Common.Weapons.Multishot;
 public sealed partial class MultishotComponent : Component
 {
     /// <summary>
-    /// Shows that this entity is affected with multishot debuffs.
+    /// Whether this marked gun belongs to an eligible held group, even if mastery suppresses the penalty. <!-- Arcane-Edit: active multishot debuffs > paired eligibility -->
     /// </summary>
     [DataField, AutoNetworkedField]
     public bool MultishotAffected;

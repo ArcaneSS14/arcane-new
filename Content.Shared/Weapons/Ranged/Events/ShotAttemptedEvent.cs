@@ -21,7 +21,7 @@ public record struct ShotAttemptedEvent
 
     // Arcane-Start
     /// <summary>
-    /// A fallback hand is being tried after the first hand already reported this trigger pull.
+    /// Suppresses repeated attempt feedback when trying a fallback hand for the same trigger pull.
     /// </summary>
     public bool Quiet;
     // Arcane-End

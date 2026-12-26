@@ -143,7 +143,7 @@ public abstract partial class SharedGunSystem
         // Convert it so angle can go either side.
         var random = _netManager.IsServer ? _spreadRandom.NextFloat(-0.5f, 0.5f) : 0f; // Arcane-Edit: shared predicted spread > authoritative spread
 
-        var angleEv = GetRecoilModifiers(uid, user); // Arcane-Edit: share the native recoil query with its preview
+        var angleEv = GetRecoilModifiers(uid, user); // Arcane-Edit: new GetRecoilModifiersEvent(uid, user ?? uid) and direct RaiseLocalEvent calls > GetRecoilModifiers(uid, user)
 
         // Arcane-Edit-Start: apply flat recoil angle bonus without clamping to MaxAngleModified
         var effectiveTheta = angleEv.Apply(comp.CurrentAngle).Theta;
