@@ -49,6 +49,7 @@
   id: SpawnPointGhostCorticalBorer
   name: ghost role spawn point
   suffix: cortical borer
+  description: A spawn point for the cortical borer ghost role.
   categories: [ Spawner ]
   components:
   - type: GhostRole

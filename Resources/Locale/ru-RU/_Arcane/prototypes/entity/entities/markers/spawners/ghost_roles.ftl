@@ -4,3 +4,4 @@ ent-SpawnPointSkeletonPirate = криокапсула скелета-пират�
 
 ent-SpawnPointGhostCorticalBorer = спавнер роли призрака
     .suffix = Кортикальный паразит
+    .desc = Точка появления для роли кортикального паразита.
