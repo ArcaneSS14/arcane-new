@@ -8,6 +8,8 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class MaterialEjectionUiTest : InteractionTest
 {
+    private static readonly ProtoId<MaterialPrototype> SteelMaterial = "Steel";
+
     [Test]
     public async Task EjectionRequiresAnOpenMaterialInterface()
     {
@@ -16,9 +18,9 @@ public sealed class MaterialEjectionUiTest : InteractionTest
         var sheetVolume = 0;
         await Server.WaitAssertion(() =>
         {
-            sheetVolume = storage.GetSheetVolume(ProtoMan.Index<MaterialPrototype>("Steel"));
+            sheetVolume = storage.GetSheetVolume(ProtoMan.Index(SteelMaterial));
             Assert.That(sheetVolume, Is.Positive);
-            Assert.That(storage.TryChangeMaterialAmount(STarget!.Value, "Steel", 2 * sheetVolume), Is.True);
+            Assert.That(storage.TryChangeMaterialAmount(STarget!.Value, SteelMaterial, 2 * sheetVolume), Is.True);
             SEntMan.RemoveComponent<ApcPowerReceiverComponent>(STarget.Value);
             SUiSys.OpenUi(STarget.Value, LatheUiKey.Key, SPlayer);
             Assert.That(SUiSys.IsUiOpen(STarget.Value, LatheUiKey.Key, SPlayer), Is.True);
@@ -46,12 +48,12 @@ public sealed class MaterialEjectionUiTest : InteractionTest
             {
                 Assert.That(CUiSys.IsUiOpen(CTarget!.Value, LatheUiKey.Key, CPlayer), Is.True);
                 UiMan.GetUIController<MaterialStorageUIController>()
-                    .SendLatheEjectMessage(CTarget.Value, LatheUiKey.Key, "Steel", 1);
+                    .SendLatheEjectMessage(CTarget.Value, LatheUiKey.Key, SteelMaterial, 1);
             });
             await RunTicks(15);
         }
 
         Task AssertAmount(int amount) => Server.WaitAssertion(() =>
-            Assert.That(storage.GetMaterialAmount(STarget!.Value, "Steel"), Is.EqualTo(amount)));
+            Assert.That(storage.GetMaterialAmount(STarget!.Value, SteelMaterial), Is.EqualTo(amount)));
     }
 }

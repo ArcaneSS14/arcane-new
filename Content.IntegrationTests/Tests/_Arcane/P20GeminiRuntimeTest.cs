@@ -30,6 +30,8 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class P20GeminiRuntimeTest : InteractionTest
 {
+    private static readonly EntProtoId MonozygoticProjector = "ClothingBeltMonozygoticHoloProjector";
+
     [Test]
     public async Task GeminiRecallsAndReleasesOriginalItemsAndMindOnRemoval()
     {
@@ -102,7 +104,7 @@ public sealed class P20GeminiRuntimeTest : InteractionTest
             Assert.That(scientist.Role.Id, Is.EqualTo("JobScientist"));
             Assert.That(scientist.Time, Is.EqualTo(TimeSpan.FromHours(5)));
 
-            var monozygotic = ProtoMan.Index<EntityPrototype>("ClothingBeltMonozygoticHoloProjector");
+            var monozygotic = ProtoMan.Index(MonozygoticProjector);
             Assert.That(monozygotic.TryComp<CloneProjectorComponent>(out var mono, SEntMan.ComponentFactory), Is.True);
             Assert.That(mono!.GhostRoleBanAntag, Is.EqualTo(data.GhostRoleBanAntag));
             var monoRequirements = mono!.GhostRoleRequirements;
