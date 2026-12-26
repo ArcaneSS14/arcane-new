@@ -24,7 +24,6 @@ using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
-using ClientInstrumentSystem = Content.Client.Instruments.InstrumentSystem;
 using ServerInstrumentComponent = Content.Server.Instruments.InstrumentComponent;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -187,7 +186,9 @@ public sealed class P10SiliconRuntimeTest : InteractionTest
         var session = ServerSession!;
         var previous = session.AttachedEntity;
         EntityUid ipc = default;
+        NetEntity ipcNet = default;
         NetEntity actionNet = default;
+        var disconnectQueued = false;
 
         void SetCharge(float fraction)
         {
@@ -204,11 +205,23 @@ public sealed class P10SiliconRuntimeTest : InteractionTest
         bool OpenInstrument() => SEntMan.System<SharedActionsSystem>()
             .TryPerformAction(ipc, new RequestPerformActionEvent(actionNet));
 
+        void DisconnectBeforeMidiState(object? sender, object message)
+        {
+            if (disconnectQueued || message is not InstrumentStartMidiEvent start || start.Uid != ipcNet)
+                return;
+
+            // The test transport queues disconnect, then dispatches the session event in this tick.
+            // Prevent the headless client from receiving playback state or initializing native audio.
+            session.Channel.Disconnect("IPC MIDI power test");
+            disconnectQueued = true;
+        }
+
         try
         {
             await Server.WaitAssertion(() =>
             {
                 ipc = SSpawnAtPosition("MobIPC", Center);
+                ipcNet = SEntMan.GetNetEntity(ipc);
                 Server.PlayerMan.SetAttachedEntity(session, ipc);
                 var action = SComp<HarpySingerComponent>(ipc).MidiAction;
                 Assert.That(action, Is.Not.Null);
@@ -221,16 +234,10 @@ public sealed class P10SiliconRuntimeTest : InteractionTest
             await Pair.RunUntilSynced();
             var clientIpc = ToClientUid(ipc);
             await Client.WaitAssertion(() =>
-            {
-                Assert.That(CUiSys.IsUiOpen(clientIpc, InstrumentUiKey.Key, clientIpc), Is.True);
-                CEntMan.System<ClientInstrumentSystem>().SetupRenderer(clientIpc, fromStateChange: false);
-            });
+                Assert.That(CUiSys.IsUiOpen(clientIpc, InstrumentUiKey.Key, clientIpc), Is.True));
 
-            await Pair.ReallyBeIdle(5);
             await Server.WaitAssertion(() =>
             {
-                Assert.That(SComp<ServerInstrumentComponent>(ipc).Playing, Is.True);
-
                 SetCharge(0);
                 Assert.That(IsOpen(), Is.False);
                 Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.False);
@@ -239,36 +246,67 @@ public sealed class P10SiliconRuntimeTest : InteractionTest
                 Assert.That(IsOpen(), Is.False);
             });
 
-            await Pair.RunUntilSynced();
+            await Client.WaitAssertion(() =>
+            {
+                // Send the same start event as SetupRenderer, without allocating a soundfont renderer.
+                Assert.That(CUiSys.IsUiOpen(clientIpc, InstrumentUiKey.Key, clientIpc), Is.True);
+                CEntMan.EntityNetManager.SendSystemNetworkMessage(new InstrumentStartMidiEvent(CEntMan.GetNetEntity(clientIpc)));
+            });
+            await Pair.ReallyBeIdle(5);
+            await Client.WaitAssertion(() =>
+                Assert.That(CUiSys.IsUiOpen(clientIpc, InstrumentUiKey.Key, clientIpc), Is.False));
             await Server.WaitAssertion(() =>
             {
+                Assert.That(IsOpen(), Is.False);
+                Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.False);
+                Assert.That(SComp<ServerInstrumentComponent>(ipc).Playing, Is.False);
                 SetCharge(0.5f);
                 Assert.That(OpenInstrument(), Is.True);
                 Assert.That(IsOpen(), Is.True);
             });
             await Pair.RunUntilSynced();
+            await Pair.SyncTicks(0);
 
-            await Server.WaitAssertion(() =>
-            {
-                SetCharge(0);
-                Assert.That(IsOpen(), Is.False);
-            });
+            await Server.WaitPost(() => SEntMan.EntityNetManager.ReceivedSystemMessage += DisconnectBeforeMidiState);
             await Client.WaitAssertion(() =>
             {
-                // A normal start request from the client that has not yet received the closure.
                 Assert.That(CUiSys.IsUiOpen(clientIpc, InstrumentUiKey.Key, clientIpc), Is.True);
-                CEntMan.System<ClientInstrumentSystem>().SetupRenderer(clientIpc, fromStateChange: false);
+                CEntMan.EntityNetManager.SendSystemNetworkMessage(new InstrumentStartMidiEvent(CEntMan.GetNetEntity(clientIpc)));
             });
-            await Pair.ReallyBeIdle(5);
+
+            // Only one server tick: handle the real start request before processing the queued disconnect.
+            await Server.WaitRunTicks(1);
             await Server.WaitAssertion(() =>
             {
+                Assert.That(disconnectQueued, Is.True);
+                Assert.That(session.Channel.IsConnected, Is.True);
+                Assert.That(session.AttachedEntity, Is.EqualTo(ipc));
+                Assert.That(IsOpen(), Is.True);
+                Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.True);
+                Assert.That(SComp<ServerInstrumentComponent>(ipc).Playing, Is.True);
+
+                SetCharge(0);
+                Assert.That(IsOpen(), Is.False);
                 Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.False);
                 Assert.That(SComp<ServerInstrumentComponent>(ipc).Playing, Is.False);
+                Assert.That(session.Channel.IsConnected, Is.True);
+                Assert.That(session.AttachedEntity, Is.EqualTo(ipc));
+                OpenInstrument();
+                Assert.That(IsOpen(), Is.False);
             });
         }
         finally
         {
-            await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(session, previous));
+            await Server.WaitPost(() =>
+            {
+                SEntMan.EntityNetManager.ReceivedSystemMessage -= DisconnectBeforeMidiState;
+                if (session.Channel.IsConnected)
+                    Server.PlayerMan.SetAttachedEntity(session, previous);
+            });
+
+            // The client processes the already-queued disconnect before any playback messages.
+            if (disconnectQueued)
+                await Pair.ReallyBeIdle(1);
         }
     }
 

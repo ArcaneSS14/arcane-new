@@ -194,7 +194,7 @@ public sealed class BloodCultTest : InteractionTest
 
         var specifier = SProtoMan.Index(CultistSpecifier);
 
-        var dummies = await Server.AddDummySessions(4); // Arcane-Edit: AddDummySession() > AddDummySessions(4)
+        var dummies = await Server.AddDummySessions(5); // Arcane-Edit: AddDummySession() > AddDummySessions(5)
 
         await Server.WaitAssertion(() =>
         {
@@ -202,6 +202,7 @@ public sealed class BloodCultTest : InteractionTest
 
             var (antag, rule) = StartRule();
             Assert.That(rule.OfferingTarget, Is.EqualTo(SPlayer), "Blood cult rule didn't pick an offering target");
+            Assert.That(SComp<BloodCultTargetComponent>(SPlayer).Rule, Is.EqualTo(rule.Owner)); // Arcane
             Assert.That(rule.RitualAreas.Count, Is.EqualTo(rule.AreaCount), "Blood cult rule didn't start with enough ritual areas");
 
             var (mob, mind) = SpawnWithMind(dummies[0], coords); // Arcane-Edit: dummy > dummies[0]
@@ -228,7 +229,47 @@ public sealed class BloodCultTest : InteractionTest
             Assert.That(otherRule.OfferingTarget, Is.EqualTo(otherTarget));
             var (otherCultist, otherMind) = SpawnWithMind(dummies[3], coords);
             _antag.ForceMakeAntag(dummies[3], otherAntag, specifier);
-            otherRule.TargetSacrificed = true;
+
+            // The marker owns transform notifications and preserves the deadline off station.
+            var targetMarker = SComp<BloodCultTargetComponent>(otherTarget);
+            Assert.That(targetMarker.Rule, Is.EqualTo(otherRule.Owner));
+            var metadata = SEntMan.System<MetaDataSystem>();
+            metadata.RemoveFlag(otherTarget, MetaDataFlags.ExtraTransformEvents);
+            Assert.That(SComp<MetaDataComponent>(otherTarget).Flags.HasFlag(MetaDataFlags.ExtraTransformEvents), Is.True);
+
+            var originalCoords = SComp<TransformComponent>(otherTarget).Coordinates;
+            var offStation = MapSystem.CreateGridEntity(MapData.MapId);
+            Transform.SetCoordinates(offStation, new EntityCoordinates(MapData.MapUid, new Vector2(30f, 0f)));
+            MapSystem.SetTile(offStation, Vector2i.Zero, new Tile(TileMan["Plating"].TileId));
+            var exileTime = Server.ResolveDependency<IGameTiming>().CurTime;
+            Transform.SetCoordinates(otherTarget, new EntityCoordinates(offStation, new Vector2(0.5f, 0.5f)));
+            Assert.That(SComp<TransformComponent>(otherTarget).GridUid, Is.EqualTo(offStation.Owner));
+            Assert.That(targetMarker.NextExiled, Is.EqualTo(exileTime + targetMarker.ExileTime));
+
+            // Model elapsed exile without spending 30 seconds of integration ticks.
+            targetMarker.NextExiled = exileTime + TimeSpan.FromSeconds(5);
+            Transform.SetCoordinates(otherTarget, new EntityCoordinates(MapData.MapUid, new Vector2(40f, 0f)));
+            Assert.That(SComp<TransformComponent>(otherTarget).GridUid, Is.Null);
+            Assert.That(targetMarker.NextExiled, Is.EqualTo(exileTime + TimeSpan.FromSeconds(5)));
+            Transform.SetCoordinates(otherTarget, originalCoords);
+            Assert.That(SComp<TransformComponent>(otherTarget).GridUid, Is.EqualTo(MapData.Grid.Owner));
+            Assert.That(targetMarker.NextExiled, Is.Null);
+            SDel(offStation.Owner);
+
+            // Removing one cult's target must update only that cult, before networking its next state.
+            var (replacementTarget, replacementTargetMind) = SpawnWithMind(dummies[4], coords);
+            SDel(otherTargetMind);
+            SDel(otherTarget);
+            Assert.That(otherRule.OfferingTarget, Is.EqualTo(replacementTarget));
+            Assert.That(SComp<BloodCultTargetComponent>(replacementTarget).Rule, Is.EqualTo(otherRule.Owner));
+            Assert.That(otherRule.TargetSacrificed, Is.False);
+            Assert.That(rule.OfferingTarget, Is.EqualTo(SPlayer));
+
+            SDel(replacementTargetMind);
+            SDel(replacementTarget);
+            Assert.That(otherRule.OfferingTarget, Is.Null);
+            Assert.That(otherRule.TargetSacrificed, Is.True, "Without another eligible victim, the cult cannot be left with an impossible sacrifice.");
+            Assert.That(rule.OfferingTarget, Is.EqualTo(SPlayer));
             var otherRending = SSpawn(CultRuneRending, coords);
             _cult.SetCultRule(otherRending, otherAntag);
             Assert.That(_cult.GetRule(otherCultist)?.Owner, Is.EqualTo(otherRule.Owner));
@@ -274,8 +315,6 @@ public sealed class BloodCultTest : InteractionTest
             SDel(otherCultist);
             SDel(otherRending);
             SDel(otherAntag);
-            SDel(otherTargetMind);
-            SDel(otherTarget);
             SDel(rending);
             SDel(spawned.Owner);
             SDel(observerMind);
@@ -283,7 +322,20 @@ public sealed class BloodCultTest : InteractionTest
             // Arcane-End
             SDel(mind);
             SDel(harvester); // Arcane
+            // Arcane-Start: Releasing a target must not remove another component's transform notification flag.
+            var tracker = SEntMan.AddComponent<StationTrackerComponent>(SPlayer);
+            _station.SetStation((SPlayer, tracker), rule.Station);
+            // Arcane-End
             SDel(antag);
+            // Arcane-Start: A removed rule must release its target for immediate same-tick reselection.
+            Assert.That(SHasComp<BloodCultTargetComponent>(SPlayer), Is.False);
+            Assert.That(SComp<MetaDataComponent>(SPlayer).Flags.HasFlag(MetaDataFlags.ExtraTransformEvents), Is.True);
+            Assert.That(_ticker.StartGameRule(GameRule, out var next), Is.True);
+            var nextRule = SComp<BloodCultRuleComponent>(next!.Value.Owner);
+            Assert.That(nextRule.OfferingTarget, Is.EqualTo(SPlayer));
+            SDel(next.Value.Owner);
+            SRemComp<StationTrackerComponent>(SPlayer);
+            // Arcane-End
         });
         }
         catch (Exception e)
