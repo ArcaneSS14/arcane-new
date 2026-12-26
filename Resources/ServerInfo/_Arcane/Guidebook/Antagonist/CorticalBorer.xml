@@ -1,0 +1,59 @@
+<Document>
+
+  # Cortical Borer
+
+  <Box>
+    <GuideEntityEmbed Entity="MobCorticalBorer"/>
+  </Box>
+
+  Cortical borers are worm-like parasites that burrow into a creature's brain and live off its body. They can reportedly communicate with their hosts, often persuading them to do things for reasons of their own.
+
+  ## Antagonist objectives
+
+  - Find at least 3 voluntary hosts.
+  - Lay at least 5 eggs.
+  - Survive until the end of the round.
+
+  ### Injecting chemicals
+
+  <Box>
+    <GuideEntityEmbed Entity="Beaker"/>
+  </Box>
+
+  A cortical borer can inject reagents into its host. These can be either beneficial or harmful.
+
+  ### Checking blood
+
+  <Box>
+    <GuideEntityEmbed Entity="HandheldHealthAnalyzer"/>
+  </Box>
+
+  A cortical borer can examine its host's blood to assess their condition.
+
+  ### Taking control
+
+  <Box>
+    <GuideEntityEmbed Entity="OrganHumanBrain"/>
+  </Box>
+
+  A cortical borer can take full control of an unwilling host with a mind or a ghost role for up to 40 seconds. There is no time limit for willing hosts or bodies with neither a mind nor a ghost role.
+
+  ### Laying eggs
+
+  <Box>
+    <GuideEntityEmbed Entity="CorticalBorerEgg"/>
+  </Box>
+
+  While inside a host, a cortical borer can spend chemical points to lay an egg. Taking control of the host's body is not required.
+
+  ## How can they be stopped?
+
+  <Box>
+    <GuideEntityEmbed Entity="JugSugar"/>
+    <GuideEntityEmbed Entity="ModsuitHelmet"/>
+  </Box>
+
+  Although these creatures can be helpful, letting them into your body carries risks. Only helmets that currently cover the mouth and prevent eating and drinking protect against infestation. An ordinary open helmet will not protect you. Sugar in the bloodstream prevents infestation and blocks most active abilities of a borer already inside, including taking control; checking blood and relinquishing control remain available. Brain surgery can remove borers, but consuming sugar beforehand is recommended so the borer cannot take control during the operation.
+  If a borer has taken control of a crewmate, you may notice unusually unnatural movements.
+
+</Document>

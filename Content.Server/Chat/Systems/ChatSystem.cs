@@ -29,6 +29,7 @@ using Robust.Shared.Console;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Replays;
+using Content.Shared.Database; // Arcane
 
 namespace Content.Server.Chat.Systems;
 
@@ -231,6 +232,18 @@ public sealed partial class ChatSystem : SharedChatSystem
 
         message = SanitizeInGameICMessage(source, message, out var emoteStr, shouldCapitalize, shouldPunctuate, shouldCapitalizeTheWordI);
 
+        // Arcane-Start: route explicitly addressed speech before emotes and radio processing.
+        var targetEv = new CheckTargetedSpeechEvent();
+        RaiseLocalEvent(source, targetEv);
+        var targetedType = language.SpeechOverride.ChatTypeOverride ?? desiredType;
+        if ((targetEv.Handled || targetEv.Targets.Count > 0) && !targetEv.ChatTypeIgnore.Contains(targetedType))
+        {
+            if (targetEv.Targets.Count > 0 && !string.IsNullOrEmpty(message))
+                SendEntityDirect(source, message, range, nameOverride, language, targetEv.Targets, hideLog, ignoreActionBlocker);
+            return;
+        }
+        // Arcane-End
+
         // Was there an emote in the message? If so, send it.
         if (player != null && emoteStr != message && emoteStr != null)
         {
@@ -347,7 +360,68 @@ public sealed partial class ChatSystem : SharedChatSystem
                 break;
         }
     }
+    // Arcane-Start
+    private void SendEntityDirect(
+        EntityUid source,
+        string originalMessage,
+        ChatTransmitRange range,
+        string? nameOverride,
+        LanguagePrototype language,
+        List<EntityUid> recipients,
+        bool hideLog = false,
+        bool ignoreActionBlocker = false)
+    {
+        if (!_actionBlocker.CanSpeak(source) && !ignoreActionBlocker)
+            return;
+
+        var message = TransformSpeech(source, FormattedMessage.RemoveMarkupOrThrow(originalMessage), language);
+        if (message.Length == 0)
+            return;
+
+        var name = nameOverride;
+        if (name == null)
+        {
+            var nameEv = new TransformSpeakerNameEvent(source, Name(source));
+            RaiseLocalEvent(source, nameEv);
+            name = nameEv.VoiceName;
+        }
+
+        name = FormattedMessage.EscapeText(name);
+        var wrappedMessage = Loc.GetString("chat-manager-entity-say-direct-wrap-message",
+            ("entityName", name),
+            ("message", FormattedMessage.EscapeText(message)));
+
+        foreach (var (session, data) in GetRecipients(source, WhisperMuffledRange))
+        {
+            if (session.AttachedEntity is not { Valid: true } listener ||
+                MessageRangeCheck(session, data, range) != MessageRangeCheckResult.Full ||
+                !recipients.Contains(listener) && !(data.Observer && HasComp<GhostComponent>(listener)))
+                continue;
+
+            _chatManager.ChatMessageToOne(
+                ChatChannel.CollectiveMind,
+                message,
+                wrappedMessage,
+                source,
+                false,
+                session.Channel);
+        }
+
+        if (!hideLog)
+            _adminLogger.Add(LogType.Chat, LogImpact.Low,
+                $"Direct message from {ToPrettyString(source):user} as {name}: {originalMessage}.");
+    }
+    // Arcane-End
 }
+
+// Arcane-Start
+public sealed class CheckTargetedSpeechEvent : EntityEventArgs
+{
+    public bool Handled;
+    public readonly List<InGameICChatType> ChatTypeIgnore = [];
+    public readonly List<EntityUid> Targets = [];
+}
+// Arcane-End
 
 /// <summary>
 ///     This event is raised before chat messages are sent out to clients. This enables some systems to send the chat

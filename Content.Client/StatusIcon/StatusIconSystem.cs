@@ -97,6 +97,9 @@ public sealed partial class StatusIconSystem : SharedStatusIconSystem
         if (data.ShowTo != null && !_entityWhitelist.IsValid(data.ShowTo, viewer))
             return false;
 
+        if (TryComp<StatusIconComponent>(ent, out var statusIcons) && statusIcons.HideFromOthers) // Arcane
+            return false;
+
         return true;
     }
 }
