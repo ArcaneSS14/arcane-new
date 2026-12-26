@@ -207,7 +207,7 @@
   - type: Stamina
     baseCritThreshold: 75
   - type: TypingIndicator
-    proto: alien
+    proto: felinid
   - type: PseudoItem
     storedOffset: 0,17
     shape:
