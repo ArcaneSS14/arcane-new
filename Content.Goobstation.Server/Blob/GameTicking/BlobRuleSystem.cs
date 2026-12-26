@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 using Content.Goobstation.Common.Blob;
 using Content.Goobstation.Shared.Blob.Components;
 using Content.Goobstation.Shared.GameTicking.Rules;
@@ -12,7 +10,6 @@ using Content.Server.RoundEnd;
 using Content.Server.Shuttles.Systems;
 using Content.Shared.AlertLevel;
 using Content.Shared.Antag;
-using Content.Shared.Audio;
 using Content.Shared.Destructible;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
@@ -39,35 +36,63 @@ public sealed partial class BlobRuleSystem : GameRuleSystem<BlobRuleComponent>
     private static readonly ProtoId<AlertLevelPrototype> StationAlertCritical = "DeltaBlob";
     private static readonly ProtoId<AlertLevelPrototype> StationAlertDetected = "Red";
 
+    // Arcane-Edit-Start: Sample live capture cells only at the existing interval or a scheduled victory deadline.
     protected override void ActiveTick(EntityUid uid, BlobRuleComponent component, GameRuleComponent gameRule, float frameTime)
     {
-        component.Accumulator += frameTime;
-
-        if (component.Accumulator < 10)
+        var now = Timing.CurTime;
+        if (_victoryCommitted || GameTicker.RunLevel != GameRunLevel.InRound ||
+            now < _nextCaptureCheck && (_nextVictoryCheck is not { } deadline || now < deadline))
             return;
 
-        component.Accumulator = 0;
+        _nextCaptureCheck = now + CaptureCheckInterval;
+        _nextVictoryCheck = null;
 
-        var check = new Dictionary<EntityUid, long>();
-        var blobCoreQuery = EntityQueryEnumerator<BlobCoreComponent, MetaDataComponent, TransformComponent>();
-        while (blobCoreQuery.MoveNext(out var ent, out var comp, out var md, out var xform))
+        RefreshCaptureCounts();
+        _sampleGrids.Clear();
+        _sampleGrids.AddRange(_captureGrids.Values);
+        foreach (var state in _sampleGrids)
         {
-            if (TerminatingOrDeleted(ent, md) ||
-                !CheckBlobInStation(ent, xform, out var stationUid))
+            if (!IsActiveGrid(state))
             {
+                ResetCapture(state);
                 continue;
             }
 
-            check.TryAdd(stationUid, 0);
+            if (state.Stage == BlobStage.TheEnd)
+                continue;
 
-            check[stationUid] += comp.BlobTiles.Count;
+            if (state.NeedsReset)
+            {
+                ResetCapture(state);
+            }
+
+            if (state.Cores.Count == 0)
+            {
+                ResetCapture(state);
+                continue;
+            }
+
+            state.FirstCoreAt ??= now;
+            if (CheckChangeStage(state, component, now))
+            {
+                CommitVictory(state, component);
+                return;
+            }
+
+            if (state.Warning.Deadline is { } victory && (_nextVictoryCheck is not { } next || victory < next))
+                _nextVictoryCheck = victory;
+
+            if (!state.FixedThresholds && state.Stage == BlobStage.Default && state.FirstCoreAt is { } spawned)
+            {
+                var detection = spawned + component.DetectionDelay;
+                if (detection < _nextCaptureCheck)
+                    _nextCaptureCheck = detection;
+            }
         }
 
-        foreach (var (station, tiles) in check)
-        {
-            CheckChangeStage(station, component, tiles);
-        }
+        UpdateRuleStages(component);
     }
+    // Arcane-Edit-End
 
     private bool CheckBlobInStation(EntityUid blobCore, TransformComponent? xform, out EntityUid stationUid)
     {
@@ -83,42 +108,43 @@ public sealed partial class BlobRuleSystem : GameRuleSystem<BlobRuleComponent>
         return true;
     }
 
-    private void CheckChangeStage(
-        Entity<StationBlobConfigComponent?> stationUid,
-        BlobRuleComponent blobRuleComp,
-        long blobTilesCount)
+    // Arcane-Edit-Start
+    private bool CheckChangeStage(GridCapture state, BlobRuleComponent blobRuleComp, TimeSpan now)
     {
-        Resolve(stationUid, ref stationUid.Comp, false);
+        var station = state.Station;
+        var stationName = Name(station);
+        var blobTilesCount = state.Cells.Count;
+        var detected = blobTilesCount >= state.Detect ||
+            !state.FixedThresholds && state.FirstCoreAt is { } spawned && now - spawned >= blobRuleComp.DetectionDelay;
 
-        var stationName = Name(stationUid);
-
-        if (blobTilesCount >= (stationUid.Comp?.StageBegin ?? StationBlobConfigComponent.DefaultStageBegin)
-            && _roundEnd.ExpectedCountdownEnd != null
-            && !_emergency.EmergencyShuttleArrived)
+        if ((detected || state.Stage != BlobStage.Default) && _roundEnd.ExpectedCountdownEnd != null)
         {
-            _roundEnd.CancelRoundEndCountdown(forceRecall: true);
-            _chat.DispatchStationAnnouncement(stationUid,
-                Loc.GetString("blob-alert-recall-shuttle"),
-                Loc.GetString("Station"),
-                false,
-                null,
-                Color.Red);
+            if (!_emergency.EmergencyShuttleArrived)
+            {
+                _roundEnd.CancelRoundEndCountdown(forceRecall: true);
+                _chat.DispatchStationAnnouncement(station,
+                    Loc.GetString("blob-alert-recall-shuttle"),
+                    Loc.GetString("Station"),
+                    false,
+                    null,
+                    Color.Red);
+            }
+            else if (!state.ShuttleArrivedAnnounced)
+            {
+                state.ShuttleArrivedAnnounced = true;
+                _chat.DispatchStationAnnouncement(station,
+                    Loc.GetString("blob-alert-shuttle-arrived"),
+                    Loc.GetString("Station"),
+                    false,
+                    null,
+                    Color.OrangeRed);
+            }
         }
-        else if (blobTilesCount >= (stationUid.Comp?.StageBegin ?? StationBlobConfigComponent.DefaultStageBegin)
-                 && _roundEnd.ExpectedCountdownEnd != null && _emergency.EmergencyShuttleArrived)
-        {
-            _chat.DispatchStationAnnouncement(stationUid,
-                Loc.GetString("blob-alert-shuttle-arrived"),
-                Loc.GetString("Station"),
-                false,
-                null,
-                Color.OrangeRed);
-        }
 
-        switch (blobRuleComp.Stage)
+        switch (state.Stage)
         {
-            case BlobStage.Default when blobTilesCount >= (stationUid.Comp?.StageBegin ?? StationBlobConfigComponent.DefaultStageBegin):
-                blobRuleComp.Stage = BlobStage.Begin;
+            case BlobStage.Default when detected:
+                state.Stage = BlobStage.Begin;
 
                 _chat.DispatchGlobalAnnouncement(
                     Loc.GetString("blob-alert-detect"),
@@ -127,14 +153,10 @@ public sealed partial class BlobRuleSystem : GameRuleSystem<BlobRuleComponent>
                     null,
                     Color.Red);
 
-                if (blobRuleComp.DetectedAudio is { } detectedAudio)
-                    // Station is the source here because that's the only UID we have in this method. Гойда.
-                    _sound.DispatchStationEventMusic(stationUid, detectedAudio, StationEventMusicType.Blob, detectedAudio.Params);
+                return false;
 
-                _alertLevel.SetLevel(stationUid.Owner, StationAlertDetected, force: true);
-                return;
-            case BlobStage.Begin when blobTilesCount >= (stationUid.Comp?.StageCritical ?? StationBlobConfigComponent.DefaultStageCritical):
-                blobRuleComp.Stage = BlobStage.Critical;
+            case BlobStage.Begin when blobTilesCount >= state.Critical:
+                state.Stage = BlobStage.Critical;
                 _chat.DispatchGlobalAnnouncement(
                     Loc.GetString("blob-alert-critical-cburn"),
                     stationName,
@@ -142,26 +164,61 @@ public sealed partial class BlobRuleSystem : GameRuleSystem<BlobRuleComponent>
                     blobRuleComp.CriticalAudio,
                     Color.Red);
 
-                if (blobRuleComp.CriticalAudio is { } criticalAudio)
+                if (!blobRuleComp.BlobCBurnCalled)
                 {
-                    _sound.StopStationEventMusic(stationUid, StationEventMusicType.Blob);
-                    _sound.DispatchStationEventMusic(stationUid, criticalAudio, StationEventMusicType.Blob, criticalAudio.Params);
+                    _ticker.StartGameRule(blobRuleComp.BlobCBurnEvent);
+                    var rules = QueryActiveRules();
+                    while (rules.MoveNext(out _, out var active, out _, out _))
+                        active.BlobCBurnCalled = true;
                 }
 
-                if (!blobRuleComp.BlobCBurnCalled)
-                    _ticker.StartGameRule(blobRuleComp.BlobCBurnEvent);
-                blobRuleComp.BlobCBurnCalled = true;
+                return false;
 
-                _alertLevel.SetLevel(stationUid.Owner, StationAlertCritical, true, true, true, true);
-                return;
+            case BlobStage.Critical:
+                if (state.Warning.Deadline != null)
+                {
+                    // Ordinary tile loss does not revoke critical mass, but losing the winning cohort can.
+                    switch (state.Warning.Check(now, state.Cores, blobTilesCount >= state.Target))
+                    {
+                        case WarningResult.Waiting:
+                            return false;
+                        case WarningResult.Cancelled:
+                            _chat.DispatchGlobalAnnouncement(
+                                Loc.GetString("blob-alert-victory-averted"),
+                                stationName,
+                                true,
+                                null,
+                                Color.Red);
+                            return false;
+                    }
+                }
+                else
+                {
+                    if (blobTilesCount < state.Target)
+                        return false;
 
-            case BlobStage.Critical when blobTilesCount >= (stationUid.Comp?.StageTheEnd ?? StationBlobConfigComponent.DefaultStageEnd):
-                blobRuleComp.Stage = BlobStage.TheEnd;
-                _roundEnd.EndRound();
-                _sound.StopStationEventMusic(stationUid, StationEventMusicType.Blob);
-                return;
+                    if (!state.FixedThresholds)
+                    {
+                        state.Warning.Start(now, blobRuleComp.VictoryWarning, state.Cores);
+                        _alertLevel.SetLevel(station, StationAlertCritical, true, true, true, true);
+                        _chat.DispatchGlobalAnnouncement(
+                            Loc.GetString("blob-alert-victory-warning", ("seconds", (int) Math.Ceiling(blobRuleComp.VictoryWarning.TotalSeconds))),
+                            stationName,
+                            true,
+                            null,
+                            Color.Red);
+                        return false;
+                    }
+                }
+
+                state.Stage = BlobStage.TheEnd;
+                state.Warning.Reset();
+                return true;
         }
+
+        return false;
     }
+    // Arcane-Edit-End
 
     public void MakeBlob(EntityUid player)
     {

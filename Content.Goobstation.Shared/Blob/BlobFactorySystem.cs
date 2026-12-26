@@ -64,6 +64,17 @@ public sealed partial class BlobFactorySystem : EntitySystem
         return true;
     }
 
+    // Arcane-Start
+    /// <summary>
+    /// Associates a pod with its core and initializes its smoke with the core's chemistry.
+    /// </summary>
+    public void InitializePod(Entity<BlobPodComponent> pod, Entity<BlobCoreComponent> core)
+    {
+        pod.Comp.Core = core;
+        FillSmokeGas(pod, core.Comp.CurrentChem);
+    }
+    // Arcane-End
+
     private void FillSmokeGas(Entity<BlobPodComponent> ent, ProtoId<BlobChemPrototype> id)
     {
         var chem = ProtoMan.Index(id);
@@ -100,8 +111,7 @@ public sealed partial class BlobFactorySystem : EntitySystem
         ent.Comp.BlobPods.Add(pod);
         Dirty(ent);
         var blobPod = EnsureComp<BlobPodComponent>(pod);
-        blobPod.Core = args.Core;
-        FillSmokeGas((pod, blobPod), args.Core.Comp.CurrentChem);
+        InitializePod((pod, blobPod), args.Core); // Arcane-Edit: inline chemistry initialization > reusable pod initialization
 
         ent.Comp.Accumulator = 0;
     }

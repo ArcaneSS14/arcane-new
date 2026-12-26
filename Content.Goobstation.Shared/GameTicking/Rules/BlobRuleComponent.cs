@@ -18,9 +18,19 @@ public sealed partial class BlobRuleComponent : Component
     [DataField]
     public BlobStage Stage = BlobStage.Default;
 
-    // TODO: kill
-    [ViewVariables]
-    public float Accumulator = 0f;
+    // Arcane-Edit-Start
+    /// <summary>
+    /// Maximum time an outbreak can remain unannounced after core placement.
+    /// </summary>
+    [DataField]
+    public TimeSpan DetectionDelay = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Grace period between reaching critical mass and winning the round.
+    /// </summary>
+    [DataField]
+    public TimeSpan VictoryWarning = TimeSpan.FromSeconds(45);
+    // Arcane-Edit-End
 
     /// <summary>
     /// The shuttle event used for the blob CBurn autocall.
