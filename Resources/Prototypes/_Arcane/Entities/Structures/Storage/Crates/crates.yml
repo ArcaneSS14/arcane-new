@@ -307,17 +307,6 @@
     access: [["Salvage"]]
 
 - type: entity
-  parent: [ CrateBaseSecure, CrateRadiation ]
-  id: CrateRadiationSecure
-  components:
-  - type: Icon
-    sprite: _Arcane/Structures/Storage/Crates/radiation_secure.rsi
-  - type: Sprite
-    sprite: _Arcane/Structures/Storage/Crates/radiation_secure.rsi
-  - type: AccessReader
-    access: [["Engineering"]]
-
-- type: entity
   parent: [ CrateBaseSecure, CrateSELF ]
   id: CrateSELFSecure
   components:

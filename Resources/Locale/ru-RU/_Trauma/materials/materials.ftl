@@ -9,3 +9,5 @@ materials-plasteel-ingot = пласталевый слиток
 materials-whetstone = точильный камень
 materials-bracing = распорка
 materials-drillhead = буровая головка
+
+materials-lead = свинец
