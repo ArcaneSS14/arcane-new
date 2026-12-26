@@ -43,8 +43,9 @@ public sealed partial class MouseSwarmSystem : EntitySystem
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedMapSystem _map = default!;
 
-    private readonly List<(EntProtoId Proto, EntityUid Host, MapCoordinates Coords)> _pendingDrops = new();
+    private readonly List<(EntProtoId Proto, EntityUid Host, MapCoordinates Coords, EntityUid? Map)> _pendingDrops = new();
 
     public override void Initialize()
     {
@@ -65,13 +66,27 @@ public sealed partial class MouseSwarmSystem : EntitySystem
         if (_pendingDrops.Count == 0)
             return;
 
-        foreach (var (proto, host, coords) in _pendingDrops)
+        foreach (var (proto, host, coords, map) in _pendingDrops)
         {
-            var dropped = Exists(host) ? SpawnNextToOrDrop(proto, host) : Spawn(proto, coords);
+            EntityUid dropped;
+            if (!TerminatingOrDeleted(host) && !EntityManager.IsQueuedForDeletion(host)
+                && TryGetLiveMap(_transform.GetMapCoordinates(host).MapId, out _))
+                dropped = SpawnNextToOrDrop(proto, host);
+            else if (TryGetLiveMap(coords.MapId, out var savedMap) && savedMap == map)
+                dropped = Spawn(proto, coords);
+            else
+                continue; // The original map may have been deleted before this deferred drop.
+
             _mobState.ChangeMobState(dropped, MobState.Dead);
         }
 
         _pendingDrops.Clear();
+    }
+
+    private bool TryGetLiveMap(MapId id, out EntityUid map)
+    {
+        map = _map.GetMapOrInvalid(id);
+        return map != EntityUid.Invalid && !TerminatingOrDeleted(map) && !EntityManager.IsQueuedForDeletion(map);
     }
 
     private void OnPartDamageDealt(Entity<BodyPartComponent> part, ref DamageDealtEvent args)
@@ -125,13 +140,14 @@ public sealed partial class MouseSwarmSystem : EntitySystem
         killed = Math.Min(killed, ent.Comp.Members.Count);
 
         var coords = _transform.GetMapCoordinates(ent);
+        _map.TryGetMap(coords.MapId, out var map);
         for (var i = 0; i < killed; i++)
         {
             var member = ent.Comp.Members[^1];
             ent.Comp.Members.RemoveAt(ent.Comp.Members.Count - 1);
 
             if (member.Prototype is { } proto)
-                _pendingDrops.Add((proto, ent.Owner, coords));
+                _pendingDrops.Add((proto, ent.Owner, coords, map));
         }
         Dirty(ent);
 

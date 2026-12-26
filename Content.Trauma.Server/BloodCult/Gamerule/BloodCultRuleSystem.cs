@@ -71,6 +71,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     private static readonly Color AnnounceColor = Color.FromHex("#dc143c");
 
     private List<EntityUid> _targets = new();
+    private int? _narSieSummonedRound; // Arcane
 
     public override void Update(float frameTime)
     {
@@ -91,6 +92,28 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
                 PickTarget((rule, comp));
         }
     }
+
+    // Arcane-Start: A removed winning rule must not allow another god in the same round.
+    [SubscribeLocalEvent]
+    private void OnRoundRestartCleanup(RoundRestartCleanupEvent args)
+    {
+        _narSieSummonedRound = null;
+    }
+    // Arcane-End
+
+    // Arcane-Start: Reuse the active rule tick for the delayed cult victory.
+    protected override void ActiveTick(EntityUid uid, BloodCultRuleComponent component, GameRuleComponent gameRule, float frameTime)
+    {
+        base.ActiveTick(uid, component, gameRule, frameTime);
+
+        if (GameTicker.RunLevel != GameRunLevel.InRound ||
+            component.NarSieRoundEndAt is not { } end || _timing.CurTime < end)
+            return;
+
+        component.NarSieRoundEndAt = null;
+        _roundEnd.EndRound();
+    }
+    // Arcane-End
 
     protected override void Started(Entity<BloodCultRuleComponent, GameRuleComponent> ent, ref GameRuleStartedEvent args)
     {
@@ -160,17 +183,29 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     [SubscribeLocalEvent]
     private void OnNarsieSummoned(ref BloodCultNarsieSummonedEvent args)
     {
-        if (_cult.GetRule(args.User) is not { } rule)
+        // Arcane-Edit-Start: Validate the source rune, invoker and active cult before granting victory.
+        if (GameTicker.RunLevel == GameRunLevel.PostRound || !_cult.IsCultist(args.User) ||
+            _cult.GetRule(args.User) is not { } rule || !HasComp<GameRuleComponent>(rule) ||
+            !HasComp<ActiveGameRuleComponent>(rule) || !rule.Comp.TargetSacrificed ||
+            TerminatingOrDeleted(args.Rune) || !TryComp<CultRuneRendingComponent>(args.Rune, out var rending) ||
+            _cult.GetRule(args.Rune)?.Owner != rule.Owner)
         {
-            Log.Error($"Nar'Sie was summoned by a non-cultist {ToPrettyString(args.User)}!?");
-            _roundEnd.EndRound();
+            Log.Debug($"Nar'Sie summon from {ToPrettyString(args.Rune)} by {ToPrettyString(args.User)} rejected.");
             return;
         }
+        // Arcane-Edit-End
+
+        // Arcane-Start: Do not grant a second Nar'Sie victory to another cult this round.
+        if (rule.Comp.NarSieSummoned || _narSieSummonedRound == GameTicker.RoundId)
+            return;
+
+        _narSieSummonedRound = GameTicker.RoundId;
+        // Arcane-End
 
         rule.Comp.NarSieSummoned = true;
         DirtyField(rule, rule.Comp, nameof(BloodCultRuleComponent.NarSieSummoned));
         rule.Comp.WinCondition = CultWinCondition.Win;
-        _roundEnd.EndRound();
+        rule.Comp.NarSieRoundEndAt = _timing.CurTime + rule.Comp.NarSieRoundEndDelay; // Arcane-Edit: _roundEnd.EndRound() > Schedule the victory deadline.
 
         var cultists = rule.Comp.Cultists;
         rule.Comp.Cultists = new();
@@ -182,9 +217,11 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
             var harvester = Spawn(rule.Comp.HarvesterPrototype, Transform(ent).Coordinates);
             _cult.CopyMember(ent, harvester);
             if (_mind.GetMind(ent) is { } mind)
-                _mind.TransferTo(mind, harvester);
+                _mind.TransferTo(mind, harvester, ghostCheckOverride: true); // Arcane-Edit: TransferTo(mind, harvester) > TransferTo(mind, harvester, ghostCheckOverride: true)
             _gibbing.Gib(ent);
         }
+
+        Spawn(rending.NarsiePrototype, Transform(args.Rune).Coordinates); // Arcane
     }
 
     [SubscribeLocalEvent(before: [typeof(AntagObjectivesSystem)])]

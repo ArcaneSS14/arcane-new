@@ -129,8 +129,10 @@ public sealed class MouseSwarmPortTest : InteractionTest
     public async Task MemberLossReplacesOnlyTheOutgoingMouseInjuries()
     {
         EntityUid host = default;
+        var originalCount = 0;
         await Server.WaitAssertion(() =>
         {
+            originalCount = CountMice();
             host = SpawnMouse();
             var damage = SEntMan.System<DamageableSystem>();
             var wounds = SEntMan.System<WoundSystem>();
@@ -201,7 +203,9 @@ public sealed class MouseSwarmPortTest : InteractionTest
         {
             Assert.That(SEntMan.System<WoundSystem>().TryGetBodyWounds(host, out _), Is.True);
             Assert.That(SEntMan.GetComponent<MouseSwarmComponent>(host).Members, Has.Count.EqualTo(1));
+            Assert.That(CountMice(), Is.EqualTo(originalCount + 2), "The lost member must still drop on a live map.");
 
+            // Leave this last corpse queued while the fixture deletes the map during teardown.
             HurtChest(host, 25);
             Assert.That(SEntMan.GetComponent<MouseSwarmComponent>(host).Members, Is.Empty);
             Assert.That(SEntMan.System<DamageableSystem>().GetTotalDamage(host), Is.GreaterThan(FixedPoint2.Zero));

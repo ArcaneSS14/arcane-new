@@ -46,7 +46,7 @@ public sealed partial class CultRuneTeleportSystem : EntitySystem
             return;
 
         var user = args.User;
-        if (!TryGetTeleportRunes(out var runes, user))
+        if (!TryGetTeleportRunes(out var runes, uid)) // Arcane-Edit: user > uid
         {
             args.Popup = Loc.GetString("cult-teleport-not-found");
             return;
@@ -62,7 +62,7 @@ public sealed partial class CultRuneTeleportSystem : EntitySystem
     {
         var user = args.Actor;
         var dest = GetEntity(args.Location);
-        if (!HasComp<CultRuneTeleportComponent>(dest))
+        if (dest == ent.Owner || !HasComp<CultRuneTeleportComponent>(dest)) // Arcane-Edit: !HasComp<CultRuneTeleportComponent>(dest) > dest == ent.Owner || !HasComp<CultRuneTeleportComponent>(dest)
             return;
 
         var targets = _cult.GetMobsNearRune(ent, ent.Comp.TeleportGatherRange);
