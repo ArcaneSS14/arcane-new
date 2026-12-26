@@ -26,7 +26,7 @@
   equipment:
     eyes: ClothingEyesGlassesSecurity
     ears: ClothingHeadsetSecurity
-    # Arcane-Edit: Pocket1 sidearm is supplied by SecuritySidearmArcane.
+    # Arcane-Edit: Pocket2 sidearm is supplied by SecuritySidearmArcane.
   storage:
     back:
     - Flash

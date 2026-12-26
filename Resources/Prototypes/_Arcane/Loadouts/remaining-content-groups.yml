@@ -12,4 +12,15 @@
   maxLimit: 1
   loadouts:
   - SecurityGunMk58Arcane
+  - SecurityGunPhaserArcane
+  - SecurityGunG22Arcane
   - SecurityGunMk58Gold
+
+- type: loadoutGroup
+  id: HeadOfSecuritySidearmArcane
+  name: loadout-group-arcane-security-sidearm
+  minLimit: 1
+  maxLimit: 1
+  hidden: true
+  loadouts:
+  - SecurityGunVP78Arcane
