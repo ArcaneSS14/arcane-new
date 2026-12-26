@@ -43,7 +43,5 @@
       - Flare
       bloodpack:
       - SynthBloodpack1
-  - type: EntityTableContainerFill
-    containers: {}
   - type: Sprite
     state: box_silicon

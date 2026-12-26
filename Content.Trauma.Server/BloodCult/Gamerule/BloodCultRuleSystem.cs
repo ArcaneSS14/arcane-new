@@ -36,10 +36,8 @@ using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 // Arcane-Start
-using Content.Server.GameTicking;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._Arcane.Administration;
-using Content.Shared.GameTicking.Prototypes;
 using Robust.Shared.Prototypes;
 // Arcane-End
 
@@ -47,8 +45,6 @@ namespace Content.Trauma.Server.BloodCult.Gamerule;
 
 public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleComponent>
 {
-    private static readonly ProtoId<GamePresetPrototype> DynamicPreset = "Dynamic"; // Arcane
-
     [Dependency] private AntagSelectionSystem _antag = default!;
     [Dependency] private BloodCultSystem _cult = default!;
     [Dependency] private EmergencyShuttleSystem _emergencyShuttle = default!; // Arcane
@@ -198,7 +194,10 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
         _cult.SetCultRule(mob, rule);
         if (!_constructQuery.HasComp(mob) && !_soulShardQuery.HasComp(mob))
         {
-            rule.Comp.Cultists.Add(mob);
+            // Arcane-Edit-Start: Do not register the same cultist twice.
+            if (!rule.Comp.Cultists.Contains(mob))
+                rule.Comp.Cultists.Add(mob);
+            // Arcane-Edit-End
             UpdateCultistAppearance(mob, rule.Comp.Stage, rule.Comp.EyeColor);
             UpdateCultStage(rule.Comp);
         }
@@ -225,12 +224,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     [SubscribeLocalEvent]
     private void OnCultistRemove(Entity<BloodCultistComponent> cultist, ref ComponentShutdown args)
     {
-        if (_cult.GetRule(cultist) is { } rule)
-        {
-            rule.Comp.Cultists.Remove(cultist);
-        }
-
-        CheckRoundShouldEnd();
+        CheckCultDefeat(cultist, removed: true); // Arcane-Edit: Check only a roster that actually lost this member.
 
         if (TerminatingOrDeleted(cultist.Owner))
             return;
@@ -249,7 +243,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     private void OnCultistsStateChanged(Entity<BloodCultistComponent> ent, ref MobStateChangedEvent args)
     {
         if (args.NewMobState == MobState.Dead)
-            CheckRoundShouldEnd();
+            CheckCultDefeat(ent); // Arcane-Edit: Check only the dead member's cult.
     }
 
     [SubscribeLocalEvent]
@@ -297,14 +291,21 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
         return true;
     }
 
-    private void CheckRoundShouldEnd()
+    private void CheckCultDefeat(EntityUid member, bool removed = false) // Arcane-Edit: CheckRoundShouldEnd > CheckCultDefeat
     {
-        var query = QueryActiveRules();
-        while (query.MoveNext(out _, out var cult, out _, out _))
+        // Arcane-Edit-Start: Clean up ended rosters, but evaluate defeat only for active cults.
+        var query = AllEntityQuery<BloodCultRuleComponent>();
+        while (query.MoveNext(out var uid, out var cult))
         {
-            var aliveCultists = cult.Cultists.Count(cultist => !_mob.IsDead(cultist));
-            if (aliveCultists != 0)
+            var wasMember = removed ? cult.Cultists.RemoveAll(cultist => cultist == member) > 0 : cult.Cultists.Contains(member);
+            if (!wasMember || TerminatingOrDeleted(uid) || !HasComp<GameRuleComponent>(uid) ||
+                !HasComp<ActiveGameRuleComponent>(uid) || cult.NarSieSummoned || cult.WinCondition == CultWinCondition.Win ||
+                GameTicker.RunLevel == GameRunLevel.PostRound)
                 continue;
+
+            if (cult.Cultists.Any(cultist => !TerminatingOrDeleted(cultist) && _cultistQuery.HasComp(cultist) && !_mob.IsDead(cultist)))
+                continue;
+            // Arcane-Edit-End
 
             cult.WinCondition = CultWinCondition.Failure;
 
@@ -314,27 +315,19 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
             // Arcane-End
 
             // Check for all at once gamemode
-            // Arcane-Edit-Start: Preserve the Ramping exclusion before Dynamic evacuation.
+            // Arcane-Edit-Start: Ramping continues after a cult defeat.
             if (GameTicker.GetActiveGameRules().Any(HasComp<RampingStationEventSchedulerComponent>))
                 continue;
             // Arcane-Edit-End
 
-            // Arcane-Start: In Dynamic, let a cult defeat go through ordinary evacuation.
-            if (GameTicker is ServerGameTicker ticker && ticker.CurrentPreset?.ID == DynamicPreset.Id)
-            {
-                if (!cult.DefeatEvacuationRequested
-                    && ticker.RunLevel == GameRunLevel.InRound
-                    && !_emergencyShuttle.EmergencyShuttleArrived)
-                {
-                    cult.DefeatEvacuationRequested = true;
-                    _roundEnd.RequestRoundEnd(checkCooldown: false);
-                }
-
+            // Arcane-Edit-Start: A defeated cult calls evacuation instead of skipping straight to the scoreboard.
+            if (cult.DefeatEvacuationRequested || GameTicker.RunLevel != GameRunLevel.InRound ||
+                _emergencyShuttle.EmergencyShuttleArrived)
                 continue;
-            }
-            // Arcane-End
 
-            _roundEnd.EndRound(); // Arcane
+            cult.DefeatEvacuationRequested = true;
+            _roundEnd.RequestRoundEnd(checkCooldown: false);
+            // Arcane-Edit-End
         }
     }
 

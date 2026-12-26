@@ -28,6 +28,7 @@ using Content.Shared.StatusEffect;
 using Content.Shared.Stunnable;
 using Content.Shared.UserInterface;
 using Content.Shared.Zombies;
+using Content.Trauma.Shared.Silicon.Death;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
@@ -42,6 +43,7 @@ public sealed partial class HarpySingerSystem : EntitySystem
     [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedActionsSystem _actionsSystem = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
 
     [SubscribeLocalEvent]
     private void OnStartup(EntityUid uid, HarpySingerComponent component, ComponentStartup args)
@@ -71,6 +73,12 @@ public sealed partial class HarpySingerSystem : EntitySystem
     {
         if (args.NewMobState is MobState.Critical or MobState.Dead)
             CloseMidiUi(args.Target);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnPowerDrained(Entity<HarpySingerComponent> ent, ref SiliconChargeDeathEvent args)
+    {
+        _ui.CloseUi(ent.Owner, InstrumentUiKey.Key);
     }
 
     [SubscribeLocalEvent]
@@ -138,12 +146,16 @@ public sealed partial class HarpySingerSystem : EntitySystem
     [SubscribeLocalEvent(before: [typeof(ActivatableUISystem)])]
     private void OnInstrumentOpen(EntityUid uid, HarpySingerComponent component, OpenUiActionEvent args)
     {
+        if (args.Handled || args.Key is not InstrumentUiKey.Key)
+            return;
+
         var cannotSpeak = !_blocker.CanSpeak(uid);
         var zombified = HasComp<ZombieComponent>(uid);
         var muzzled = _inventorySystem.TryGetSlotEntity(uid, "mask", out var maskUid) &&
                       HasComp<MumbleAccentComponent>(maskUid);
 
-        args.Handled = cannotSpeak || muzzled || zombified;
+        var depowered = TryComp<SiliconDownOnDeadComponent>(uid, out var power) && power.Dead;
+        args.Handled = cannotSpeak || muzzled || zombified || depowered;
         if (args.Handled)
             _popupSystem.PopupEntity(Loc.GetString("no-sing-while-no-speak"), uid, uid, PopupType.Medium);
     }

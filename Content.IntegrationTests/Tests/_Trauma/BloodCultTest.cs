@@ -19,6 +19,11 @@ using Robust.Shared.Map;
 using Robust.Shared.Player;
 using System.Linq;
 
+// Arcane-Start
+using Content.Server.Ghost;
+using Content.Shared.GameTicking.Components;
+// Arcane-End
+
 namespace Content.IntegrationTests.Tests._Trauma;
 
 [Category("GameRuleTests")]
@@ -84,6 +89,29 @@ public sealed class BloodCultTest : InteractionTest
             Assert.That(SHasComp<BloodCultistComponent>(initiate));
 
             Assert.That(_antag.GetAntagIdentifiers(antag).Count(), Is.EqualTo(3), "Conversion didn't work");
+
+            // Arcane-Start: Losing a member must not defeat a different, unpopulated cult.
+            Assert.That(_ticker.StartGameRule(GameRule, out var other), Is.True);
+            var otherRule = other!.Value.Owner;
+            var otherCult = SComp<BloodCultRuleComponent>(otherRule);
+            SRemComp<BloodCultistComponent>(helper);
+            Assert.That(rule.Cultists, Does.Not.Contain(helper));
+            Assert.That(rule.WinCondition, Is.EqualTo(CultWinCondition.Draw));
+            Assert.That(otherCult.WinCondition, Is.EqualTo(CultWinCondition.Draw));
+
+            // EndGameRule removes GameRuleComponent, but the cult's roster must still be cleaned up.
+            otherCult.Cultists.Add(initiate);
+            otherCult.Cultists.Add(initiate);
+            Assert.That(_ticker.EndGameRule(other.Value.AsNullable()), Is.True);
+            Assert.That(SHasComp<GameRuleComponent>(otherRule), Is.False);
+            SRemComp<BloodCultistComponent>(initiate);
+            Assert.That(otherCult.Cultists, Is.Empty);
+            Assert.That(otherCult.WinCondition, Is.EqualTo(CultWinCondition.Draw));
+            SRemComp<BloodCultistComponent>(SPlayer);
+            Assert.That(rule.Cultists, Is.Empty);
+            Assert.That(rule.WinCondition, Is.EqualTo(CultWinCondition.Failure));
+            SDel(otherRule);
+            // Arcane-End
 
             SDel(initiateMind);
             SDel(helperMind);
@@ -193,6 +221,11 @@ public sealed class BloodCultTest : InteractionTest
 
             // hit hard ye
             Assert.That(_rune.InvokeRune((rune, runeComp), SPlayer), Is.Not.Null, "The target shouldn't be able to sacrifice himself");
+            // Arcane-Start: A victim who is already observing must still receive the construct role.
+            var observer = SEntMan.System<GhostSystem>().SpawnGhost(mind.AsNullable(), coords.Offset(new(8, 0)), canReturn: true);
+            Assert.That(observer, Is.Not.Null);
+            Assert.That(ServerSession.AttachedEntity, Is.EqualTo(observer));
+            // Arcane-End
             Assert.That(_rune.InvokeRune((rune, runeComp), mobs[0]), Is.Null, "Failed to invoke the offering rune!");
 
             Assert.That(rule.TargetSacrificed, "Gamerule didn't recgonize the target being sacrificedn");
@@ -200,6 +233,10 @@ public sealed class BloodCultTest : InteractionTest
             Assert.That(_antag.GetAntagIdentifiers(antag).Count() - _antag.GetAssignedAntagCount(antag, ConstructSpecifier), Is.EqualTo(3), "Sacrifice should not have converted");
 
             var shard = GetFirst<SoulShardComponent>();
+            // Arcane-Start
+            Assert.That(ServerSession.AttachedEntity, Is.EqualTo(shard.Owner));
+            Assert.That(_cult.GetRule(shard)?.Owner, Is.EqualTo(antag.Owner));
+            // Arcane-End
 
             SDel(_mind.GetMind(shard));
             SDel(shard);

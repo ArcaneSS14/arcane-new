@@ -1,5 +1,6 @@
 #nullable enable
 using System.Linq;
+using Content.Arcane.Shared.Harpy;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Silicons.StationAi;
 using Content.Server.Station.Systems;
@@ -7,17 +8,24 @@ using Content.Shared.Actions;
 using Content.Shared.Body;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Ghost.Components;
+using Content.Shared.Instruments;
 using Content.Shared.Mind;
 using Content.Shared.PAI;
+using Content.Shared.Power.EntitySystems;
+using Content.Shared.PowerCell;
 using Content.Shared.Radio.Components;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station.Components;
 using Content.Shared.StationAi;
+using Content.Trauma.Shared.Silicon.Charge;
+using Content.Trauma.Shared.Silicon.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
+using ClientInstrumentSystem = Content.Client.Instruments.InstrumentSystem;
+using ServerInstrumentComponent = Content.Server.Instruments.InstrumentComponent;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -171,6 +179,97 @@ public sealed class P10SiliconRuntimeTest : InteractionTest
             Assert.That(minds.GetMind(brain), Is.Null);
             minds.WipeMind(mindId);
         });
+    }
+
+    [Test]
+    public async Task IpcMidiRequiresCurrentPower()
+    {
+        var session = ServerSession!;
+        var previous = session.AttachedEntity;
+        EntityUid ipc = default;
+        NetEntity actionNet = default;
+
+        void SetCharge(float fraction)
+        {
+            var cells = SEntMan.System<PowerCellSystem>();
+            Assert.That(cells.TryGetBatteryFromEntityOrSlot(ipc, out var cell), Is.True);
+            var battery = cell!.Value;
+            SEntMan.System<SharedBatterySystem>().SetCharge(battery.AsNullable(), battery.Comp.MaxCharge * fraction);
+            SEntMan.System<SiliconChargeSystem>().UpdateChargeState(
+                (ipc, SComp<SiliconComponent>(ipc)), (short) MathF.Round(10 * fraction), fraction == 0);
+        }
+
+        bool IsOpen() => SUiSys.IsUiOpen(ipc, InstrumentUiKey.Key, ipc);
+
+        bool OpenInstrument() => SEntMan.System<SharedActionsSystem>()
+            .TryPerformAction(ipc, new RequestPerformActionEvent(actionNet));
+
+        try
+        {
+            await Server.WaitAssertion(() =>
+            {
+                ipc = SSpawnAtPosition("MobIPC", Center);
+                Server.PlayerMan.SetAttachedEntity(session, ipc);
+                var action = SComp<HarpySingerComponent>(ipc).MidiAction;
+                Assert.That(action, Is.Not.Null);
+                actionNet = SEntMan.GetNetEntity(action!.Value);
+                Assert.That(OpenInstrument(), Is.True);
+                Assert.That(IsOpen(), Is.True);
+                Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.True);
+            });
+
+            await Pair.RunUntilSynced();
+            var clientIpc = ToClientUid(ipc);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(CUiSys.IsUiOpen(clientIpc, InstrumentUiKey.Key, clientIpc), Is.True);
+                CEntMan.System<ClientInstrumentSystem>().SetupRenderer(clientIpc, fromStateChange: false);
+            });
+
+            await Pair.ReallyBeIdle(5);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SComp<ServerInstrumentComponent>(ipc).Playing, Is.True);
+
+                SetCharge(0);
+                Assert.That(IsOpen(), Is.False);
+                Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.False);
+                Assert.That(SComp<ServerInstrumentComponent>(ipc).Playing, Is.False);
+                OpenInstrument();
+                Assert.That(IsOpen(), Is.False);
+            });
+
+            await Pair.RunUntilSynced();
+            await Server.WaitAssertion(() =>
+            {
+                SetCharge(0.5f);
+                Assert.That(OpenInstrument(), Is.True);
+                Assert.That(IsOpen(), Is.True);
+            });
+            await Pair.RunUntilSynced();
+
+            await Server.WaitAssertion(() =>
+            {
+                SetCharge(0);
+                Assert.That(IsOpen(), Is.False);
+            });
+            await Client.WaitAssertion(() =>
+            {
+                // A normal start request from the client that has not yet received the closure.
+                Assert.That(CUiSys.IsUiOpen(clientIpc, InstrumentUiKey.Key, clientIpc), Is.True);
+                CEntMan.System<ClientInstrumentSystem>().SetupRenderer(clientIpc, fromStateChange: false);
+            });
+            await Pair.ReallyBeIdle(5);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.False);
+                Assert.That(SComp<ServerInstrumentComponent>(ipc).Playing, Is.False);
+            });
+        }
+        finally
+        {
+            await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(session, previous));
+        }
     }
 
 }

@@ -119,7 +119,7 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
     {
         var uid = GetEntity(msg.Uid);
 
-        if (!TryComp(uid, out InstrumentComponent? instrument))
+        if (!HasComp<ActiveInstrumentComponent>(uid) || !TryComp(uid, out InstrumentComponent? instrument)) // Arcane-Edit: Instrument component > Active instrument and component
             return;
 
         if (!IsInstrumentPlayer(uid, args.SenderSession.AttachedEntity)) // Arcane-Edit: Nullable player comparison > Require an attached instrument player
@@ -384,7 +384,7 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
     {
         var uid = GetEntity(msg.Uid);
 
-        if (!TryComp(uid, out InstrumentComponent? instrument))
+        if (!HasComp<ActiveInstrumentComponent>(uid) || !TryComp(uid, out InstrumentComponent? instrument)) // Arcane-Edit: Instrument component > Active instrument and component
             return;
 
         var player = GetInstrumentPlayer(uid);
