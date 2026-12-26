@@ -1,4 +1,0 @@
-- type: entity
-  id: DartGun
-  components:
-  - type: Multishot

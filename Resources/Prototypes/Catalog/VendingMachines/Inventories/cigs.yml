@@ -25,8 +25,8 @@
   emaggedInventory:
     CigPackSyndicate: 1
     CybersunFlippo: 1
+  # </Trauma>
     # Arcane-Edit-Start: Functional holo-cigars are no longer available from emagged dispensers.
     # HoloCigar: 1
     # HoloCigarWestern: 1
     # Arcane-Edit-End
-  # </Trauma>

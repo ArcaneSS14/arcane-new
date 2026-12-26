@@ -57,18 +57,3 @@
   components:
   - type: Gun
     projectileSpeed: 30
-
-- type: entity
-  id: BaseWeaponBatteryNoAmmoCounter
-  components:
-  - type: Multishot
-
-- type: entity
-  id: BaseWeaponPowerCellSmall
-  components:
-  - type: Multishot
-
-- type: entity
-  id: BaseWeaponCustomCell
-  components:
-  - type: Multishot

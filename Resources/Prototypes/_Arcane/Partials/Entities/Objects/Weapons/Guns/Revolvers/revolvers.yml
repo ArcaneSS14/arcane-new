@@ -1,9 +1,0 @@
-- type: entity
-  id: BaseWeaponRevolver
-  components:
-  - type: Multishot
-
-- type: entity
-  id: WeaponRussianRevolver
-  components:
-  - type: Multishot

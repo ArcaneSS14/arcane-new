@@ -1,4 +1,0 @@
-- type: entity
-  id: BaseWeaponLightMachineGun
-  components:
-  - type: Multishot

@@ -490,6 +490,35 @@ public sealed class MultishotHoloCigarTest : InteractionTest
     }
 
     [Test]
+    public async Task EmptyPairCleansUpBothArcaneBarrages()
+    {
+        var first = await PlaceInHands("ArcaneBarrage");
+        var second = await PickupSecond(first, "ArcaneBarrage");
+        await EquipCigar();
+        await SetCombatMode(true);
+        var firstUid = ToServer(first);
+        var secondUid = ToServer(second);
+        await Server.WaitAssertion(() =>
+        {
+            foreach (var uid in new[] { firstUid, secondUid })
+            {
+                Assert.That(SGun.UpdateBasicEntityAmmoCount(uid, 0), Is.True);
+                Assert.That(SGun.GetAmmoCount(uid), Is.Zero);
+            }
+        });
+        await Pair.RunSeconds(2f);
+        await Pair.SyncTicks(targetDelta: 0);
+        await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(
+            new RequestShootEvent { Gun = first, Coordinates = TargetCoords }));
+        await Server.WaitRunTicks(2); // Process the native queued entity deletions.
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.Deleted(firstUid), Is.True);
+            Assert.That(SEntMan.Deleted(secondUid), Is.True);
+        });
+    }
+
+    [Test]
     public async Task RejectedPairRespectsPopupCooldownAndCanUseAllowedOffhand()
     {
         var first = await PlaceInHands("WeaponPistolMk58");

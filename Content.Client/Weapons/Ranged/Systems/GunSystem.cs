@@ -179,7 +179,7 @@ public sealed partial class GunSystem : SharedGunSystem
 
         var entityNull = _player.LocalEntity;
 
-        if (entityNull == null)
+        if (entityNull == null) // Arcane-Edit: entityNull == null || !TryComp<CombatModeComponent>(entityNull, out var combat) || !combat.IsInCombatMode > entityNull == null
             return;
 
         var entity = entityNull.Value;
@@ -227,20 +227,20 @@ public sealed partial class GunSystem : SharedGunSystem
 
         if (_inputSystem.CmdStates.GetState(useKey) != BoundKeyState.Down) // Arcane-Edit: trigger or active burst > trigger only
         {
-            if (shouldRelease) // Arcane-Edit: release every hand that fired.
+            if (shouldRelease) // Arcane-Edit: gun.Comp.ShotCounter != 0 && !gun.Comp.BurstActivated > shouldRelease
                 RaisePredictiveEvent(new RequestStopShootEvent { Gun = GetNetEntity(gun) });
             return;
         }
 
         var continuous = _cfg.GetCVar(CCVars.ControlHoldToAttackRanged); // Arcane
-        if (!CanShootFromInput(entity, gun, continuous)) // Arcane-Edit: active gun cooldown > paired input cooldown
+        if (!CanShootFromInput(entity, gun, continuous)) // Arcane-Edit: gun.Comp.NextFire > Timing.CurTime > !CanShootFromInput(entity, gun, continuous)
             return;
 
         var mousePos = _eyeManager.PixelToMap(_inputManager.MouseScreenPosition);
 
         if (mousePos.MapId == MapId.Nullspace)
         {
-            if (shouldRelease) // Arcane-Edit
+            if (shouldRelease) // Arcane-Edit: gun.Comp.ShotCounter != 0 > shouldRelease
                 RaisePredictiveEvent(new RequestStopShootEvent { Gun = GetNetEntity(gun) });
 
             return;
@@ -259,7 +259,7 @@ public sealed partial class GunSystem : SharedGunSystem
             Target = target,
             Coordinates = GetNetCoordinates(coordinates),
             Gun = GetNetEntity(gun),
-            Continuous = continuous, // Arcane-Edit: reuse input mode
+            Continuous = continuous, // Arcane-Edit: _cfg.GetCVar(CCVars.ControlHoldToAttackRanged) > continuous
         });
     }
 

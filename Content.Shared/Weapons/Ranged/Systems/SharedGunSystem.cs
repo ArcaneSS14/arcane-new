@@ -56,7 +56,7 @@ public abstract partial class SharedGunSystem : EntitySystem
     [Dependency] private ItemSlotsSystem _slots = default!;
     [Dependency] private RechargeBasicEntityAmmoSystem _recharge = default!;
     [Dependency] private SharedCombatModeSystem _combatMode = default!;
-    [Dependency] protected SharedHandsSystem _hands = default!; // Arcane-Edit: also used for client burst prediction
+    [Dependency] protected SharedHandsSystem _hands = default!; // Arcane-Edit: private > protected
     [Dependency] private UseDelaySystem _useDelay = default!;
     [Dependency] protected DamageableSystem Damageable = default!;
     [Dependency] protected ExamineSystemShared Examine = default!;
@@ -166,7 +166,9 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (!TryGetGun(user.Value, out var gun))
             return;
 
-        // Arcane-Start
+        // </Trauma>
+
+        // Arcane-Edit-Start: Replace the old multishot delegation with the shared trigger path.
         if (_hands.IsHolding(user.Value, gun.Owner))
         {
             var paired = TryGetPairedGun(user.Value, gun, out var other);
@@ -179,10 +181,9 @@ public abstract partial class SharedGunSystem : EntitySystem
                 return;
             }
         }
-        // Arcane-End
 
         ShootFromInput(user.Value, gun, GetCoordinates(msg.Coordinates), GetEntity(msg.Target), msg.Continuous);
-        // </Trauma>
+        // Arcane-Edit-End
     }
 
     // Arcane-Start: Both trigger paths preserve semi-auto and burst input until release.
@@ -208,16 +209,19 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (TryComp<MechPilotComponent>(user, out var mechPilot))
             user = mechPilot.Mech;
 
+        // </Trauma>
+
         // Arcane-Start: Release a paired trigger even when the previous active hand is empty.
         if (ReleasePairInput(user))
             return;
         // Arcane-End
 
+        // <Trauma> - evil shitcode for mechs :(
         if (!TryGetGun(user, out var userGun))
             return;
-
-        if (GetEntity(ev.Gun) != userGun.Owner)
         // </Trauma>
+
+        if (GetEntity(ev.Gun) != userGun.Owner) // Arcane-Edit: gunUid != userGun.Owner > GetEntity(ev.Gun) != userGun.Owner
             return;
 
         StopShooting(userGun);
@@ -331,7 +335,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         => AttemptShoot(user, gun, null, PairTurn.Unavailable, out _);
     // Arcane-End
 
-    private bool AttemptShoot(EntityUid user, Entity<GunComponent> gun, TimeSpan? pairedDeadline, PairTurn preceding, out bool empty) // Arcane-Edit: native shot > include optional paired trigger context
+    private bool AttemptShoot(EntityUid user, Entity<GunComponent> gun, TimeSpan? pairedDeadline, PairTurn preceding, out bool empty) // Arcane-Edit: protected bool AttemptShoot(EntityUid user, Entity<GunComponent> gun) > private bool AttemptShoot(EntityUid user, Entity<GunComponent> gun, TimeSpan? pairedDeadline, PairTurn preceding, out bool empty)
     {
         empty = false; // Arcane
         if (gun.Comp.FireRateModified <= 0f ||
@@ -431,7 +435,7 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         if (attemptEv.Cancelled)
         {
-            if (preceding == PairTurn.Unavailable && attemptEv.Message != null) // Arcane-Edit: avoid a duplicate fallback popup
+            if (preceding == PairTurn.Unavailable && attemptEv.Message != null) // Arcane-Edit: attemptEv.Message != null > preceding == PairTurn.Unavailable && attemptEv.Message != null
             {
                 PopupSystem.PopupEntity(attemptEv.Message, gun, user);
             }
@@ -465,13 +469,9 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (ev.Ammo.Count <= 0)
         {
             empty = shots > 0; // Arcane
-            // Arcane-Edit-Start: Do not activate two on-empty effects for one dry press.
-            if (preceding != PairTurn.Empty)
-            {
-                var emptyGunShotEvent = new OnEmptyGunShotEvent(user);
-                RaiseLocalEvent(gun, ref emptyGunShotEvent);
-            }
-            // Arcane-Edit-End
+            // triggers effects on the gun if it's empty
+            var emptyGunShotEvent = new OnEmptyGunShotEvent(user);
+            RaiseLocalEvent(gun, ref emptyGunShotEvent);
 
             // <Trauma>
             if (isRechargingGun)

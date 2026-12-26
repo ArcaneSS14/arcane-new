@@ -108,7 +108,7 @@ public abstract partial class SharedWieldableSystem : EntitySystem
             var time = _timing.CurTime;
             if (time > component.LastPopup + component.PopupCooldown &&
                 //!(HasComp<MeleeWeaponComponent>(uid) && // Trauma - many guns have melee for barrel/stock hits
-                !HasComp<MeleeRequiresWieldComponent>(uid) && !args.Quiet) // Arcane-Edit: avoid a duplicate fallback popup
+                !HasComp<MeleeRequiresWieldComponent>(uid) && !args.Quiet) // Arcane-Edit: !HasComp<MeleeRequiresWieldComponent>(uid) > !HasComp<MeleeRequiresWieldComponent>(uid) && !args.Quiet
             {
                 component.LastPopup = time;
                 var message = Loc.GetString("wieldable-component-requires", ("item", uid));

@@ -1,4 +1,0 @@
-- type: entity
-  id: BaseWeaponSubMachineGun
-  components:
-  - type: Multishot
