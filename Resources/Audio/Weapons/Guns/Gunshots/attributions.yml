@@ -80,3 +80,10 @@
   license: "CC0-1.0"
   copyright: "Created by northern87, edited by beck-thompson (github)"
   source: "https://freesound.org/people/northern87/sounds/88532/"
+
+# Arcane-Start
+- files: ["revolver.ogg"]
+  license: "CC-BY-3.0"
+  copyright: "Pistol by Michel Baradari. Converted to mono OGG for Arcane."
+  source: "https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots"
+# Arcane-End
