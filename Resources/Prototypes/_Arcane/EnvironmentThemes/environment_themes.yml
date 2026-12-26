@@ -311,8 +311,6 @@
     targetRsi: _Arcane/EnvironmentThemes/Old/Walls/plastic.rsi
   - sourceRsi: _Trauma/Structures/Doors/secret_door.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Doors/secret-door.rsi
-  - sourceRsi: _Trauma/Structures/Walls/grille.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Walls/grille.rsi
   - sourceRsi: _Trauma/Structures/Walls/solid.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Walls/solid.rsi
   - sourceRsi: _DV/CosmicCult/Tileset/cosmicwall.rsi
@@ -325,8 +323,34 @@
     targetRsi: _Arcane/EnvironmentThemes/Old/Windows/cosmicwindow_diagonal.rsi
   - sourceRsi: Structures/Walls/grille.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Walls/grille_smoothing.rsi
+    smoothing:
+      base: grille
+      legacyFrameOrder: true
+      mergeAltMask: false
   - sourceRsi: Structures/Walls/grille-diagonal.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Walls/grille-diagonal.rsi
+  - sourceRsi: _Arcane/Structures/Walls/brass-grille.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Walls/brass-grille.rsi
+  - sourceRsi: _Arcane/Structures/Walls/brass-grille-diagonal.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Walls/brass-grille-diagonal.rsi
+  - sourceRsi: _Arcane/Structures/Walls/grille-variants.rsi
+    targetRsi: _Trauma/Structures/Walls/grille.rsi
+    prototypes:
+    - RustGrille
+    smoothing:
+      base: rustgrille
+      legacyFrameOrder: true
+      mergeAltMask: false
+  - sourceRsi: _Arcane/Structures/Walls/grille-variants.rsi
+    targetRsi: _Trauma/Structures/Walls/grille.rsi
+    prototypes:
+    - MeltedGrille
+    smoothing:
+      base: meltedgrille
+      legacyFrameOrder: true
+      mergeAltMask: false
+  - sourceRsi: _Arcane/Structures/Walls/grille-variants.rsi
+    targetRsi: _Trauma/Structures/Walls/grille.rsi
   - sourceRsi: Structures/Doors/Airlocks/Standard/airlock-blastdoor.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Shutters/xenoborg_blastdoor.rsi
     prototypes:

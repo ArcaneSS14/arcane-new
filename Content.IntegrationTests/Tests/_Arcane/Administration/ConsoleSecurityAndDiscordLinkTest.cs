@@ -15,6 +15,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Console;
 using Robust.Shared.Network;
 using Robust.Shared.Toolshed;
+using Robust.Shared.Toolshed.Syntax;
 
 namespace Content.IntegrationTests.Tests._Arcane.Administration;
 
@@ -88,14 +89,20 @@ public sealed class ConsoleSecurityAndDiscordLinkTest : GameTest
 
                 Assert.Multiple(() =>
                 {
+                    const string restrictedCommand = "explain";
+                    var invoked = toolshed.InvokeCommand(shell, restrictedCommand, null, out _, out var denied);
+                    Assert.That(invoked, Is.False);
+                    Assert.That(denied.GetErrors().Select(e => e.GetType()), Does.Contain(typeof(NoPermissionError)));
+                    Assert.That(toolshed.GetCompletions(shell, restrictedCommand)?.Hint, Does.Contain("Insufficient permissions"));
+
                     foreach (var payload in new[] { explainBomb, blockBomb, genericBomb })
                     {
                         var ok = toolshed.InvokeCommand(shell, payload, null, out _, out var ctx);
                         Assert.That(ok, Is.False);
-                        Assert.That(ctx.GetErrors().Any(e => e is NoPermissionError), Is.True);
+                        Assert.That(ctx.GetErrors().Select(e => e.GetType()), Does.Contain(typeof(InputTooLongError)));
 
                         var completion = toolshed.GetCompletions(shell, payload);
-                        Assert.That(completion?.Hint, Does.Contain("Insufficient permissions"));
+                        Assert.That(completion, Is.Null);
                     }
 
                     // Calling createvote with 0 args should report an error instead of throwing IndexOutOfRangeException.
@@ -135,7 +142,7 @@ public sealed class ConsoleSecurityAndDiscordLinkTest : GameTest
             var ok = toolshed.InvokeCommand(conHost.LocalShell, explainBomb, null, out _, out var ctx);
 
             Assert.That(ok, Is.False);
-            Assert.That(ctx.GetErrors().Any(e => e is ToolshedStackLimitError), Is.True);
+            Assert.That(ctx.GetErrors().Select(e => e.GetType()), Does.Contain(typeof(ParseNestingTooDeepError)));
         });
     }
 
