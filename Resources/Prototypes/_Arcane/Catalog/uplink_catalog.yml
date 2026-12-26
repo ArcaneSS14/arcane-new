@@ -43,3 +43,37 @@
     Telecrystal: 60
   categories:
   - UplinkChemicals
+
+- type: listing
+  id: UplinkCorticalBorerEgg
+  name: uplink-cortical-borer-egg-name
+  description: uplink-cortical-borer-egg-desc
+  icon: { sprite: /Textures/_Arcane/Mobs/Aliens/cortical_borer_egg.rsi, state: icon }
+  productEntity: CorticalBorerEgg
+  cost:
+    Telecrystal: 8
+  categories:
+  - UplinkAllies
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+      - ContravendUplink
+
+- type: listing
+  id: NukeOpsUplinkCorticalBorerEgg
+  name: uplink-cortical-borer-egg-name
+  description: uplink-cortical-borer-egg-desc
+  icon: { sprite: /Textures/_Arcane/Mobs/Aliens/cortical_borer_egg.rsi, state: icon }
+  productEntity: CorticalBorerEgg
+  cost:
+    Telecrystal: 20
+  categories:
+  - UplinkAllies
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
+      - ContravendUplink

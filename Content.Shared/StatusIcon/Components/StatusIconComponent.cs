@@ -16,6 +16,14 @@ public sealed partial class StatusIconComponent : Component
     [AutoNetworkedField]
     [DataField("bounds"), ViewVariables(VVAccess.ReadWrite)]
     public Box2? Bounds;
+
+    // Arcane-Start
+    /// <summary>
+    /// Hide status icons from other viewers, preserving each icon's owner and ghost exceptions.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool HideFromOthers;
+    // Arcane-End
 }
 
 /// <summary>

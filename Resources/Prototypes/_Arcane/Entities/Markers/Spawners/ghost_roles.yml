@@ -43,3 +43,36 @@
     - sprite: _Arcane/Structures/cryostasis_sleeper.rsi
       state: sleeper_1
       map: [ "base" ]
+
+- type: entity
+  parent: MarkerBase
+  id: SpawnPointGhostCorticalBorer
+  name: ghost role spawn point
+  suffix: cortical borer
+  categories: [ Spawner ]
+  components:
+  - type: GhostRole
+    name: cortical-borer-ghostrole-name
+    description: cortical-borer-ghostrole-desc
+    rules: ghost-role-information-cortical-borer-rules
+    mindRoles:
+    - MindRoleCorticalBorer
+    raffle:
+      settings: default
+    requirements:
+    - !type:OverallPlaytimeRequirement
+      time: 100h
+    - !type:DepartmentTimeRequirement
+      department: Command
+      time: 10h
+    - !type:DepartmentTimeRequirement
+      department: Medical
+      time: 30h
+  - type: GhostRoleMobSpawner
+    prototype: MobCorticalBorer
+  - type: Sprite
+    sprite: Markers/jobs.rsi
+    layers:
+    - state: green
+    - sprite: _Arcane/Mobs/Aliens/cortical_borer.rsi
+      state: cortical_borer

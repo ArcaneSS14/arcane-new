@@ -1,0 +1,9 @@
+- type: globalAntagonist
+  id: CorticalBorer
+  name: global-antagonist-cortical-borer-name
+  description: global-antagonist-cortical-borer-description
+  weight: 16
+  entities:
+  - MobCorticalBorer
+  mindRoles:
+  - MindRoleCorticalBorer
