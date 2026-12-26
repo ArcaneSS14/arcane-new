@@ -13,9 +13,11 @@ using Content.Shared.AlertLevel;
 using Content.Shared.Destructible;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
+using Content.Shared.Maps;
 using Content.Shared.Station.Components;
 using Content.Shared.Station.Systems;
 using Content.Trauma.Common.GameTicking;
+using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
 
@@ -35,6 +37,8 @@ public sealed partial class BlobVictoryCaptureSystem : EntitySystem
     [Dependency] private ServerGlobalSoundSystem _sound = default!;
     [Dependency] private CommonNewAntagOrEvacSystem _antagEvac = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private TurfSystem _turf = default!;
 
     private static readonly ProtoId<AlertLevelPrototype> StationAlertCritical = "DeltaBlob";
     private static readonly ProtoId<AlertLevelPrototype> StationAlertDetected = "Red";
@@ -61,6 +65,44 @@ public sealed partial class BlobVictoryCaptureSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnCaptureProgressQuery(ref BlobCaptureProgressQueryEvent args)
         => args.Progress = GetCaptureProgress(args.Core, out args.Target);
+
+    [SubscribeLocalEvent]
+    private void OnCapturedMoveQuery(ref BlobCapturedMoveQueryEvent args)
+    {
+        if (!_victoryCommitted || !_winningTargets.ContainsKey(args.Core) ||
+            !TryGetCaptureGrid(args.Core, out var state) || state.Stage != BlobStage.TheEnd ||
+            !HasComp<BlobCapturedGridComponent>(state.Grid) ||
+            !TryComp<BlobCoreComponent>(args.Core, out var core) || core.Observer != args.Observer ||
+            TerminatingOrDeleted(args.Observer) || EntityManager.IsQueuedForDeletion(args.Observer) ||
+            !TryComp<BlobObserverComponent>(args.Observer, out var observer) || observer.Core != args.Core ||
+            !TryComp(args.Observer, out TransformComponent? xform))
+            return;
+
+        var corePosition = Transform(args.Core).Coordinates;
+        if (!IsCapturedGridTile(state.Grid, corePosition))
+            return;
+
+        args.Handled = true;
+        if (IsCapturedGridTile(state.Grid, xform.Coordinates))
+            return;
+
+        args.Correction = IsCapturedGridTile(state.Grid, args.PreviousPosition)
+            ? args.PreviousPosition
+            : corePosition;
+    }
+
+    private bool IsCapturedGridTile(EntityUid grid, EntityCoordinates coordinates)
+    {
+        if (!_transform.IsValid(coordinates) || TerminatingOrDeleted(coordinates.EntityId) ||
+            EntityManager.IsQueuedForDeletion(coordinates.EntityId))
+            return false;
+
+        if (_transform.GetGrid(coordinates) is { } parentGrid)
+            return parentGrid == grid && _map.TryGetTileRef(grid, Comp<MapGridComponent>(grid), coordinates, out var tile) &&
+                   !tile.Tile.IsEmpty;
+
+        return _turf.TryGetTileRef(coordinates, out var found) && found.Value.GridUid == grid && !found.Value.Tile.IsEmpty;
+    }
 
     private void MarkCapturedGrid(EntityUid grid, Color color)
     {
