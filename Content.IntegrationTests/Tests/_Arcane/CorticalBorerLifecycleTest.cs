@@ -32,6 +32,9 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class CorticalBorerLifecycleTest : GameTest
 {
+    private static readonly ProtoId<JobPrototype> Captain = "Captain";
+    private static readonly ProtoId<JobPrototype> Chemist = "Chemist";
+
     [Test]
     public async Task InfestationAndEjectionRestoreSpeechAndPressureState()
     {
@@ -168,8 +171,8 @@ public sealed class CorticalBorerLifecycleTest : GameTest
         {
             var entity = SSpawnAtPosition(prototype, map.GridCoords);
             var role = SComp<GhostRoleComponent>(entity);
-            var command = SProtoMan.Index<JobPrototype>("Captain").PlayTimeTracker.Id;
-            var medical = SProtoMan.Index<JobPrototype>("Chemist").PlayTimeTracker.Id;
+            var command = SProtoMan.Index(Captain).PlayTimeTracker.Id;
+            var medical = SProtoMan.Index(Chemist).PlayTimeTracker.Id;
             Assert.That(Meets(100 * 3600 - 1, 10 * 3600, 30 * 3600), Is.False);
             Assert.That(Meets(100 * 3600, 10 * 3600 - 1, 30 * 3600), Is.False);
             Assert.That(Meets(100 * 3600, 10 * 3600, 30 * 3600 - 1), Is.False);

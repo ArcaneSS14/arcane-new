@@ -1,5 +1,3 @@
-ent-BaseCorticalBorerObjective = { ent-BaseObjective }
-    .desc = { ent-BaseObjective.desc }
 ent-CorticalBorerSurviveObjective = Survive
     .desc = We must survive no matter what.
 ent-CorticalBorerWillingHostsObjective = Gain voluntary hosts

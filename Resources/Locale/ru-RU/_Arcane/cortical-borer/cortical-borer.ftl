@@ -54,3 +54,8 @@ cortical-borer-round-end-agent-name = кортикальный паразит
 roles-antag-cortical-borer-name = Кортикальный паразит
 roles-antag-cortical-borer-objective = Захватывайте носителей, размножайтесь и выживите.
 cortical-borer-round-end-objectives = Цели { $borer }: выживание [{ $survive }], добровольные носители ({ $willingCount }/3) [{ $willingResult }], отложенные яйца ({ $eggs }/5) [{ $eggsResult }].
+
+ent-MindRoleCorticalBorer = Роль кортикального паразита
+    .desc = Сущность роли сознания.
+ent-CorticalBorerProtection = защита от кортикального паразита
+ent-StatusEffectPressureImmunityCorticalBorer = невосприимчивость к перепадам давления
