@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Arcane.Client.EnvironmentThemes;
+using Content.Client.IconSmoothing;
+using Content.Client.IconSmoothing.Smoothings;
 using Content.Client.Sprites;
 using Content.Client.Wires.Visualizers;
 using Content.Shared.Doors.Components;
@@ -179,9 +181,14 @@ public sealed partial class EnvironmentThemeTest
         {
             var uid = CSpawn(prototype);
             var sprite = CComp<SpriteComponent>(uid);
-            var count = sprite.AllLayers.Count();
+            var reinforced = prototype == "ReinforcedSecretDoor";
+            var count = sprite.AllLayers.Count() - (reinforced ? 4 : 0);
             var body = Layer(uid, DoorVisualLayers.Base);
-            foreach (var state in new[] { DoorState.Closed, DoorState.Welded, DoorState.Opening, DoorState.Open })
+            var wall = CSpawn("WallReinforced");
+            var wallSprite = CComp<SpriteComponent>(wall);
+            Assert.That(CEntMan.HasComponent<EnvironmentThemeBaselineComponent>(wall), Is.False);
+            Assert.That(body.Visible, Is.EqualTo(!reinforced));
+            foreach (var state in new[] { DoorState.Closed, DoorState.Welded, DoorState.Opening, DoorState.Open, DoorState.Closing })
             {
                 SetDoorState(uid, state);
                 _themes.ApplyTheme(OldEnvironment.Id);
@@ -198,10 +205,63 @@ public sealed partial class EnvironmentThemeTest
                 }
                 AssertValidLayers(uid);
                 _themes.ApplyTheme(NativeEnvironment.Id);
-                Assert.That(body.Visible, Is.True);
-                Assert.That(sprite.AllLayers.Count(), Is.EqualTo(count));
+                Assert.That(body.Visible, Is.EqualTo(!reinforced || !concealed));
+                Assert.That(sprite.AllLayers.Count(), Is.EqualTo(count + (reinforced ? 4 : 0)));
+                if (reinforced)
+                {
+                    var native = (CardinalCornerSpriteSmoothing) CComp<IconSmoothComponent>(uid).States.Single();
+                    var wallState = (CardinalCornerSpriteSmoothing) CComp<IconSmoothComponent>(wall).States.Single();
+                    Assert.That(native.Base, Is.EqualTo(wallState.Base));
+                    Assert.That(native.Mask, Is.EquivalentTo(wallState.Mask));
+                    Assert.That(native.AltMask, Is.EquivalentTo(wallState.AltMask));
+                    foreach (var key in native.EnumerateLayerKeys())
+                    {
+                        Assert.That(Layer(uid, key).Visible, Is.EqualTo(concealed));
+                        Assert.That(Layer(uid, key).RSI, Is.SameAs(wallSprite.BaseRSI));
+                    }
+
+                    if (state == DoorState.Closed)
+                    {
+                        // Compare the actual smoothing selector for an isolated wall and mixed neighbors.
+                        var neighbors = new HashSet<string>?[IconSmoothSystem.Directions];
+                        Assert.That(native.EnumerateStates(neighbors, (uid, sprite), _sprite),
+                            Is.EqualTo(wallState.EnumerateStates(neighbors, (wall, wallSprite), _sprite)));
+                        neighbors[0] = ["walls"];
+                        neighbors[1] = ["windows"];
+                        neighbors[2] = ["walls"];
+                        Assert.That(native.EnumerateStates(neighbors, (uid, sprite), _sprite),
+                            Is.EqualTo(wallState.EnumerateStates(neighbors, (wall, wallSprite), _sprite)));
+                    }
+                }
                 AssertValidLayers(uid);
                 _animations.Stop(uid, null, DoorComponent.OpenKey);
+                _animations.Stop(uid, null, DoorComponent.CloseKey);
+            }
+
+            if (reinforced)
+            {
+                foreach (var finishIn in new[] { OldEnvironment, NativeEnvironment })
+                {
+                    _themes.ApplyTheme(NativeEnvironment.Id);
+                    SetDoorState(uid, DoorState.Open);
+                    SetDoorState(uid, DoorState.Closing);
+                    Assert.That(_animations.HasRunningAnimation(uid, DoorComponent.CloseKey), Is.True);
+                    SetDoorState(uid, DoorState.Closed);
+                    Assert.That(body.Visible, Is.True, "Closing playback must finish before the disguise appears.");
+
+                    _themes.ApplyTheme(OldEnvironment.Id);
+                    Assert.That(body.Visible, Is.True, "Switching themes must not conceal a running closing animation.");
+                    _themes.ApplyTheme(finishIn.Id);
+                    Assert.That(body.Visible, Is.True);
+                    foreach (var key in CComp<IconSmoothComponent>(uid).States.Single().EnumerateLayerKeys())
+                        Assert.That(Layer(uid, key).Visible, Is.False);
+
+                    _animations.FrameUpdate((float) CComp<DoorComponent>(uid).ClosingAnimationTime.TotalSeconds + 0.1f);
+                    Assert.That(_animations.HasRunningAnimation(uid, DoorComponent.CloseKey), Is.False);
+                    Assert.That(body.Visible, Is.False);
+                    foreach (var key in CComp<IconSmoothComponent>(uid).States.Single().EnumerateLayerKeys())
+                        Assert.That(Layer(uid, key).Visible, Is.True);
+                }
             }
 
             // Appearance DoorVisuals.State must take precedence over stale DoorComponent.State.
