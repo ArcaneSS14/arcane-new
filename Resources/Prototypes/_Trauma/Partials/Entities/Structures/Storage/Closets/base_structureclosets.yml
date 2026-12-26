@@ -3,9 +3,11 @@
 - type: entity
   id: ClosetBase
   components:
-  - type: Penetratable
-    penetrateDamage: 5
-    damagePenalty: .5
+  # Arcane-Edit-Start: Inherit BaseStructure penetration resistance for closed closets.
+  # - type: Penetratable
+  #   penetrateDamage: 5
+  #   damagePenalty: .5
+  # Arcane-Edit-End
   - type: EntityStorage
     masksToRemove: 85
 
@@ -16,4 +18,4 @@
     materialComposition:
       Steel: 125
   - type: Damageable
-    damageModifierSet: Metallic
+    damageModifierSet: StructuralMetallic # Arcane-Edit: Metallic > StructuralMetallic

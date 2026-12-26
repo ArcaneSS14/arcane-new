@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: entity
-  parent: CartridgeAntiMateriel
+  parent: CartridgeHighCaliber # Arcane-Edit: CartridgeAntiMateriel > CartridgeHighCaliber
   id: CartridgeLionhunter
-  name: cartridge (.60 hunter's)
+  name: cartridge (12.7 mm hunter's) # Arcane-Edit: .60 > 12.7 mm
+  description: A powerful cartridge for precision rifles. # Arcane
   components:
   - type: CartridgeAmmo
     proto: BulletLionhunter
   - type: Tag
     tags:
-    - CartridgeAntiMateriel
+    - Cartridge # Arcane
+    - CartridgeHighCaliber # Arcane-Edit: CartridgeAntiMateriel > CartridgeHighCaliber
     - CartridgeLionhunter

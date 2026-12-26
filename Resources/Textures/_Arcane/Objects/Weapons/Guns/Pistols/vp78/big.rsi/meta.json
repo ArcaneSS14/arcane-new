@@ -1,0 +1,23 @@
+{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "Taken/modified from tgstation at https://github.com/tgstation/tgstation/pull/41804/commits/1baf679a544505960cebd071425f1df60669cdf3; ported unchanged from old Arcane at https://github.com/ArcaneSS14/arcane/blob/ca02b135ce60e3749d7c5dafc7567c98b7b0b7b3/Resources/Textures/_Orion/Objects/Weapons/Guns/Pistols/vp78/big.rsi/meta.json; related VP-78 ground source art (vp78 and vp78-e): https://github.com/DesertRose2/desertrose/blob/120961e254d7f83a6e00a02c76e734f9e5019345/modular_citadel/icons/obj/guns/cit_guns.dmi",
+    "size": {
+        "x": 32,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "icon"
+        },
+        {
+            "name": "base"
+        },
+        {
+            "name": "bolt-open"
+        },
+        {
+            "name": "mag-0"
+        }
+    ]
+}

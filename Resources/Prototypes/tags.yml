@@ -266,10 +266,10 @@
   id: CartridgeDebug # Specialty ammo for debug guns like the deadly WeaponPistolDebug.
 
 - type: Tag
-  id: CartridgeHeavyRifle # .10 caliber ammo type only used by WeaponMinigun (but the tag is unused).
+  id: CartridgeHeavyRifle # Arcane-Edit: Unused tag > .10 ammunition accepted by PowerpackRifle10.
 
 - type: Tag
-  id: CartridgeLightRifle # .30 caliber used by lmgs and middle range rifles like WeaponLightMachineGunL6, WeaponRifleAk, WeaponSniperMosin.
+  id: CartridgeLightRifle # Arcane-Edit: .30 > 5.45 mm standard rifle and LMG feed.
 
 - type: Tag
   id: CartridgeMagnum # .45 caliber used by revolvers and big boy pistols like BaseWeaponRevolver, WeaponPistolN1984.

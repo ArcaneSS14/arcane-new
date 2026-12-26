@@ -5,3 +5,44 @@
     damageModifierResistances: !Clear
       Piercing: 3
     pierceArmor: false
+
+- type: entity
+  id: PelletGrapeshot
+  components:
+  - type: BulletHoleGenerator
+
+- type: entity
+  id: PelletGrapeshotSpread
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true
+
+- type: entity
+  id: PelletGlassSpread
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true
+
+- type: entity
+  id: PelletShotgunSpread
+  components:
+  - type: ProjectileSpread
+    spread: 15
+
+- type: entity
+  id: PelletShotgunIncendiarySpread
+  components:
+  - type: ProjectileSpread
+    spread: 15
+
+- type: entity
+  id: PelletShotgunPracticeSpread
+  components:
+  - type: ProjectileSpread
+    spread: 15
+
+- type: entity
+  id: PelletShotgunUraniumSpread
+  components:
+  - type: ProjectileSpread
+    spread: 6

@@ -9,10 +9,12 @@
   id: PlastitaniumMod
   coefficients:
     Piercing: 0.7 # Bullets aren't a good option against metal
+    Ballistic: 0.7 # Arcane
   flatReductions:
     Blunt: 20
     Slash: 20
     Piercing: 20
+    Ballistic: 20 # Arcane
     Heat: 20
     Cold: 20
     Shock: 20
@@ -25,10 +27,12 @@
   id: PlasteelStaticMod
   coefficients:
     Piercing: 0.7 # Bullets aren't a good option against metal
+    Ballistic: 0.7 # Arcane
   flatReductions:
     Blunt: 15
     Slash: 15
     Piercing: 15
+    Ballistic: 15 # Arcane
     Heat: 15
     Cold: 15
     Shock: 15
@@ -41,10 +45,12 @@
   id: PlasteelMod
   coefficients:
     Piercing: 0.7 # Bullets aren't a good option against metal
+    Ballistic: 0.7 # Arcane
   flatReductions:
     Blunt: 10
     Slash: 10
     Piercing: 10
+    Ballistic: 10 # Arcane
     Heat: 10
     Cold: 10
     Shock: 15
@@ -57,10 +63,12 @@
   id: SteelStaticMod
   coefficients:
     Piercing: 0.7 # Bullets aren't a good option against metal
+    Ballistic: 0.7 # Arcane
   flatReductions:
     Blunt: 10
     Slash: 10
     Piercing: 10
+    Ballistic: 10 # Arcane
     Heat: 10
     Cold: 15
     Shock: 15
@@ -73,10 +81,12 @@
   id: SteelMod
   coefficients:
     Piercing: 0.7 # Bullets aren't a good option against metal
+    Ballistic: 0.7 # Arcane
   flatReductions:
     Blunt: 5
     Slash: 5
     Piercing: 5
+    Ballistic: 5 # Arcane
     Heat: 5
     Cold: 10
     Shock: 10
@@ -88,11 +98,13 @@
   id: RodMetalMod
   coefficients:
     Piercing: 0.7 # Bullets aren't a good option against metal
+    Ballistic: 0.7 # Arcane
     Slash: 1.5 # Easier to cut through
   flatReductions:
     Blunt: 5
     Slash: 5
     Piercing: 10
+    Ballistic: 10 # Arcane
     Heat: 10
     Cold: 15
     Shock: 15
@@ -104,6 +116,7 @@
   id: BrassMod
   coefficients:
     Piercing: 0.7 # Bullets aren't a good option against metal
+    Ballistic: 0.7 # Arcane
     Heat: 1.2
     Cold: 1.2
     Shock: 0.5
@@ -111,6 +124,7 @@
     Blunt: 5
     Slash: 5
     Piercing: 5
+    Ballistic: 5 # Arcane
     Shock: 30 # Way less electrical resistance compared to steel
     Caustic: 5
 
@@ -148,10 +162,12 @@
   coefficients:
     Blunt: 1.3
     Piercing: 0.8
+    Ballistic: 0.8 # Arcane
   flatReductions:
     Blunt: 5
     Slash: 5
     Piercing: 10
+    Ballistic: 10 # Arcane
     Heat: 20
     Cold: 20
     Shock: 20
@@ -164,6 +180,7 @@
   coefficients:
     Blunt: 1.5
     Piercing: 1.5
+    Ballistic: 1.5 # Arcane
     Heat: 0.7
     Cold: 1.3
     Shock: 1.3
@@ -181,6 +198,7 @@
   coefficients:
     Blunt: 1.3
     Piercing: 1.2
+    Ballistic: 1.2 # Arcane
     Heat: 0.8
     Cold: 1.3
     Shock: 1.3
@@ -188,6 +206,7 @@
     Blunt: 8
     Slash: 8
     Piercing: 10
+    Ballistic: 10 # Arcane
     Heat: 30
     Cold: 20
     Shock: 20
@@ -214,6 +233,7 @@
   flatReductions:
     Blunt: 4 # Minecraft reference
     Piercing: 4
+    Ballistic: 4 # Arcane
 
 # Silk, cloth, and other woven materials.
 - type: damageModifierSet
@@ -221,6 +241,7 @@
   coefficients:
     Slash: 2
     Piercing: 1.5
+    Ballistic: 1.5 # Arcane
     Heat: 2
 
 # Halfway between thread and plastic.
@@ -245,6 +266,7 @@
     Blunt: 2
     Slash: 2
     Piercing: 2
+    Ballistic: 2 # Arcane
     Heat: 2
     Cold: 2
     Shock: 2
@@ -258,6 +280,7 @@
     Blunt: 6
     Slash: 6
     Piercing: 6
+    Ballistic: 6 # Arcane
     Heat: 10
     Cold: 10
     Shock: 10
@@ -268,6 +291,7 @@
   id: PlasmaMod
   coefficients:
     Piercing: 2
+    Ballistic: 2 # Arcane
     Cold: 2
     Shock: 2
   flatReductions:

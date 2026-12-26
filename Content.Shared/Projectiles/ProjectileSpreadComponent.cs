@@ -29,4 +29,12 @@ public sealed partial class ProjectileSpreadComponent : Component
     /// </summary>
     [DataField]
     public int Count = 1;
+
+    // Arcane-Start
+    /// <summary>
+    /// Reduces the impact volume of individual pellets to account for overlapping sounds from the spread.
+    /// </summary>
+    [DataField]
+    public bool ScaleImpactVolume;
+    // Arcane-End
 }

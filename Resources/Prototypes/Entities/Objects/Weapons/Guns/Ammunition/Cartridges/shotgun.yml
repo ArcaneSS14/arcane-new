@@ -2,7 +2,7 @@
   abstract: true
   parent: BaseCartridge
   id: BaseShellShotgun
-  name: shell (12 Gauge) # Goobstation
+  name: shell (12G) # Arcane-Edit: 12 Gauge > 12G
   components:
   - type: Tag
     tags:
@@ -21,7 +21,7 @@
 - type: entity
   parent: [ BaseShellShotgun, BaseSecurityBartenderContraband ]
   id: ShellShotgunBeanbag
-  name: shell (12 Gauge beanbag) # Goobstation
+  name: shell (12G beanbag) # Arcane-Edit: 12 Gauge > 12G
   description: The standard cartridge used by most modern shotguns. Beanbag ammunition contains a single less-than-lethal projectile that can stun targets.
   components:
   - type: Tag
@@ -40,7 +40,7 @@
 - type: entity
   parent: [ BaseShellShotgun, BaseSecurityContraband]
   id: ShellShotgunSlug
-  name: shell (12 Gauge slug) # Goobstation
+  name: shell (12G slug) # Arcane-Edit: 12 Gauge > 12G
   description: The standard cartridge used by most modern shotguns. Slug ammunition contains a single high-density projectile effective at longer ranges than pellet ammunition.
   components:
   - type: Sprite
@@ -55,7 +55,7 @@
 - type: entity
   parent: BaseShellShotgun
   id: ShellShotgunFlare
-  name: shell (12 Gauge flare) # Goobstation
+  name: shell (12G flare) # Arcane-Edit: 12 Gauge > 12G
   description: The standard cartridge used by most modern shotguns. Flare ammunition contains a single brightly-burning projectile intended for illumination and signalling, rather than combat.
   components:
   - type: Tag
@@ -74,7 +74,7 @@
 - type: entity
   parent: [ BaseShellShotgun, BaseSecurityContraband ]
   id: ShellShotgun
-  name: shell (12 Gauge) # Goobstation
+  name: shell (12G) # Arcane-Edit: 12 Gauge > 12G
   description: The standard cartridge used by most modern shotguns. Standard kinetic ammunition is common and useful in most situations.
   components:
   - type: Sprite
@@ -87,7 +87,7 @@
 - type: entity
   parent: [ BaseShellShotgun, BaseSecurityContraband ]
   id: ShellShotgunIncendiary
-  name: shell (12 Gauge incendiary) # Goobstation
+  name: shell (12G incendiary) # Arcane-Edit: 12 Gauge > 12G
   description: The standard cartridge used by most modern shotguns. Incendiary ammunition contains a self-igniting compound that sets targets ablaze.
   components:
   - type: Sprite
@@ -102,7 +102,7 @@
 - type: entity
   parent: [ BaseShellShotgun, BaseSecurityContraband ]
   id: ShellShotgunPractice
-  name: shell (12 Gauge practice) # Goobstation
+  name: shell (12G practice) # Arcane-Edit: 12 Gauge > 12G
   description: The standard cartridge used by most modern shotguns. Practice ammunition fires chalk pellets that sting a little, but otherwise cause no lasting damage.
   components:
   - type: Sprite
@@ -117,7 +117,7 @@
 - type: entity
   parent: [ SolutionAmmo, SolutionToolVeryTiny, BaseShellShotgun, BaseSecurityContraband ]
   id: ShellTranquilizer
-  name: shell (12 Gauge tranquilizer) # Goobstation
+  name: shell (12G tranquilizer) # Arcane-Edit: 12 Gauge > 12G
   description: The standard cartridge used by most modern shotguns. Tranquilizer ammunition contains a single ballistic syringe loaded with a strong sedative that harmlessly puts targets to sleep.
   components:
   - type: Tag

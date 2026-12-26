@@ -3,7 +3,7 @@
   abstract: true
   parent: [ BaseItem, BaseSecurityContraband ]
   id: BaseMagazineRifle
-  name: "magazine (.20 rifle)"
+  name: "magazine (5.56 mm rifle)" # Arcane-Edit: .20 > 5.56 mm
   components:
   - type: Tag
     tags:
@@ -15,7 +15,7 @@
     whitelist:
       tags:
         - CartridgeRifle
-    capacity: 25
+    capacity: 30 # Arcane-Edit: 25 > 30
   - type: ContainerContainer
     containers:
       ballistic-ammo: !type:Container
@@ -35,8 +35,8 @@
 - type: entity
   parent: BaseMagazineRifle
   id: MagazineRifle
-  name: "magazine (.20 rifle)"
-  description: 25-round double stack magazine for combat rifles. Intended to hold general-purpose kinetic ammunition.
+  name: "magazine (5.56 mm rifle)" # Arcane-Edit: .20 > 5.56 mm
+  description: 30-round double stack magazine for combat rifles. Intended to hold general-purpose kinetic ammunition. # Arcane-Edit: 25 > 30
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRifle
@@ -56,9 +56,9 @@
 - type: entity
   parent: MagazineRifle
   id: MagazineRifleEmpty
-  name: "magazine (.20 rifle any)"
+  name: "magazine (5.56 mm rifle any)" # Arcane-Edit: .20 > 5.56 mm
   suffix: empty
-  description: 25-round double stack magazine for combat rifles.
+  description: 30-round double stack magazine for combat rifles. # Arcane-Edit: 25 > 30
   components:
   - type: BallisticAmmoProvider
     proto: null
@@ -78,8 +78,8 @@
 - type: entity
   parent: MagazineRifle
   id: MagazineRifleIncendiary
-  name: "magazine (.20 rifle incendiary)"
-  description: 25-round double stack magazine for combat rifles. Intended to hold self-igniting incendiary ammunition.
+  name: "magazine (5.56 mm rifle incendiary)" # Arcane-Edit: .20 > 5.56 mm
+  description: 30-round double stack magazine for combat rifles. Intended to hold self-igniting incendiary ammunition. # Arcane-Edit: 25 > 30
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRifleIncendiary
@@ -105,8 +105,8 @@
 - type: entity
   parent: BaseMagazineRifle
   id: MagazineRiflePractice
-  name: "magazine (.20 rifle practice)"
-  description: 25-round double stack magazine for combat rifles. Intended to hold harmless practice ammunition.
+  name: "magazine (5.56 mm rifle practice)" # Arcane-Edit: .20 > 5.56 mm
+  description: 30-round double stack magazine for combat rifles. Intended to hold harmless practice ammunition. # Arcane-Edit: 25 > 30
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRiflePractice
@@ -132,8 +132,8 @@
 - type: entity
   parent: BaseMagazineRifle
   id: MagazineRifleUranium
-  name: "magazine (.20 rifle uranium)"
-  description: 25-round double stack magazine for combat rifles. Intended to hold exotic uranium-core ammunition.
+  name: "magazine (5.56 mm rifle uranium)" # Arcane-Edit: .20 > 5.56 mm
+  description: 30-round double stack magazine for combat rifles. Intended to hold exotic uranium-core ammunition. # Arcane-Edit: 25 > 30
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRifleUranium

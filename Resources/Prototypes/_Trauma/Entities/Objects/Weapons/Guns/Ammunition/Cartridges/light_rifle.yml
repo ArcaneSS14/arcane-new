@@ -3,9 +3,15 @@
 - type: entity
   parent: BaseCartridgeLightRifle
   id: CartridgeLightRifleCaseless
-  name: cartridge (.30 rifle caseless)
-  description: A classic intermediate cartridge used by many combat rifles and LMGs. Utilizes caseless technology
+  # Arcane-Edit-Start: Identify the ED-209's internal ammunition
+  name: cartridge (5.45 mm caseless, ED-209)
+  description: Caseless ammunition for the ED-209's internal weapon.
+  # Arcane-Edit-End
   components:
+  # Arcane-Start: Do not inherit the standard rifle feed tag
+  - type: Tag
+    tags: []
+  # Arcane-End
   - type: CartridgeAmmo
     deleteOnSpawn: True
-    proto: BulletLightRifle
+    proto: BulletLightRifleCaseless # Arcane-Edit: BulletLightRifle > BulletLightRifleCaseless

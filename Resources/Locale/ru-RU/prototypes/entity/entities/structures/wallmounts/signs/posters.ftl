@@ -283,8 +283,8 @@ ent-PosterLegitEnlist = Вступай!
 ent-PosterLegitNanomichiAd = Реклама Наномичи
     .desc = Плакат, рекламирующий аудиокассеты бренда Наномичи.
 
-ent-PosterLegit12Gauge = 12 калибр
-    .desc = Плакат, хвастающийся превосходством ружейных патронов 12 калибра.
+ent-PosterLegit12Gauge = 12G
+    .desc = Плакат, хвастающийся превосходством ружейных патронов 12G.
 
 ent-PosterLegitHighClassMartini = Первоклассный мартини
     .desc = Я сказал тебе: взболтать, но не смешивать.

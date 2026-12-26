@@ -3,7 +3,7 @@
 - type: entity
   parent: [ BaseItem, BaseRevMajorContraband ]
   id: BaseMagazineTurret
-  name: "magazine (.22 short)"
+  name: "magazine (5x23 mm cased)" # Arcane-Edit: .22 short > 5x23 mm cased
   suffix: Full
   description: 60 round low-caliber magazine, often used in anti-personnel turrets.
   components:
@@ -46,7 +46,7 @@
 - type: entity
   parent: BaseMagazineTurret
   id: BaseMagazineTurretHeavy
-  name: "pan magazine (.22 short)"
+  name: "pan magazine (5x23 mm cased)" # Arcane-Edit: .22 short > 5x23 mm cased
   suffix: Full
   description: 240 round low-caliber pan magazine, often used by communists and other assholes.
   components:

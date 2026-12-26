@@ -3,3 +3,34 @@
   recipes:
   - ClothingAggressionInhibitor
   - PortableFlasherMachineCircuitboard
+
+- type: latheRecipePack
+  id: SecurityPracticeStatic
+  recipes:
+  - MagazineRifle762Practice
+  - MagazineBoxRifle762Practice
+
+- type: latheRecipePack
+  id: SecurityAmmoStatic
+  recipes:
+  - MagazineRifle762Empty
+  - MagazineRifle762
+  - MagazineBoxRifle762
+  - MagazineBoxShotgunHighCaliber
+  - MagazineBoxShotgunSlugHighCaliber
+  - MagazineBoxShotgunPracticeHighCaliber
+
+- type: latheRecipePack
+  id: SecurityAmmo
+  recipes:
+  - MagazineRifle762Incendiary
+  - MagazineBoxRifle762Incendiary
+  - MagazineRifle762Uranium
+  - MagazineBoxRifle762Uranium
+
+- type: latheRecipePack
+  id: SecurityAmmoGoob
+  recipes:
+  - MagazineBoxShotgunBeanbagHighCaliber
+  - MagazineBoxShotgunIncendiaryHighCaliber
+  - MagazineBoxShotgunUraniumHighCaliber

@@ -1,0 +1,25 @@
+- type: listing
+  id: UplinkCombatMedipen
+  cost:
+    Telecrystal: 10
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+      - ContravendUplink
+
+- type: listing
+  id: UplinkHypoDart
+  cost:
+    Telecrystal: 10
+
+- type: listing
+  id: UplinkHypopen
+  cost:
+    Telecrystal: 20
+
+- type: listing
+  id: UplinkNocturineChemistryBottle
+  cost:
+    Telecrystal: 25

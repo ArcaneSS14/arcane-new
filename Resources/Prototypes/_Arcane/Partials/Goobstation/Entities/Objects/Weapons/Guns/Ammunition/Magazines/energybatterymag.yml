@@ -1,0 +1,11 @@
+- type: entity
+  id: EnergyMagRifleLethal
+  components:
+  - type: BatteryAmmoProvider
+    proto: RifleBulletEnergyGunLethal
+
+- type: entity
+  id: EnergyMagRifleDisabler
+  components:
+  - type: BatteryAmmoProvider
+    proto: RifleBulletEnergyGunDisabler

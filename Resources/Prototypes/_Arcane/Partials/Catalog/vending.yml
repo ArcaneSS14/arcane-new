@@ -36,3 +36,9 @@
     ClothingOuterArmorMiliraSecShort: 1
     ClothingOuterArmorMiliraSecLong: 1
     ClothingHeadHatBeretSecurityMedic: 1
+
+- type: vendingMachineInventory
+  id: AmmoVendInventory
+  startingInventory:
+    MagazineBoxRifle762: 6
+    MagazineBoxRifle762Practice: 3

@@ -3,8 +3,10 @@
 - type: entity
   parent: AmmoProviderShotgunShell
   id: BoxShotgunBreaching
-  name: ammunition box (12 Gauge breaching)
-  description: A cardboard box of 12 Gauge shotgun shells. Intended to hold breaching ammunition... they forgot to make the box look different.
+  # Arcane-Edit-Start: Gauge naming
+  name: ammunition box (12G breaching)
+  description: A cardboard box of 12G shotgun shells. Intended to hold breaching ammunition... they forgot to make the box look different.
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgunBreaching
@@ -37,7 +39,7 @@
 - type: entity
   parent: [ AmmoProviderShotgunShell, BaseSecurityContraband ]
   id: BoxShotgunTearGas
-  name: shell box (12 Gauge tear gas)
+  name: shell box (12G tear gas) # Arcane-Edit: 12 Gauge > 12G
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgunTearGas

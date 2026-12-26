@@ -20,7 +20,7 @@
       tags:
         - CartridgeRifle
     proto: CartridgeRifle
-    capacity: 50
+    capacity: 60 # Arcane-Edit: 50 > 60
   - type: Item
     size: Small
   - type: ContainerContainer
@@ -38,7 +38,7 @@
 - type: entity
   parent: BaseMagazineBoxRifle
   id: MagazineBoxRifleBig
-  name: ammunition box (.20 rifle)
+  name: ammunition box (5.56 mm rifle) # Arcane-Edit: .20 > 5.56 mm
   components:
   - type: BallisticAmmoProvider
     capacity: 200
@@ -58,8 +58,10 @@
 - type: entity
   parent: BaseMagazineBoxRifle
   id: MagazineBoxRifle
-  name: ammunition box (.20 rifle)
-  description: A cardboard box of .20 rifle rounds. Intended to hold general-purpose kinetic ammunition.
+  # Arcane-Edit-Start: .20 > 5.56 mm
+  name: ammunition box (5.56 mm rifle)
+  description: A cardboard box of 5.56 mm rifle rounds. Intended to hold general-purpose kinetic ammunition.
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRifle
@@ -73,8 +75,10 @@
 - type: entity
   parent: BaseMagazineBoxRifle
   id: MagazineBoxRiflePractice
-  name: ammunition box (.20 rifle practice)
-  description: A cardboard box of .20 rifle rounds. Intended to hold harmless practice ammunition.
+  # Arcane-Edit-Start: .20 > 5.56 mm
+  name: ammunition box (5.56 mm rifle practice)
+  description: A cardboard box of 5.56 mm rifle rounds. Intended to hold harmless practice ammunition.
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRiflePractice
@@ -89,8 +93,10 @@
 - type: entity
   id: MagazineBoxRifleIncendiary
   parent: BaseMagazineBoxRifle
-  name: ammunition box (.20 rifle incendiary)
-  description: A cardboard box of .20 rifle rounds. Intended to hold self-igniting incendiary ammunition.
+  # Arcane-Edit-Start: .20 > 5.56 mm
+  name: ammunition box (5.56 mm rifle incendiary)
+  description: A cardboard box of 5.56 mm rifle rounds. Intended to hold self-igniting incendiary ammunition.
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRifleIncendiary
@@ -105,8 +111,10 @@
 - type: entity
   id: MagazineBoxRifleUranium
   parent: BaseMagazineBoxRifle
-  name: ammunition box (.20 rifle uranium)
-  description: A cardboard box of .20 rifle rounds. Intended to hold exotic uranium-core ammunition.
+  # Arcane-Edit-Start: .20 > 5.56 mm
+  name: ammunition box (5.56 mm rifle uranium)
+  description: A cardboard box of 5.56 mm rifle rounds. Intended to hold exotic uranium-core ammunition.
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRifleUranium

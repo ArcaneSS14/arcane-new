@@ -236,7 +236,7 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
 
             if (!Deleted(target))
             {
-                _gun.PlayImpactSound(target, dmg, comp.SoundHit, comp.ForceSound);
+                _gun.PlayImpactSound(target, dmg, comp.SoundHit, comp.ForceSound, comp.ImpactVolumeOffset); // Arcane-Edit: unscaled impact > projectile volume offset
 
                 if (!ourBody.LinearVelocity.IsLengthZero() && _timing.IsFirstTimePredicted)
                     _recoil.KickCamera(target, ourBody.LinearVelocity.Normalized());

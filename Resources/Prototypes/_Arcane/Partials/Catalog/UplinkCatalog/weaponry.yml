@@ -1,5 +1,6 @@
 - type: listing
   id: UplinkBulldog
+  productEntity: WeaponShotgunBulldog
   cost:
     Telecrystal: 80
 
@@ -7,3 +8,54 @@
   id: UplinkEnergyCrossbow
   cost:
     Telecrystal: 45
+
+- type: listing
+  id: UplinkPistolViper
+  productEntity: WeaponPistolViper
+
+- type: listing
+  id: UplinkPistolCobra
+  productEntity: WeaponPistolCobra
+
+- type: listing
+  id: UplinkEsword
+  cost:
+    Telecrystal: 37
+
+- type: listing
+  id: UplinkEshield
+  cost:
+    Telecrystal: 15
+
+- type: listing
+  id: UplinkSniperBundle
+  cost:
+    Telecrystal: 62
+
+- type: listing
+  id: UplinkHushpup
+  productEntity: ClothingBackpackDuffelSyndicateFilledHushpup
+  cost:
+    Telecrystal: 30
+
+- type: listing
+  id: UplinkC20R
+  productEntity: WeaponSubMachineGunC20r
+
+- type: listing
+  id: UplinkEstocBundle
+  cost:
+    Telecrystal: 61
+  productEntity: WeaponRifleEstoc
+  conditions: !Clear []
+
+- type: listing
+  id: UplinkL6SawBundle
+  name: uplink-l6-saw-name
+  description: uplink-l6-saw-desc
+  productEntity: WeaponLightMachineGunL6
+
+- type: listing
+  id: UplinkThrowingKnivesKit
+  cost:
+    Telecrystal: 20

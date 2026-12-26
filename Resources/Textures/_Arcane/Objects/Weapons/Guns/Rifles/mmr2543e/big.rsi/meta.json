@@ -1,0 +1,20 @@
+{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "NovaSector/NovaSector, revision 987e22df42e43c9793622708ed1ccb9967cff1fa, modular_nova/modules/modular_weapons. Original Modular Weapons attribution: Floof Ball#0798 / Kathrin Morrison, Skyrat-SS13/Skyrat-tg PR #248; Sol rifle art history Paxilmaniac (Skyrat #23424 and Nova #282), current infanterie states updated by RatFromTheJungle (Nova #4840, f928fb72c2f). CC BY-SA 3.0. Source: icons/obj/company_and_or_faction_based/carwo_defense_systems/guns48x.dmi; extracted infanterie, infanterie_bolt, infanterie_mag_rifle_standard and composited closed bolt/default inventory icon, without recoloring.",
+    "size": {
+        "x": 48,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "base"
+        },
+        {
+            "name": "mag-0"
+        },
+        {
+            "name": "icon"
+        }
+    ]
+}

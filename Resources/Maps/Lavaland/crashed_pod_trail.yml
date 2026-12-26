@@ -1325,7 +1325,7 @@ entities:
     - type: Transform
       pos: 1.5,2.5
       parent: 1
-- proto: MagazineBoxLightRifle
+- proto: MagazineBoxRifle762
   entities:
   - uid: 158
     components:

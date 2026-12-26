@@ -7,8 +7,8 @@
   - type: Projectile
     damage:
       types:
-        Ballistic: 14 # Trauma, was 25
-      armorPenetration: -0.39 # Trauma
+        Ballistic: 25 # Arcane-Edit: 14 > 25
+      armorPenetration: -0.3 # Arcane-Edit: -0.39 > -0.3
 
 - type: entity
   parent: BaseBulletPractice

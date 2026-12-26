@@ -2,7 +2,7 @@
   abstract: true
   parent: [ BaseCartridge, BaseSecurityContraband ]
   id: BaseCartridgeRifle
-  name: cartridge (.20 rifle)
+  name: cartridge (5.56 mm rifle) # Arcane-Edit: .20 > 5.56 mm
   components:
   - type: Tag
     tags:
@@ -20,56 +20,79 @@
 - type: entity
   parent: BaseCartridgeRifle
   id: CartridgeRifle
-  name: cartridge (.20 rifle)
+  name: cartridge (5.56 mm rifle) # Arcane-Edit: .20 > 5.56 mm
   description: A modern intermediate cartridge for combat rifles. Standard kinetic ammunition is common and useful in most situations.
   components:
+  # Arcane-Start: Use the authored casing
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi
+    layers:
+    - state: 20combat
+      map: ["enum.AmmoVisualLayers.Base"]
+  # Arcane-End
   - type: CartridgeAmmo
     proto: BulletRifle
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 20combat
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgeRifle
   id: CartridgeRiflePractice
-  name: cartridge (.20 rifle practice)
+  name: cartridge (5.56 mm rifle practice) # Arcane-Edit: .20 > 5.56 mm
   description: A modern intermediate cartridge for combat rifles. Practice ammunition fires a chalk projectile that stings a little, but otherwise causes no lasting damage.
   components:
   - type: CartridgeAmmo
     proto: BulletRiflePractice
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
     layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#dbdbdb"
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 20training
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 20training
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgeRifle
   id: CartridgeRifleIncendiary
-  name: cartridge (.20 rifle incendiary)
+  name: cartridge (5.56 mm rifle incendiary) # Arcane-Edit: .20 > 5.56 mm
   description: A modern intermediate cartridge for combat rifles. Incendiary ammunition contains a self-igniting compound that sets targets ablaze.
   components:
   - type: CartridgeAmmo
     proto: BulletRifleIncendiary
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
     layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#ff6e52"
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 20incendiary
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 20incendiary
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgeRifle
   id: CartridgeRifleUranium
-  name: cartridge (.20 rifle uranium)
+  name: cartridge (5.56 mm rifle uranium) # Arcane-Edit: .20 > 5.56 mm
   description: A modern intermediate cartridge for combat rifles. Uranium ammunition replaces the lead core of the bullet with fissile material, irradiating targets from the inside.
   components:
   - type: CartridgeAmmo
     proto: BulletRifleUranium
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
     layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#65fe08"
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 20uranium
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 20uranium
+  # Arcane-End

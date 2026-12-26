@@ -1,7 +1,7 @@
 # Weaponry
 
 uplink-pistol-viper-name = Viper
-uplink-pistol-viper-desc = A small and easily concealable pistol. Retrofitted with a fully automatic receiver. Uses extended pistol magazines (.35 auto).
+uplink-pistol-viper-desc = A small and easily concealable pistol. Retrofitted with a fully automatic receiver. Uses extended pistol magazines (9 mm).
 
 uplink-pistol-cobra-name = Cobra
 # Trauma - 9.5mm larp
@@ -18,7 +18,8 @@ uplink-edagger-name = Energy Dagger
 uplink-edagger-desc = A small energy blade conveniently disguised in the form of a pen.
 
 uplink-energycrossbow-name = Mini Energy Crossbow
-uplink-energycrossbow-desc = The go-to sidearm of any operative who prefers their victims not to be moving. Fires regenerating toxic arrows that floors victims in an instant.
+# Arcane-Edit: Toxic arrows > Regenerating shock bolts
+uplink-energycrossbow-desc = A compact, quiet sidearm that regenerates its shocking bolts. A hit can knock a target off their feet.
 
 uplink-knives-kit-name = Throwing Knives Kit
 uplink-knives-kit-desc = A set of 8 syndicate branded throwing knives, perfect for embedding into the body of your victims. Capable of ignoring armor entirely when thrown.
@@ -42,7 +43,7 @@ uplink-sniper-bundle-desc = An inconspicuous briefcase that contains a Hristov, 
 
 uplink-hushpup-name = Hushpup
 # Trauma - 12 gauge larp
-uplink-hushpup-desc = A powerful silenced shotgun with a low magazine capacity. Uses 12 gauge shells.
+uplink-hushpup-desc = A powerful silenced shotgun with a low magazine capacity. Uses 12G shells.
 
 uplink-c20r-name = C-20r
 uplink-c20r-desc = Old faithful: The classic C-20r Submachine Gun.
@@ -54,7 +55,7 @@ uplink-bulldog-name = Bulldog
 uplink-bulldog-desc = Lean and mean: Contains the popular Bulldog Shotgun.
 
 uplink-bulldog-bundle-name = Bulldog Bundle
-uplink-bulldog-bundle-desc = Lean and mean: Contains the popular Bulldog Shotgun, a 12g slug drum, and four 12g buckshot drums.
+uplink-bulldog-bundle-desc = Lean and mean: Contains the popular Bulldog Shotgun, a 12G slug drum, and four 12G buckshot drums.
 
 # Trauma - debundled
 uplink-estoc-bundle-name = Estoc DMR

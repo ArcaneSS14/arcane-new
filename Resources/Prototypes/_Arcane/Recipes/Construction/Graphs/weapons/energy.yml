@@ -1,0 +1,13 @@
+- type: constructionGraph
+  id: UpgradeWeaponLaserHellfire
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: upgraded
+      steps:
+      - tag: WeaponLaserHellfireUpgradeKit
+        name: construction-graph-tag-weapon-laser-hellfire-upgrade-kit
+        doAfter: 2
+  - node: upgraded
+    entity: WeaponLaserHellfire

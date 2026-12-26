@@ -75,8 +75,17 @@
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   id: BulletLionhunter
-  name: bullet (.60 hunter's)
+  name: bullet (12.7 mm hunter's) # Arcane-Edit: .60 > 12.7 mm
   components:
+  # Arcane-Start: Use the standard bullet sprite with a violet tint
+  - type: Sprite
+    layers:
+    - state: piercing
+      shader: unshaded
+      color: &lionhunterTint "#BA8CFF"
+  - type: Tracer
+    color: *lionhunterTint
+  # Arcane-End
   - type: Projectile
     damage:
       types:

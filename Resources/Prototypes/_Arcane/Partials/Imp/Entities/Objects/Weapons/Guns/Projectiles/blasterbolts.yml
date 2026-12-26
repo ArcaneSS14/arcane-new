@@ -1,0 +1,6 @@
+- type: entity
+  id: BulletPlasmaAdder
+  components:
+  - type: Tracer
+    color: "#83db2b"
+    length: 1.5

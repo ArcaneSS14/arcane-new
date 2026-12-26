@@ -5,7 +5,7 @@
 # Buckshot
 - type: entity
   id: ShellShotgunHighCaliber
-  name: shell (8 Gauge carpshot)
+  name: shell (8G carpshot) # Arcane-Edit: 8 Gauge > 8G
   parent: BaseShellShotgun
   components:
   - type: Tag
@@ -24,7 +24,7 @@
 
 - type: entity
   id: ShellShotgunHighCaliberIncendiary
-  name: shell (8 Gauge dragons breath)
+  name: shell (8G dragons breath) # Arcane-Edit: 8 Gauge > 8G
   parent: ShellShotgunHighCaliber
   components:
     - type: Tag
@@ -42,7 +42,7 @@
 
 - type: entity
   id: ShellShotgunHighCaliberPractice
-  name: shell (8 Gauge practice)
+  name: shell (8G practice) # Arcane-Edit: 8 Gauge > 8G
   parent: ShellShotgunHighCaliber
   components:
     - type: Tag
@@ -60,7 +60,7 @@
 
 - type: entity
   id: ShellShotgunHighCaliberUranium
-  name: shell (8 Gauge depleted uranium)
+  name: shell (8G depleted uranium) # Arcane-Edit: 8 Gauge > 8G
   parent: ShellShotgunHighCaliber
   components:
     - type: Tag
@@ -81,7 +81,7 @@
 # Slug
 - type: entity
   id: ShellShotgunSlugHighCaliber
-  name: shell (8 Gauge slug)
+  name: shell (8G slug) # Arcane-Edit: 8 Gauge > 8G
   parent: BaseShellShotgun
   components:
     - type: Tag
@@ -101,7 +101,7 @@
 # Ensnaring
 - type: entity
   id: ShellShotgunSlugEnsnaring
-  name: cartridge (8 Gauge caliber ensnaring slug)
+  name: cartridge (8G ensnaring slug) # Arcane-Edit: 8 Gauge > 8G
   parent: ShellShotgunSlugHighCaliber
   components:
   - type: Tag
@@ -120,7 +120,7 @@
 # EMP
 - type: entity
   id: ShellShotgunSlugEMP
-  name: cartridge (8 Gauge caliber EMP slug)
+  name: cartridge (8G EMP slug) # Arcane-Edit: 8 Gauge > 8G
   parent: ShellShotgunSlugHighCaliber
   components:
   - type: Tag
@@ -139,7 +139,7 @@
 # Flash
 - type: entity
   id: ShellShotgunSlugFlash
-  name: cartridge (8 Gauge caliber flash slug)
+  name: cartridge (8G flash slug) # Arcane-Edit: 8 Gauge > 8G
   parent: ShellShotgunSlugHighCaliber
   components:
   - type: Tag
@@ -158,7 +158,7 @@
 # Beanbag
 - type: entity
   id: ShellShotgunBeanbagHighCaliber
-  name: shell (8 Gauge beanbag)
+  name: shell (8G beanbag) # Arcane-Edit: 8 Gauge > 8G
   parent: ShellShotgunSlugHighCaliber
   components:
   - type: Tag
@@ -176,7 +176,7 @@
 
 - type: entity
   id: ShellShotgunHighCaliberSarin
-  name: shell (8 Gauge sarin gas)
+  name: shell (8G sarin gas) # Arcane-Edit: 8 Gauge > 8G
   parent: ShellShotgunSlugHighCaliber
   components:
     - type: Tag

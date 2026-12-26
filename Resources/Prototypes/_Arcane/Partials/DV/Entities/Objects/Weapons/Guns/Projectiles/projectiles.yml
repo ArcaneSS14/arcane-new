@@ -1,0 +1,20 @@
+- type: entity
+  id: BulletEnergyGunLaser
+  components:
+  - type: Tracer
+    color: "#ff3a33"
+    length: 1.5
+
+- type: entity
+  id: BulletEnergyGunIon
+  components:
+  - type: Tracer
+    color: "#0000ff"
+    length: 1.5
+
+- type: entity
+  id: BulletEnergyGunMagnum
+  components:
+  - type: Tracer
+    color: "#fe5a54"
+    length: 1.5

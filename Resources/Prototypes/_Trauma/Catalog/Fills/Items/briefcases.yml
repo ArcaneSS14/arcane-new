@@ -225,7 +225,7 @@
       storagebase: !type:AllSelector
         children:
         - id: WeaponRifleEstoc
-        - id: MagazineRifle
+        - id: MagazineLightRifle # Arcane-Edit: MagazineRifle > MagazineLightRifle
 #         - id: SkillChipRifle # Arcane-Edit: - id: SkillChipRifle > #         - id: SkillChipRifle
 
 - type: entity

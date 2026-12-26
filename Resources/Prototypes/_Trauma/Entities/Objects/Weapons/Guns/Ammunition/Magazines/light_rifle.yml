@@ -4,7 +4,7 @@
   abstract: true
   parent: BaseMagazineLightRifle
   id: BaseMagazineLightRifle20rd
-  name: "straight magazine (.30 rifle)"
+  name: "straight magazine (5.45 mm rifle)" # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: Tag
     tags:
@@ -27,7 +27,7 @@
 - type: entity
   parent: BaseMagazineLightRifle20rd
   id: MagazineLightRifle20rd
-  name: "straight magazine (.30 rifle)"
+  name: "straight magazine (5.45 mm rifle)" # Arcane-Edit: .30 > 5.45 mm
   description: Straight 20-round double stack magazine for combat rifles. Intended to hold general-purpose kinetic ammunition.
   components:
   - type: BallisticAmmoProvider
@@ -49,7 +49,7 @@
 - type: entity
   parent: BaseMagazineLightRifle20rd
   id: MagazineLightRiflePractice20rd
-  name: "straight magazine (.30 rifle practice)"
+  name: "straight magazine (5.45 mm rifle practice)" # Arcane-Edit: .30 > 5.45 mm
   description: Straight 20-round double stack magazine for combat rifles. Intended to hold harmless practice ammunition.
   components:
   - type: BallisticAmmoProvider
@@ -76,7 +76,7 @@
 - type: entity
   parent: BaseMagazineLightRifle20rd
   id: MagazineLightRifleUranium20rd
-  name: "straight magazine (.30 rifle uranium)"
+  name: "straight magazine (5.45 mm rifle uranium)" # Arcane-Edit: .30 > 5.45 mm
   description: Straight 20-round double stack magazine for combat rifles. Intended to hold exotic uranium-core ammunition.
   components:
   - type: BallisticAmmoProvider
@@ -103,7 +103,7 @@
 - type: entity
   parent: BaseMagazineLightRifle20rd
   id: MagazineLightRifleIncendiary20rd
-  name: "straight magazine (.30 rifle incendiary)"
+  name: "straight magazine (5.45 mm rifle incendiary)" # Arcane-Edit: .30 > 5.45 mm
   description: "Straight 20-round double stack magazine for combat rifles. Intended to hold self-igniting incendiary ammunition."
   components:
   - type: BallisticAmmoProvider

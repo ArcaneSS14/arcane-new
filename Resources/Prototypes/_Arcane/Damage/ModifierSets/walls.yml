@@ -1,0 +1,51 @@
+# Ordinary station walls retain the older structural resistance without changing other steel structures.
+- type: damageModifierSet
+  id: ArcaneSteelWallMod
+  coefficients:
+    Piercing: 0.7
+    Ballistic: 0.7
+    Structural: 0.5
+  flatReductions:
+    Blunt: 10
+    Slash: 10
+    Piercing: 10
+    Ballistic: 10
+    Heat: 10
+    Cold: 15
+    Shock: 15
+    Caustic: 15
+    Structural: 10
+
+- type: damageModifierSet
+  id: ArcanePlasteelWallMod
+  coefficients:
+    Piercing: 0.7
+    Ballistic: 0.7
+    Structural: 0.25
+  flatReductions:
+    Blunt: 15
+    Slash: 15
+    Piercing: 15
+    Ballistic: 15
+    Heat: 15
+    Cold: 15
+    Shock: 15
+    Caustic: 15
+    Structural: 10
+
+- type: damageModifierSet
+  id: ArcanePlasteelShuttleDiagonalMod
+  coefficients:
+    Piercing: 0.7
+    Ballistic: 0.7
+    Structural: 0.5
+  flatReductions:
+    Blunt: 15
+    Slash: 15
+    Piercing: 15
+    Ballistic: 15
+    Heat: 15
+    Cold: 15
+    Shock: 15
+    Caustic: 15
+    Structural: 10

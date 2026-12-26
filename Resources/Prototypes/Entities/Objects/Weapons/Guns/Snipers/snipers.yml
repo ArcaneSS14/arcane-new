@@ -55,9 +55,9 @@
 
 - type: entity
   name: Kardashev-Mosin
-  parent: [BaseWeaponSniper, BaseGunWieldable, SolutionDart, BaseMajorContraband]
+  parent: [BaseWeaponSniper, BaseGunWieldable, SolutionDart, BaseSecurityContraband] # Arcane-Edit: BaseMajorContraband > BaseSecurityContraband
   id: WeaponSniperMosin
-  description: A true relic, the Kardashev-Mosin has served in nearly every armed conflict since its creation 670 years ago. The bolt-action design of the rifle remains virtually identical to its original design, whether used for hunting, sniping, or endless trench warfare. Loads 10 rounds of .30 rifle.
+  description: A true relic, the Kardashev-Mosin has served in nearly every armed conflict since its creation 670 years ago. The bolt-action design of the rifle remains virtually identical to its original design, whether used for hunting, sniping, or endless trench warfare. Loads 10 rounds of 7.62 mm rifle. # Arcane-Edit: .30 > 7.62 mm
   components:
   # <Trauma>
   - type: Item  # Goob edit
@@ -79,12 +79,22 @@
     inHandsMaxFillLevels: 1
     equippedFillBaseName: -fill-
     equippedMaxFillLevels: 1
+  # Arcane-Start
+  - type: Gun
+    fireRate: 1.3
+  - type: BallisticAmmoProvider
+    proto: CartridgeRifle762
+    whitelist:
+      tags:
+      - CartridgeRifle762
+  # Arcane-End
   - type: MeleeWeapon
     wideAnimationRotation: -135
     animationRotation: -135 # WWDP
     damage:
       types:
-        Piercing: 12
+        Piercing: 15 # Arcane-Edit: 12 > 15
+        Slash: 4 # Arcane
     angle: 0
     animation: WeaponArcThrust
     soundHit:
@@ -123,7 +133,7 @@
     sprite: Objects/Weapons/Guns/Snipers/heavy_sniper.rsi
   - type: GunRequiresWield
   - type: Gun
-    fireRate: 0.5
+    fireRate: 0.75 # Arcane-Edit: 0.5 > 0.75
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto

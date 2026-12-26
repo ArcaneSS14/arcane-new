@@ -4,5 +4,5 @@ ent-ProjectileWaveRust = ржавая волна
 ent-ProjectileStarBall = звёздный шар
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletLionhunter = пуля (.60 охотничья)
+ent-BulletLionhunter = пуля (12.7 мм охотничья)
     .desc = Если вы это видите, вы, скорее всего, мертвы!

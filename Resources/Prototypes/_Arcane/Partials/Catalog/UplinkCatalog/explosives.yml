@@ -1,0 +1,14 @@
+- type: listing
+  id: UplinkEmpGrenade
+  cost:
+    Telecrystal: 2
+  conditions: !Clear
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+
+- type: listing
+  id: UplinkSmokeGrenade
+  cost:
+    Telecrystal: 2

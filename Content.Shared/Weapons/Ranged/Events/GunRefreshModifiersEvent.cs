@@ -23,4 +23,10 @@ public record struct GunRefreshModifiersEvent(
     float BurstFireRate, // Goobstation
     float BurstCooldown, // Goobstation
     EntityUid? User // GoobStation change - User for NoWieldNeeded
-);
+// Arcane-Edit-Start: Apply these multipliers after all subscribers.
+)
+{
+    public float SpreadMultiplier { get; set; } = 1f;
+    public float AngleIncreaseMultiplier { get; set; } = 1f;
+}
+// Arcane-Edit-End

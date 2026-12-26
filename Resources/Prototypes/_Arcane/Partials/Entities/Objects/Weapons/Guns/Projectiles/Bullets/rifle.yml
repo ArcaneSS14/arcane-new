@@ -1,0 +1,14 @@
+- type: entity
+  id: BulletRifle
+  components:
+  - type: BulletHoleGenerator
+
+- type: entity
+  id: BulletRifleIncendiary
+  components:
+  - type: BulletHoleGenerator
+
+- type: entity
+  id: BulletRifleUranium
+  components:
+  - type: BulletHoleGenerator

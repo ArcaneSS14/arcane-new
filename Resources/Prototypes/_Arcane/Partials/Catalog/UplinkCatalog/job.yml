@@ -1,0 +1,9 @@
+- type: listing
+  id: uplinkBriefcaseGun
+  cost:
+    Telecrystal: 25
+
+- type: listing
+  id: uplinkGatfruitSeeds
+  cost:
+    Telecrystal: 30

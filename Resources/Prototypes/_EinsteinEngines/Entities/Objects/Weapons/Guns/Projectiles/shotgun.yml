@@ -2,7 +2,7 @@
 
 - type: entity
   id: PelletShotgunBirdshot
-  name: pellet (.50 birdshot)
+  name: pellet (12G birdshot) # Arcane-Edit: .50 > 12G
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   components:
@@ -27,7 +27,7 @@
 
 - type: entity
   id: PelletShotgun00Buckshot
-  name: pellet (.50 00-Buckshot)
+  name: pellet (12G 00-Buckshot) # Arcane-Edit: .50 > 12G
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   components:
@@ -52,7 +52,7 @@
 
 - type: entity
   id: PelletShotgun0000Buckshot
-  name: pellet (.50 0000-Buckshot)
+  name: pellet (12G 0000-Buckshot) # Arcane-Edit: .50 > 12G
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   components:

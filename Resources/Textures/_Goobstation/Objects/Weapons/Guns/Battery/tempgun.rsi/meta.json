@@ -1,61 +1,58 @@
 {
-  "version": 1,
-  "license": "CC-BY-SA-3.0",
-  "copyright": "Taken from paradise station, Resprite by RedTerror.",
-  "size": {
-    "x": 32,
-    "y": 32
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "made by DVDPlayerOfDiscordFame https://github.com/DVDPlayerOfDiscordFame. Source: https://github.com/impstation/imp-station-14/tree/ab8cda3dc0cb25ae239e68e1b0441ed0a5c89d1e/Resources/Textures/_Impstation/Objects/Weapons/Guns/Blasters/temp_gun.rsi. Arcane adaptation preserves existing magazine, charge, or mode visuals. Previous asset credits: Taken from paradise station, Resprite by RedTerror.",
+    "size": {
+        "x": 32,
+        "y": 32
     },
-      "states": [
-
+    "states": [
         {
-          "name": "icon"
-        },
-        {
-          "name": "base"
-        },
-		{
-          "name": "mode-cooling",
-          "delays": [[ 0.1, 0.1, 0.1, 0.1 ]]
-        },
-		{
-          "name": "mode-heating",
-          "delays": [[ 0.1, 0.1, 0.1, 0.1 ]]
+            "name": "icon"
         },
         {
-          "name": "mag-unshaded-1"
+            "name": "base"
         },
         {
-          "name": "mag-unshaded-2"
+            "name": "mode-cooling"
         },
         {
-          "name": "mag-unshaded-3"
+            "name": "mode-heating"
         },
         {
-          "name": "mag-unshaded-4"
+            "name": "mag-unshaded-1"
         },
         {
-          "name": "mag-unshaded-0"
+            "name": "mag-unshaded-2"
         },
         {
-          "name": "heating-inhand-left",
-          "directions": 4
+            "name": "mag-unshaded-3"
         },
         {
-          "name": "heating-inhand-right",
-          "directions": 4
+            "name": "mag-unshaded-4"
         },
         {
-          "name": "cooling-inhand-left",
-          "directions": 4
+            "name": "mag-unshaded-0"
         },
         {
-          "name": "cooling-inhand-right",
-          "directions": 4
+            "name": "heating-inhand-left",
+            "directions": 4
         },
         {
-          "name": "equipped-SUITSTORAGE",
-          "directions": 4
+            "name": "heating-inhand-right",
+            "directions": 4
+        },
+        {
+            "name": "cooling-inhand-left",
+            "directions": 4
+        },
+        {
+            "name": "cooling-inhand-right",
+            "directions": 4
+        },
+        {
+            "name": "equipped-SUITSTORAGE",
+            "directions": 4
         }
-  ]
+    ]
 }

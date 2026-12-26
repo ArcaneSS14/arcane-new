@@ -20,8 +20,11 @@
   id: BoxShotgunBreaching
   result: BoxShotgunBreaching
   materials:
-    Steel: 190
-    Plasteel: 100
+    # Arcane-Edit-Start
+    Steel: 640
+    Plasteel: 320
+    # Arcane-Edit-End
+    Gunpowder: 320 # Arcane
 
 - type: latheRecipe
   parent: [ BaseBlueAlert, BaseAmmoRecipe ]

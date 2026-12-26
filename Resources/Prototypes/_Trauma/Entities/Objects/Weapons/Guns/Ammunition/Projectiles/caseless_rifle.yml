@@ -3,7 +3,7 @@
 - type: entity
   parent: BaseBullet
   id: BulletCaselessRifleTranquilizer
-  name: bullet (.25 caseless tranq)
+  name: bullet (9.5 mm caseless tranq) # Arcane-Edit: .25 > 9.5 mm
   categories: [ HideSpawnMenu ]
   components:
   - type: Projectile
@@ -22,7 +22,7 @@
 - type: entity
   parent: BaseBullet
   id: BulletCaselessRiflePoison
-  name: bullet (.25 caseless toxin)
+  name: bullet (9.5 mm caseless toxin) # Arcane-Edit: .25 > 9.5 mm
   categories: [ HideSpawnMenu ]
   components:
   - type: Projectile
@@ -37,3 +37,28 @@
     transferAmount: 2.5
     blockSlots: NONE
     solution: ammo
+
+# Arcane-Start
+- type: entity
+  parent: [BaseBulletTrigger]
+  id: BulletCaselessRifleSAPHE
+  name: bullet (9.5 mm SAP-HE)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Ballistic: 12
+      armorPenetration: 0.25
+  - type: ExplodeOnTrigger
+  - type: Explosive
+    explosionType: Default
+    maxIntensity: 0.7
+    intensitySlope: 0.7
+    totalIntensity: 0.7
+    maxTileBreak: 0
+  - type: PointLight
+    radius: 3.5
+    color: orange
+    energy: 0.5
+# Arcane-End

@@ -67,7 +67,7 @@
   - type: Projectile
     damage:
       types:
-        Heat: 0
+        Heat: 1 # Arcane-Edit: 0 > 1
 
 - type: entity
   parent: SidearmBulletBase

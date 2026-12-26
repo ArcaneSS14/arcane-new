@@ -5,7 +5,7 @@
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRifle762
-    capacity: 30
+    capacity: 25
     whitelist:
       tags:
         - CartridgeRifle762
@@ -24,7 +24,6 @@
   - type: Tag
     tags:
       - MagazineRifle762
-      - MagazineRifle
 
 - type: entity
   parent: MagazineRifle762
@@ -57,3 +56,105 @@
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRifle762Uranium
+
+- type: entity
+  parent: [BaseItem, BaseSecurityContraband]
+  id: MagazineHeavyRifleBR64
+  name: BR-64 magazine (.45 Magnum)
+  description: An 18-round magazine for the BR-64 battle rifle. Holds .45 Magnum ammunition.
+  components:
+  - type: Tag
+    tags:
+    - MagazineHeavyRifle45
+  - type: BallisticAmmoProvider
+    mayTransfer: true
+    capacity: 18
+    proto: CartridgeMagnum
+    whitelist:
+      tags:
+      - CartridgeMagnum
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
+  - type: Item
+    size: Small
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Magazines/Rifle/big_mag.rsi
+  - type: Sprite
+    netsync: false
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Magazines/Rifle/big_mag.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-1
+      map: ["enum.GunVisualLayers.Mag"]
+  - type: MagazineVisuals
+    magState: mag
+    steps: 2
+    zeroVisible: false
+  - type: Appearance
+
+- type: entity
+  parent: [MagazineHeavyRifleBR64]
+  id: MagazineHeavyRifleBR64AP
+  name: BR-64 magazine (.45 Magnum AP)
+  description: An 18-round magazine loaded with armor-piercing .45 Magnum rounds for the BR-64.
+  components:
+  - type: BallisticAmmoProvider
+    proto: CartridgeMagnumAP
+
+- type: entity
+  parent: [MagazineRifle]
+  id: MagazineCaselessRifle
+  name: rifle magazine (9.5 mm HP)
+  description: A 30-round WSPR magazine loaded with 9.5 mm caseless hollow-point cartridges.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Magazines/Rifle/caseless_rifle_mag.rsi
+  - type: Tag
+    tags:
+    - MagazineCaselessRifle
+  - type: BallisticAmmoProvider
+    capacity: 30
+    proto: CartridgeCaselessRifle
+    whitelist:
+      tags:
+      - CartridgeCaselessRifle
+
+- type: entity
+  parent: [MagazineCaselessRifle]
+  id: MagazineCaselessRifleEmpty
+  name: rifle magazine (9.5 mm any)
+  suffix: empty
+  description: An empty WSPR magazine. Holds 30 rounds of 9.5 mm caseless ammunition.
+  components:
+  - type: BallisticAmmoProvider
+    proto: null
+
+- type: entity
+  parent: [MagazineCaselessRifle]
+  id: MagazineCaselessRiflePractice
+  name: rifle magazine (9.5 mm practice)
+  description: A 30-round WSPR magazine loaded with 9.5 mm practice cartridges.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+      map:
+      - enum.GunVisualLayers.Base
+    - state: mag-1
+      map:
+      - enum.GunVisualLayers.Mag
+    - state: stripe
+      color: "#dbdbdb"
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left-mag
+      - state: inhand-left-stripe
+        color: "#dbdbdb"
+      right:
+      - state: inhand-right-mag
+      - state: inhand-right-stripe
+        color: "#dbdbdb"
+  - type: BallisticAmmoProvider
+    proto: CartridgeCaselessRiflePractice

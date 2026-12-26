@@ -1,7 +1,7 @@
 - type: entity
   parent: BaseMagazineHighCaliber
   id: MagazineRifleSR50
-  name: rifle magazine (.50 BMG)
+  name: SR-127 magazine (12.7 mm)
   description: Standard EarthGov type of heavy magazines.
   components:
   - type: Tag
@@ -15,7 +15,7 @@
 - type: entity
   parent: MagazineRifleSR50
   id: MagazineRifleSR50AP
-  name: rifle magazine (.50 BMG AM)
+  name: SR-127 magazine (12.7 mm AP)
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeHighCaliberAP
@@ -43,3 +43,30 @@
     sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Magazines/Snipers/svd_mag.rsi
   - type: MagazineVisuals
     steps: 2
+
+- type: entity
+  parent: [BaseMagazineHighCaliber]
+  id: Magazine50BMG
+  name: M82A1 magazine (12.7 mm)
+  components:
+  - type: Tag
+    tags:
+      - Magazine50BMG
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Magazines/Snipers/sr127_mag.rsi
+
+- type: entity
+  parent: [Magazine50BMG]
+  id: Magazine50BMGAPX
+  name: M82A1 magazine (12.7 mm AP-X)
+  components:
+  - type: BallisticAmmoProvider
+    proto: CartridgeHighCaliberAPX
+
+- type: entity
+  parent: [Magazine50BMG]
+  id: Magazine50BMGEmpty
+  name: M82A1 magazine (12.7 mm, empty)
+  components:
+  - type: BallisticAmmoProvider
+    proto: null

@@ -12,7 +12,7 @@
   parent: [ BaseMajorContraband, BaseWeaponShotgun, BaseGunWieldable ]
   id: WeaponShotgunDevastator
   name: Devastator
-  description: A 4 barrel shotgun, inaccurate as hell but the results speak for themselves. Uses 12 gauge shotgun shells.
+  description: A 4 barrel shotgun, inaccurate as hell but the results speak for themselves. Uses 12G shotgun shells. # Arcane-Edit: 12 gauge > 12G
   suffix: Full
   components:
   - type: Sprite
@@ -26,6 +26,10 @@
     sprite: _Trauma/Objects/Weapons/Guns/Shotguns/devastator.rsi
   - type: GunRequiresWield # ah yes let me one-hand the quad barrel shotgun
   - type: Gun
+    # Arcane-Start
+    projectileSpeed: 40
+    cameraRecoilScalar: 1
+    # Arcane-End
     fireRate: 1.5 # Was 1 but why make a devastator when it has the same firerate as an enforcer
   - type: GunSpreadModifier
     spread: 1.5 # Was 2 but I wanted it to be more useful at range... still shit though.

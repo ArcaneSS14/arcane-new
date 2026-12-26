@@ -5,7 +5,6 @@
   productEntity: SkillChipShootingT3
   cost:
     Telecrystal: 5
-  discountCategory: null
   categories:
   - UplinkSkills
 
@@ -16,7 +15,6 @@
   productEntity: SkillChipMeleeWeaponT3
   cost:
     Telecrystal: 5
-  discountCategory: null
   categories:
   - UplinkSkills
 
@@ -27,7 +25,6 @@
   productEntity: SkillChipUnarmedT3
   cost:
     Telecrystal: 5
-  discountCategory: null
   categories:
   - UplinkSkills
 
@@ -38,7 +35,6 @@
   productEntity: SkillChipThrowingT3
   cost:
     Telecrystal: 5
-  discountCategory: null
   categories:
   - UplinkSkills
 
@@ -49,7 +45,6 @@
   productEntity: SkillChipShieldT3
   cost:
     Telecrystal: 5
-  discountCategory: null
   categories:
   - UplinkSkills
 
@@ -60,7 +55,6 @@
   productEntity: SkillChipEngineeringT3
   cost:
     Telecrystal: 5
-  discountCategory: null
   categories:
   - UplinkSkills
 
@@ -71,7 +65,6 @@
   productEntity: SkillChipFirstAidT3
   cost:
     Telecrystal: 5
-  discountCategory: null
   categories:
   - UplinkSkills
 
@@ -82,7 +75,6 @@
   productEntity: SkillChipSurgeryT3
   cost:
     Telecrystal: 5
-  discountCategory: null
   categories:
   - UplinkSkills
 

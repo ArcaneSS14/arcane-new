@@ -157,7 +157,7 @@
   description: The standard-issue compliance weapon for the S.E.C. cyborg. Its cell recharges automatically. # Goobstation
   components:
   - type: BatterySelfRecharger # Goobstation - S.E.C. cyborg
-    autoRechargeRate: 100
+    autoRechargeRate: 50
 
 - type: entity
   parent: Stunbaton

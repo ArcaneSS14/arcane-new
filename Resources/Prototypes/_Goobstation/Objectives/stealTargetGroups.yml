@@ -11,7 +11,7 @@
   id: WeaponEnergyGunLawbringer
   name: steal-target-groups-weapon-lawbringer
   sprite:
-    sprite: _Goobstation/Objects/Weapons/Guns/Battery/lawbringer.rsi
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/dt12.rsi # Arcane-Edit: lawbringer.rsi > dt12.rsi
     state: icon
 
 - type: stealTargetGroup

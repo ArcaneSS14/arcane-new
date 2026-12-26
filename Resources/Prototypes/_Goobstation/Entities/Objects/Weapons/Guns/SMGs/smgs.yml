@@ -18,9 +18,15 @@
   - type: Item
     shape:
     - 0,0,2,1
+  # Arcane-Start
+  - type: GunWieldBonus
+    minAngle: -10
+  # Arcane-End
   - type: Gun
-    fireRate: 12.5 # Reduced fireRate and increased projectileSpeed
-    projectileSpeed: 27
+    # Arcane-Edit-Start
+    fireRate: 13.5
+    projectileSpeed: 30
+    # Arcane-Edit-End
     minAngle: 15 # More controlled than before
     maxAngle: 55
     angleDecay: -8 # Intentionally negative, loses accuracy while not shooting

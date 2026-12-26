@@ -1,0 +1,17 @@
+- type: entity
+  id: PelletShotgunSpreadBirdshot
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true
+
+- type: entity
+  id: PelletShotgunSpread00Buckshot
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true
+
+- type: entity
+  id: PelletShotgunSpread0000Buckshot
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true

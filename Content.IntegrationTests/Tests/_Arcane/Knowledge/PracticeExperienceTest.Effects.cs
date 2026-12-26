@@ -14,6 +14,7 @@ using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
+using Content.Shared.Wieldable;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -52,6 +53,41 @@ public sealed partial class PracticeExperienceTest
                 });
             });
         }
+    }
+
+    [Test]
+    public async Task ShootingSkillScalesResolvedWieldedAngles()
+    {
+        await Server.WaitPost(() =>
+        {
+            foreach (var id in new[] { "WeaponLightMachineGunRPD", "WeaponEarthGovLaserMG", "WeaponRifleM28" })
+            {
+                var user = SSpawn(Human);
+                var gun = SSpawn(id);
+                Learn(user, Shooting, 2);
+                Assert.That(_hands.TryPickupAnyHand(user, gun), Is.True);
+                Assert.That(SEntMan.System<SharedWieldableSystem>().TryWield(gun, user), Is.True);
+                var component = SComp<GunComponent>(gun);
+                var guns = SEntMan.System<SharedGunSystem>();
+                guns.RefreshModifiers((gun, component), user);
+
+                var neutralMin = component.MinAngleModified.Degrees;
+                var neutralMax = component.MaxAngleModified.Degrees;
+                var neutralIncrease = component.AngleIncreaseModified.Degrees;
+                var neutralDecay = component.AngleDecayModified.Degrees;
+                Assert.That(neutralMin, Is.GreaterThan(0), id);
+
+                Learn(user, Shooting, 5);
+                guns.RefreshModifiers((gun, component), user);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(component.MinAngleModified.Degrees, Is.EqualTo(neutralMin * 0.7f).Within(0.001), id);
+                    Assert.That(component.MaxAngleModified.Degrees, Is.EqualTo(neutralMax * 0.7f).Within(0.001), id);
+                    Assert.That(component.AngleIncreaseModified.Degrees, Is.EqualTo(neutralIncrease * 0.85f).Within(0.001), id);
+                    Assert.That(component.AngleDecayModified.Degrees, Is.EqualTo(neutralDecay).Within(0.001), id);
+                });
+            }
+        });
     }
 
     [Test]
