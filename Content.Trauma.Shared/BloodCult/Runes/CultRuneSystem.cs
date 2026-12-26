@@ -371,10 +371,10 @@ public sealed partial class CultRuneSystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
-    private void OnRuneSelectionClosed(Entity<CultRuneComponent> ent, BoundUIClosedEvent args)
+    private void OnRuneSelectionClosed(EntityUid uid, CultRuneComponent comp, BoundUIClosedEvent args)
     {
-        if (_net.IsServer && args.UiKey is WizardTeleportUiKey.Key && ent.Comp.SelectionOwner?.Actor == args.Actor)
-            ClearRuneSelection(ent);
+        if (_net.IsServer && args.UiKey is WizardTeleportUiKey.Key && comp.SelectionOwner?.Actor == args.Actor)
+            ClearRuneSelection((uid, comp));
     }
 
     private void ClearRuneSelection(Entity<CultRuneComponent> ent)
