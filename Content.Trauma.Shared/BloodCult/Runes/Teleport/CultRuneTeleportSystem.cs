@@ -13,6 +13,7 @@ public sealed partial class CultRuneTeleportSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private TeleportSystem _teleport = default!;
+    [Dependency] private CultRuneSystem _rune = default!; // Arcane
 
     [SubscribeLocalEvent]
     private void OnRunePlaced(Entity<CultRuneTeleportComponent> rune, ref RunePlacedEvent args)
@@ -41,9 +42,10 @@ public sealed partial class CultRuneTeleportSystem : EntitySystem
             return;
         }
 
-        var key = WizardTeleportUiKey.Key;
-        if (_ui.IsUiOpen(uid, key))
+        // Arcane-Edit-Start
+        if (_rune.HasActiveRuneSelection(uid))
             return;
+        // Arcane-Edit-End
 
         var user = args.User;
         if (!TryGetTeleportRunes(out var runes, uid)) // Arcane-Edit: user > uid
@@ -52,18 +54,20 @@ public sealed partial class CultRuneTeleportSystem : EntitySystem
             return;
         }
 
-        _ui.SetUiState(uid, key, new WizardTeleportState(runes));
-        _ui.TryToggleUi(uid, key, user);
-        args.Handled = true;
+        // Arcane-Edit-Start
+        args.Handled = _rune.TryOpenRuneSelection(uid, user, runes);
+        // Arcane-Edit-End
     }
 
     [SubscribeLocalEvent]
     private void OnTeleportRuneSelected(Entity<CultRuneTeleportComponent> ent, ref WizardTeleportLocationSelectedMessage args)
     {
         var user = args.Actor;
-        var dest = GetEntity(args.Location);
-        if (dest == ent.Owner || !HasComp<CultRuneTeleportComponent>(dest)) // Arcane-Edit: !HasComp<CultRuneTeleportComponent>(dest) > dest == ent.Owner || !HasComp<CultRuneTeleportComponent>(dest)
+        // Arcane-Edit-Start
+        if (!_rune.TryConsumeRuneSelection(ent.Owner, args, out var dest) || dest == ent.Owner ||
+            !TryComp<CultRuneTeleportComponent>(dest, out var destination) || string.IsNullOrEmpty(destination.Name))
             return;
+        // Arcane-Edit-End
 
         var targets = _cult.GetMobsNearRune(ent, ent.Comp.TeleportGatherRange);
         var coords = Transform(dest).Coordinates;

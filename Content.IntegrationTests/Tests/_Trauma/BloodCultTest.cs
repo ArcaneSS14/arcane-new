@@ -24,6 +24,7 @@ using Content.Server.Ghost;
 using Content.Shared.GameTicking.Components;
 using Content.Trauma.Shared.BloodCult.Runes.Rending;
 using Content.Trauma.Shared.BloodCult.Spells;
+using Content.Trauma.Shared.Wizard.Teleport;
 using Robust.Shared.Timing;
 // Arcane-End
 
@@ -36,6 +37,7 @@ public sealed class BloodCultTest : InteractionTest
     // Arcane-Start
     private static readonly EntProtoId CultRuneRending = "CultRuneDimensionalRending";
     private static readonly EntProtoId NarSieSpawn = "MobNarsieSpawn";
+    private static readonly EntProtoId CultRuneSummoning = "CultRuneSummoning";
     // Arcane-End
     private static readonly EntProtoId Dagger = "RitualDagger";
     private static readonly EntProtoId GameRule = "BloodCult";
@@ -101,6 +103,29 @@ public sealed class BloodCultTest : InteractionTest
             Assert.That(SHasComp<BloodCultistComponent>(initiate));
 
             Assert.That(_antag.GetAntagIdentifiers(antag).Count(), Is.EqualTo(3), "Conversion didn't work");
+
+            // Arcane-Start: A paid summoning invocation offers one destination selection.
+            Transform.SetCoordinates(initiate, coords.Offset(new(2f, 0f)));
+            var summoningRune = SSpawn(CultRuneSummoning, coords);
+            var summoningComp = SComp<CultRuneComponent>(summoningRune);
+            var ui = SEntMan.System<SharedUserInterfaceSystem>();
+            var key = WizardTeleportUiKey.Key;
+            Assert.That(ui.TryOpenUi(summoningRune, key, SPlayer), Is.False);
+            Assert.That(_rune.InvokeRune((summoningRune, summoningComp), SPlayer), Is.Null);
+            Assert.That(ui.IsUiOpen(summoningRune, key, SPlayer), Is.True);
+
+            var selection = new WizardTeleportLocationSelectedMessage(SEntMan.GetNetEntity(initiate))
+            {
+                Actor = SPlayer,
+                UiKey = key,
+            };
+            ui.RaiseUiMessage(summoningRune, key, selection);
+            Assert.That(Transform.GetWorldPosition(initiate), Is.EqualTo(Transform.GetWorldPosition(summoningRune)));
+            Assert.That(ui.IsUiOpen(summoningRune, key, SPlayer), Is.False);
+            Assert.That(ui.TryGetUiState<WizardTeleportState>(summoningRune, key, out _), Is.False);
+            Assert.That(ui.TryOpenUi(summoningRune, key, SPlayer), Is.False);
+            SDel(summoningRune);
+            // Arcane-End
 
             // Arcane-Start: Losing a member must not defeat a different, unpopulated cult.
             Assert.That(_ticker.StartGameRule(GameRule, out var other), Is.True);
