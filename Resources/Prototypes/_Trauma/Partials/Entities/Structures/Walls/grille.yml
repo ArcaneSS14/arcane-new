@@ -62,32 +62,6 @@
         acts: ["Breakage"]
 
 - type: entity
-  id: ClockworkGrilleDiagonal
-  components:
-  # Arcane-Edit-Start: Keep the native Arcane atlas and smoothing; OldArcane selects Trauma art.
-  # Retain the native state names and inherited smoothing.
-  # Arcane-Edit-End
-  - type: RustableSurface
-    transformsInto: RustGrilleDiagonal
-  - type: CosmicCorruptible
-    convertTo: MeltedGrilleDiagonal
-  # Arcane-Edit-Start: Inherit GrilleDiagonal destruction instead of adding the same rod drop twice.
-  # - type: Destructible
-  #   thresholds: !Clear
-  #   - trigger:
-  #       !type:DamageTrigger
-  #       damage: 30
-  #     behaviors:
-  #     - !type:SpawnEntitiesBehavior
-  #       spawn:
-  #         PartRodMetal1:
-  #           min: 1
-  #           max: 2
-  #     - !type:DoActsBehavior
-  #       acts: [ "Destruction" ]
-  # Arcane-Edit-End
-
-- type: entity
   id: GrilleBroken
   name: broken grille
   description: A flimsy framework of steel rods. It has seen better days.
@@ -101,11 +75,3 @@
   id: ClockworkGrilleBroken
   name: broken clockwork grille
   description: A flimsy framework of steel rods assembled in traditional Ratvarian fashion. It has seen better days.
-  components:
-  # Arcane-Edit-Start: Keep the native Arcane atlas and smoothing; OldArcane selects Trauma art.
-  # Retain the native state names and inherited smoothing.
-  # Arcane-Edit-End
-  - type: RustableSurface
-    transformsInto: RustGrilleBroken
-  - type: CosmicCorruptible
-    convertTo: MeltedGrilleBroken

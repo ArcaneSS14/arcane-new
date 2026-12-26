@@ -8,28 +8,16 @@
     },
     "states": [
         {
-            "name": "full"
-        },
-        {
             "name": "rustfull"
         },
         {
             "name": "meltedfull"
         },
         {
-            "name": "grille_broken"
-        },
-        {
             "name": "rustgrille_broken"
         },
         {
             "name": "meltedgrille_broken"
-        },
-        {
-            "name": "diagonal0"
-        },
-        {
-            "name": "diagonal1"
         },
         {
             "name": "rustdiagonal0"
@@ -42,38 +30,6 @@
         },
         {
             "name": "melteddiagonal1"
-        },
-        {
-            "name": "grille0",
-            "directions": 4
-        },
-        {
-            "name": "grille1",
-            "directions": 4
-        },
-        {
-            "name": "grille2",
-            "directions": 4
-        },
-        {
-            "name": "grille3",
-            "directions": 4
-        },
-        {
-            "name": "grille4",
-            "directions": 4
-        },
-        {
-            "name": "grille5",
-            "directions": 4
-        },
-        {
-            "name": "grille6",
-            "directions": 4
-        },
-        {
-            "name": "grille7",
-            "directions": 4
         },
         {
             "name": "rustgrille0",
