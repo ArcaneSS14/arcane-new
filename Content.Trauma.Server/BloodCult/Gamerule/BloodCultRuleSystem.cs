@@ -38,6 +38,11 @@ using Robust.Shared.Timing;
 // Arcane-Start
 using Content.Server.Shuttles.Systems;
 using Content.Shared._Arcane.Administration;
+using Content.Shared.Ghost.Components;
+using Content.Shared.Mobs.Components;
+using Content.Trauma.Common.Roles;
+using Content.Trauma.Shared.BloodCult.Spells;
+using Content.Trauma.Shared.Roles;
 using Robust.Shared.Prototypes;
 // Arcane-End
 
@@ -276,6 +281,33 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
         }
     }
 
+    // Arcane-Start
+    [SubscribeLocalEvent(after: [typeof(RoleEffectsSystem)])]
+    private void OnCultistMindAdded(Entity<BloodCultistRoleComponent> role, ref RoleMindAddedEvent args)
+    {
+        if (!_query.TryComp(role.Comp.Rule, out var cult) || TerminatingOrDeleted(role.Comp.Rule) ||
+            !HasComp<GameRuleComponent>(role.Comp.Rule) || !HasComp<ActiveGameRuleComponent>(role.Comp.Rule) ||
+            !TryComp<BloodCultMemberComponent>(args.Mob, out var member))
+            return;
+
+        if (member.Rule != role.Comp.Rule)
+            _cult.SetCultRule(args.Mob, role.Comp.Rule);
+
+        if (cult.NarSieSummoned || !IsCultistBody(args.Mob))
+            return;
+
+        // The old body's cleanup removed the spell component and its prepared spells.
+        EnsureComp<BloodCultSpellsComponent>(args.Mind);
+
+        if (cult.Cultists.Contains(args.Mob))
+            return;
+
+        cult.Cultists.Add(args.Mob);
+        UpdateCultistAppearance(args.Mob, cult.Stage, cult.EyeColor);
+        UpdateCultStage(cult);
+    }
+    // Arcane-End
+
     [SubscribeLocalEvent]
     private void OnCultistsStateChanged(Entity<BloodCultistComponent> ent, ref MobStateChangedEvent args)
     {
@@ -328,45 +360,68 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
         return true;
     }
 
-    private void CheckCultDefeat(EntityUid member, bool removed = false) // Arcane-Edit: CheckRoundShouldEnd > CheckCultDefeat
+    // Arcane-Edit-Start: Revalidate defeat after synchronous mind and role effects have settled.
+    private void CheckCultDefeat(EntityUid member, bool removed = false)
     {
-        // Arcane-Edit-Start: Clean up ended rosters, but evaluate defeat only for active cults.
         var query = AllEntityQuery<BloodCultRuleComponent>();
         while (query.MoveNext(out var uid, out var cult))
         {
             var wasMember = removed ? cult.Cultists.RemoveAll(cultist => cultist == member) > 0 : cult.Cultists.Contains(member);
-            if (!wasMember || TerminatingOrDeleted(uid) || !HasComp<GameRuleComponent>(uid) ||
-                !HasComp<ActiveGameRuleComponent>(uid) || cult.NarSieSummoned || cult.WinCondition == CultWinCondition.Win ||
-                GameTicker.RunLevel == GameRunLevel.PostRound)
-                continue;
-
-            if (cult.Cultists.Any(cultist => !TerminatingOrDeleted(cultist) && _cultistQuery.HasComp(cultist) && !_mob.IsDead(cultist)))
-                continue;
-            // Arcane-Edit-End
-
-            cult.WinCondition = CultWinCondition.Failure;
-
-            // Arcane-Start: In mixed modes the rest of the round continues after the cult is defeated.
-            if (!cult.EndRoundOnCultDefeat)
-                continue;
-            // Arcane-End
-
-            // Check for all at once gamemode
-            // Arcane-Edit-Start: Ramping continues after a cult defeat.
-            if (GameTicker.GetActiveGameRules().Any(HasComp<RampingStationEventSchedulerComponent>))
-                continue;
-            // Arcane-Edit-End
-
-            // Arcane-Edit-Start: A defeated cult calls evacuation instead of skipping straight to the scoreboard.
-            if (cult.DefeatEvacuationRequested || GameTicker.RunLevel != GameRunLevel.InRound ||
-                _emergencyShuttle.EmergencyShuttleArrived)
-                continue;
-
-            cult.DefeatEvacuationRequested = true;
-            _roundEnd.RequestRoundEnd(checkCooldown: false);
-            // Arcane-Edit-End
+            if (wasMember && CanEvaluateDefeat((uid, cult)) && !HasSurvivingCultists((uid, cult)))
+                QueueLocalEvent(new CultDefeatCheckEvent(uid));
         }
     }
+
+    private bool CanEvaluateDefeat(Entity<BloodCultRuleComponent> rule)
+        => !TerminatingOrDeleted(rule) && HasComp<GameRuleComponent>(rule) &&
+           HasComp<ActiveGameRuleComponent>(rule) && !rule.Comp.NarSieSummoned &&
+           rule.Comp.WinCondition != CultWinCondition.Win && GameTicker.RunLevel != GameRunLevel.PostRound;
+
+    private bool IsCultistBody(EntityUid body)
+        => !TerminatingOrDeleted(body) && _cultistQuery.HasComp(body) && HasComp<MobStateComponent>(body) &&
+           !HasComp<GhostComponent>(body) && !_constructQuery.HasComp(body) && !_soulShardQuery.HasComp(body);
+
+    private bool HasSurvivingCultists(Entity<BloodCultRuleComponent> rule)
+    {
+        foreach (var cultist in rule.Comp.Cultists)
+        {
+            if (IsCultistBody(cultist) && (_mob.IsAlive(cultist) || _mob.IsCritical(cultist)) &&
+                _mind.GetMind(cultist) is { } mind &&
+                !TerminatingOrDeleted(mind) && TryComp<MindComponent>(mind, out var mindComp) &&
+                mindComp.OwnedEntity == cultist && _cult.MindGetRule(mind)?.Owner == rule.Owner)
+                return true;
+        }
+
+        return false;
+    }
+
+    private sealed class CultDefeatCheckEvent(EntityUid rule) : EntityEventArgs
+    {
+        public readonly EntityUid Rule = rule;
+    }
+
+    [SubscribeLocalEvent]
+    private void OnCultDefeatCheck(CultDefeatCheckEvent args)
+    {
+        if (!_query.TryComp(args.Rule, out var cult) || !CanEvaluateDefeat((args.Rule, cult)) ||
+            HasSurvivingCultists((args.Rule, cult)))
+            return;
+
+        cult.WinCondition = CultWinCondition.Failure;
+
+        // In mixed modes the rest of the round continues after the cult is defeated.
+        if (!cult.EndRoundOnCultDefeat || GameTicker.GetActiveGameRules().Any(HasComp<RampingStationEventSchedulerComponent>))
+            return;
+
+        // A defeated cult calls evacuation instead of skipping straight to the scoreboard.
+        if (cult.DefeatEvacuationRequested || GameTicker.RunLevel != GameRunLevel.InRound ||
+            _emergencyShuttle.EmergencyShuttleArrived)
+            return;
+
+        cult.DefeatEvacuationRequested = true;
+        _roundEnd.RequestRoundEnd(checkCooldown: false);
+    }
+    // Arcane-Edit-End
 
     private void PickTarget(Entity<BloodCultRuleComponent> rule)
     {

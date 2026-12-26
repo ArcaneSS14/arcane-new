@@ -23,6 +23,7 @@ using System.Linq;
 using Content.Server.Ghost;
 using Content.Shared.GameTicking.Components;
 using Content.Trauma.Shared.BloodCult.Runes.Rending;
+using Content.Trauma.Shared.BloodCult.Spells;
 using Robust.Shared.Timing;
 // Arcane-End
 
@@ -60,6 +61,11 @@ public sealed class BloodCultTest : InteractionTest
         var specifier = SProtoMan.Index(CultistSpecifier);
 
         var dummies = await Server.AddDummySessions(2);
+        // Arcane-Start
+        BloodCultRuleComponent testedRule = default!;
+        EntityUid originalBody = default;
+        EntityUid replacementBody = default;
+        // Arcane-End
         await Server.WaitPost(() =>
         {
             var (helper, helperMind) = SpawnWithMind(dummies[0], coords);
@@ -113,20 +119,50 @@ public sealed class BloodCultTest : InteractionTest
             SRemComp<BloodCultistComponent>(initiate);
             Assert.That(otherCult.Cultists, Is.Empty);
             Assert.That(otherCult.WinCondition, Is.EqualTo(CultWinCondition.Draw));
-            SRemComp<BloodCultistComponent>(SPlayer);
-            Assert.That(rule.Cultists, Is.Empty);
-            Assert.That(rule.WinCondition, Is.EqualTo(CultWinCondition.Failure));
+            // The final living cultist changes bodies; its roster entry and spell UI must be restored.
+            testedRule = rule;
+            originalBody = SPlayer;
+            replacementBody = SSpawn(Urist, coords);
+            var mainMind = _mind.GetMind(originalBody)!.Value;
+            var spells = SComp<BloodCultSpellsComponent>(mainMind);
+            _mind.TransferTo(mainMind, replacementBody);
+            Assert.That(rule.Cultists, Is.EqualTo(new[] { replacementBody }));
+            Assert.That(SComp<BloodCultMemberComponent>(replacementBody).Rule, Is.EqualTo(antag.Owner));
+            Assert.That(SComp<BloodCultSpellsComponent>(mainMind), Is.Not.SameAs(spells));
+            Assert.That(rule.WinCondition, Is.EqualTo(CultWinCondition.Draw));
             SDel(otherRule);
             // Arcane-End
 
             SDel(initiateMind);
             SDel(helperMind);
-            SDel(_mind.GetMind(SPlayer));
             SDel(rune);
             SDel(initiate);
             SDel(helper);
-            SDel(antag);
         });
+
+        // Arcane-Start
+        await RunTicks(1);
+        await Server.WaitPost(() =>
+        {
+            Assert.That(testedRule.WinCondition, Is.EqualTo(CultWinCondition.Draw));
+            var mainMind = _mind.GetMind(replacementBody)!.Value;
+            Assert.That(SHasComp<BloodCultSpellsComponent>(mainMind));
+            _mind.TransferTo(mainMind, originalBody);
+            SDel(replacementBody);
+
+            SRemComp<BloodCultistComponent>(originalBody);
+            Assert.That(testedRule.Cultists, Is.Empty);
+        });
+        await RunTicks(1);
+        await Server.WaitPost(() =>
+        {
+            Assert.That(testedRule.WinCondition, Is.EqualTo(CultWinCondition.Failure));
+            var mainMind = _mind.GetMind(originalBody)!.Value;
+            Assert.That(SHasComp<BloodCultSpellsComponent>(mainMind), Is.False);
+            SDel(mainMind);
+            SDel(testedRule.Owner);
+        });
+        // Arcane-End
 
         /*
         var dagger = SSpawn(Dagger, coords);
@@ -313,7 +349,16 @@ public sealed class BloodCultTest : InteractionTest
             Assert.That(_cult.GetRule(shard)?.Owner, Is.EqualTo(antag.Owner));
             // Arcane-End
 
-            SDel(_mind.GetMind(shard));
+            // Arcane-Start: The shell copies cult ownership before transferring the mind.
+            var construct = SSpawn(rule.HarvesterPrototype, coords);
+            _cult.CopyMember(shard, construct);
+            var shardMind = _mind.GetMind(shard)!.Value;
+            _mind.TransferTo(shardMind, construct);
+            Assert.That(rule.Constructs.Count(member => member == construct), Is.EqualTo(1));
+            Assert.That(_cult.GetRule(construct)?.Owner, Is.EqualTo(antag.Owner));
+            SDel(shardMind);
+            SDel(construct);
+            // Arcane-End
             SDel(shard);
             foreach (var mob in mobs)
             {

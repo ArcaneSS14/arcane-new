@@ -1,3 +1,4 @@
+#nullable enable
 using Content.Client.UserInterface.Screens;
 using Content.Client.UserInterface.Systems.Inventory;
 using Content.Client.UserInterface.Systems.Inventory.Widgets;
