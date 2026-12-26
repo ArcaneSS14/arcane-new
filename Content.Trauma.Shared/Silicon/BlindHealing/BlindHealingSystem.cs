@@ -61,6 +61,7 @@ public sealed partial class BlindHealingSystem : EntitySystem
     {
         // Arcane-Edit-Start: Repair the same damaged optical organ and spend one glass sheet.
         if (_net.IsClient || args.Cancelled || args.Handled || args.Target is not { } target ||
+            EntityManager.IsQueuedForDeletion(ent.Owner) ||
             !CanAttemptRepair(ent, args.User, target) || !TryGetDamagedOptics(target, out var eyes) ||
             GetNetEntity(eyes.Owner) != args.Optics || !TryComp<StackComponent>(ent, out var stack))
             return;
@@ -83,7 +84,7 @@ public sealed partial class BlindHealingSystem : EntitySystem
 
         // Arcane-Start: The organ's damage sources are authoritative server state.
         // On both sides reserve the interaction instead of shattering glass when trying to repair.
-        if (_net.IsClient || !TryGetDamagedOptics(target, out var eyes) ||
+        if (_net.IsClient || EntityManager.IsQueuedForDeletion(ent.Owner) || !TryGetDamagedOptics(target, out var eyes) ||
             !TryComp<StackComponent>(ent, out var stack) || (!stack.Unlimited && stack.Count <= 0))
             return true;
         // Arcane-End
@@ -121,7 +122,9 @@ public sealed partial class BlindHealingSystem : EntitySystem
     private bool TryGetDamagedOptics(EntityUid target, out Entity<InternalChildOrganComponent> eyes)
     {
         eyes = default;
-        if (_body.GetOrgan(target, EyesSystem.EyesCategory) is not { } uid || TerminatingOrDeleted(uid) ||
+        if (EntityManager.IsQueuedForDeletion(target) ||
+            _body.GetOrgan(target, EyesSystem.EyesCategory) is not { } uid || TerminatingOrDeleted(uid) ||
+            EntityManager.IsQueuedForDeletion(uid) ||
             _body.GetBody(uid) != target || !HasComp<EyesComponent>(uid) || !HasComp<InorganicComponent>(uid) ||
             !TryComp<InternalChildOrganComponent>(uid, out var organ) ||
             organ.OrganIntegrity <= 0 || organ.OrganIntegrity >= organ.IntegrityCap ||

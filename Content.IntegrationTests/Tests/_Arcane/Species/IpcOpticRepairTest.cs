@@ -7,34 +7,12 @@ using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Stacks;
 using Content.Trauma.Shared.Silicon.BlindHealing;
-using NUnit.Framework.Interfaces;
 
 namespace Content.IntegrationTests.Tests._Arcane.Species;
 
 public sealed class IpcOpticRepairTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobIPC";
-
-    public override async Task DoTeardown()
-    {
-        // Preserve the original failure before the pool reports its secondary dirty-dispose warning.
-        var result = TestContext.CurrentContext.Result;
-        if (result.Outcome.Status == TestStatus.Failed)
-        {
-            TestContext.Out.WriteLine(result.Message);
-            TestContext.Out.WriteLine(result.StackTrace);
-        }
-
-        try
-        {
-            await base.DoTeardown();
-        }
-        catch (Exception exception)
-        {
-            TestContext.Out.WriteLine(exception);
-            throw;
-        }
-    }
 
     [Test]
     public async Task GlassRepairsOnlyOpticalDamageWithoutShattering()
