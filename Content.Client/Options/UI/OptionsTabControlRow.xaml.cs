@@ -52,6 +52,7 @@ public sealed partial class OptionsTabControlRow : Control
     [Dependency] private IConfigurationManager _cfg = default!;
 
     private ValueList<BaseOption> _options;
+    public event Action? ValuesReloaded; // Arcane
 
     public OptionsTabControlRow()
     {
@@ -164,15 +165,21 @@ public sealed partial class OptionsTabControlRow : Control
     /// <param name="options">
     /// The set of options that will be shown in the drop-down. Items are ordered as provided.
     /// </param>
+    /// <param name="valueComparer">Optional comparer for matching option keys to CVar values.</param> <!-- Arcane -->
+    /// <param name="getDefaultValue">Optional effective default for this drop-down.</param> <!-- Arcane -->
     /// <typeparam name="T">The type of the CVar being controlled.</typeparam>
     /// <returns>The option instance backing the added option.</returns>
     public OptionDropDownCVar<T> AddOptionDropDown<T>(
         CVarDef<T> cVar,
         OptionDropDown dropDown,
-        IReadOnlyCollection<OptionDropDownCVar<T>.ValueOption> options)
+        // Arcane-Edit-Start: let callers compare keys such as culture names case-insensitively.
+        IReadOnlyCollection<OptionDropDownCVar<T>.ValueOption> options,
+        IEqualityComparer<T>? valueComparer = null,
+        Func<T>? getDefaultValue = null)
+        // Arcane-Edit-End
         where T : notnull
     {
-        return AddOption(new OptionDropDownCVar<T>(this, _cfg, cVar, dropDown, options));
+        return AddOption(new OptionDropDownCVar<T>(this, _cfg, cVar, dropDown, options, valueComparer, getDefaultValue)); // Arcane-Edit: forward the optional comparer and default
     }
 
     /// <summary>
@@ -196,6 +203,20 @@ public sealed partial class OptionsTabControlRow : Control
     {
         Initialize();
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Updates the settings buttons and option labels without applying or resetting edits.
+    /// </summary>
+    public void ReloadLocalization()
+    {
+        DefaultButton.Text = _loc.GetString("ui-options-default");
+        ResetButton.Text = _loc.GetString("ui-options-reset-all");
+        ApplyButton.Text = _loc.GetString("ui-options-apply");
+        foreach (var option in _options)
+            option.ReloadLocalization();
+    }
+    // Arcane-End
 
     /// <summary>
     /// Called by <see cref="BaseOption"/> to signal that an option's value changed through user interaction.
@@ -239,6 +260,7 @@ public sealed partial class OptionsTabControlRow : Control
         }
 
         UpdateButtonState();
+        ValuesReloaded?.Invoke(); // Arcane
     }
 
     private void DefaultButtonPressed(BaseButton.ButtonEventArgs obj)
@@ -249,6 +271,7 @@ public sealed partial class OptionsTabControlRow : Control
         }
 
         UpdateButtonState();
+        ValuesReloaded?.Invoke(); // Arcane
     }
 
     private string FormatPercent(OptionSliderFloatCVar slider, float value)
@@ -279,6 +302,12 @@ public sealed partial class OptionsTabControlRow : Control
 /// <seealso cref="OptionsTabControlRow"/>
 public abstract class BaseOption(OptionsTabControlRow controller)
 {
+    // Arcane-Start
+    /// <summary>
+    /// Updates the option label for the current language without changing its value.
+    /// </summary>
+    public virtual void ReloadLocalization() { }
+    // Arcane-End
     /// <summary>
     /// Should be called by derived implementations to indicate that their value changed, due to user interaction.
     /// </summary>
@@ -368,9 +397,11 @@ public abstract class BaseOptionCVar<TValue> : BaseOption
         _cfg.SetCVar(_cVar, Value);
     }
 
+    protected virtual TValue DefaultValue => _cVar.DefaultValue; // Arcane
+
     public override void ResetToDefault()
     {
-        Value = _cVar.DefaultValue;
+        Value = DefaultValue; // Arcane-Edit: allow an effective default
     }
 
     public override bool IsModified()
@@ -380,7 +411,7 @@ public abstract class BaseOptionCVar<TValue> : BaseOption
 
     public override bool IsModifiedFromDefault()
     {
-        return !IsValueEqual(Value, _cVar.DefaultValue);
+        return !IsValueEqual(Value, DefaultValue); // Arcane-Edit: match ResetToDefault
     }
 
     protected virtual bool IsValueEqual(TValue a, TValue b)
@@ -525,6 +556,8 @@ public sealed class OptionSliderFloatCVar : BaseOptionCVar<float>
         };
     }
 
+    public override void ReloadLocalization() => UpdateLabelValue(); // Arcane
+
     private void UpdateLabelValue()
     {
         _slider.ValueLabel.Text = _format(this, _slider.Slider.Value);
@@ -641,6 +674,8 @@ public sealed class OptionSliderIntCVar : BaseOptionCVar<int>
         };
     }
 
+    public override void ReloadLocalization() => UpdateLabelValue(); // Arcane
+
     private void UpdateLabelValue()
     {
         _slider.ValueLabel.Text = _format(this, (int) _slider.Slider.Value);
@@ -655,6 +690,9 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
 {
     private readonly OptionDropDown _dropDown;
     private readonly ItemEntry[] _entries;
+    private readonly ValueOption[] _localizedOptions; // Arcane
+    private readonly IEqualityComparer<T>? _valueComparer; // Arcane
+    private readonly Func<T>? _getDefaultValue; // Arcane
 
     protected override T Value
     {
@@ -676,18 +714,27 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
     /// <param name="cVar">The CVar that is being controlled by this option.</param>
     /// <param name="dropDown">The UI control for the option.</param>
     /// <param name="options">The list of options shown to the user.</param>
+    /// <param name="valueComparer">Optional comparer for matching option keys to CVar values.</param> <!-- Arcane -->
+    /// <param name="getDefaultValue">Optional effective default for this drop-down.</param> <!-- Arcane -->
     public OptionDropDownCVar(
         OptionsTabControlRow controller,
         IConfigurationManager cfg,
         CVarDef<T> cVar,
         OptionDropDown dropDown,
-        IReadOnlyCollection<ValueOption> options) : base(controller, cfg, cVar)
+        // Arcane-Edit-Start: accept an optional comparer without changing other drop-downs.
+        IReadOnlyCollection<ValueOption> options,
+        IEqualityComparer<T>? valueComparer = null,
+        Func<T>? getDefaultValue = null) : base(controller, cfg, cVar)
+        // Arcane-Edit-End
     {
         if (options.Count == 0)
             throw new ArgumentException("Need at least one option!");
 
         _dropDown = dropDown;
         _entries = new ItemEntry[options.Count];
+        _localizedOptions = options.ToArray(); // Arcane
+        _valueComparer = valueComparer; // Arcane
+        _getDefaultValue = getDefaultValue; // Arcane
 
         var button = dropDown.Button;
         var i = 0;
@@ -710,6 +757,15 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
         };
     }
 
+    // Arcane-Start: share equality and the effective default between the settings buttons.
+    protected override T DefaultValue => _getDefaultValue is { } getDefaultValue
+        ? getDefaultValue()
+        : base.DefaultValue;
+
+    protected override bool IsValueEqual(T a, T b)
+        => _valueComparer?.Equals(a, b) ?? base.IsValueEqual(a, b);
+    // Arcane-End
+
     private int FindValueId(T value)
     {
         for (var i = 0; i < _entries.Length; i++)
@@ -729,8 +785,9 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
     /// <param name="label">The visual text shown to the user for the option.</param>
     /// <seealso cref="OptionDropDownCVar{T}"/>
     /// <seealso cref="OptionsTabControlRow.AddOptionDropDown{T}"/>
-    public sealed class ValueOption(T key, string label)
+    public sealed class ValueOption(T key, Func<string> label) // Arcane-Edit: captured string > deferred localized label
     {
+        public ValueOption(T key, string label) : this(key, () => label) { } // Arcane
         /// <summary>
         /// The value that this option has. This is what will be written to the CVar if selected.
         /// </summary>
@@ -739,8 +796,17 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
         /// <summary>
         /// The visual text shown to the user for the option.
         /// </summary>
-        public readonly string Label = label;
+        public string Label => label(); // Arcane-Edit: captured label > current localized label
     }
+
+    // Arcane-Start
+    public override void ReloadLocalization()
+    {
+        var index = 0;
+        foreach (var option in _localizedOptions)
+            _dropDown.Button.SetItemText(index++, option.Label);
+    }
+    // Arcane-End
 
     private struct ItemEntry
     {

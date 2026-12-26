@@ -24,11 +24,14 @@
     minPlayers: 5
   - type: NestedRule
     rules: !type:GroupSelector
+      prob: 0.25 # Arcane
       children:
       - id: InsurgencyShipVariantTide
         weight: 30
       - id: InsurgencyShipVariantInsurgents
-        weight: 70
+        weight: 60
+      - id: InsurgencyShipVariantTank
+        weight: 10
 
 - type: entity
   parent: BaseGameRule
@@ -146,6 +149,13 @@
     gridPath: /Maps/_Trauma/Shuttles/tide_insurgents.yml
 
 - type: entity
+  parent: BaseInsurgencyRule
+  id: InsurgencyShipVariantTank
+  components:
+  - type: LoadMapRule
+    gridPath: /Maps/_Trauma/Shuttles/insurgenttank.yml
+
+- type: entity
   parent: BaseGameRule
   id: SubTraitorRandom
   components:
@@ -173,8 +183,10 @@
     effects:
     - !type:NestedEffect
       proto: InstallHypoportNukie
-    - !type:InstallOrganChip
-      chip: SkillChipNukie
+    # Arcane-Edit-Start
+    - !type:AntagKnowledgeBonus
+      bonus: 2
+    # Arcane-Edit-End
 
 - type: entity
   parent: BaseGameRule

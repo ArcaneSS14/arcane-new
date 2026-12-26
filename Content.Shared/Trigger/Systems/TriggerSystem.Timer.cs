@@ -3,6 +3,7 @@ using Content.Shared.Trigger.Components.Triggers;
 using Content.Shared.Examine;
 using Content.Shared.Verbs;
 using Robust.Shared.Random;
+using System.Linq; // Arcane
 
 namespace Content.Shared.Trigger.Systems;
 
@@ -13,6 +14,11 @@ public sealed partial class TriggerSystem
         SubscribeLocalEvent<RepeatingTriggerComponent, MapInitEvent>(OnRepeatInit);
         SubscribeLocalEvent<RandomTimerTriggerComponent, MapInitEvent>(OnRandomInit);
         SubscribeLocalEvent<TimerTriggerComponent, ComponentShutdown>(OnTimerShutdown);
+        // Arcane-Start
+        SubscribeLocalEvent<TimerTriggerComponent, ComponentStartup>(OnTimerStartup);
+        SubscribeLocalEvent<ActiveTimerTriggerComponent, ComponentShutdown>(OnActiveTimerShutdown);
+        SubscribeLocalEvent<TimerTriggerUserCleanupComponent, EntityTerminatingEvent>(OnTimerUserTerminating);
+        // Arcane-End
         SubscribeLocalEvent<TimerTriggerComponent, ExaminedEvent>(OnTimerExamined);
         SubscribeLocalEvent<TimerTriggerComponent, TriggerEvent>(OnTimerTriggered);
         SubscribeLocalEvent<TimerTriggerComponent, GetVerbsEvent<AlternativeVerb>>(OnTimerGetAltVerbs);
@@ -39,8 +45,60 @@ public sealed partial class TriggerSystem
 
     private void OnTimerShutdown(Entity<TimerTriggerComponent> ent, ref ComponentShutdown args)
     {
+        SetTimerUser(ent, ent.Comp, null, dirty: false); // Arcane
         RemComp<ActiveTimerTriggerComponent>(ent);
     }
+
+    // Arcane-Start
+    private void OnTimerStartup(Entity<TimerTriggerComponent> ent, ref ComponentStartup args)
+    {
+        if (_net.IsClient)
+            return;
+
+        if (!HasComp<ActiveTimerTriggerComponent>(ent) || TerminatingOrDeleted(ent.Comp.User))
+            SetTimerUser(ent, ent.Comp, null);
+        else if (ent.Comp.User is { } user)
+            EnsureComp<TimerTriggerUserCleanupComponent>(user).Timers.Add(ent);
+    }
+
+    private void OnActiveTimerShutdown(Entity<ActiveTimerTriggerComponent> ent, ref ComponentShutdown args)
+    {
+        if (TryComp<TimerTriggerComponent>(ent, out var timer))
+            SetTimerUser(ent, timer, null);
+    }
+
+    private void SetTimerUser(EntityUid uid, TimerTriggerComponent timer, EntityUid? user, bool dirty = true)
+    {
+        if (TerminatingOrDeleted(user))
+            user = null;
+        if (timer.User == user)
+            return;
+
+        if (_net.IsServer && timer.User is { } old && !TerminatingOrDeleted(old)
+            && TryComp<TimerTriggerUserCleanupComponent>(old, out var cleanup))
+        {
+            cleanup.Timers.Remove(uid);
+            if (cleanup.Timers.Count == 0)
+                RemComp<TimerTriggerUserCleanupComponent>(old);
+        }
+
+        timer.User = user;
+        if (_net.IsServer && user is { } current)
+            EnsureComp<TimerTriggerUserCleanupComponent>(current).Timers.Add(uid);
+        if (dirty && !TerminatingOrDeleted(uid))
+            Dirty(uid, timer);
+    }
+
+    private void OnTimerUserTerminating(Entity<TimerTriggerUserCleanupComponent> ent, ref EntityTerminatingEvent args)
+    {
+        foreach (var uid in ent.Comp.Timers.ToArray())
+        {
+            if (!TerminatingOrDeleted(uid) && TryComp<TimerTriggerComponent>(uid, out var timer)
+                && timer.User == ent.Owner)
+                SetTimerUser(uid, timer, null);
+        }
+    }
+    // Arcane-End
 
     private void OnTimerExamined(Entity<TimerTriggerComponent> ent, ref ExaminedEvent args)
     {
@@ -170,6 +228,7 @@ public sealed partial class TriggerSystem
             if (timer.NextTrigger <= curTime)
             {
                 var user = TerminatingOrDeleted(timer.User) ? null : timer.User;
+                SetTimerUser(uid, timer, null); // Arcane: capture attribution before ending its lifetime
                 Trigger(uid, user, timer.KeyOut);
                 // Remove after triggering to prevent it from starting the timer again
                 RemComp<ActiveTimerTriggerComponent>(uid);

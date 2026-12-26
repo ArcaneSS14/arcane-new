@@ -32,6 +32,7 @@ public abstract partial class SharedMeleeWeaponSystem
     private EntityQuery<InteractionRelayComponent> _relayQuery;
 
     public static readonly ProtoId<TagPrototype> WideSwingIgnore = "WideSwingIgnore"; // for mice
+    public static readonly ProtoId<TagPrototype> MeleeHitIgnore = "MeleeHitIgnore"; // Arcane
     public static readonly EntProtoId MeleeKnowledge = "MeleeKnowledge";
 
     private float _shoveRange;
@@ -45,15 +46,18 @@ public abstract partial class SharedMeleeWeaponSystem
         Subs.CVar(_cfg, GoobCVars.ShoveSpeed, x => _shoveSpeed = x, true);
     }
 
-    public bool AttemptHeavyAttack(EntityUid user, EntityUid weaponUid, MeleeWeaponComponent weapon, List<EntityUid> targets, EntityCoordinates coordinates)
+    public bool AttemptHeavyAttack(EntityUid user, EntityUid weaponUid, MeleeWeaponComponent weapon, HashSet<EntityUid> targets, EntityCoordinates coordinates)
         => AttemptAttack(user,
             weaponUid,
             weapon,
-            new HeavyAttackEvent(GetNetEntity(weaponUid), GetNetEntityList(targets), GetNetCoordinates(coordinates)),
+            new HeavyAttackEvent(GetNetEntity(weaponUid), GetNetEntitySet(targets), GetNetCoordinates(coordinates)),
             null);
 
     private float CalculateShoveStaminaDamage(EntityUid disarmer, EntityUid disarmed)
-        => TryComp<ShovingComponent>(disarmer, out var shoving) ? shoving.StaminaDamage : ShovingComponent.DefaultStaminaDamage;
+        // Arcane-Edit-Start
+        => (TryComp<ShovingComponent>(disarmer, out var shoving) ? shoving.StaminaDamage : ShovingComponent.DefaultStaminaDamage)
+           + (_knowledge.GetKnowledge(disarmer, MeleeKnowledge)?.Comp.NetLevel ?? 0);
+        // Arcane-Edit-End
 
     private void PhysicalShove(EntityUid user, EntityUid target)
     {
@@ -67,6 +71,7 @@ public abstract partial class SharedMeleeWeaponSystem
         var animated = HasComp<ItemComponent>(target);
 
         _throwing.TryThrow(target, pushVector, _shoveRange * _shoveSpeed, animated: animated);
+    /* // Arcane-Edit-Start
     }
 
     private void AdjustStaminaDamage(EntityUid user, ref float staminaDamage)
@@ -76,6 +81,7 @@ public abstract partial class SharedMeleeWeaponSystem
         {
             staminaDamage *= 1 - _knowledge.SharpCurve(melee);
         }
+    */ // Arcane-Edit-End
     }
 
     private void AddExtraDamageExamine(MeleeWeaponComponent component, DamageSpecifier damageSpec, FormattedMessage message)

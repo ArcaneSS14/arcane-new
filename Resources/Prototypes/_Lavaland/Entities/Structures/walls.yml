@@ -11,16 +11,22 @@
     sprite: _Lavaland/Structures/Walls/hierophant.rsi
   - type: Destructible
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: walls
-    base: hierophant
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ walls ]
+      base: hierophant
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: SyncSprite
   - type: PointLight
     radius: 5.0
     energy: 1.5
     softness: 1
     castShadows: false
-  - type: RustRequiresPathStage
-    pathStage: 11 # Can't rust
+  - type: RustableSurface
+    minPassiveLevel: 4 # Can't rust
 
 - type: entity
   parent: BaseWall
@@ -34,13 +40,19 @@
     sprite: _Lavaland/Structures/Walls/hierophant_temp.rsi
   - type: Destructible
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: hierofield
-    base: hierotemp
-    shader: unshaded
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ hierofield ]
+      base: hierotemp
+      legacyFrameOrder: true
+      shader: unshaded
+    # Arcane-Edit-End
   - type: Occluder
     enabled: false
-  - type: RustRequiresPathStage
-    pathStage: 11 # Can't rust
+  - type: RustableSurface
+    minPassiveLevel: 4 # Can't rust
 
 - type: entity
   parent: BaseWall
@@ -53,8 +65,14 @@
   - type: Icon
     sprite: _Arcane/Structures/Walls/necropolis.rsi
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: walls
-    base: necropolis
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ walls ]
+      base: necropolis
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: Destructible
-  - type: RustRequiresPathStage
-    pathStage: 11 # Can't rust
+  - type: RustableSurface
+    minPassiveLevel: 4 # Can't rust

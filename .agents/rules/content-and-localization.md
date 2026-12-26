@@ -30,15 +30,27 @@ Preserve exact directories, leading underscores, casing, grouping, and relative 
 - selector structure
 - relative file paths
 
-By default, update `en-US` only. Do not create, change, remove, reorder, or synchronize `ru-RU` entries unless the user explicitly requests Russian localization.
+By default, update `en-US` only. Change `ru-RU` only when requested or when needed to satisfy the entity prototype coverage rule below.
 
-When Russian is requested, preserve its key contract and place entries consistently with the English structure.
+When Russian is requested, preserve the existing English Fluent contract.
+For plain entity names, descriptions and suffixes already sourced from prototype
+YAML, keep English in YAML and add only the Russian Fluent override. Do not copy
+the YAML text into `en-US`. Name the Russian FTL after the source YAML and
+place it with the same prototype family and module. When a key already has an
+English FTL file, mirror that file's relative path instead.
+
+CI requires nonblank Russian names and descriptions for concrete entity
+prototypes when the corresponding English field exists in YAML or Fluent.
+When adding a concrete entity or giving one a new English name or description,
+add the corresponding Russian field in the same change if it is missing. This
+applies even when the English source is YAML. It does not require translating
+unrelated strings or editor suffixes.
 
 Removing, renaming, moving, or reordering English localization does not require an automatic Russian edit. Search code, XAML, prototypes, maps, and the affected English file for stale references after renames or removals.
 
 A Russian-only wording fix is in scope only when the user explicitly requests Russian localization.
 
-Do not treat missing or stale Russian entries as defects during English-only work unless they cause the reported issue.
+Outside the entity prototype coverage rule, do not treat missing or stale Russian entries as defects during English-only work unless they cause the reported issue.
 
 ## Translation quality
 

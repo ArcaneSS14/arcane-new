@@ -289,23 +289,39 @@ public sealed partial class IdentitySystem : EntitySystem
             species = target.Comp2.Species;
         }
 
-        var ageString = _humanoidProfile.GetAgeRepresentation(species, age);
+        // Arcane-Edit-Start: retain the age key for client-localized identity snapshots
+        var ageKey = _humanoidProfile.GetAgeRepresentation(species, age, localize: false);
+        var ageString = Loc.GetString(ageKey);
+        // Arcane-Edit-End
         var trueName = Name(target);
         if (!Resolve(target, ref target.Comp1, false))
             return new(trueName, gender, ageString, string.Empty);
 
         string? presumedJob = null;
         string? presumedName = null;
+        // Arcane-Start
+        string? jobTitleKey = null;
+        string? customJobTitle = null;
+        // Arcane-End
 
         // Get their name and job from their ID for their presumed name.
         if (_idCard.TryFindIdCard(target, out var id))
         {
             presumedName = string.IsNullOrWhiteSpace(id.Comp.FullName) ? null : id.Comp.FullName;
             presumedJob = id.Comp.LocalizedJobTitle?.ToLowerInvariant();
+            // Arcane-Start
+            jobTitleKey = id.Comp.JobTitle;
+            customJobTitle = id.Comp.CustomJobTitle;
+            // Arcane-End
         }
 
         // If it didn't find a job, that's fine.
-        return new(trueName, gender, ageString, presumedName, presumedJob);
+        // Arcane-Edit-Start: attach a culture-independent description without changing existing name resolution
+        return new(trueName, gender, ageString, presumedName, presumedJob)
+        {
+            Description = new IdentityNameSnapshot(null, ageKey, gender, jobTitleKey, customJobTitle)
+        };
+        // Arcane-Edit-End
     }
 
     #endregion

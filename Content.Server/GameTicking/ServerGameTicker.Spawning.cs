@@ -24,6 +24,15 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.GameTicking;
+
+// Arcane-Start
+using Content.Arcane.Common.CCVar;
+using Content.Arcane.Common.Thunderdome;
+using Content.Server._Arcane.GameTicking;
+using Content.Server._Arcane.GameTicking.Events;
+using Robust.Shared.Enums;
+// Arcane-End
 
 namespace Content.Server.GameTicking
 {
@@ -61,8 +70,19 @@ namespace Content.Server.GameTicking
             Dictionary<NetUserId, HumanoidCharacterProfile> profiles,
             bool force)
         {
+            // Arcane-Start: apply slot-changing map effects before protecting reservations from pre-spawn rules.
+            var beforePlanning = new BeforeRoundstartJobPlanningEvent();
+            RaiseLocalEvent(ref beforePlanning);
+            var requests = new CollectRoundstartJobsEvent(new Dictionary<NetUserId, ProtoId<JobPrototype>>());
+            RaiseLocalEvent(ref requests);
+            var reserved = requests.Jobs.Count > 0
+                ? _stationJobs.PlanRoundstartReservations(profiles, GetSpawnableStations(), requests.Jobs)
+                : null;
+            var reservationReadyPlayers = requests.HasReservations ? profiles.Keys.ToHashSet() : null;
+            // Arcane-End
+
             // Allow game rules to spawn players by themselves if needed. (For example, nuke ops or wizard)
-            RaiseLocalEvent(new RulePlayerSpawningEvent(readyPlayers, profiles, force));
+            RaiseLocalEvent(new RulePlayerSpawningEvent(readyPlayers, profiles, force, reserved?.Keys.ToHashSet())); // Arcane-Edit: force > force, reserved?.Keys.ToHashSet()
 
             var playerNetIds = readyPlayers.Select(o => o.UserId).ToHashSet();
 
@@ -87,9 +107,17 @@ namespace Content.Server.GameTicking
             }
 
             var spawnableStations = GetSpawnableStations();
-            var assignedJobs = _stationJobs.AssignJobs(profiles, spawnableStations);
+            var assignedJobs = _stationJobs.AssignJobs(profiles, spawnableStations, reservations: reserved); // Arcane-Edit: profiles, spawnableStations > profiles, spawnableStations, reservations: reserved
 
             _stationJobs.AssignOverflowJobs(ref assignedJobs, playerNetIds, profiles, spawnableStations);
+
+            // Arcane-Start
+            if (reservationReadyPlayers is not null)
+            {
+                var resolved = new RoundstartReservationResolvedEvent(reservationReadyPlayers, assignedJobs, reserved);
+                RaiseLocalEvent(ref resolved);
+            }
+            // Arcane-End
 
             // Calculate extended access for stations.
             var stationJobCounts = spawnableStations.ToDictionary(e => e, _ => 0);
@@ -101,7 +129,12 @@ namespace Content.Server.GameTicking
                     var evNoJobs = new NoJobsAvailableSpawningEvent(playerSession); // Used by gamerules to wipe their antag slot, if they got one
                     RaiseLocalEvent(evNoJobs);
 
-                    _chatManager.DispatchServerMessage(playerSession, Loc.GetString("job-not-available-wait-in-lobby"));
+                    // Arcane-Edit-Start
+                    if (_banManager.IsDClassBanned(playerSession))
+                        RejectPunishmentSpawn(playerSession);
+                    else
+                        _chatManager.DispatchServerMessage(playerSession, Loc.GetString("job-not-available-wait-in-lobby"));
+                    // Arcane-Edit-End
                 }
                 else
                 {
@@ -135,7 +168,16 @@ namespace Content.Server.GameTicking
             bool lateJoin = true,
             bool silent = false)
         {
+            // Arcane-Start
+            if (player.Status != SessionStatus.InGame)
+                return;
+            // Arcane-End
             var character = GetPlayerProfile(player);
+
+            // Arcane-Start
+            if (!TryPreparePunishmentSpawn(player, ref station, ref jobId) || !IsPunishmentJobAllowed(player, jobId))
+                return;
+            // Arcane-End
 
             var jobBans = _banManager.GetJobBans(player.UserId);
             if (jobBans == null || jobId != null && jobBans.Contains(jobId)) //TODO: use IsRoleBanned directly?
@@ -144,7 +186,12 @@ namespace Content.Server.GameTicking
             if (jobId != null)
             {
                 var jobs = new List<ProtoId<JobPrototype>> {jobId};
-                var ev = new IsRoleAllowedEvent(player, jobs, null);
+                // Arcane-Edit-Start
+                var ev = new IsRoleAllowedEvent(player, jobs, null)
+                {
+                    ApplyJobPlaytimeUnlock = true,
+                };
+                // Arcane-Edit-End
                 RaiseLocalEvent(ref ev);
                 if (ev.Cancelled)
                     return;
@@ -160,9 +207,18 @@ namespace Content.Server.GameTicking
             bool lateJoin = true,
             bool silent = false)
         {
+            // Arcane-Start
+            if (player.Status != SessionStatus.InGame)
+                return;
+            // Arcane-End
             // Can't spawn players with a dummy ticker!
             if (DummyTicker)
                 return;
+
+            // Arcane-Start
+            if (!TryPreparePunishmentSpawn(player, ref station, ref jobId))
+                return;
+            // Arcane-End
 
             if (station == EntityUid.Invalid)
             {
@@ -215,6 +271,16 @@ namespace Content.Server.GameTicking
                 // had no available job priorities (ie Captain on Dev) set, then the player will spawn as a ghost
             }
 
+            // Arcane-Start
+            if (lateJoin)
+            {
+                var attempt = new LateJoinAttemptEvent(player, character.Name);
+                RaiseLocalEvent(ref attempt);
+                if (attempt.Cancelled)
+                    return;
+            }
+            // Arcane-End
+
             // We raise this event to allow other systems to handle spawning this player themselves. (e.g. late-join wizard, etc)
             var bev = new PlayerBeforeSpawnEvent(player, character, jobId, lateJoin, station);
             RaiseLocalEvent(bev);
@@ -256,31 +322,42 @@ namespace Content.Server.GameTicking
                 return;
             }
 
+            // Arcane-Start
+            if (!IsPunishmentJobAllowed(player, jobId))
+                return;
+            // Arcane-End
+
             DoSpawn(player, character, station, jobId, silent, out var mob, out var jobPrototype, out var jobName);
 
             if (lateJoin && !silent)
             {
-                if (jobPrototype.JoinNotifyCrew)
+                // Arcane-Start
+                var arrivalJobName = jobName;
+                ProtoId<JobAlternateTitlePrototype>? arrivalAlternateTitle = null;
+                if (Cfg.GetCVar(ArcaneCVars.AlternateJobTitlesEnabled)
+                    && character.JobAlternateTitles.TryGetValue(jobId, out var titleId)
+                    && jobPrototype.AlternateTitles.Contains(titleId)
+                    && ProtoMan.TryIndex(titleId, out var title))
                 {
-                    _chatSystem.DispatchStationAnnouncement(station,
-                        Loc.GetString("latejoin-arrival-announcement-special",
-                            ("character", MetaData(mob).EntityName),
-                            ("entity", mob),
-                            ("job", CultureInfo.CurrentCulture.TextInfo.ToTitleCase(jobName))),
-                        Loc.GetString("latejoin-arrival-sender"),
-                        playDefaultSound: false,
-                        colorOverride: Color.Gold);
+                    arrivalJobName = title.LocalizedName(character.Gender);
+                    arrivalAlternateTitle = titleId;
                 }
+                // Arcane-End
+
+                // Arcane-Edit-Start: keep cards for command staff and use compact chat for other crew.
+                var arrivalText = jobPrototype.JoinNotifyCrew
+                    ? "latejoin-arrival-announcement-special"
+                    : "latejoin-arrival-announcement";
+                var body = Loc.GetString(arrivalText,
+                    ("character", MetaData(mob).EntityName),
+                    ("entity", mob),
+                    ("job", CultureInfo.CurrentCulture.TextInfo.ToTitleCase(arrivalJobName)));
+                if (_jobs.JobIsInDepartment(jobId, "Command"))
+                    AnnounceCommandArrival(station, jobId, character, jobPrototype.JoinNotifyCrew, body, arrivalAlternateTitle);
                 else
-                {
-                    _chatSystem.DispatchStationAnnouncement(station,
-                        Loc.GetString("latejoin-arrival-announcement",
-                            ("character", MetaData(mob).EntityName),
-                            ("entity", mob),
-                            ("job", CultureInfo.CurrentCulture.TextInfo.ToTitleCase(jobName))),
-                        Loc.GetString("latejoin-arrival-sender"),
+                    _chatSystem.DispatchCompactStationAnnouncement(station, body, Loc.GetString("latejoin-arrival-sender"),
                         playDefaultSound: false);
-                }
+                // Arcane-Edit-End
             }
 
             _stationJobs.TryAssignJob(station, jobPrototype, player.UserId);
@@ -363,6 +440,10 @@ namespace Content.Server.GameTicking
 
         public void Respawn(ICommonSession player)
         {
+            // Arcane-Start
+            if (player.Status != SessionStatus.InGame)
+                return;
+            // Arcane-End
             Mind.WipeMind(player);
             Admin.Add(LogType.Respawn, LogImpact.Medium, $"Player {player} was respawned.");
 
@@ -375,6 +456,10 @@ namespace Content.Server.GameTicking
         /// <inheritdoc/>
         public override void MakeJoinGame(ICommonSession player, EntityUid station, string? jobId = null, bool silent = false)
         {
+            // Arcane-Start
+            if (player.Status != SessionStatus.InGame)
+                return;
+            // Arcane-End
             if (!_playerGameStatuses.ContainsKey(player.UserId))
                 return;
 
@@ -387,22 +472,30 @@ namespace Content.Server.GameTicking
         /// <summary>
         /// Causes the given player to join the current game as observer ghost. See also <see cref="SpawnObserver"/>
         /// </summary>
-        public void JoinAsObserver(ICommonSession player)
+        public void JoinAsObserver(ICommonSession player, bool deferredJob = false) // Arcane-Edit: Ordinary observer > Optional deferred job admission
         {
+            // Arcane-Start
+            if (player.Status != SessionStatus.InGame)
+                return;
+            // Arcane-End
             // Can't spawn players with a dummy ticker!
             if (DummyTicker)
                 return;
 
             PlayerJoinGame(player);
-            SpawnObserver(player);
+            SpawnObserver(player, deferredJob); // Arcane-Edit: player > player, deferredJob
         }
 
         /// <summary>
         /// Spawns an observer ghost and attaches the given player to it. If the player does not yet have a mind, the
         /// player is given a new mind with the observer role. Otherwise, the current mind is transferred to the ghost.
         /// </summary>
-        public void SpawnObserver(ICommonSession player)
+        public void SpawnObserver(ICommonSession player, bool deferredJob = false) // Arcane-Edit: Ordinary observer > Optional deferred job admission
         {
+            // Arcane-Start: Direct admin callers must also wait for queue admission.
+            if (player.Status != SessionStatus.InGame)
+                return;
+            // Arcane-End
             if (DummyTicker)
                 return;
 
@@ -414,6 +507,10 @@ namespace Content.Server.GameTicking
                 var (mindId, mindComp) = Mind.CreateMind(player.UserId, name);
                 mind = (mindId, mindComp);
                 Mind.SetUserId(mind.Value, player.UserId);
+                // Arcane-Start
+                if (deferredJob)
+                    EnsureComp<DeferredJobObserverComponent>(mindId);
+                // Arcane-End
                 makeObserver = true;
             }
 
@@ -436,6 +533,7 @@ namespace Content.Server.GameTicking
             {
                 if (point.SpawnType != SpawnPointType.Observer
                    || transform.MapUid == null
+                   || HasComp<ThunderdomeMapComponent>(transform.MapUid) // Arcane
                    || TerminatingOrDeleted(transform.MapUid.Value))
                 {
                     continue;
@@ -451,7 +549,7 @@ namespace Content.Server.GameTicking
                 while (query.MoveNext(out var uid, out _))
                 {
                     // Band-aid fix cause we aren't queueing observer re-attach.
-                    if (!TerminatingOrDeleted(uid))
+                    if (!TerminatingOrDeleted(uid) && !HasComp<ThunderdomeMapComponent>(Transform(uid).MapUid)) // Arcane-Edit: Keep station observers outside the arena
                         _possiblePositions.Add(new EntityCoordinates(uid, Vector2.Zero));
                 }
             }
@@ -476,7 +574,7 @@ namespace Content.Server.GameTicking
             if (Map.MapExists(DefaultMap))
             {
                 var mapUid = Map.GetMapOrInvalid(DefaultMap);
-                if (!TerminatingOrDeleted(mapUid))
+                if (!TerminatingOrDeleted(mapUid) && !HasComp<ThunderdomeMapComponent>(mapUid)) // Arcane-Edit: Exclude the arena
                     return new EntityCoordinates(mapUid, Vector2.Zero);
             }
 
@@ -486,7 +584,7 @@ namespace Content.Server.GameTicking
                 var mapUid = Map.GetMapOrInvalid(map);
                 var meta = MetaData(mapUid);
 
-                if (meta.EntityPaused || TerminatingOrDeleted(mapUid, meta))
+                if (meta.EntityPaused || TerminatingOrDeleted(mapUid, meta) || HasComp<ThunderdomeMapComponent>(mapUid)) // Arcane-Edit: Exclude the arena
                     continue;
 
                 return new EntityCoordinates(mapUid, Vector2.Zero);

@@ -63,7 +63,7 @@ public partial class TraumaSystem
             return;
 
         var woundable = Comp<WoundableComponent>(part);
-        var traumasToInduce = RandomTraumaChance((part, woundable), wound, delta);
+        var traumasToInduce = RandomTraumaChance((part, woundable), wound, delta, args.BoneDamageHandled); // Arcane-Edit: delta > delta, args.BoneDamageHandled
         if (traumasToInduce.Count <= 0)
             return;
 
@@ -126,6 +126,7 @@ public partial class TraumaSystem
         bool showAll = true)
     {
         var boneBroken = showAll && _boneQuery.TryComp(part, out var bone) && bone.BoneSeverity == BoneSeverity.Broken;
+
         foreach (var trauma in GetAllWoundTraumas(wound))
         {
             if (traumaType != null && trauma.Comp.TraumaType != traumaType)
@@ -230,17 +231,17 @@ public partial class TraumaSystem
     public List<TraumaType> RandomTraumaChance(
         Entity<WoundableComponent?> part,
         Entity<TraumaInflicterComponent> wound,
-        FixedPoint2 severity)
+        FixedPoint2 severity, bool boneDamageHandled = false) // Arcane-Edit: severity > severity, boneDamageHandled
     {
         var traumaList = new List<TraumaType>();
         if (!_woundableQuery.Resolve(part, ref part.Comp))
             return traumaList;
 
         // Trauma chance is higher based on part integrity damage delta
-        var multiplier = MathF.Log(MathHelper.E + 0.1f * severity.Float());
+        var multiplier = MathF.Log(MathF.E + 0.1f * severity.Float());
 
         var target = (part, part.Comp);
-        if (wound.Comp.AllowedTraumas.Contains(TraumaType.BoneDamage) &&
+        if (!boneDamageHandled && wound.Comp.AllowedTraumas.Contains(TraumaType.BoneDamage) && // Arcane-Edit: AllowedTraumas > skip handled bone damage
             RandomBoneTraumaChance(target, wound, multiplier))
             traumaList.Add(TraumaType.BoneDamage);
 
@@ -265,7 +266,7 @@ public partial class TraumaSystem
                 continue;
 
             var deductions = armour.TraumaDeductions;
-            var deduction = deductions[traumaType];
+            var deduction = deductions.GetValueOrDefault(traumaType, FixedPoint2.Zero); // Arcane-Edit: omitted armor deductions use the component default
             if (!inflicter.Comp.AllowArmourDeduction.Contains(traumaType) || deduction == 0)
                 continue;
 
@@ -290,14 +291,14 @@ public partial class TraumaSystem
         return deduction;
     }
 
-    public void ApplyMangledTraumas(Entity<WoundableComponent> part,
+    public bool ApplyMangledTraumas(Entity<WoundableComponent> part, // Arcane-Edit: void > bool (bone damage handled)
         Entity<TraumaInflicterComponent?> wound,
         FixedPoint2 severity, EntityUid? user = null)
     {
         if (!_query.Resolve(wound, ref wound.Comp) ||
             wound.Comp.MangledMultipliers == null ||
             !_boneQuery.HasComp(part)) // cant cause bone damage without bone
-            return;
+            return false; // Arcane-Edit: return > return false
 
         var traumasToInduce = new List<TraumaType>();
         foreach (var traumaType in wound.Comp.MangledMultipliers.Keys)
@@ -309,6 +310,7 @@ public partial class TraumaSystem
         }
 
         ApplyTraumas(part, (wound, wound.Comp), traumasToInduce, severity, user);
+        return traumasToInduce.Contains(TraumaType.BoneDamage); // Arcane
     }
 
     #endregion
@@ -347,7 +349,7 @@ public partial class TraumaSystem
         // Even if we get 0.1 damage there's still a chance for injury to be applied, but with the extremely low chance.
         // The more damage, the bigger is the chance.
         var chance = (target.Comp.IntegrityCap / (target.Comp.Integrity + bone.BoneIntegrity)
-             - deduction + woundInflicter.Comp.TraumasChances[TraumaType.BoneDamage]).Float() * multiplier;
+             - deduction + woundInflicter.Comp.TraumasChances.GetValueOrDefault(TraumaType.BoneDamage, FixedPoint2.Zero)).Float() * multiplier; // Arcane-Edit: omitted additive bias defaults to zero
         chance = Math.Clamp(chance, 0f, 1f);
         return SharedRandomExtensions.PredictedProb(_timing, (float) chance, GetNetEntity(target), GetNetEntity(woundInflicter));
     }
@@ -390,7 +392,7 @@ public partial class TraumaSystem
         // so like, like, yeah, we don't want a disabler to induce some EVIL ASS organ damage with a 0,000001% chance and ruin your round
         // Very unlikely to happen if your woundables are in a good condition
         var chance = (target.Comp.Integrity / target.Comp.IntegrityCap / totalIntegrity -
-            deduction + woundInflicter.Comp.TraumasChances[TraumaType.OrganDamage]).Float() * multiplier;
+            deduction + woundInflicter.Comp.TraumasChances.GetValueOrDefault(TraumaType.OrganDamage, FixedPoint2.Zero)).Float() * multiplier; // Arcane-Edit: omitted additive bias defaults to zero
         chance = Math.Clamp(chance, 0f, 1f);
         return SharedRandomExtensions.PredictedProb(_timing, (float) chance, GetNetEntity(target), GetNetEntity(woundInflicter));
     }
@@ -433,7 +435,7 @@ public partial class TraumaSystem
         }
 
         var chance = (1f - (MathF.Pow(target.Comp.Integrity.Float() / target.Comp.IntegrityCap.Float(), 0.5f) +
-            deduction - woundInflicter.Comp.TraumasChances[TraumaType.Dismemberment])).Float() * multiplier;
+            deduction - woundInflicter.Comp.TraumasChances.GetValueOrDefault(TraumaType.Dismemberment, FixedPoint2.Zero))).Float() * multiplier; // Arcane-Edit: omitted additive bias defaults to zero
 
         chance = Math.Clamp(chance, 0f, 1f);
         return SharedRandomExtensions.PredictedProb(_timing, chance, GetNetEntity(target), GetNetEntity(woundInflicter));
@@ -500,7 +502,7 @@ public partial class TraumaSystem
         var ev = new TraumaBeingRemovedEvent(trauma);
         RaiseLocalEvent(trauma.Comp.Wound, ref ev);
 
-        PredictedDel(trauma.Owner);
+        Del(trauma.Owner);
     }
 
     #endregion
@@ -555,10 +557,13 @@ public partial class TraumaSystem
                 case TraumaType.OrganDamage:
                     var traumaEnt = AddTrauma(targetChosen.Value, target, inflicter, TraumaType.OrganDamage, severity);
 
+                    // Organs have small amount of integrity, compensate it by dividing by 3
+                    var organSeverity = severity / 3;
+
                     if (traumaEnt != EntityUid.Invalid
-                        && !TryChangeOrganDamageModifier(targetChosen.Value, severity, traumaEnt, "WoundableDamage"))
+                        && !TryChangeOrganDamageModifier(targetChosen.Value, organSeverity, traumaEnt, "WoundableDamage"))
                     {
-                        TryCreateOrganDamageModifier(targetChosen.Value, severity, traumaEnt, "WoundableDamage");
+                        TryCreateOrganDamageModifier(targetChosen.Value, organSeverity, traumaEnt, "WoundableDamage");
                     }
 
                     break;

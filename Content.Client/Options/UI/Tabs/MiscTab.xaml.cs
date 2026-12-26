@@ -1,6 +1,5 @@
 // <Trauma>
 using Content.Goobstation.Common.CCVar;
-using Content.Trauma.Common.LinkAccount;
 // </Trauma>
 using System.Linq;
 using Content.Client.UserInterface.Screens;
@@ -13,16 +12,36 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared;
 using Robust.Shared.Prototypes;
 
+using Content.Client.Localizations; // Arcane
+using Content.Shared.Localizations; // Arcane
+using Robust.Client.UserInterface.Controls; // Arcane
+
 namespace Content.Client.Options.UI.Tabs;
 
 [GenerateTypedNameReferences]
 public sealed partial class MiscTab : Control
 {
+    public static event Action<MiscTab, BoxContainer>? PopulateOptions; // Arcane
+
+    internal OptionDropDownCVar<string> LanguageOption { get; } // Arcane
+
+    // Arcane-Start: the engine stores an empty string when no HUD theme was chosen.
+    private const string DefaultHudThemeId = "SS14DefaultTheme";
+
+    private static readonly EqualityComparer<string> HudThemeComparer = EqualityComparer<string>.Create(
+        (left, right) => StringComparer.Ordinal.Equals(HudThemeId(left), HudThemeId(right)),
+        value => StringComparer.Ordinal.GetHashCode(HudThemeId(value)));
+
+    private static string HudThemeId(string? value) => string.IsNullOrEmpty(value) ? DefaultHudThemeId : value;
+    // Arcane-End
     // <Trauma>
+    /* // Arcane-Edit-Start
     [Dependency] private ILinkAccountManager _linkAccount = default!;
+    */ // Arcane-Edit-End
     //[Dependency] private IPlayerManager _playerManager = default!; // no longer used
     // </Trauma>
     [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private DynamicLocalizationManager _dynamicLocalization = default!; // Arcane
 
     public MiscTab()
     {
@@ -34,20 +53,30 @@ public sealed partial class MiscTab : Control
         var themeEntries = new List<OptionDropDownCVar<string>.ValueOption>();
         foreach (var gear in themes)
         {
-            themeEntries.Add(new OptionDropDownCVar<string>.ValueOption(gear.ID, Loc.GetString(gear.Name)));
+            themeEntries.Add(new OptionDropDownCVar<string>.ValueOption(gear.ID, () => Loc.GetString(gear.Name))); // Arcane-Edit: captured label > deferred localized label
         }
 
         var layoutEntries = new List<OptionDropDownCVar<string>.ValueOption>();
         foreach (var layout in Enum.GetValues(typeof(ScreenType)))
         {
-            layoutEntries.Add(new OptionDropDownCVar<string>.ValueOption(layout.ToString()!, Loc.GetString($"ui-options-hud-layout-{layout.ToString()!.ToLower()}")));
+            layoutEntries.Add(new OptionDropDownCVar<string>.ValueOption(layout.ToString()!, () => Loc.GetString($"ui-options-hud-layout-{layout.ToString()!.ToLower()}"))); // Arcane-Edit: captured label > deferred localized label
         }
 
-        // Channel can be null in replays so.
-        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
-        ShowOocPatronColor.Visible = _linkAccount.IsPatron(); // Trauma - use rmc patron system
+        // Arcane-Start
+        var cultureEntries = _dynamicLocalization.GetAvailableCultures()
+            .Select(culture => new OptionDropDownCVar<string>.ValueOption(
+                culture.Name,
+                DynamicLocalizationManager.GetCultureLabel(culture)))
+            .ToList();
+        // Arcane-End
 
-        Control.AddOptionDropDown(CVars.InterfaceTheme, DropDownHudTheme, themeEntries);
+        ShowOocPatronColor.Visible = true; // Arcane-Edit: Patreon-only > always available
+
+        // Arcane-Start: use the same default as DynamicLocalizationManager.
+        LanguageOption = Control.AddOptionDropDown(CVars.LocCultureName, DropDownLanguage, cultureEntries,
+            StringComparer.OrdinalIgnoreCase, static () => ContentLocalizationManager.DefaultCulture);
+        // Arcane-End
+        Control.AddOptionDropDown(CVars.InterfaceTheme, DropDownHudTheme, themeEntries, HudThemeComparer); // Arcane-Edit: match the unset theme to the default entry.
         Control.AddOptionDropDown(CCVars.UILayout, DropDownHudLayout, layoutEntries);
 
         Control.AddOptionCheckBox(CVars.DiscordEnabled, DiscordRich);
@@ -68,6 +97,45 @@ public sealed partial class MiscTab : Control
         Control.AddOptionCheckBox(CCVars.StaticStorageUI, StaticStorageUI);
         Control.AddOptionCheckBox(CCVars.InterfaceChatFollowButton, ChatFollowButton);
 
+        PopulateOptions?.Invoke(this, OptionsList); // Arcane
         Control.Initialize();
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Updates general settings labels and drop-down entries for the current language.
+    /// Unapplied settings are preserved.
+    /// </summary>
+    public void ReloadLocalization()
+    {
+        GeneralUiStyleLabel.Text = Loc.GetString("ui-options-general-ui-style");
+        DropDownLanguage.Title = Loc.GetString("ui-options-language");
+        DropDownHudTheme.Title = Loc.GetString("ui-options-hud-theme");
+        DropDownHudLayout.Title = Loc.GetString("ui-options-hud-layout");
+        GeneralDiscordLabel.Text = Loc.GetString("ui-options-general-discord");
+        DiscordRich.Text = Loc.GetString("ui-options-discordrich");
+        GeneralSpeechLabel.Text = Loc.GetString("ui-options-general-speech");
+        // Arcane-Edit-Start
+        ShowOocPatronColor.Text = Loc.GetString("ui-options-sponsor-message-color");
+        ShowOocPatronColor.ToolTip = Loc.GetString("ui-options-sponsor-message-color-tooltip");
+        // Arcane-Edit-End
+        ShowLoocAboveHeadCheckBox.Text = Loc.GetString("ui-options-show-looc-on-head");
+        FancySpeechBubblesCheckBox.Text = Loc.GetString("ui-options-fancy-speech");
+        FancyNameBackgroundsCheckBox.Text = Loc.GetString("ui-options-fancy-name-background");
+        LogInChatCheckBox.Text = Loc.GetString("ui-options-log-in-chat");
+        CoalesceIdenticalMessagesCheckBox.Text = Loc.GetString("ui-options-coalesce-identical-messages");
+        DetailedExamineCheckBox.Text = Loc.GetString("ui-options-detailed-examine");
+        ChatFollowButton.Text = Loc.GetString("ui-options-chat-follow-button");
+        GeneralCursorLabel.Text = Loc.GetString("ui-options-general-cursor");
+        ShowHeldItemCheckBox.Text = Loc.GetString("ui-options-show-held-item");
+        ShowCursorCooldownCheckBox.Text = Loc.GetString("ui-options-show-cursor-cooldown");
+        ShowCombatModeIndicatorsCheckBox.Text = Loc.GetString("ui-options-show-combat-mode-indicators");
+        GeneralStorageLabel.Text = Loc.GetString("ui-options-general-storage");
+        OpaqueStorageWindowCheckBox.Text = Loc.GetString("ui-options-opaque-storage-window");
+        StaticStorageUI.Text = Loc.GetString("ui-options-static-storage-ui");
+        PreferencesLabel.Text = Loc.GetString("ui-options-preferences");
+        AutoFocusSearchOnBuildMenuCheckBox.Text = Loc.GetString("ui-options-auto-focus-search-on-build-menu");
+        Control.ReloadLocalization();
+    }
+    // Arcane-End
 }

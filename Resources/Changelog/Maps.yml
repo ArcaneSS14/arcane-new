@@ -458,3 +458,61 @@ Entries:
   id: 49
   time: '2026-10-25T15:25:11.0000000+00:00'
   url: https://github.com/Trauma-Station/Trauma-Station/pull/5142
+- author: LordZirconium
+  changes:
+  - type: Add
+    message: Added reactors to Cog, Kettle and Origin stations.
+  - type: Remove
+    message: Removed previous main engines from Cog, Kettle and Origin.
+  - type: Add
+    message: >-
+      Engineering shuttle building area on Origin station, right below the
+      reactor storage room.
+  id: 50
+  time: '2026-11-01T20:09:55.0000000+00:00'
+  url: https://github.com/Trauma-Station/Trauma-Station/pull/5174
+- author: LordZirconium
+  changes:
+  - type: Add
+    message: 'Marathon: Added mats to science.'
+  - type: Add
+    message: 'Marathon: Added more mats to all departments.'
+  - type: Add
+    message: 'Marathon: Added a reactor setup.'
+  - type: Tweak
+    message: 'Marathon: Made the TEG setup better.'
+  id: 51
+  time: '2026-11-12T22:29:32.0000000+00:00'
+  url: https://github.com/Trauma-Station/Trauma-Station/pull/5352
+- author: LordZirconium
+  changes:
+  - type: Fix
+    message: Fixed Packed turbine setup.
+  id: 52
+  time: '2026-11-13T23:58:07.0000000+00:00'
+  url: https://github.com/Trauma-Station/Trauma-Station/pull/5367
+- author: elNarehate
+  changes:
+  - type: Fix
+    message: Leonid's Genetic APC is now connected.
+  id: 53
+  time: '2026-11-23T23:10:11.0000000+00:00'
+  url: https://github.com/Trauma-Station/Trauma-Station/pull/5421
+- author: LordZirconium
+  changes:
+  - type: Tweak
+    message: Packed reactor wiring improved.
+  id: 54
+  time: '2026-12-07T09:43:39.0000000+00:00'
+  url: https://github.com/Trauma-Station/Trauma-Station/pull/5437
+- author: Zirconium
+  changes:
+  - type: Add
+    message: Added more rad barrier projectors to amber.
+  - type: Remove
+    message: Removed Fland's second cargo holopad.
+  - type: Fix
+    message: Fixed Bagel wall stacks.
+  id: 55
+  time: '2026-12-11T03:21:56.0000000+00:00'
+  url: https://github.com/Trauma-Station/Trauma-Station/pull/5481

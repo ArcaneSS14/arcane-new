@@ -8,6 +8,10 @@ using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+// Arcane-Start
+using Content.Shared.Hands;
+using Robust.Shared.Network;
+// Arcane-End
 
 namespace Content.Shared.Storage.EntitySystems;
 
@@ -17,6 +21,10 @@ public sealed partial class DumpableSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedDoAfterSystem _doAfterSystem = default!;
     [Dependency] private SharedTransformSystem _transformSystem = default!;
+    // Arcane-Start
+    [Dependency] private SharedStorageSystem _storage = default!;
+    [Dependency] private INetManager _net = default!;
+    // Arcane-End
 
     [Dependency] private EntityQuery<ItemComponent> _itemQuery = default!;
 
@@ -137,14 +145,29 @@ public sealed partial class DumpableSystem : EntitySystem
         if (!evt.Handled)
         {
             var targetPos = _transformSystem.GetWorldPosition(uid);
+            // Arcane-Start
+            var initial = _transformSystem.GetMoverCoordinates(uid);
+            var moved = false;
+            // Arcane-End
 
             foreach (var entity in dumpQueue)
             {
                 var transform = Transform(entity);
                 var rand = SharedRandomExtensions.PredictedRandom(_timing, GetNetEntity(entity));
                 _transformSystem.SetWorldPositionRotation(entity, targetPos + rand.NextVector2Box() / 4, rand.NextAngle(), transform);
+                // Arcane-Start
+                if (!_net.IsServer || storage.Container.Contains(entity))
+                    continue;
+                moved = true;
+                var placed = new DeliberateItemPlacementEvent(args.Args.User, initial, AnimateUser: true);
+                RaiseLocalEvent(entity, ref placed);
+                // Arcane-End
             }
 
+            // Arcane-Start
+            if (moved)
+                _storage.NotifyStorageVisuals(uid, args.Args.User, removing: true, animateUser: true);
+            // Arcane-End
             return;
         }
 

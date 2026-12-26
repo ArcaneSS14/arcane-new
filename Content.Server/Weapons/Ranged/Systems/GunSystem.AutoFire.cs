@@ -32,10 +32,15 @@ public sealed partial class GunSystem
             else if (gun.BurstActivated)
             {
                 var parent = TransformSystem.GetParentUid(uid);
-                if (HasComp<DamageableComponent>(parent))
-                    AttemptShoot(parent, (uid, gun), gun.ShootCoordinates ?? new EntityCoordinates(uid, gun.DefaultDirection));
+                gun.ShootCoordinates ??= new EntityCoordinates(uid, gun.DefaultDirection); // Arcane
+                // Arcane-Edit-Start: Preserve the predicted shooter for a held gun even if the holder has no Damageable
+                if (HasComp<DamageableComponent>(parent)
+                    || _hands.IsHolding(parent, uid)
+                    || (TryGetGun(parent, out var heldGun) && heldGun.Owner == uid))
+                // Arcane-Edit-End
+                    ContinueBurst(parent, (uid, gun)); // Arcane-Edit: AttemptShoot(parent, (uid, gun)) > ContinueBurst(parent, (uid, gun))
                 else
-                    AttemptShoot((uid, gun));
+                    ContinueBurst(uid, (uid, gun)); // Arcane-Edit: AttemptShoot(uid, (uid, gun)) > ContinueBurst(uid, (uid, gun))
             }
         }
     }

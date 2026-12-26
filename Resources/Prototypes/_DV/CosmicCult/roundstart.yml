@@ -8,7 +8,7 @@
   - type: LoadMapRule
     mapPath: /Maps/_DV/Nonstations/cosmicvoid.yml
   - type: GameRule
-    minPlayers: 20
+    minPlayers: 35
   - type: AntagObjectives
     objectives:
     - CosmicFinalityObjective
@@ -26,7 +26,6 @@
     effects:
     - !type:GrantSkills
       skills:
-        KnowledgeWeaponsLongBlade: 60
-        KnowledgeWeaponsTool: 60
+        MeleeWeaponKnowledge: 2 # Arcane-Edit
   - type: DynamicRuleCost
     cost: 150

@@ -96,37 +96,32 @@
   - type: DisarmMalus
   - type: CultItem
   - type: WeaponClass
-    class: Polearm
+    class: MeleeWeapon # Arcane-Edit: class: Polearm > class: MeleeWeapon
   - type: RecallableItem
     actionId: ActionBloodSpearRecall
     userWhitelist:
       components:
       - BloodCultist
-  - type: TriggerOnThrowDoHit
-  - type: EmitSoundOnTrigger
-    sound:
-      collection: GlassBreak
-    positional: true
-    predicted: false
-  - type: DeleteOnTrigger
-  - type: GenericTriggerCondition
-    checkUser: true
-    condition: !type:AllConditions
-      conditions:
-      - !type:ProtectedByNullRodCondition
-        inverted: true
-      - !type:WhitelistCondition
-        whitelist:
-          components:
-          - MobState
-        blacklist:
-          components:
-          - BloodCultMember
-  - type: EntityEffectOnTrigger
-    targetUser: true
-    effects:
+  - type: EntityEffectOnThrowDoHit
+    targetConditions:
+    conditions:
+    - !type:ProtectedByNullRodCondition
+      inverted: true
+    - !type:WhitelistCondition
+      whitelist:
+        components:
+        - MobState
+      blacklist:
+        components:
+        - BloodCultMember
+    targetEffects:
     - !type:ModifyParalysis
       time: 4
+    effects:
+    - !type:PlaySoundEffect
+      sound:
+        collection: GlassBreak
+    - !type:Delete
 
 - type: entity
   parent: [ BaseItem, BaseBloodContraband ]
@@ -164,6 +159,7 @@
     fireRate: 2
     soundGunshot:
       path: /Audio/_Goobstation/Wizard/wand_teleport.ogg
+  - type: CultItem
 
 - type: entity
   parent: [ BaseItem, BaseBloodContraband ]
@@ -216,6 +212,7 @@
     color: Red
   - type: UseDelay
     delay: 0.5
+  - type: CultItem
 
 - type: entity
   parent: [ BaseItem, BaseBloodContraband ]
@@ -294,3 +291,4 @@
     radius: 2
     energy: 1
     color: Red
+  - type: CultItem

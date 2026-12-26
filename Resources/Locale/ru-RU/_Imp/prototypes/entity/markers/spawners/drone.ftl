@@ -1,0 +1,1 @@
+ent-SpawnMobDrone = спавнер дрона

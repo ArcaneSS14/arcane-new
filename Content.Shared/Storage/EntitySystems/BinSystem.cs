@@ -70,7 +70,10 @@ public sealed partial class BinSystem : EntitySystem
         if (args.Container.ID != ent.Comp.ContainerId)
             return;
 
-        ent.Comp.Items.Add(args.Entity);
+        // Arcane-Edit-Start: replicated ordering may already contain the entity before its container event arrives.
+        if (!ent.Comp.Items.Contains(args.Entity))
+            ent.Comp.Items.Add(args.Entity);
+        // Arcane-Edit-End
     }
 
     private void OnEntRemoved(Entity<BinComponent> ent, ref EntRemovedFromContainerMessage args)
@@ -90,7 +93,7 @@ public sealed partial class BinSystem : EntitySystem
         if (!TryRemoveFromBin(uid, toGrab, component))
             return;
 
-        _hands.TryPickupAnyHand(args.User, toGrab.Value);
+        _hands.TryPickupAnyHand(args.User, toGrab.Value, visualSource: uid); // Arcane-Edit: implicit pickup origin > bin after ejection
         _admin.Add(LogType.Pickup, LogImpact.Low,
             $"{ToPrettyString(uid):player} removed {ToPrettyString(toGrab.Value)} from bin {ToPrettyString(uid)}.");
         args.Handled = true;
@@ -103,11 +106,18 @@ public sealed partial class BinSystem : EntitySystem
     /// </summary>
     private void OnAltInteractHand(EntityUid uid, BinComponent component, GetVerbsEvent<AlternativeVerb> args)
     {
-        if (args.Using != null)
+        // Arcane-Edit-Start
+        if (args.Using is not { } item || !args.CanAccess || !args.CanInteract || !CanInsertIntoBin(item, component))
+            return;
+        var user = args.User;
+        var target = args.Target;
+        args.Verbs.Add(new AlternativeVerb
         {
-            var canReach = args.CanAccess && args.CanInteract;
-            InsertIntoBin(args.User, args.Target, (EntityUid)args.Using, component, false, canReach);
-        }
+            Text = Name(item),
+            Category = VerbCategory.Insert,
+            Act = () => InsertIntoBin(user, target, item, component, false, true)
+        });
+        // Arcane-Edit-End
     }
 
     private void OnAfterInteractUsing(EntityUid uid, BinComponent component, AfterInteractUsingEvent args)
@@ -121,8 +131,11 @@ public sealed partial class BinSystem : EntitySystem
         if (handled || !canReach)
             return;
 
-        if (!TryInsertIntoBin(target, itemInHand, component))
+        // Arcane-Edit-Start
+        if (!CanInsertIntoBin(itemInHand, component) || !_hands.TryDropIntoContainer(user, itemInHand, component.ItemContainer))
             return;
+        Dirty(target, component);
+        // Arcane-Edit-End
 
         _admin.Add(LogType.Pickup, LogImpact.Low, $"{ToPrettyString(target):player} inserted {ToPrettyString(user)} into bin {ToPrettyString(target)}.");
     }
@@ -139,16 +152,18 @@ public sealed partial class BinSystem : EntitySystem
         if (!Resolve(uid, ref component))
             return false;
 
-        if (component.Items.Count >= component.MaxItems)
+        // Arcane-Edit-Start
+        if (!CanInsertIntoBin(toInsert, component) || !_container.Insert(toInsert, component.ItemContainer))
             return false;
-
-        if (_whitelistSystem.IsWhitelistFail(component.Whitelist, toInsert))
-            return false;
-
-        _container.Insert(toInsert, component.ItemContainer);
+        // Arcane-Edit-End
         Dirty(uid, component);
         return true;
     }
+
+    // Arcane-Start
+    private bool CanInsertIntoBin(EntityUid item, BinComponent component) =>
+        component.Items.Count < component.MaxItems && !_whitelistSystem.IsWhitelistFail(component.Whitelist, item);
+    // Arcane-End
 
     /// <summary>
     /// Tries to remove an entity from the top of the bin.

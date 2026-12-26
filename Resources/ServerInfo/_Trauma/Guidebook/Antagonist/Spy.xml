@@ -15,13 +15,17 @@ These objectives are purely suggestions: Feel free to come up with your own miss
 
 As a Spy, you are equipped with a Spy Uplink.
 The Spy Uplink is similar to a Traitor's Syndicate Uplink, but with some key differences:
-- Only you and any other Spy can access your Spy uplink.
+- Only you and any other Spy can access your Spy uplink's bounties.
 - You don't need to concern yourself with remembering to lock it when you're done.
 - You cannot directly buy gear with telecrystals the way normal traitors can
 
 By default, your uplink is implanted into your PDA. If you don't have a PDA, or you lost one, you can always [bold]Right Click[/bold] any PDA and make it into your new uplink.
 
-To access your uplink, simply [bold]Right Click[/bold] your PDA and select "View Bounties"
+To access your uplink, simply open settings tab on your PDA and click "Spy Uplink" button.
+
+<!-- Arcane-Edit-Start -->
+[color=red]Important![/color] Only spies can open your uplink or collect its rewards, even if a reward is unclaimed.
+<!-- Arcane-Edit-End -->
 
 ## Your Bounties
 

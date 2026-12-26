@@ -1,0 +1,1 @@
+ent-StatusEffectFleshmend = восстановление плоти

@@ -1,7 +1,9 @@
 // <Trauma>
 using Content.Goobstation.Common.CCVar;
 using Robust.Shared.Configuration;
+/* // Arcane-Edit-Start
 using Robust.Shared.Timing;
+*/ // Arcane-Edit-End
 using Robust.Shared.Network;
 // </Trauma>
 using System.Numerics;
@@ -24,7 +26,9 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
 {
     // <Trauma>
     [Dependency] private IConfigurationManager _cfg = default!;
+    /* // Arcane-Edit-Start
     [Dependency] private IGameTiming _timing = default!;
+    */ // Arcane-Edit-End
     [Dependency] private INetManager _net = default!;
     // </Trauma>
     [Dependency] private SharedPhysicsSystem _physics = default!;
@@ -45,6 +49,11 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
 
     private void OnHitscanFired(Entity<HitscanBasicRaycastComponent> ent, ref HitscanTraceEvent args)
     {
+        // Arcane-Start
+        if (_net.IsClient)
+            return;
+        // Arcane-End
+
         var shooter = args.Shooter ?? args.Gun;
         var mapCords = _transform.ToMapCoordinates(args.FromCoordinates);
         var ray = new CollisionRay(mapCords.Position, args.ShotDirection, (int) ent.Comp.CollisionMask);
@@ -56,18 +65,38 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         //  1.) Hit the first entity that you targeted.
         //  2.) Hit the first entity that doesn't require you to aim at it specifically to be hit.
         var targetCoords = args.TargetCoordinates; // Goob
-        var result = _container.IsEntityOrParentInContainer(shooter)
-            ? rayCastResults.FirstOrNull()
-            : rayCastResults.FirstOrNull(hit => hit.HitEntity == target
-                                                || CompOrNull<RequireProjectileTargetComponent>(hit.HitEntity)?.Active != true
-                                                || (_transform.GetMapCoordinates(hit.HitEntity).Position - targetCoords).LengthSquared() > _crawlHitzoneSquared); // Goob
+        // Arcane-Edit-Start: A dodging target does not block the beam or count as a hit.
+        var shooterContained = _container.IsEntityOrParentInContainer(shooter);
+        RayCastResults? result = null;
+        HashSet<EntityUid>? dodged = null;
+        foreach (var candidate in rayCastResults)
+        {
+            var hit = candidate.HitEntity;
+            if (!shooterContained && hit != target && CompOrNull<RequireProjectileTargetComponent>(hit)?.Active == true &&
+                (_transform.GetMapCoordinates(hit).Position - targetCoords).LengthSquared() <= _crawlHitzoneSquared)
+                continue;
+
+            if (dodged?.Contains(hit) == true)
+                continue;
+
+            var dodge = new HitscanDodgeAttemptEvent(hit, Shooter: args.Shooter); // Arcane-Edit: target only > include shooter for parry eligibility
+            RaiseLocalEvent(hit, ref dodge);
+            if (dodge.Dodged)
+            {
+                (dodged ??= []).Add(hit);
+                continue;
+            }
+
+            result = candidate;
+            break;
+        }
+        // Arcane-Edit-End
 
         var distanceTried = result?.Distance ?? ent.Comp.MaxDistance;
 
         // Do visuals without an event. They should always happen and putting it on the attempt event is weird!
         // If more stuff gets added here, it should probably be turned into an event.
-        // Trauma - passed Shooter, no i will turn this into an event
-        FireEffects(args.FromCoordinates, distanceTried, args.ShotDirection.ToAngle(), ent.Owner, args.Shooter);
+        FireEffects(args.FromCoordinates, distanceTried, args.ShotDirection.ToAngle(), ent.Owner); // Arcane-Edit: shooter exclusion > all viewers
 
         // Admin logging
         if (result?.HitEntity != null)
@@ -109,8 +138,7 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
     /// <param name="distance">Distance of the hitscan shot.</param>
     /// <param name="shotAngle">Angle of the shot.</param>
     /// <param name="hitscanUid">The hitscan entity itself.</param>
-    private void FireEffects(EntityCoordinates fromCoordinates, float distance, Angle shotAngle, EntityUid hitscanUid,
-        EntityUid? user) // Trauma
+    private void FireEffects(EntityCoordinates fromCoordinates, float distance, Angle shotAngle, EntityUid hitscanUid) // Arcane-Edit: remove shooter exclusion parameter
     {
         if (distance == 0 || !_visualsQuery.TryComp(hitscanUid, out var vizComp))
             return;
@@ -163,23 +191,12 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
 
         if (sprites.Count > 0)
         {
-            // <Trauma> - raise it locally on client
-            var ev = new SharedGunSystem.HitscanEvent
+            // Arcane-Edit-Start: The authoritative beam also goes to its shooter.
+            RaiseNetworkEvent(new SharedGunSystem.HitscanEvent
             {
                 Sprites = sprites,
-            };
-            if (_net.IsServer)
-            {
-                var filter = Filter.Pvs(fromCoordinates, entityMan: EntityManager);
-                if (user != null)
-                    filter.RemovePlayerByAttachedEntity(user.Value);
-                RaiseNetworkEvent(ev, filter);
-            }
-            else if (_timing.IsFirstTimePredicted) // don't spam multiple hitscan effects
-            {
-                RaiseLocalEvent(ev);
-            }
-            // </Trauma>
+            }, Filter.Pvs(fromCoordinates, entityMan: EntityManager));
+            // Arcane-Edit-End
         }
     }
 }

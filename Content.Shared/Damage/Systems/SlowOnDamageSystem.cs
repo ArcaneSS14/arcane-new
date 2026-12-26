@@ -5,6 +5,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Inventory;
 using Content.Shared.Movement.Systems;
 using Content.Shared.StatusEffectNew;
+using Content.Shared.Mobs.Systems; // Arcane
 
 namespace Content.Shared.Damage.Systems;
 
@@ -12,6 +13,8 @@ public sealed partial class SlowOnDamageSystem : EntitySystem
 {
     [Dependency] private MovementSpeedModifierSystem _movementSpeedModifierSystem = default!;
     [Dependency] private DamageableSystem _damage = default!;
+    [Dependency] private MobStateSystem _mobState = default!; // Arcane
+    [Dependency] private MobThresholdSystem _mobThresholds = default!; // Arcane
 
     public override void Initialize()
     {
@@ -32,10 +35,14 @@ public sealed partial class SlowOnDamageSystem : EntitySystem
 
     private void OnRefreshMovespeed(EntityUid uid, SlowOnDamageComponent component, RefreshMovementSpeedModifiersEvent args)
     {
-        if (!TryComp<DamageableComponent>(uid, out var damage))
+        if (_mobState.IsSoftCrit(uid) || !TryComp<DamageableComponent>(uid, out var damage)) // Arcane-Edit: missing Damageable > softcrit or missing Damageable
             return;
 
-        var totalDamage = _damage.GetTotalDamage((uid, damage));
+        // Arcane-Edit-Start
+        var totalDamage = component.VitalDamageOnly
+            ? _mobThresholds.CheckVitalDamage((uid, damage))
+            : _damage.GetTotalDamage((uid, damage));
+        // Arcane-Edit-End
 
         if (totalDamage == FixedPoint2.Zero)
             return;

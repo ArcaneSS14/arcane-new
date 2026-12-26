@@ -7,7 +7,7 @@
   components:
   # <Trauma>
   - type: WeaponClass
-    class: Rifle
+    class: Ranged # Arcane-Edit: class: Rifle > class: Ranged
   # </Trauma>
   - type: Sprite
   - type: Item
@@ -67,6 +67,7 @@
     sound:
       collection: RiflesDrop
   # Goobstation edit end
+  - type: Multishot # Arcane
 
 - type: entity
   name: AKM
@@ -127,6 +128,9 @@
   id: WeaponRifleLecter
   description: "Popular gas-operated combat rifle used heavily by Nanotrasen and SolGov. Operating in semi or fully automatic, its accuracy, stopping power, and reliability make it excel in all manner of environments.\nFeeds from .20 rifle magazines."
   components:
+  - type: Tag # Arcane
+    tags:
+    - WeaponRifleLecter
   - type: Sprite
     sprite: Objects/Weapons/Guns/Rifles/lecter.rsi
     layers:

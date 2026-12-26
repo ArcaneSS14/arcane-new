@@ -1,7 +1,7 @@
 - type: entity
   name: mail bag
   id: MailBag
-  parent: BaseStorageItem
+  parent: BaseStorageBag # Arcane-Edit: BaseStorageItem > BaseStorageBag
   description: A bag for carrying mail around the station. Made from tanned space bear hide.
   components:
   - type: Sprite

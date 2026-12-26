@@ -1,0 +1,1 @@
+ent-CosmicVoidspawner = спавнер сгустка

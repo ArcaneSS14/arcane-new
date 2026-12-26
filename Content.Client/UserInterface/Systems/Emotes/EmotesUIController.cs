@@ -58,8 +58,9 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
             var models = ConvertToButtons(prototypes);
 
             _menu = new SimpleRadialMenu();
-            _menu.SetButtons(models);
+            _menu.SetButtons(AddWheelExtensions(models)); // Arcane-Edit: models > models with client module options
 
+            _menu.ShowExplicitNavigation(); // Arcane
             _menu.Open();
 
             _menu.OnClose += OnWindowClosed;

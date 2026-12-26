@@ -81,6 +81,11 @@ public sealed partial class StoreSystem
     /// </summary>
     private void OnBuyRequest(EntityUid uid, StoreComponent component, StoreBuyListingMessage msg)
     {
+        // Arcane-Start
+        if (!PassesBuyerWhitelist(component, msg.Actor))
+            return;
+        // Arcane-End
+
         var listing = component.FullListingsCatalog.FirstOrDefault(x => x.ID.Equals(msg.Listing.Id));
 
         if (listing == null) //make sure this listing actually exists
@@ -160,10 +165,12 @@ public sealed partial class StoreSystem
                 EntityManager.AddComponents(buyer, productComponentsEntity.Components);
         }
 
+        EntityUid? purchasedProduct = null; // Arcane
         //spawn entity
         if (listing.ProductEntity != null)
         {
             var product = Spawn(listing.ProductEntity, Transform(buyer).Coordinates);
+            purchasedProduct = product; // Arcane
             _hands.PickupOrDrop(buyer, product);
 
             RaiseLocalEvent(product, new ItemPurchasedEvent(buyer));
@@ -302,7 +309,11 @@ public sealed partial class StoreSystem
         var buyFinished = new StoreBuyFinishedEvent
         {
             PurchasedItem = listing,
-            StoreUid = uid
+            StoreUid = uid, // Arcane-Edit: uid > uid,
+            // Arcane-Start
+            ProductEntity = purchasedProduct,
+            PaidCost = cost.ToDictionary()
+            // Arcane-End
         };
         RaiseLocalEvent(ref buyFinished);
 
@@ -547,4 +558,13 @@ public sealed partial class StoreSystem
 public readonly record struct StoreBuyFinishedEvent(
     EntityUid StoreUid,
     ListingDataWithCostModifiers PurchasedItem
-);
+// Arcane-Edit-Start
+)
+{
+    /// <summary>The physical product, if this purchase spawned one.</summary>
+    public EntityUid? ProductEntity { get; init; }
+
+    /// <summary>Actual paid amounts, captured before purchase observers reset discounts.</summary>
+    public IReadOnlyDictionary<ProtoId<CurrencyPrototype>, FixedPoint2>? PaidCost { get; init; }
+}
+// Arcane-Edit-End

@@ -202,8 +202,10 @@
     effects:
     - !type:NestedEffect
       proto: InstallHypoportNukie
-    - !type:InstallOrganChip
-      chip: SkillChipNukie
+    # Arcane-Edit-Start
+    - !type:AntagKnowledgeBonus
+      bonus: 2
+    # Arcane-Edit-End
 
 - type: entity
   parent: [ BaseNukeopsRule, BaseRoundstartAntagRule ]
@@ -290,11 +292,8 @@
   id: Revolutionary
   parent: [BaseGameRule, BaseRoundstartAntagRule]
   components:
-  # <Trauma>
-  - type: MindshieldRemovingAntag # puts fake mindshields into headrevs that start with a real one
-  # </Trauma>
   - type: GameRule
-    minPlayers: 20 # Trauma - was 15
+    minPlayers: 15
   - type: RevolutionaryRule
   - type: AntagSelection
     selectionTime: PrePlayerSpawn

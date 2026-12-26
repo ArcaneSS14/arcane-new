@@ -10,7 +10,6 @@ using Content.Server.Body.Components;
 using Content.Server.Chat;
 using Content.Server.Chat.Managers;
 using Content.Server.Ghost;
-using Content.Server.Inventory;
 using Content.Server.Mind;
 using Content.Server.NPC;
 using Content.Server.NPC.HTN;
@@ -26,7 +25,6 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction.Components;
-using Content.Shared.Metabolism;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Pulling.Components;
@@ -50,6 +48,8 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
+using Content.Shared.Radio.Components; // Arcane
+
 namespace Content.Server.Zombies;
 
 /// <summary>
@@ -66,13 +66,12 @@ public sealed partial class ZombieSystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private IBanManager _ban = default!;
     [Dependency] private IChatManager _chatMan = default!;
-    [Dependency] private SharedCombatModeSystem _combat = default!;
+    [Dependency] private PacificationSystem _pacification = default!; // Arcane-Edit: SharedCombatModeSystem > source-aware pacification
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private GhostSystem _ghost = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedVisualBodySystem _visualBody = default!;
     [Dependency] private IdentitySystem _identity = default!;
-    [Dependency] private ServerInventorySystem _inventory = default!;
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private MovementSpeedModifierSystem _movementSpeedModifier = default!;
     [Dependency] private NameModifierSystem _nameMod = default!;
@@ -80,7 +79,6 @@ public sealed partial class ZombieSystem
     [Dependency] private NPCSystem _npc = default!;
     [Dependency] private TagSystem _tag = default!;
     [Dependency] private ISharedPlayerManager _player = default!;
-    [Dependency] private BodySystem _body = default!;
 
     private static readonly ProtoId<TagPrototype> InvalidForGlobalSpawnSpellTag = "InvalidForGlobalSpawnSpell";
     private static readonly ProtoId<TagPrototype> CannotSuicideTag = "CannotSuicide";
@@ -116,7 +114,7 @@ public sealed partial class ZombieSystem
     public void ZombifyEntity(EntityUid target, MobStateComponent? mobState = null)
     {
         //Don't zombfiy zombies
-        if (HasComp<ZombieComponent>(target) || HasComp<ZombieImmuneComponent>(target))
+        if (TerminatingOrDeleted(target) || HasComp<ZombieComponent>(target) || HasComp<ZombieImmuneComponent>(target))
             return;
 
         if (!Resolve(target, ref mobState, logMissing: false))
@@ -140,6 +138,7 @@ public sealed partial class ZombieSystem
                 Log.Error($"Mind for session '{sess}' could not be found");
         }
 
+        CaptureZombieState(target); // Arcane: Save the components this in-place conversion will alter.
         //you're a real zombie now, son.
         RaiseLocalEvent(target, new RejuvenateEvent(false, false)); // Shitmed Change
         var zombiecomp = AddComp<ZombieComponent>(target);
@@ -155,13 +154,6 @@ public sealed partial class ZombieSystem
         RemComp<ComplexInteractionComponent>(target);
         RemComp<SentienceTargetComponent>(target);
 
-        // remove the metabolizer from all the body's organs. they're an undead.
-        var metabolizerOrgans = _body.EnumerateOrgans<MetabolizerComponent>(target);
-        foreach(var organ in metabolizerOrgans)
-        {
-            RemComp<MetabolizerComponent>(organ);
-        }
-
         //funny voice
         var accentType = "zombie";
         if (TryComp<ZombieAccentOverrideComponent>(target, out var accent))
@@ -172,8 +164,10 @@ public sealed partial class ZombieSystem
         //This is needed for stupid entities that fuck up combat mode component
         //in an attempt to make an entity not attack. This is the easiest way to do it.
         var combat = EnsureComp<CombatModeComponent>(target);
-        RemComp<PacifiedComponent>(target);
-        _combat.SetCanDisarm(target, false, combat);
+        // Arcane-Edit-Start: Transform the body, not the live player's or status effect's restrictions.
+        _pacification.SuspendBodyPacification(target);
+        _pacification.SetBodyCanDisarm(target, false, combat);
+        // Arcane-Edit-End
 
         //This is the actual damage of the zombie. We assign the visual appearance
         //and range here because of stuff we'll find out later
@@ -270,22 +264,19 @@ public sealed partial class ZombieSystem
         //The zombie gets the assigned damage weaknesses and strengths
         _damageable.SetDamageModifierSetId(target, "Zombie");
 
-        //This makes it so the zombie doesn't take bloodloss damage.
-        //NOTE: they are supposed to bleed, just not take damage
-        _bloodstream.SetBloodLossThreshold(target, 0f);
-        //Give them zombie blood
-        _bloodstream.ChangeBloodReagents(target, zombiecomp.NewBloodReagents);
-        //Stop their blood from automatically regenerating
-        _bloodstream.ChangeBloodRefreshAmount(target, 0f);
-        _bloodstream.ChangeBloodIncreaseEnabled(target, false);
+        // Arcane: IPCs can be infected but do not have blood.
+        if (stream != null)
+        {
+            _bloodstream.SetBloodLossThreshold((target, stream), 0f);
+            _bloodstream.ChangeBloodReagents((target, stream), zombiecomp.NewBloodReagents);
+            _bloodstream.ChangeBloodRefreshAmount((target, stream), 0f);
+            _bloodstream.ChangeBloodIncreaseEnabled((target, stream), false);
+        }
 
         /* Trauma - Counterpoint, zeds with insuls is really funny
         //This is specifically here to combat insuls, because frying zombies on grilles is funny as shit.
         _inventory.TryUnequip(target, "gloves", true, true);
         */
-        //Should prevent instances of zombies using comms for information they shouldnt be able to have.
-        _inventory.TryUnequip(target, "ears", true, true);
-
         //popup
         _popup.PopupEntity(
             Loc.GetString("zombie-transform", ("target", Identity.Entity(target, EntityManager))),
@@ -341,6 +332,7 @@ public sealed partial class ZombieSystem
 
         if (TryComp<HandsComponent>(target, out var handsComp))
         {
+            PreserveZombieHeldItems(target); // Arcane
             _hands.RemoveHands(target);
             RemComp(target, handsComp);
         }
@@ -352,6 +344,16 @@ public sealed partial class ZombieSystem
         // No longer waiting to become a zombie:
         // Requires deferral because this is (probably) the event which called ZombifyEntity in the first place.
         RemCompDeferred<PendingZombieComponent>(target);
+        RemCompDeferred<ZombifyOnDeathComponent>(target); // Arcane
+
+        // Arcane-Start
+        if (HasComp<SiliconZombieComponent>(target))
+        {
+            RemComp<IntrinsicRadioTransmitterComponent>(target);
+            RemComp<IntrinsicRadioReceiverComponent>(target);
+            RemComp<ActiveRadioComponent>(target);
+        }
+        // Arcane-End
 
         //zombie gamemode stuff
         var ev = new EntityZombifiedEvent(target);

@@ -1,0 +1,1 @@
+ent-ArcaneWallStainSolution = раствор

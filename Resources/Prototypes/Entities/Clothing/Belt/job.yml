@@ -28,6 +28,7 @@
       - JawsOfLife
       - GPS
       - WeldingMask
+      - MesonGoggles # Arcane
       - RemoteSignaller
       - UtilityKnife
       components:
@@ -42,9 +43,10 @@
       - Geiger
       - TrayScanner
       - GasAnalyzer
+      - RadarConsole # Arcane
       - HandLabeler
   - type: ItemMapper
-    sprite: &BeltOverlay Clothing/Belt/belt_overlay.rsi
+    sprite: _Arcane/Clothing/Belt/engineering_belt_overlay.rsi # Arcane-Edit: Clothing/Belt/belt_overlay.rsi > _Arcane/Clothing/Belt/engineering_belt_overlay.rsi
     mapLayers:
       drill:
         whitelist:
@@ -78,6 +80,20 @@
         whitelist:
           tags:
           - Multitool
+      # Arcane-Start
+      weldmask:
+        whitelist:
+          tags:
+          - WeldingMask
+      mass_scanner:
+        whitelist:
+          tags:
+          - GPS
+      meson:
+        whitelist:
+          tags:
+          - MesonGoggles
+      # Arcane-End
   - type: Appearance
 
 - type: entity
@@ -141,7 +157,7 @@
       - LightReplacer
       - CleanerGrenade
   - type: ItemMapper
-    sprite: *BeltOverlay
+    sprite: &BeltOverlay Clothing/Belt/belt_overlay.rsi # Arcane-Edit: Moved anchor
     mapLayers:
       bottle:
         whitelist:
@@ -265,6 +281,135 @@
   name: EMT belt
   description: Perfect for holding various equipment for medical emergencies.
   components:
+  # Arcane-Start
+  - type: Storage
+    grid:
+    - 0,0,8,1
+    whitelist:
+      tags:
+        - Bottle
+        - Spray
+        - Brutepack
+        - Bloodpack
+        - Gauze
+        - Ointment
+        - CigPack
+        - PillCanister
+        - Radio
+        - DiscreteHealthAnalyzer
+        - SurgeryTool
+        - Dropper
+        - Tourniquet
+        - Hypospray
+        - HandheldCrewMonitor
+        - Powerdrill
+        - Wirecutter
+        - Crowbar
+        - Wrench
+        - Screwdriver
+        - Flashlight
+        - GeigerCounter
+        - Flare
+        - CableCoil
+        - HolofanProjector
+        - Multitool
+        - AppraisalTool
+        - JawsOfLife
+        - GPS
+        - WeldingMask
+        - MesonGoggles # Arcane
+        - RemoteSignaller
+        - Hammer
+        - Nailgun
+        - MagazineNailgun
+      components:
+        - Injector
+        - Pill
+        - HandLabeler
+        - SurgeryTool
+        - Defibrillator
+        - SyringeGun
+        - GunApplySolution
+        - StationMap
+        - SprayPainter
+        - SprayPainterAmmo
+        - NetworkConfigurator
+        - RCD
+        - RCDAmmo
+        - Welder
+        - PowerCell
+        - Geiger
+        - TrayScanner
+        - GasAnalyzer
+        - RadarConsole # Arcane
+  - type: ItemMapper
+    sprite: _Arcane/Clothing/Belt/engineering_belt_overlay.rsi
+    mapLayers:
+      bottle:
+        whitelist:
+          tags:
+          - Bottle
+      hypo:
+        whitelist:
+          tags:
+          - Hypospray
+      pill:
+        whitelist:
+          components:
+          - Pill
+          tags:
+          - PillCanister
+      bottle_spray:
+        whitelist:
+          tags:
+          - Spray
+      drill:
+        whitelist:
+          tags:
+          - Powerdrill
+      cutters_red:
+        whitelist:
+          tags:
+          - Wirecutter
+      crowbar:
+        whitelist:
+          tags:
+          - Crowbar
+      crowbar_red:
+        whitelist:
+          tags:
+          - CrowbarRed
+      jaws:
+        whitelist:
+          tags:
+          - JawsOfLife
+      screwdriver_nuke:
+        whitelist:
+          tags:
+          - Screwdriver
+      wrench:
+        whitelist:
+          tags:
+          - Wrench
+      multitool:
+        whitelist:
+          tags:
+          - Multitool
+      weldmask:
+        whitelist:
+          tags:
+          - WeldingMask
+      mass_scanner:
+        whitelist:
+          tags:
+          - GPS
+          components:
+          - RadarConsole
+      meson:
+        whitelist:
+          tags:
+          - MesonGoggles
+  # Arcane-End
   - type: Sprite
     sprite: Clothing/Belt/emt.rsi
   - type: Clothing

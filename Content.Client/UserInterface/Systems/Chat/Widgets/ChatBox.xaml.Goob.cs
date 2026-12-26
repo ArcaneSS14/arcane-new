@@ -10,6 +10,7 @@ public partial class ChatBox
         _coalescence = value;
         Repopulate();
 
+        /* // Arcane-Edit-Start: Keep the inline controls created by repopulation.
         foreach (var child in Contents.Children.ToArray())
         {
             if (child.Name != "_v_scroll")
@@ -17,11 +18,13 @@ public partial class ChatBox
                 Contents.RemoveChild(child);
             }
         }
+        */ // Arcane-Edit-End
     }
 
         public void Repopulate()
         {
             Contents.Clear();
+            ResetCoalescing(); // Arcane
 
             // Goobstation start
             foreach (var child in Contents.Children.ToArray())
@@ -42,6 +45,7 @@ public partial class ChatBox
         private void OnChannelFilter(ChatChannel channel, bool active)
         {
             Contents.Clear();
+            ResetCoalescing(); // Arcane
 
             // Goobstation start
             foreach (var child in Contents.Children.ToArray())
@@ -63,4 +67,15 @@ public partial class ChatBox
                 _controller.ClearUnfilteredUnreads(channel);
             }
         }
+
+    // Arcane-Start
+    /// <summary>
+    /// The cleared contents no longer hold the last line, so the next message must not coalesce into it.
+    /// </summary>
+    private void ResetCoalescing()
+    {
+        _lastLine = null;
+        _lastLineRepeatCount = 0;
+    }
+    // Arcane-End
 }

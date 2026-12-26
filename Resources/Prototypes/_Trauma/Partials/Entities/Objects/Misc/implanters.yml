@@ -7,10 +7,11 @@
   - type: Implanter
     deimplantWhitelist:
     - MindcontrolImplant
-    - KravMagaImplant # Arcane
+    #- KravMagaImplant # Arcane-Edit: KravMagaImplant > SkillChipKravMaga
     - NutrimentPumpImplant
     - SmokeImplant
     - BinaryImplant
+    - BluespaceGroundingImplant # Arcane
   - type: PhysicalComposition
     materialComposition:
       Steel: 125

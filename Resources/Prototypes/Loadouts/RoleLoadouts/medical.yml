@@ -7,14 +7,20 @@
   - ChiefMedicalOfficerHead
   - MedicalMask
   - ChiefMedicalOfficerJumpsuit
-  - MedicalBackpack
+  - ChiefMedicalOfficerBackpack # Arcane-Edit: MedicalBackpack > ChiefMedicalOfficerBackpack
   - ChiefMedicalOfficerOuterClothing
   - ChiefMedicalOfficerNeck
   - ChiefMedicalOfficerShoes
-  - Glasses
+  - ChiefMedicalOfficerEyes # Arcane-Edit: Glasses > ChiefMedicalOfficerEyes
   - AssistiveItems
   - SurvivalMedical
   - Trinkets
+  # Arcane-Start: underwear (Orion #208)
+  - Undershirt
+  - Underwear
+  - Socks
+  - Wrists
+  # Arcane-End
 #  - ChiefMedicalOfficerJobTrinkets
   - GroupSpeciesBreathToolMedical
   # Goobstation - EE Plasmeme Change.
@@ -22,6 +28,7 @@
   - ChiefMedicalOfficerEnvirosuit
   - ChiefMedicalOfficerEnvirogloves
   - ExclusiveItems # Trauma
+  - MedicalGloves # Arcane
 
 - type: roleLoadout
   id: JobMedicalDoctor
@@ -38,6 +45,12 @@
   - AssistiveItems
   - SurvivalMedical
   - Trinkets
+  # Arcane-Start: underwear (Orion #208)
+  - Undershirt
+  - Underwear
+  - Socks
+  - Wrists
+  # Arcane-End
 #  - MedicalDoctorJobTrinkets
   - GroupSpeciesBreathToolMedical
   # Goobstation - EE Plasmeme Change.
@@ -45,6 +58,7 @@
   - MedicalDoctorEnvirosuit
   - MedicalDoctorEnvirogloves
   - ExclusiveItems # Trauma
+  - MedicalGloves # Arcane
 
 - type: roleLoadout
   id: JobMedicalIntern
@@ -56,6 +70,12 @@
   - AssistiveItems
   - SurvivalMedical
   - Trinkets
+  # Arcane-Start: underwear (Orion #208)
+  - Undershirt
+  - Underwear
+  - Socks
+  - Wrists
+  # Arcane-End
 #  - MedicalInternJobTrinkets
   - GroupSpeciesBreathToolMedical
   # Goobstation - EE Plasmeme Change.
@@ -77,6 +97,12 @@
   - AssistiveItems
   - SurvivalMedical
   - Trinkets
+  # Arcane-Start: underwear (Orion #208)
+  - Undershirt
+  - Underwear
+  - Socks
+  - Wrists
+  # Arcane-End
 #  - ChemistJobTrinkets
   - GroupSpeciesBreathToolMedical
   # Goobstation - EE Plasmeme Change.
@@ -84,6 +110,7 @@
   - ChemistEnvirosuit
   - ChemistEnvirogloves
   - ExclusiveItems # Trauma
+  - MedicalGloves # Arcane
 
 - type: roleLoadout
   id: JobParamedic
@@ -99,6 +126,12 @@
   - AssistiveItems
   - SurvivalMedical
   - Trinkets
+  # Arcane-Start: underwear (Orion #208)
+  - Undershirt
+  - Underwear
+  - Socks
+  - Wrists
+  # Arcane-End
 #  - ParamedicJobTrinkets
   - GroupSpeciesBreathToolMedical
   # Goobstation - EE Plasmeme Change.
@@ -106,3 +139,4 @@
   - ParamedicEnvirosuit
   - ParamedicEnvirogloves
   - ExclusiveItems # Trauma
+  - MedicalGloves # Arcane

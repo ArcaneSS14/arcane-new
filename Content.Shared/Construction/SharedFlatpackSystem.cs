@@ -16,6 +16,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
+using Content.Arcane.Common.Construction; // Arcane
 
 namespace Content.Shared.Construction;
 
@@ -56,6 +57,13 @@ public abstract partial class SharedFlatpackSystem : EntitySystem
 
         if (TryComp<ComputerBoardComponent>(args.Item, out var computer) && computer.Prototype != null)
             return;
+
+        // Arcane-Start
+        var prototype = new GetFlatpackPrototypeEvent();
+        RaiseLocalEvent(args.Item, ref prototype);
+        if (prototype.Prototype != null)
+            return;
+        // Arcane-End
 
         args.Cancelled = true;
     }
@@ -143,6 +151,14 @@ public abstract partial class SharedFlatpackSystem : EntitySystem
             prototype = machine.Prototype;
         else if (TryComp<ComputerBoardComponent>(board, out var computer))
             prototype = computer.Prototype;
+        // Arcane-Start
+        else
+        {
+            var custom = new GetFlatpackPrototypeEvent();
+            RaiseLocalEvent(board, ref custom);
+            prototype = custom.Prototype;
+        }
+        // Arcane-End
         return prototype is not null;
     }
 

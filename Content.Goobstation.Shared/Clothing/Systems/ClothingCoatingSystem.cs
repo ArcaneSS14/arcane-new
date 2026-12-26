@@ -22,22 +22,24 @@ public sealed partial class ClothingCoatingSystem : EntitySystem
             !TryComp<ClothingComponent>(target, out var clothing))
             return;
 
-        EntityManager.AddComponents(target, ent.Comp.Components, false);
-        if (TryComp<ToggleableClothingComponent>(target, out var toggleable))
+        // Arcane-Start
+        if (IsCoatingBlocked(ent, target, args.User))
         {
-            // apply it to modsuit parts etc as well
-            foreach (var part in toggleable.ClothingUids.Keys)
-            {
-                EntityManager.AddComponents(part, ent.Comp.Components, false);
-            }
+            args.Handled = true;
+            return;
         }
+        // Arcane-End
+
+        EntityManager.AddComponents(target, ent.Comp.Components, false);
+        if (TryComp<ToggleableClothingComponent>(target, out var toggleable) && toggleable.ClothingUid is { } part)
+            EntityManager.AddComponents(part, ent.Comp.Components, false);
 
         var coated = EnsureComp<CoatedClothingComponent>(target);
         coated.CoatingNames.Add(ent.Comp.CoatingName);
         _popup.PopupEntity(Loc.GetString("clothing-coating-success", ("target", target), ("source", ent)), target);
         Dirty(target, coated);
 
-        PredictedQueueDel(ent);
+        QueueDel(ent);
         args.Handled = true;
     }
 

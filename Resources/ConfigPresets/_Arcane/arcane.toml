@@ -1,0 +1,17 @@
+# Arcane server defaults, applied after the Trauma preset.
+
+[audio]
+lobby_music_collection = "ArcaneLobbyMusic"
+
+[game]
+defaultpreset = "SecretPlusLow"
+
+[vote]
+# Players can vote for the round preset. The map vote starts on every round restart.
+preset_enabled = true
+timermap = 120
+timerpreset = 30
+
+[server]
+# The guidebook rules page and the rules popup show the Arcane rules.
+rules_file = "ArcaneRuleset"

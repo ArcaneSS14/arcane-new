@@ -34,6 +34,14 @@ public sealed partial class ProjectileComponent : Component
     [DataField, AutoNetworkedField]
     public EntityUid? Weapon;
 
+    // Arcane-Start
+    /// <summary>
+    /// Keeps fired projectiles active after their weapon is deleted.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool WasShot;
+    // Arcane-End
+
     /// <summary>
     /// How much time after being shot the projectile can collide with the shooter.
     /// </summary>
@@ -83,7 +91,7 @@ public sealed partial class ProjectileComponent : Component
     public bool ForceSound = false;
 
     /// <summary>
-    ///     Whether this projectile will only collide with entities if it was shot from a gun (if <see cref="Weapon"/> is not null).
+    ///     Whether this projectile must have been shot from a gun before it can collide with entities. <!-- Arcane-Edit: live weapon reference > retained fired state -->
     /// </summary>
     [DataField]
     public bool OnlyCollideWhenShot = false;

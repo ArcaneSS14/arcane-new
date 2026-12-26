@@ -1,5 +1,4 @@
 // <Trauma>
-using Content.Shared.Inventory;
 using Content.Shared.NameModifier.Components;
 using Content.Shared.Polymorph.Systems;
 using Content.Shared.Random.Helpers;
@@ -173,11 +172,10 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
         if (ent.Comp.Reverted)
             return;
 
-        if (ent.Comp.Configuration.RevertOnDelete)
-            Revert(ent.AsNullable());
+        if (ent.Comp.Configuration.RevertOnDelete && Revert(ent.AsNullable()) != null) // Arcane-Edit: Keep the original body after successful reversion
+            return; // Arcane
 
         // Remove our original entity too
-        // Note that Revert will set Parent to null, so reverted entities will not be deleted
         QueueDel(ent.Comp.Parent);
     }
 
@@ -191,6 +189,11 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
         var config = ProtoMan.Index(protoId).Configuration;
         return PolymorphEntity(uid, config);
     }
+
+    // Arcane-Start: Consumers can identify the body a polymorph will revert to.
+    public EntityUid? GetPolymorphParent(EntityUid uid)
+        => TryComp<PolymorphedEntityComponent>(uid, out var polymorph) ? polymorph.Parent : null;
+    // Arcane-End
 
     /// <summary>
     /// Polymorphs the target entity into another.
@@ -283,38 +286,22 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
 
         if (configuration.Inventory == PolymorphInventoryChange.Transfer)
         {
-            // Goob edit start
-            if (TryComp(uid, out InventoryComponent? inventory1))
+            // <Trauma>
+            TransferInventoryBehavior(uid, child);
+            /*
+            _inventory.TransferEntityInventories(uid, child);
+            foreach (var hand in _hands.EnumerateHeld(uid))
             {
-                if (TryComp(child, out InventoryComponent? inventory2))
-                {
-                    _inventory.TransferEntityInventories((uid, inventory1), (child, inventory2), false);
-                    foreach (var hand in _hands.EnumerateHeld(uid))
-                    {
-                        _hands.TryDrop(uid, hand, checkActionBlocker: false);
-                        _hands.TryPickupAnyHand(child, hand);
-                    }
-                }
-                else
-                {
-                    if (_inventory.TryGetContainerSlotEnumerator((uid, inventory1), out var enumerator))
-                    {
-                        while (enumerator.MoveNext(out var slot))
-                        {
-                            _inventory.TryUnequip(uid, slot.ID, true, true);
-                        }
-                    }
-
-                    foreach (var held in _hands.EnumerateHeld(uid))
-                    {
-                        _hands.TryDrop(uid, held);
-                    }
-                }
+                _hands.TryDrop(uid, hand, checkActionBlocker: false);
+                _hands.TryPickupAnyHand(child, hand);
             }
-            // Goob edit end
+            </Trauma> */
         }
         else if (configuration.Inventory == PolymorphInventoryChange.Drop)
         {
+            // <Trauma>
+            DropInventoryBehavior(uid);
+            /*
             if (_inventory.TryGetContainerSlotEnumerator(uid, out var enumerator))
             {
                 while (enumerator.MoveNext(out var slot))
@@ -327,6 +314,7 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
             {
                 _hands.TryDrop(uid, held);
             }
+            </Trauma> */
         }
 
         if (configuration.TransferName && TryComp(uid, out MetaDataComponent? targetMeta))
@@ -395,7 +383,13 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
             _transform.SetParent(uid, targetTransformComp, PausedMap.Value);
 
         // Raise an event to inform anything that wants to know about the entity swap
-        var ev = new PolymorphedEvent(uid, child, false);
+        // Arcane-Edit-Start
+        var ev = new PolymorphedEvent(uid, child, false)
+        {
+            TransferSubdermalImplants = configuration.TransferSubdermalImplants,
+            TransferMartialArts = configuration.TransferMartialArts,
+        };
+        // Arcane-Edit-End
         RaiseLocalEvent(uid, ref ev);
         RaiseLocalEvent(child, ref ev);
 
@@ -424,7 +418,7 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
         if (!Resolve(ent, ref component, false)) // Trauma - add false so it doesn't error for non polymorphed entities
             return null;
 
-        if (Deleted(uid))
+        if (component.Reverted || Deleted(uid)) // Arcane-Edit: Reversion queues deletion and can be requested again during the same tick
             return null;
 
         if (component.Parent is not { } parent)
@@ -463,15 +457,29 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
 
         if (component.Configuration.Inventory == PolymorphInventoryChange.Transfer)
         {
+            // <Trauma>
+            TransferInventoryBehavior(uid, parent, checkActionBlocker: false); // Arcane-Edit: preserve pickup when restoring the original form
+            /*
             _inventory.TransferEntityInventories(uid, parent);
             foreach (var held in _hands.EnumerateHeld(uid))
             {
-                _hands.TryDrop(uid, held);
-                _hands.TryPickupAnyHand(parent, held, checkActionBlocker: false);
+                // Arcane-Edit-Start: Reversion also runs for incapacitated bodies
+                if (_hands.TryDrop(uid, held, checkActionBlocker: false))
+                    _hands.TryPickupAnyHand(parent, held, checkActionBlocker: false);
+                // Arcane-Edit-End
             }
+            </Trauma> */
+
+            // Arcane-Start
+            if (Terminating(uid))
+                DropUntransferredInventory(uid, parent);
+            // Arcane-End
         }
         else
         {
+            // <Trauma>
+            DropInventoryBehavior(uid);
+            /*
             if (_inventory.TryGetContainerSlotEnumerator(uid, out var enumerator))
             {
                 while (enumerator.MoveNext(out var slot))
@@ -484,6 +492,7 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
             {
                 _hands.TryDrop(uid, held);
             }
+            </Trauma> */
         }
 
         // <Trauma>
@@ -505,7 +514,13 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
         _transform.AttachToGridOrMap(parent, parentXform);
 
         // Raise an event to inform anything that wants to know about the entity swap
-        var ev = new PolymorphedEvent(uid, parent, true);
+        // Arcane-Edit-Start
+        var ev = new PolymorphedEvent(uid, parent, true)
+        {
+            TransferSubdermalImplants = component.Configuration.TransferSubdermalImplants,
+            TransferMartialArts = component.Configuration.TransferMartialArts,
+        };
+        // Arcane-Edit-End
         RaiseLocalEvent(uid, ref ev);
         RaiseLocalEvent(parent, ref ev);
 
@@ -528,6 +543,29 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
 
         return parent;
     }
+
+    // Arcane-Start
+    private void DropUntransferredInventory(EntityUid source, EntityUid restored)
+    {
+        if (_inventory.TryGetContainerSlotEnumerator(source, out var slots))
+        {
+            while (slots.NextItem(out var item, out _))
+                DropUntransferredItem(item, source, restored);
+        }
+
+        foreach (var item in _hands.EnumerateHeld(source))
+            DropUntransferredItem(item, source, restored);
+    }
+
+    private void DropUntransferredItem(EntityUid item, EntityUid source, EntityUid restored)
+    {
+        if (TerminatingOrDeleted(item) || EntityManager.IsQueuedForDeletion(item)
+            || !_container.TryGetContainingContainer(item, out var container) || container.Owner != source)
+            return;
+
+        _container.Remove(item, container, force: true, destination: Transform(restored).Coordinates);
+    }
+    // Arcane-End
 
     /// <summary>
     /// Creates a sidebar action for an entity to be able to polymorph at will

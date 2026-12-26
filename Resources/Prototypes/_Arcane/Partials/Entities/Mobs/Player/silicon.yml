@@ -1,0 +1,30 @@
+- type: entity
+  id: StationAiBrain
+  components:
+  - type: LanguageSpeaker
+    speaks:
+    - Dwarvish
+    - Karshan
+    - Miliran
+    understands:
+    - Dwarvish
+    - Karshan
+    - Miliran
+  - type: TTS
+    voice: Glados
+
+- type: entity
+  id: AiHeld
+  components:
+  - type: ActionGrant
+    actions:
+    - ActionTTSVoiceChange
+    - ActionOpenRadioChannels
+
+- type: entity
+  id: AiHeldIntellicard
+  components:
+  - type: ActionGrant
+    actions:
+    - ActionTTSVoiceChange
+    - ActionOpenRadioChannels

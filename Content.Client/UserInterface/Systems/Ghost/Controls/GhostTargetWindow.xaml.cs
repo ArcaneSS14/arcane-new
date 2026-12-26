@@ -23,6 +23,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls
         {
             RobustXamlLoader.Load(this);
             SearchBar.OnTextChanged += OnSearchTextChanged;
+            ButtonContainer.OnResized += ResizeWarpGrids; // Arcane
 
             GhostnadoButton.OnPressed += _ => OnGhostnadoClicked?.Invoke();
             WarpToRandomFollowedButton.OnPressed += _ => OnWarpToRandomFollowedClicked?.Invoke();
@@ -31,70 +32,29 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls
 
         public void UpdateWarps(IEnumerable<GhostWarp> warps)
         {
+            _warpPoints = warps.Where(w => w.IsWarpPoint).Select(w => w.Entity).ToHashSet(); // Arcane
             // Server COULD send these sorted but how about we just use the client to do it instead
             _warps = warps
                 .OrderBy(w => w.IsWarpPoint)
                 .ThenBy(w => w.DisplayName, Comparer<string>.Create(
                     (x, y) => string.Compare(x, y, StringComparison.Ordinal)))
-                .Select(w =>
-                {
-                    var name = w.IsWarpPoint
-                        ? Loc.GetString("ghost-target-window-current-button", ("name", w.DisplayName))
-                        : w.DisplayName;
-
-                    return (name, w.Entity);
-                })
+                .Select(w => (w.DisplayName, w.Entity)) // Arcane-Edit: prefixed warp point label > display name
                 .ToList();
         }
 
-        public void Populate()
-        {
-            ButtonContainer.RemoveAllChildren();
-            AddButtons();
-        }
-
-        private void AddButtons()
-        {
-            foreach (var (name, warpTarget) in _warps)
-            {
-                var currentButtonRef = new Button
-                {
-                    Text = name,
-                    TextAlign = Label.AlignMode.Right,
-                    HorizontalAlignment = HAlignment.Center,
-                    VerticalAlignment = VAlignment.Center,
-                    SizeFlagsStretchRatio = 1,
-                    MinSize = new Vector2(340, 20),
-                    ClipText = true,
-                };
-
-                currentButtonRef.OnPressed += _ => WarpClicked?.Invoke(warpTarget);
-                currentButtonRef.Visible = ButtonIsVisible(currentButtonRef);
-
-                ButtonContainer.AddChild(currentButtonRef);
-            }
-        }
-
-        private bool ButtonIsVisible(Button button)
-        {
-            return string.IsNullOrEmpty(_searchText) || button.Text == null || button.Text.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private void UpdateVisibleButtons()
-        {
-            foreach (var child in ButtonContainer.Children)
-            {
-                if (child is Button button)
-                    button.Visible = ButtonIsVisible(button);
-            }
-        }
+        // Arcane-Edit-Start
+        /// <summary>
+        /// Schedules a single rebuild after the stock targets and portrait details arrive.
+        /// </summary>
+        public void Populate() => _needsRebuild = true;
+        // Arcane-Edit-End
 
         private void OnSearchTextChanged(LineEdit.LineEditEventArgs args)
         {
-            _searchText = args.Text;
-
-            UpdateVisibleButtons();
-            // Reset scroll bar so they can see the relevant results.
+            // Arcane-Edit-Start
+            _searchText = args.Text.Trim();
+            UpdateWarpVisibility();
+            // Arcane-Edit-End
             GhostScroll.SetScrollValue(Vector2.Zero);
         }
     }

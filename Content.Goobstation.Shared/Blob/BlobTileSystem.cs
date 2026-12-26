@@ -55,7 +55,7 @@ public sealed partial class BlobTileSystem : EntitySystem
         if (!_observerQuery.TryComp(user, out var observer))
             return;
 
-        if (ent.Comp.Core == null || observer.Core is not { } core)
+        if (observer.Core is not { } core || ent.Comp.Core != core) // Arcane-Edit: Only offer upgrades on the observer's network
             return;
 
         if (!Transform(ent).Anchored)
@@ -145,6 +145,12 @@ public sealed partial class BlobTileSystem : EntitySystem
     /// </summary>
     private bool NodePulse(Entity<BlobTileComponent> ent, Entity<BlobCoreComponent> core, BlobChemPrototype chem, bool lazy)
     {
+        // Arcane-Start
+        if (TerminatingOrDeleted(ent) || EntityManager.IsQueuedForDeletion(ent)
+            || TerminatingOrDeleted(core) || EntityManager.IsQueuedForDeletion(core))
+            return false;
+        // Arcane-End
+
         var healing = ent.Comp.HealthOfPulse;
         if (chem.HealingScale != 1)
             healing *= chem.HealingScale;
@@ -165,6 +171,12 @@ public sealed partial class BlobTileSystem : EntitySystem
         out EntityUid? newTile, bool attack = true, bool doEffects = true, bool predicted = true)
     {
         newTile = null;
+        // Arcane-Start
+        if (TerminatingOrDeleted(ent) || EntityManager.IsQueuedForDeletion(ent)
+            || TerminatingOrDeleted(core) || EntityManager.IsQueuedForDeletion(core))
+            return false;
+        // Arcane-End
+
         var xform = Transform(ent);
         if (xform.GridUid is not { } gridUid || !_gridQuery.TryComp(gridUid, out var grid))
             return false;
@@ -234,10 +246,17 @@ public sealed partial class BlobTileSystem : EntitySystem
 
     private void TryUpgrade(Entity<BlobTileComponent> target, EntityUid core, EntityUid observer)
     {
+        // Arcane-Start
+        if (target.Comp.Core != core || TerminatingOrDeleted(target) || EntityManager.IsQueuedForDeletion(target))
+            return;
+        // Arcane-End
+
         var coords = Transform(target).Coordinates;
         var current = ProtoMan.Index(target.Comp.Tile);
+        // Arcane-Edit-Start: Do not charge a core awaiting deletion or a stale observer.
         if (current.Upgrade is not { } nextId ||
-            !TryComp<BlobCoreComponent>(core, out var coreComp))
+            !TryComp<BlobCoreComponent>(core, out var coreComp) || !_core.IsCoreObserver((core, coreComp), observer))
+        // Arcane-Edit-End
             return;
 
         if (_core.GetNearNode(coords, core, coreComp.TilesRadiusLimit) is not { } node)
@@ -246,7 +265,7 @@ public sealed partial class BlobTileSystem : EntitySystem
             return;
         }
 
-        var cost = ProtoMan.Index(nextId).Cost;
+        var cost = _core.GetTileCost(coreComp, nextId); // Arcane-Edit: tile prototype cost > chemistry-aware tile cost
         if (!_core.TryUseAbility((core, coreComp), cost, coords))
             return;
 

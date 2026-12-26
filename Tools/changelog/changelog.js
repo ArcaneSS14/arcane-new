@@ -118,8 +118,7 @@ class Journals {
             // Keep merge chronology even when an older PR is recovered later.
             // IDs remain immutable so clients still recognize recovered entries as unread.
             journal.data.Entries.sort((a, b) => new Date(a.time) - new Date(b.time) || (a.prNumber || a.id) - (b.prNumber || b.id));
-            let content = yaml.dump(journal.data, { indent: 2, noArrayIndent: true, lineWidth: -1 });
-            if (category === "ARCANE") content = "# Arcane-Start\n" + content + "# Arcane-End\n";
+            const content = yaml.dump(journal.data, { indent: 2, noArrayIndent: true, lineWidth: -1 });
             return { ...journal, content };
         });
         for (const journal of pending) {

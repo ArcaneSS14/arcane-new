@@ -5,7 +5,12 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-- files: ["harpy_coo1, harpy_coo2, harpy_coo3, harpy_coo4, harpy_coo5"]
-  license: "CC0-1.0"
-  copyright: "original by WagnerTamborin, converted to mono and had its volue lowered by Mnemotechniain (Github)"
-  source: "https://freesound.org/s/394098/"
+- files: ["caw1.ogg"]
+  license: "CC-BY-SA-4.0"
+  copyright: "Original sound from Xeno-canto XC756861."
+  source: "https://xeno-canto.org/756861"
+
+- files: ["chirp1.ogg"]
+  license: "CC-BY-SA-4.0"
+  copyright: "Original sound from Xeno-canto XC797998."
+  source: "https://xeno-canto.org/797998"

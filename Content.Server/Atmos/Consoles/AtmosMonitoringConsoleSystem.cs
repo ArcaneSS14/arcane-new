@@ -20,6 +20,7 @@ using System.Linq;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared.DeviceNetwork.Components;
 using Content.Shared.NodeContainer;
+using Content.Shared.GameTicking; // Arcane
 
 namespace Content.Server.Atmos.Consoles;
 
@@ -55,6 +56,10 @@ public sealed partial class AtmosMonitoringConsoleSystem : SharedAtmosMonitoring
         // Grid events
         SubscribeLocalEvent<GridSplitEvent>(OnGridSplit);
         SubscribeLocalEvent<PipeNodeGroupRemovedEvent>(OnPipeNodeGroupRemoved);
+        // Arcane-Start
+        SubscribeLocalEvent<GridRemovalEvent>(OnGridRemoved);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        // Arcane-End
     }
 
     #region Event handling
@@ -84,6 +89,18 @@ public sealed partial class AtmosMonitoringConsoleSystem : SharedAtmosMonitoring
     {
         InitializeAtmosMonitoringDevice(uid, component);
     }
+
+    // Arcane-Start
+    private void OnGridRemoved(GridRemovalEvent ev)
+    {
+        _gridAtmosPipeChunks.Remove(ev.EntityUid);
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent args)
+    {
+        _gridAtmosPipeChunks.Clear();
+    }
+    // Arcane-End
 
     private void OnEntityShutdown(EntityUid uid, AtmosMonitoringConsoleDeviceComponent component, EntityTerminatingEvent args)
     {
@@ -134,20 +151,30 @@ public sealed partial class AtmosMonitoringConsoleSystem : SharedAtmosMonitoring
         if (_updateTimer >= UpdateTime)
         {
             _updateTimer -= UpdateTime;
+            var entriesByGrid = new Dictionary<EntityUid, AtmosMonitoringConsoleEntry[]>(); // Arcane
 
             var query = AllEntityQuery<AtmosMonitoringConsoleComponent, TransformComponent>();
             while (query.MoveNext(out var ent, out var entConsole, out var entXform))
             {
-                if (entXform?.GridUid == null)
+                if (entXform?.GridUid == null || !_userInterfaceSystem.IsUiOpen(ent, AtmosMonitoringConsoleUiKey.Key)) // Arcane-Edit: GridUid == null > GridUid == null || UI closed
                     continue;
 
-                UpdateUIState(ent, entConsole, entXform);
+                // Arcane-Start
+                if (!entriesByGrid.TryGetValue(entXform.GridUid.Value, out var atmosNetworks))
+                {
+                    atmosNetworks = GetAtmosNetworks(entXform.GridUid.Value);
+                    entriesByGrid[entXform.GridUid.Value] = atmosNetworks;
+                }
+                // Arcane-End
+
+                UpdateUIState(ent, atmosNetworks, entConsole, entXform); // Arcane-Edit: UpdateUIState(ent, ...) > UpdateUIState(ent, atmosNetworks, ...)
             }
         }
     }
 
     public void UpdateUIState
         (EntityUid uid,
+        AtmosMonitoringConsoleEntry[] atmosNetworks, // Arcane
         AtmosMonitoringConsoleComponent component,
         TransformComponent xform)
     {
@@ -165,16 +192,22 @@ public sealed partial class AtmosMonitoringConsoleSystem : SharedAtmosMonitoring
         // The grid must have a NavMapComponent to visualize the map in the UI
         EnsureComp<NavMapComponent>(gridUid);
 
-        // Gathering data to be send to the client
+        // Arcane-Edit-Start
+        // Set the UI state
+        _userInterfaceSystem.SetUiState(uid, AtmosMonitoringConsoleUiKey.Key, new AtmosMonitoringConsoleBoundInterfaceState(atmosNetworks));
+        // Arcane-Edit-End
+        // Arcane-Start: sensor entries are gathered once per grid
+    }
+
+    private AtmosMonitoringConsoleEntry[] GetAtmosNetworks(EntityUid gridUid)
+    {
+        // Arcane-End
         var atmosNetworks = new List<AtmosMonitoringConsoleEntry>();
         var query = AllEntityQuery<GasPipeSensorComponent, TransformComponent>();
 
-        while (query.MoveNext(out var ent, out var entSensor, out var entXform))
+        while (query.MoveNext(out var ent, out _, out var entXform)) // Arcane-Edit: entSensor > _
         {
-            if (entXform?.GridUid != xform.GridUid)
-                continue;
-
-            if (!entXform.Anchored)
+            if (entXform.GridUid != gridUid || !entXform.Anchored) // Arcane-Edit: two checks against xform.GridUid > one check against gridUid
                 continue;
 
             var entry = CreateAtmosMonitoringConsoleEntry(ent, entXform);
@@ -183,9 +216,7 @@ public sealed partial class AtmosMonitoringConsoleSystem : SharedAtmosMonitoring
                 atmosNetworks.Add(entry.Value);
         }
 
-        // Set the UI state
-        _userInterfaceSystem.SetUiState(uid, AtmosMonitoringConsoleUiKey.Key,
-            new AtmosMonitoringConsoleBoundInterfaceState(atmosNetworks.ToArray()));
+        return atmosNetworks.ToArray(); // Arcane-Edit: SetUiState(...) > return
     }
 
     private AtmosMonitoringConsoleEntry? CreateAtmosMonitoringConsoleEntry(EntityUid uid, TransformComponent xform)

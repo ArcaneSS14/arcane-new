@@ -74,6 +74,10 @@ public abstract partial class SharedDoorSystem : EntitySystem
 
         SubscribeLocalEvent<DoorComponent, ComponentInit>(OnComponentInit);
         SubscribeLocalEvent<DoorComponent, ComponentRemove>(OnRemove);
+        // Arcane-Start
+        SubscribeLocalEvent<DoorComponent, ComponentStartup>(OnDoorStartup);
+        SubscribeLocalEvent<DoorCrushedCleanupComponent, EntityTerminatingEvent>(OnCrushedTerminating);
+        // Arcane-End
 
         SubscribeLocalEvent<DoorComponent, AfterAutoHandleStateEvent>(OnHandleState);
 
@@ -96,6 +100,7 @@ public abstract partial class SharedDoorSystem : EntitySystem
             _activeDoors.Add(ent);
         else
         {
+            ClearCurrentlyCrushing(ent, door, dirty: false); // Arcane
             // Make sure doors are not perpetually stuck opening or closing.
             if (door.State == DoorState.Opening)
             {
@@ -122,8 +127,55 @@ public abstract partial class SharedDoorSystem : EntitySystem
 
     private void OnRemove(Entity<DoorComponent> door, ref ComponentRemove args)
     {
+        ClearCurrentlyCrushing(door, door.Comp, dirty: false); // Arcane
         _activeDoors.Remove(door);
     }
+
+    // Arcane-Start
+    private void OnDoorStartup(Entity<DoorComponent> ent, ref ComponentStartup args)
+    {
+        if (_net.IsClient)
+            return;
+
+        var removed = ent.Comp.CurrentlyCrushing.RemoveWhere(target => TerminatingOrDeleted(target));
+        foreach (var target in ent.Comp.CurrentlyCrushing)
+            EnsureComp<DoorCrushedCleanupComponent>(target).Doors.Add(ent);
+        if (removed > 0)
+            Dirty(ent);
+    }
+
+    private void ClearCurrentlyCrushing(EntityUid uid, DoorComponent door, bool dirty = true)
+    {
+        if (door.CurrentlyCrushing.Count == 0)
+            return;
+
+        if (_net.IsServer)
+        {
+            foreach (var target in door.CurrentlyCrushing)
+            {
+                if (TerminatingOrDeleted(target) || !TryComp<DoorCrushedCleanupComponent>(target, out var links))
+                    continue;
+                links.Doors.Remove(uid);
+                if (links.Doors.Count == 0)
+                    RemComp<DoorCrushedCleanupComponent>(target);
+            }
+        }
+
+        door.CurrentlyCrushing.Clear();
+        if (dirty && !TerminatingOrDeleted(uid))
+            Dirty(uid, door);
+    }
+
+    private void OnCrushedTerminating(Entity<DoorCrushedCleanupComponent> ent, ref EntityTerminatingEvent args)
+    {
+        foreach (var uid in ent.Comp.Doors.ToArray())
+        {
+            if (!TerminatingOrDeleted(uid) && TryComp<DoorComponent>(uid, out var door)
+                && door.CurrentlyCrushing.Remove(ent.Owner))
+                Dirty(uid, door);
+        }
+    }
+    // Arcane-End
 
     private void OnEmagged(EntityUid uid, DoorComponent door, ref GotEmaggedEvent args)
     {
@@ -238,16 +290,26 @@ public abstract partial class SharedDoorSystem : EntitySystem
     /// </summary>
     private void OnAfterPry(EntityUid uid, DoorComponent door, ref PriedEvent args)
     {
+        var previousState = door.State; // Arcane
         if (door.State == DoorState.Closed)
         {
             _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(args.User)} pried {ToPrettyString(uid)} open");
-            StartOpening(uid, door, args.User, true);
+            StartOpening(uid, door, args.User, true, CompOrNull<AirlockComponent>(uid)?.ForceOpenSound); // Arcane-Edit: Use the configured pry sound.
         }
         else if (door.State == DoorState.Open)
         {
             _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(args.User)} pried {ToPrettyString(uid)} closed");
-            StartClosing(uid, door, args.User, true);
+            StartClosing(uid, door, args.User, true, CompOrNull<AirlockComponent>(uid)?.ForceCloseSound); // Arcane-Edit: Use the configured pry sound.
         }
+
+        // Arcane-Start
+        if ((previousState == DoorState.Closed && door.State == DoorState.Opening)
+            || (previousState == DoorState.Open && door.State == DoorState.Closing))
+        {
+            var pried = new DoorPryTransitionEvent(args.User);
+            RaiseLocalEvent(uid, ref pried);
+        }
+        // Arcane-End
     }
 
     private void OnWeldAttempt(EntityUid uid, DoorComponent component, WeldableAttemptEvent args)
@@ -368,7 +430,8 @@ public abstract partial class SharedDoorSystem : EntitySystem
     /// <param name="user"> The user (if any) opening the door</param>
     /// <param name="predicted">Whether the interaction would have been
     /// predicted. See comments in the PlaySound method on the Server system for details</param>
-    public void StartOpening(EntityUid uid, DoorComponent? door = null, EntityUid? user = null, bool predicted = false)
+    /// <param name="soundOverride">Optional sound for a forced opening.</param><!-- Arcane -->
+    public void StartOpening(EntityUid uid, DoorComponent? door = null, EntityUid? user = null, bool predicted = false, SoundSpecifier? soundOverride = null) // Arcane-Edit: Allow a pry sound.
     {
         if (!Resolve(uid, ref door))
             return;
@@ -383,12 +446,13 @@ public abstract partial class SharedDoorSystem : EntitySystem
         RaiseLocalEvent(uid, ref ev);
         // </Trauma>
 
-        var audioParams = door.OpenSound?.Params ?? AudioParams.Default;
+        var sound = soundOverride ?? door.OpenSound; // Arcane
+        var audioParams = sound?.Params ?? AudioParams.Default; // Arcane-Edit: Respect the selected sound's parameters.
         audioParams = audioParams.AddVolume(-5);
         if (predicted)
-            Audio.PlayPredicted(door.OpenSound, uid, user, audioParams);
+            Audio.PlayPredicted(sound, uid, user, audioParams); // Arcane-Edit: Play the selected sound.
         else if (_net.IsServer)
-            Audio.PlayPvs(door.OpenSound, uid, audioParams);
+            Audio.PlayPvs(sound, uid, audioParams); // Arcane-Edit: Play the selected sound.
 
         if (lastState == DoorState.Emagging && TryComp<DoorBoltComponent>(uid, out var doorBoltComponent))
             SetBoltsDown((uid, doorBoltComponent), true, user, true);
@@ -404,7 +468,7 @@ public abstract partial class SharedDoorSystem : EntitySystem
 
         SetCollidable(uid, false, door);
         door.Partial = true;
-        door.NextStateChange = GameTiming.CurTime + door.CloseTimeTwo;
+        door.NextStateChange = GameTiming.CurTime + door.OpenTimeTwo; // Arcane-Edit: CloseTimeTwo > OpenTimeTwo
         _activeDoors.Add((uid, door));
         Dirty(uid, door);
 
@@ -473,7 +537,7 @@ public abstract partial class SharedDoorSystem : EntitySystem
         return !ev.PerformCollisionCheck || !GetColliding(uid, null, null, door.CheckFixtureCollision, door.PerformCollisionCheck).Any();
     }
 
-    public void StartClosing(EntityUid uid, DoorComponent? door = null, EntityUid? user = null, bool predicted = false)
+    public void StartClosing(EntityUid uid, DoorComponent? door = null, EntityUid? user = null, bool predicted = false, SoundSpecifier? soundOverride = null) // Arcane-Edit: Allow a pry sound.
     {
         if (!Resolve(uid, ref door))
             return;
@@ -481,13 +545,14 @@ public abstract partial class SharedDoorSystem : EntitySystem
         if (!SetState(uid, DoorState.Closing, door))
             return;
 
-        var audioParams = door.CloseSound?.Params ?? AudioParams.Default;
+        var sound = soundOverride ?? door.CloseSound; // Arcane
+        var audioParams = sound?.Params ?? AudioParams.Default; // Arcane-Edit: Respect the selected sound's parameters.
         audioParams = audioParams.AddVolume(-5);
 
         if (predicted)
-            Audio.PlayPredicted(door.CloseSound, uid, user, audioParams);
+            Audio.PlayPredicted(sound, uid, user, audioParams); // Arcane-Edit: Play the selected sound.
         else if (_net.IsServer)
-            Audio.PlayPvs(door.CloseSound, uid, audioParams);
+            Audio.PlayPvs(sound, uid, audioParams); // Arcane-Edit: Play the selected sound.
     }
 
     /// <summary>
@@ -544,7 +609,7 @@ public abstract partial class SharedDoorSystem : EntitySystem
             PhysicsSystem.SetCanCollide(uid, collidable, body: physics);
 
         if (!collidable)
-            door.CurrentlyCrushing.Clear();
+            ClearCurrentlyCrushing(uid, door); // Arcane-Edit: remove both sides of the collision exception
 
         if (door.Occludes)
             _occluder.SetEnabled(uid, collidable, occluder);
@@ -555,14 +620,14 @@ public abstract partial class SharedDoorSystem : EntitySystem
     /// </summary>
     public void Crush(EntityUid uid, DoorComponent? door = null, PhysicsComponent? physics = null)
     {
-        if (!Resolve(uid, ref door))
+        if (TerminatingOrDeleted(uid) || door is { Deleted: true } || !Resolve(uid, ref door)) // Arcane-Edit: reject a dead door or component before resolving
             return;
 
         // <Trauma>
         var ev = new ShouldDoorCrushEvent(door.CanCrush, door.DoorStunTime);
         RaiseLocalEvent(uid, ref ev);
 
-        if (!ev.ShouldCrush)
+        if (!ev.ShouldCrush || TerminatingOrDeleted(uid) || door.Deleted) // Arcane-Edit: callbacks may remove the door
             return;
         // <Trauma>
 
@@ -570,19 +635,39 @@ public abstract partial class SharedDoorSystem : EntitySystem
         var stunTime = door.DoorStunTime + door.OpenTimeOne;
         foreach (var entity in GetColliding(uid, physics, null, door.CheckFixtureCollision, door.AllowMachineLayer))
         {
+            // Arcane-Start
+            if (TerminatingOrDeleted(uid) || door.Deleted)
+                return;
+            if (TerminatingOrDeleted(entity))
+                continue;
+            // Arcane-End
             door.CurrentlyCrushing.Add(entity);
+            // Arcane-Start
+            if (_net.IsServer)
+                EnsureComp<DoorCrushedCleanupComponent>(entity).Doors.Add(uid);
+            // Arcane-End
             if (door.CrushDamage != null)
                 _damageableSystem.TryChangeDamage(entity, door.CrushDamage, origin: uid);
 
+            // Arcane-Start: crush damage can delete the target synchronously
+            if (TerminatingOrDeleted(uid) || door.Deleted)
+                return;
+            if (TerminatingOrDeleted(entity))
+            {
+                door.CurrentlyCrushing.Remove(entity);
+                continue;
+            }
+            // Arcane-End
             _stunSystem.TryUpdateParalyzeDuration(entity, stunTime);
         }
 
-        if (door.CurrentlyCrushing.Count == 0)
+        if (TerminatingOrDeleted(uid) || door.Deleted || door.CurrentlyCrushing.Count == 0) // Arcane-Edit: do not update a door deleted by crush damage
             return;
 
         // queue the door to open so that the player is no longer stunned once it has FINISHED opening.
         door.NextStateChange = GameTiming.CurTime + ev.CrushDelay; // Trauma - door.DoorStunTime -> ev.CrushDelay
         door.Partial = false;
+        Dirty(uid, door); // Arcane
     }
 
     /// <summary>
@@ -899,3 +984,8 @@ public abstract partial class SharedDoorSystem : EntitySystem
     }
     #endregion
 }
+
+// Arcane-Start
+[ByRefEvent]
+public readonly record struct DoorPryTransitionEvent(EntityUid User);
+// Arcane-End

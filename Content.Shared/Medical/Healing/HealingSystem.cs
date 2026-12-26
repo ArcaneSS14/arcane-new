@@ -68,6 +68,7 @@ public sealed partial class HealingSystem : EntitySystem
         }
 
         TryComp<BloodstreamComponent>(target, out var bloodstream);
+        var bleedBefore = bloodstream?.BleedAmountNotFromWounds ?? 0f; // Arcane
 
         // Heal some bloodloss damage.
         if (healing.BloodlossModifier != 0 && bloodstream != null)
@@ -84,13 +85,28 @@ public sealed partial class HealingSystem : EntitySystem
         }
 
         // Restores missing blood
+        // Arcane-Edit-Start: count only blood actually restored by a transfusion.
+        var restoredBlood = false;
         if (healing.ModifyBloodLevel != 0 && bloodstream != null)
-            _bloodstreamSystem.TryModifyBloodLevel((target.Owner, bloodstream), -healing.ModifyBloodLevel); // Goobedit
+            ApplyHealingBloodChange(target.Owner, bloodstream, -healing.ModifyBloodLevel, out restoredBlood);
+        // Arcane-Edit-End
 
         if (!_damageable.TryChangeDamage(target.Owner, healing.Damage * _damageable.UniversalTopicalsHealModifier, out var healed, true, origin: args.Args.User) && healing.BloodlossModifier != 0)
+        {
+            // Arcane-Start: the damage channel can be unchanged even when bleeding decreased
+            if (restoredBlood || bloodstream?.BleedAmountNotFromWounds < bleedBefore)
+                RaiseAppliedHealing(args.User);
+            // Arcane-End
             return;
+        }
 
         var total = healed.GetTotal();
+
+        // Arcane-Start: Another treatment can finish during the transfusion.
+        if (healing.ModifyBloodLevel < 0 && !restoredBlood && total >= 0 &&
+            !(bloodstream?.BleedAmountNotFromWounds < bleedBefore))
+            return;
+        // Arcane-End
 
         // Re-verify that we can heal the damage.
         var dontRepeat = false;
@@ -125,6 +141,10 @@ public sealed partial class HealingSystem : EntitySystem
         // Logic to determine the whether or not to repeat the healing action
         args.Repeat = HasDamage((args.Used.Value, healing), target) && !dontRepeat;
         args.Handled = true;
+        // Arcane-Start
+        if (total < 0 || restoredBlood || bloodstream?.BleedAmountNotFromWounds < bleedBefore)
+            RaiseAppliedHealing(args.User);
+        // Arcane-End
 
         if (!args.Repeat)
         {
@@ -132,9 +152,9 @@ public sealed partial class HealingSystem : EntitySystem
             return;
         }
 
-        // Update our self heal delay so it shortens as we heal more damage.
-        if (args.User == target.Owner)
-            args.Args.Delay = healing.Delay * GetScaledHealingPenalty(target.Owner, healing.SelfHealPenaltyMultiplier);
+        // Arcane-Edit-Start: recalculate every repeat because practice can change the user's skill
+        _doAfter.SetDelay(args.Args, GetHealingDelay((args.Used.Value, healing), target.Owner, args.User));
+        // Arcane-Edit-End
     }
 
     private bool HasDamage(Entity<HealingComponent> healing, Entity<DamageableComponent> target)
@@ -152,9 +172,9 @@ public sealed partial class HealingSystem : EntitySystem
         if (TryComp<BloodstreamComponent>(target, out var bloodstream))
         {
             // Is ent missing blood that we can restore?
-            if (healing.Comp.ModifyBloodLevel > 0
-                && _solutionContainerSystem.ResolveSolution(target.Owner, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution, out var bloodSolution)
-                && _bloodstreamSystem.GetBloodLevel((target, bloodstream)) < 1)
+            // Arcane-Edit-Start: Healing negates ModifyBloodLevel before applying it.
+            if (TryTransfuse(target.Owner, bloodstream, -healing.Comp.ModifyBloodLevel, apply: false))
+            // Arcane-Edit-End
             {
                 return true;
             }
@@ -209,16 +229,9 @@ public sealed partial class HealingSystem : EntitySystem
             return false;
 
         // Shitmed Change Start
-        var anythingToDo =
-            HasDamage(healing, (target.Owner, target.Comp)) ||
-            TryComp<BodyComponent>(target, out var bodyComp) && // I'm paranoid, sorry.
-            IsBodyDamaged((target, bodyComp), user, healing.Comp) ||
-            healing.Comp.ModifyBloodLevel < 0 // Special case if healing item can restore lost blood... Goobstation edit
-                && TryComp<BloodstreamComponent>(target, out var bloodstream)
-                && _solutionContainerSystem.ResolveSolution(target.Owner, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution, out var bloodSolution)
-                && bloodSolution.Volume < bloodSolution.MaxVolume; // ...and there is lost blood to restore.
-
-        if (!anythingToDo)
+        // Arcane-Edit-Start: Use the same treatment conditions for starting and repeating.
+        if (!IsAnythingToHeal(user, target.Owner, healing))
+        // Arcane-Edit-End
         {
             _popupSystem.PopupEntity(Loc.GetString("medical-item-cant-use", ("item", healing.Owner)), healing, user);
             return false;
@@ -237,9 +250,7 @@ public sealed partial class HealingSystem : EntitySystem
             _popupSystem.PopupClient(msg, target, target, PopupType.Medium);
         }
 
-        var delay = isNotSelf || healing.Comp.SelfHealPenaltyMultiplier == 0f // Trauma - fix healing toolbox taking 1000 years to use
-            ? healing.Comp.Delay
-            : healing.Comp.Delay * GetScaledHealingPenalty(target, healing.Comp.SelfHealPenaltyMultiplier);
+        var delay = GetHealingDelay(healing, target.Owner, user); // Arcane-Edit: calculated here > shared with repeats
 
         // Play sound when starting the healing action
         // Goobstation

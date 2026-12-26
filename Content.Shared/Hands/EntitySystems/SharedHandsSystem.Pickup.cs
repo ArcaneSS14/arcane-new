@@ -5,6 +5,12 @@ using Robust.Shared.Containers;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Utility;
+// Arcane-Start
+using Content.Shared.Stealth.Components;
+using Content.Shared.Storage;
+using Robust.Shared.Map;
+using Content.Shared.Containers.ItemSlots;
+// Arcane-End
 
 namespace Content.Shared.Hands.EntitySystems;
 
@@ -48,7 +54,7 @@ public abstract partial class SharedHandsSystem
         bool animateUser = false,
         bool animate = true,
         HandsComponent? handsComp = null,
-        ItemComponent? item = null)
+        ItemComponent? item = null, EntityUid? visualSource = null, Angle? visualRotation = null) // Arcane-Edit: pickup arguments > optional already-ejected source and rotation
     {
         if (!Resolve(uid, ref handsComp, false))
             return false;
@@ -56,7 +62,7 @@ public abstract partial class SharedHandsSystem
         if (!TryGetEmptyHand((uid, handsComp), out var hand))
             return false;
 
-        return TryPickup(uid, entity, hand, checkActionBlocker, animateUser, animate, handsComp, item);
+        return TryPickup(uid, entity, hand, checkActionBlocker, animateUser, animate, handsComp, item, visualSource, visualRotation); // Arcane-Edit: pickup arguments > preserve already-ejected source and rotation
     }
 
     /// <summary>
@@ -70,7 +76,7 @@ public abstract partial class SharedHandsSystem
         bool animateUser = false,
         bool animate = true,
         HandsComponent? handsComp = null,
-        ItemComponent? item = null)
+        ItemComponent? item = null, EntityUid? visualSource = null, Angle? visualRotation = null) // Arcane-Edit: pickup arguments > optional already-ejected source and rotation
     {
         if (!Resolve(uid, ref handsComp, false))
             return false;
@@ -98,22 +104,53 @@ public abstract partial class SharedHandsSystem
             animate = false;
         // </Trauma>
 
+        // Arcane-Edit-Start
+        if ((TryComp<StealthComponent>(uid, out var stealth) && stealth.Enabled) ||
+            (TryComp<StealthComponent>(entity, out var itemStealth) && itemStealth.Enabled))
+            animate = false;
+        var xform = Transform(uid);
+        var initialPosition = EntityCoordinates.Invalid;
+        var initialAngle = Angle.Zero;
+        EntityUid? sourceContainer = null;
+        var fromInventory = false;
         if (animate)
         {
-            var xform = Transform(uid);
-            var coordinateEntity = xform.ParentUid.IsValid() ? xform.ParentUid : uid;
             var itemXform = Transform(entity);
-            var itemPos = TransformSystem.GetMapCoordinates(entity, xform: itemXform);
-
-            if (itemPos.MapId == xform.MapID
-                && (itemPos.Position - TransformSystem.GetMapCoordinates(uid, xform: xform).Position).Length() <= MaxAnimationRange
-                && MetaData(entity).VisibilityMask == MetaData(uid).VisibilityMask) // Don't animate aghost pickups.
+            var origin = visualSource ?? entity;
+            var itemPos = TransformSystem.GetMapCoordinates(origin);
+            animate = itemPos.MapId == xform.MapID
+                && (itemPos.Position - TransformSystem.GetMapCoordinates(uid, xform: xform).Position).LengthSquared() <= MaxAnimationRange * MaxAnimationRange
+                && MetaData(entity).VisibilityMask == MetaData(uid).VisibilityMask
+                && MetaData(origin).VisibilityMask == MetaData(uid).VisibilityMask
+                && !(TryComp<StealthComponent>(origin, out var originStealth) && originStealth.Enabled);
+            if (animate)
             {
-                var initialPosition = TransformSystem.ToCoordinates(coordinateEntity, itemPos);
-                _storage.PlayPickupAnimation(entity, initialPosition, xform.Coordinates, itemXform.LocalRotation, uid);
+                initialPosition = TransformSystem.ToCoordinates(xform.ParentUid.IsValid() ? xform.ParentUid : uid, itemPos);
+                initialAngle = visualRotation ?? itemXform.LocalRotation;
+                if (origin != uid && visualSource != null)
+                    sourceContainer = origin;
+                else if (origin != uid && ContainerSystem.TryGetContainingContainer(origin, out var container) &&
+                    (HasComp<StorageComponent>(container.Owner) || HasComp<ItemSlotsComponent>(container.Owner)))
+                    sourceContainer = container.Owner;
+                if (sourceContainer is { } source && TryComp<StealthComponent>(source, out var sourceStealth) && sourceStealth.Enabled)
+                    animate = false;
+                else
+                    fromInventory = origin == uid || _storage.IsInUserInventory(origin, uid);
             }
         }
+
         DoPickup(uid, handId, entity, handsComp);
+        if (!TryGetHeldItem((uid, handsComp), handId, out var held) || held != entity)
+            return false;
+
+        if (animate)
+        {
+            _storage.PlayPickupAnimation(entity, initialPosition, xform.Coordinates, initialAngle, animateUser ? null : uid, sourceContainer, fromInventory);
+            // An already-ejected slot emits its removal feedback before asking for a hand.
+            if (sourceContainer is { } source && visualSource != source)
+                _storage.NotifyStorageVisuals(source, uid, removing: true);
+        }
+        // Arcane-Edit-End
 
         return true;
     }
@@ -235,11 +272,11 @@ public abstract partial class SharedHandsSystem
         bool animate = true,
         bool dropNear = false,
         HandsComponent? handsComp = null,
-        ItemComponent? item = null)
+        ItemComponent? item = null, EntityUid? visualSource = null, Angle? visualRotation = null) // Arcane-Edit: pickup arguments > optional already-ejected source and rotation
     {
         if (uid == null
             || !Resolve(uid.Value, ref handsComp, false)
-            || !TryPickupAnyHand(uid.Value, entity, checkActionBlocker, animateUser, animate, handsComp, item))
+            || !TryPickupAnyHand(uid.Value, entity, checkActionBlocker, animateUser, animate, handsComp, item, visualSource, visualRotation)) // Arcane-Edit: pickup arguments > preserve already-ejected source and rotation
         {
             // TODO make this check upwards for any container, and parent to that.
             // Currently this just checks the direct parent, so items can still teleport through containers.

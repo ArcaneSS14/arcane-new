@@ -19,6 +19,14 @@ public sealed partial class WallMountComponent : Component, IComponentTreeEntry<
     [DataField, AutoNetworkedField]
     public Angle Arc = new(MathF.PI);
 
+    // Arcane-Start
+    /// <summary>
+    /// Overrides the visible arc without limiting interaction through the mount's tile.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public Angle? VisibilityArc;
+    // Arcane-End
+
     /// <summary>
     /// The direction the allowed angle range faces, relative to the entity's rotation.
     /// Defaults to south.
@@ -42,7 +50,7 @@ public sealed partial class WallMountComponent : Component, IComponentTreeEntry<
 
     /// <inheritdoc/>
     [ViewVariables]
-    public bool AddToTree => Arc < Math.Tau && DirectionalVisibility;
+    public bool AddToTree => (VisibilityArc ?? Arc) < Math.Tau && DirectionalVisibility; // Arcane-Edit: Arc > VisibilityArc ?? Arc
 
     /// <inheritdoc/>
     public bool TreeUpdateQueued { get; set; }

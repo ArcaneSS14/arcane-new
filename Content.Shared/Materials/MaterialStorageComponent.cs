@@ -31,6 +31,14 @@ public sealed partial class MaterialStorageComponent : Component
     [DataField]
     public EntityWhitelist? Whitelist;
 
+    // Arcane-Start
+    /// <summary>
+    /// Items this machine accepts by composition without marking them as raw materials.
+    /// </summary>
+    [DataField]
+    public EntityWhitelist? CompositionWhitelist;
+    // Arcane-End
+
     /// <summary>
     /// Whether or not to drop contained materials when deconstructed.
     /// </summary>

@@ -1,0 +1,1 @@
+ent-FloorArcaneBluespaceEntity = блюспейс-пол

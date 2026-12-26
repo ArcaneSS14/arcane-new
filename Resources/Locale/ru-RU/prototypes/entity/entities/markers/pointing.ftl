@@ -1,0 +1,1 @@
+ent-PointingArrow = указывающая стрелочка

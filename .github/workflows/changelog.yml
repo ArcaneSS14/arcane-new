@@ -1,8 +1,7 @@
 name: PR Changelogs
-# Arcane-Edit-Start: keep queued merged PRs instead of replacing the pending update.
+# Arcane-Edit-Start
 concurrency:
   group: commit_action
-  queue: max
   cancel-in-progress: false
 # Arcane-Edit-End
 on:
@@ -23,7 +22,7 @@ on:
 env:
   GITHUB_TOKEN: ${{ secrets.BOT_TOKEN || github.token }} # Arcane-Edit: bot token optional
   PR_NUMBER: ${{ github.event.number }}
-  CHANGELOG_BRANCH: ${{ vars.CHANGELOG_BRANCH || github.event.repository.default_branch }} # Arcane
+  CHANGELOG_BRANCH: ${{ github.event.repository.default_branch }} # Arcane
 
 jobs:
   changelog:
@@ -38,7 +37,7 @@ jobs:
         with:
           # Arcane-Edit-Start
           token: ${{ secrets.BOT_TOKEN || github.token }}
-          ref: ${{ vars.CHANGELOG_BRANCH || github.event.repository.default_branch }}
+          ref: ${{ github.event.repository.default_branch }}
           # Arcane-Edit-End
 
       - name: Setup Git
@@ -78,7 +77,7 @@ jobs:
       - name: Commit Changelog
         # Arcane-Start
         env:
-          CHANGELOG_BRANCH: ${{ vars.CHANGELOG_BRANCH || github.event.repository.default_branch }}
+          CHANGELOG_BRANCH: ${{ github.event.repository.default_branch }}
           CHANGELOG_MESSAGE: ${{ vars.CHANGELOG_MESSAGE || 'Automatic changelog update' }}
         # Arcane-End
         run: |
@@ -89,7 +88,7 @@ jobs:
             exit 0
           fi
           git commit -m "$CHANGELOG_MESSAGE${PR_NUMBER:+ (PR $PR_NUMBER)}"
-          git pull --rebase origin "$CHANGELOG_BRANCH"
+          # Do not rebase generated YAML onto a racing merge; the next reconciliation retries.
           git push origin "HEAD:$CHANGELOG_BRANCH"
           # Arcane-Edit-End
         shell: bash

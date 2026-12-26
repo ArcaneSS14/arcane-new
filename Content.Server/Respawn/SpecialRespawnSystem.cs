@@ -173,16 +173,18 @@ public sealed partial class SpecialRespawnSystem : SharedSpecialRespawnSystem
 
             tile = new Vector2i(randomX - (int)gridPos.X, randomY - (int)gridPos.Y);
             var mapPos = _map.GridTileToWorldPos(targetGrid, grid, tile);
-            var mapTarget = _map.WorldToTile(targetGrid, grid, mapPos);
             var circle = new Circle(mapPos, 2);
 
             foreach (var newTileRef in _map.GetTilesIntersecting(targetGrid, grid, circle))
             {
-                if (_turf.IsSpace(newTileRef) || _turf.IsTileBlocked(newTileRef, CollisionGroup.MobMask) || !_atmosphere.IsTileMixtureProbablySafe(targetGrid, targetMap, mapTarget) && checkTileMixture)  // Goob edit - add checkTileMixture
+                // Arcane-Edit-Start: Collision, air and returned position must refer to the same candidate.
+                if (_turf.IsSpace(newTileRef) || _turf.IsTileBlocked(newTileRef, CollisionGroup.MobMask) ||
+                    checkTileMixture && !_atmosphere.IsTileMixtureProbablySafe(targetGrid, targetMap, newTileRef.GridIndices))
+                // Arcane-Edit-End
                     continue;
 
                 found = true;
-                targetCoords = _map.GridTileToLocal(targetGrid, grid, tile);
+                targetCoords = _map.GridTileToLocal(targetGrid, grid, newTileRef.GridIndices); // Arcane-Edit: tile > checked newTileRef.GridIndices
                 break;
             }
 

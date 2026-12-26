@@ -14,6 +14,7 @@ using Robust.Client.UserInterface;
 using Robust.Shared.Input;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Client._Arcane.Humanoid.HairPaint; // Arcane
 
 namespace Content.Client.Humanoid;
 
@@ -25,6 +26,7 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
     private uint _lastColorUpdate;
     // </Trauma>
     [Dependency] private IEntityManager _entity = default!;
+    [Dependency] private MarkingManager _markingManager = default!; // Arcane
 
     private readonly SpriteSystem _sprite;
 
@@ -58,6 +60,7 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
 
         SelectButton.OnPressed += SelectButtonPressed;
         ColorsButton.OnPressed += ColorsButtonPressed;
+        PixelPaintButton.OnPressed += _ => OpenPixelPaint(); // Arcane
 
         OnKeyBindDown += OnPressed;
         OnKeyBindUp += OnUnpressed;
@@ -74,6 +77,10 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
 
         _markingsModel.MarkingsReset += UpdateSelection;
         _markingsModel.MarkingsChanged += MarkingsChanged;
+        // Arcane-Start
+        _markingsModel.PreviewChanged += UpdateData;
+        UpdateData();
+        // Arcane-End
     }
 
     protected override void ExitedTree()
@@ -82,11 +89,12 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
 
         _markingsModel.MarkingsReset -= UpdateSelection;
         _markingsModel.MarkingsChanged -= MarkingsChanged;
+        _markingsModel.PreviewChanged -= UpdateData; // Arcane
     }
 
     private void MarkingsChanged(ProtoId<OrganCategoryPrototype> organ, HumanoidVisualLayers layer)
     {
-        if (_organ != organ ||  _layer != layer)
+        if (_organ != organ || (_layer != layer && DemonHoofGauze.GetConflictingShapeLayer(MarkingId) != layer)) // Arcane-Edit: _layer != layer > also refresh when the wrap's foot shape changes
             return;
 
         UpdateSelection();
@@ -95,15 +103,31 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
     private void UpdateData()
     {
         // Trauma - changed _sprite.Frame0 to north direction selection so it looks better
-        MarkingTexture.Textures = _markingPrototype.Sprites.Select(layer => _sprite.RsiStateLike(layer).TextureFor(Direction.North)).ToList();
+        // Arcane-Edit-Start
+        var display = _markingPrototype;
+        if (_markingsModel.AnimatePreview && _markingManager.TryGetWaggingMarking(display.ID, out var animated))
+            display = _markingManager.MarkingsByLayer(_layer)[animated];
+        MarkingTexture.SetStates(display.Sprites.Select(layer => _sprite.RsiStateLike(layer)).ToList());
+        MarkingTexture.Animate = _markingsModel.AnimatePreview;
+        // Arcane-Edit-End
         SelectButton.Text = Loc.GetString($"marking-{_markingPrototype.ID}");
     }
 
     private void UpdateSelection()
     {
-        var selected = _markingsModel.IsMarkingSelected(_organ, _layer, _markingPrototype.ID);
+        var selected = GetSelectedMarking() is not null; // Arcane-Edit: _markingsModel.IsMarkingSelected(_organ, _layer, _markingPrototype.ID) > GetSelectedMarking() is not null
         SelectButton.Pressed = selected && _interactive;
+        // Arcane-Start: A previously selected wrap can still be removed while hidden.
+        var hiddenByHoof = _markingsModel.Markings.TryGetValue(_organ, out var markings)
+            && DemonHoofGauze.IsHidden(MarkingId, markings);
+        SelectButton.Disabled = _markingsModel.IsPairedDemonShape(_organ, _layer) || hiddenByHoof && !selected;
+        SelectButton.ToolTip = hiddenByHoof ? Loc.GetString("markings-hoof-gauze-hidden") : null;
+        // Arcane-End
         ColorsButton.Visible = selected && _interactive && _markingsModel.IsMarkingColorCustomizable(_organ, _layer, _markingPrototype.ID);
+        // Arcane-Start
+        PixelPaintButton.Visible = ColorsButton.Visible && _markingsModel.PixelPaintProfile is not null
+            && MarkingPixelPaint.Supports(_layer) && HairPaintSource.IsSupported(_markingPrototype, _sprite);
+        // Arcane-End
 
         if (!selected || !_interactive)
         {
@@ -111,7 +135,7 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
             ColorsContainer.Visible = false;
         }
 
-        if (_markingsModel.GetMarking(_organ, _layer, _markingPrototype.ID) is { } marking &&
+        if (GetSelectedMarking() is { } marking && // Arcane-Edit: _markingsModel.GetMarking(_organ, _layer, _markingPrototype.ID) > GetSelectedMarking()
             _colorSliders is { } sliders)
         {
             for (var i = 0; i < _markingPrototype.Sprites.Count; i++)
@@ -129,9 +153,9 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
             return;
         }
 
-        if (_markingsModel.IsMarkingSelected(_organ, _layer, _markingPrototype.ID))
+        if (GetSelectedMarking() is { } selected) // Arcane-Edit: _markingsModel.IsMarkingSelected(_organ, _layer, _markingPrototype.ID) > GetSelectedMarking() is { } selected
         {
-            if (!_markingsModel.TryDeselectMarking(_organ, _layer, _markingPrototype.ID))
+            if (!_markingsModel.TryDeselectMarking(_organ, _layer, selected.MarkingId)) // Arcane-Edit: _markingPrototype.ID > selected.MarkingId
             {
                 SelectButton.Pressed = true;
             }
@@ -152,7 +176,7 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
         if (_colorSliders is not null)
             return;
 
-        if (_markingsModel.GetMarking(_organ, _layer, _markingPrototype.ID) is not { } marking)
+        if (GetSelectedMarking() is not { } marking) // Arcane-Edit: _markingsModel.GetMarking(_organ, _layer, _markingPrototype.ID) > GetSelectedMarking()
             return;
 
         _colorSliders = new();
@@ -194,10 +218,54 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
 
                 _lastColorUpdate = now;
                 // </Trauma>
-                _markingsModel.TrySetMarkingColor(_organ, _layer, _markingPrototype.ID, colorIndex, selector.Color);
+                // Arcane-Edit-Start
+                if (GetSelectedMarking() is { } selected)
+                    _markingsModel.TrySetMarkingColor(_organ, _layer, selected.MarkingId, colorIndex, selector.Color);
+                // Arcane-Edit-End
             };
         }
+
+        // Arcane-Start
+        if (_markingPrototype.WingTipGradient && _markingsModel.WingGradientControls is { } gradient)
+        {
+            // The editor keeps the controls when changing profiles rebuilds the marking list.
+            gradient.Orphan();
+            ColorsContainer.AddChild(gradient);
+        }
+        // Arcane-End
     }
+
+    // Arcane-Start
+    private void OpenPixelPaint()
+    {
+        if (PixelPaintButton.Disabled || GetSelectedMarking() is not { } marking
+            || marking.MarkingId != _markingPrototype.ID
+            || _markingsModel.PixelPaintProfile?.Invoke() is not { } profile)
+            return;
+
+        PixelPaintButton.Disabled = true;
+        var gradient = _layer == HumanoidVisualLayers.Hair && profile.Customization.HairGradientEnabled
+            ? profile.Customization : null;
+        HairPaintSource.Read(_markingPrototype, _sprite, PixelPaintButton, gradient, source =>
+        {
+            PixelPaintButton.Disabled = false;
+            if (source != null && PixelPaintButton.Visible && IsInsideTree
+                && ReferenceEquals(profile, _markingsModel.PixelPaintProfile?.Invoke())
+                && GetSelectedMarking() is { } current && marking.Equals(current))
+                _markingsModel.OpenPixelPaint(_organ, _layer, marking, source);
+        });
+    }
+
+    private Marking? GetSelectedMarking()
+    {
+        if (_markingsModel.GetMarking(_organ, _layer, _markingPrototype.ID) is { } marking)
+            return marking;
+
+        return _markingManager.TryGetWaggingMarking(_markingPrototype.ID, out var animated)
+            ? _markingsModel.GetMarking(_organ, _layer, animated)
+            : null;
+    }
+    // Arcane-End
 
     public bool CheckMatchesSearch(string query)
     {

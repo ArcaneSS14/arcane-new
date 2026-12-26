@@ -15,6 +15,45 @@ public sealed partial class GraphicsTab : Control
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IClyde _clyde = default!;
 
+    // Arcane-Start
+    /// <summary>
+    /// Updates display and graphics labels and tooltips for the current language.
+    /// Unapplied settings are preserved.
+    /// </summary>
+    public void ReloadLocalization()
+    {
+        DisplayLabel.Text = Loc.GetString("ui-options-display-label");
+        FullscreenCheckBox.Text = Loc.GetString("ui-options-fullscreen");
+        VSyncCheckBox.Text = Loc.GetString("ui-options-vsync");
+        MaxFpsContainer.ToolTip = Loc.GetString("ui-options-max-fps-tooltip");
+        MaxFpsLabel.Text = Loc.GetString("ui-options-max-fps");
+        MaxFpsDisplayRateButton.Text = Loc.GetString("ui-options-max-fps-display-rate");
+        QualityLabel.Text = Loc.GetString("ui-options-quality-label");
+        DropDownLightingQuality.Title = Loc.GetString("ui-options-lighting-label");
+        DropDownLightingShaderQuality.Title = Loc.GetString("arcane-ui-options-lighting-shader-quality");
+        DropDownLightingHaloSamples.Title = Loc.GetString("arcane-ui-options-lighting-halo-samples");
+        DropDownParticleQuality.Title = Loc.GetString("ui-options-particles-label");
+        ViewportLowResCheckBox.Text = Loc.GetString("ui-options-vp-low-res");
+        ParallaxLowQualityCheckBox.Text = Loc.GetString("ui-options-parallax-low-quality");
+        AmbientOcclusionCheckBox.Text = Loc.GetString("ui-options-ambient-occlusion");
+        SharpnessSlider.Title = Loc.GetString("ui-options-sharpness");
+        InterfaceLabel.Text = Loc.GetString("ui-options-interface-label");
+        DropDownUIScale.Title = Loc.GetString("ui-options-scale-label");
+        ViewportStretchCheckBox.Text = Loc.GetString("ui-options-vp-stretch");
+        ViewportScaleSlider.Title = Loc.GetString("ui-options-vp-scale");
+        ViewportWidthSlider.Title = Loc.GetString("ui-options-vp-width");
+        IntegerScalingCheckBox.Text = Loc.GetString("ui-options-vp-integer-scaling");
+        IntegerScalingCheckBox.ToolTip = Loc.GetString("ui-options-vp-integer-scaling-tooltip");
+        DropDownFilterMode.Title = Loc.GetString("ui-options-filter-label");
+        ViewportVerticalFitCheckBox.Text = Loc.GetString("ui-options-vp-vertical-fit");
+        ViewportVerticalFitCheckBox.ToolTip = Loc.GetString("ui-options-vp-vertical-fit-tooltip");
+        MiscLabel.Text = Loc.GetString("ui-options-misc-label");
+        FpsCounterCheckBox.Text = Loc.GetString("ui-options-fps-counter");
+        Control.ReloadLocalization();
+    }
+
+    // Arcane-End
+
     public GraphicsTab()
     {
         IoCManager.InjectDependencies(this);
@@ -25,6 +64,11 @@ public sealed partial class GraphicsTab : Control
         Control.AddOptionCheckBox(CCVars.AmbientOcclusion, AmbientOcclusionCheckBox);
         Control.AddOption(new OptionFullscreen(Control, _cfg, FullscreenCheckBox));
         Control.AddOption(new OptionLightingQuality(Control, _cfg, DropDownLightingQuality));
+        Control.AddOption(new OptionLightingShaderQuality(Control, _cfg, DropDownLightingShaderQuality, UpdateHaloSamplesVisibility)); // Arcane
+        Control.AddOption(new OptionLightingHaloSamples(Control, _cfg, DropDownLightingHaloSamples));
+
+        DropDownLightingShaderQuality.Button.OnItemSelected += _ => UpdateHaloSamplesVisibility();
+
         Control.AddOption(new OptionParticleQuality(Control, _cfg, DropDownParticleQuality)); // Starfall: Particle quality.
 
         Control.AddOptionSlider(
@@ -40,21 +84,25 @@ public sealed partial class GraphicsTab : Control
             [
                 new OptionDropDownCVar<float>.ValueOption(
                     0f,
-                    Loc.GetString("ui-options-scale-auto", ("scale", UserInterfaceManager.DefaultUIScale))),
-                new OptionDropDownCVar<float>.ValueOption(0.75f, Loc.GetString("ui-options-scale-75")),
-                new OptionDropDownCVar<float>.ValueOption(1.00f, Loc.GetString("ui-options-scale-100")),
-                new OptionDropDownCVar<float>.ValueOption(1.25f, Loc.GetString("ui-options-scale-125")),
-                new OptionDropDownCVar<float>.ValueOption(1.50f, Loc.GetString("ui-options-scale-150")),
-                new OptionDropDownCVar<float>.ValueOption(1.75f, Loc.GetString("ui-options-scale-175")),
-                new OptionDropDownCVar<float>.ValueOption(2.00f, Loc.GetString("ui-options-scale-200")),
+                    // Arcane-Edit-Start: resolve labels in the current culture
+                    () => Loc.GetString("ui-options-scale-auto", ("scale", UserInterfaceManager.DefaultUIScale))),
+                new OptionDropDownCVar<float>.ValueOption(0.75f, () => Loc.GetString("ui-options-scale-75")),
+                new OptionDropDownCVar<float>.ValueOption(1.00f, () => Loc.GetString("ui-options-scale-100")),
+                new OptionDropDownCVar<float>.ValueOption(1.25f, () => Loc.GetString("ui-options-scale-125")),
+                new OptionDropDownCVar<float>.ValueOption(1.50f, () => Loc.GetString("ui-options-scale-150")),
+                new OptionDropDownCVar<float>.ValueOption(1.75f, () => Loc.GetString("ui-options-scale-175")),
+                new OptionDropDownCVar<float>.ValueOption(2.00f, () => Loc.GetString("ui-options-scale-200")),
+                    // Arcane-Edit-End
             ]);
 
         Control.AddOptionDropDown(
             CCVars.ViewportScalingFilterMode,
             DropDownFilterMode,
             [
-                new OptionDropDownCVar<string>.ValueOption("nearest", Loc.GetString("ui-options-filter-nearest")),
-                new OptionDropDownCVar<string>.ValueOption("bilinear", Loc.GetString("ui-options-filter-bilinear")),
+                // Arcane-Edit-Start: resolve labels in the current culture
+                new OptionDropDownCVar<string>.ValueOption("nearest", () => Loc.GetString("ui-options-filter-nearest")),
+                new OptionDropDownCVar<string>.ValueOption("bilinear", () => Loc.GetString("ui-options-filter-bilinear")),
+                // Arcane-Edit-End
             ]);
 
         var vpStretch = Control.AddOptionCheckBox(CCVars.ViewportStretch, ViewportStretchCheckBox);
@@ -91,6 +139,7 @@ public sealed partial class GraphicsTab : Control
         UpdateViewportWidthRange();
         UpdateViewportSettingsVisibility();
         UpdateMaxFpsEnabled();
+        UpdateHaloSamplesVisibility();
     }
 
     private void UpdateMaxFpsEnabled()
@@ -99,6 +148,12 @@ public sealed partial class GraphicsTab : Control
         MaxFpsInput.Disabled = vSync;
         MaxFpsDisplayRateButton.Disabled = vSync || _clyde.GetMainWindowMonitor() == null;
         MaxFpsContainer.Modulate = vSync ? Color.FromHex("#FFFFFF80") : Color.White;
+    }
+
+    private void UpdateHaloSamplesVisibility()
+    {
+        // Показываем выбор количества выборок только когда выбран режим Strong (id == 2) // Arcane
+        DropDownLightingHaloSamples.Visible = DropDownLightingShaderQuality.Button.SelectedId == 2;
     }
 
     private void SetMaxFpsToDisplayRate()
@@ -145,10 +200,13 @@ public sealed partial class GraphicsTab : Control
             _cfg = cfg;
             _dropDown = dropDown;
             var button = dropDown.Button;
-            button.AddItem(Loc.GetString("ui-options-lighting-very-low"), QualityVeryLow);
-            button.AddItem(Loc.GetString("ui-options-lighting-low"), QualityLow);
-            button.AddItem(Loc.GetString("ui-options-lighting-medium"), QualityMedium);
-            button.AddItem(Loc.GetString("ui-options-lighting-high"), QualityHigh);
+            // Arcane-Edit-Start: populate labels through the shared refresh path.
+            button.AddItem(string.Empty, QualityVeryLow);
+            button.AddItem(string.Empty, QualityLow);
+            button.AddItem(string.Empty, QualityMedium);
+            button.AddItem(string.Empty, QualityHigh);
+            // Arcane-Edit-End
+            ReloadLocalization(); // Arcane
             button.OnItemSelected += OnOptionSelected;
         }
 
@@ -157,6 +215,16 @@ public sealed partial class GraphicsTab : Control
             _dropDown.Button.SelectId(obj.Id);
             ValueChanged();
         }
+
+        // Arcane-Start
+        public override void ReloadLocalization()
+        {
+            _dropDown.Button.SetItemText(_dropDown.Button.GetIdx(QualityVeryLow), Loc.GetString("ui-options-lighting-very-low"));
+            _dropDown.Button.SetItemText(_dropDown.Button.GetIdx(QualityLow), Loc.GetString("ui-options-lighting-low"));
+            _dropDown.Button.SetItemText(_dropDown.Button.GetIdx(QualityMedium), Loc.GetString("ui-options-lighting-medium"));
+            _dropDown.Button.SetItemText(_dropDown.Button.GetIdx(QualityHigh), Loc.GetString("ui-options-lighting-high"));
+        }
+        // Arcane-End
 
         public override void LoadValue()
         {
@@ -221,6 +289,161 @@ public sealed partial class GraphicsTab : Control
             return QualityHigh;
         }
     }
+
+        private sealed class OptionLightingHaloSamples : BaseOption
+    {
+        private const string CVarName = "light.halo.samples";
+        private const int SamplesLow = 16;
+        private const int SamplesMedium = 32;
+        private const int SamplesHigh = 64;
+        private const int SamplesDefault = SamplesHigh;
+
+        private readonly IConfigurationManager _cfg;
+        private readonly OptionDropDown _dropDown;
+
+        public OptionLightingHaloSamples(
+            OptionsTabControlRow controller,
+            IConfigurationManager cfg,
+            OptionDropDown dropDown) : base(controller)
+        {
+            _cfg = cfg;
+            _dropDown = dropDown;
+
+            var button = dropDown.Button;
+            button.AddItem(string.Empty, SamplesLow);
+            button.AddItem(string.Empty, SamplesMedium);
+            button.AddItem(string.Empty, SamplesHigh);
+            ReloadLocalization();
+            button.OnItemSelected += OnOptionSelected;
+        }
+
+        private void OnOptionSelected(OptionButton.ItemSelectedEventArgs args)
+        {
+            _dropDown.Button.SelectId(args.Id);
+            ValueChanged();
+        }
+
+        public override void ReloadLocalization()
+        {
+            var button = _dropDown.Button;
+            button.SetItemText(button.GetIdx(SamplesLow), Loc.GetString("arcane-ui-options-lighting-halo-samples-16"));
+            button.SetItemText(button.GetIdx(SamplesMedium), Loc.GetString("arcane-ui-options-lighting-halo-samples-32"));
+            button.SetItemText(button.GetIdx(SamplesHigh), Loc.GetString("arcane-ui-options-lighting-halo-samples-64"));
+        }
+
+        public override void LoadValue()
+        {
+            var value = _cfg.GetCVar<int>(CVarName);
+            var selected = NormalizeSamples(value); // Arcane-Edit: value switch > NormalizeSamples(value)
+            _dropDown.Button.SelectId(selected);
+        }
+
+        public override void SaveValue()
+        {
+            if (_dropDown.Button.SelectedId is SamplesLow or SamplesMedium or SamplesHigh)
+                _cfg.SetCVar(CVarName, _dropDown.Button.SelectedId);
+        }
+
+        public override void ResetToDefault()
+        {
+            _dropDown.Button.SelectId(SamplesDefault);
+        }
+
+        public override bool IsModified()
+        {
+            return _dropDown.Button.SelectedId != NormalizeSamples(_cfg.GetCVar<int>(CVarName)); // Arcane-Edit: compare with raw CVar > compare with normalized CVar
+        }
+
+        public override bool IsModifiedFromDefault()
+        {
+            return _dropDown.Button.SelectedId != SamplesDefault;
+        }
+
+        // Arcane-Start
+        private static int NormalizeSamples(int value) => value switch
+        {
+            <= 24 => SamplesLow,
+            <= 48 => SamplesMedium,
+            _ => SamplesHigh,
+        };
+        // Arcane-End
+    }
+
+    // Arcane-Start
+    private sealed class OptionLightingShaderQuality : BaseOption
+    {
+        private const string CVarName = "light.shader_highlights.quality";
+        private const int QualityNone = 0;
+        private const int QualitySilly = 1;
+        private const int QualityStrong = 2;
+        private const int QualityDefault = QualityStrong;
+
+        private readonly IConfigurationManager _cfg;
+        private readonly OptionDropDown _dropDown;
+        private readonly Action _onValueChanged;
+
+        public OptionLightingShaderQuality(
+            OptionsTabControlRow controller,
+            IConfigurationManager cfg,
+            OptionDropDown dropDown,
+            Action onValueChanged) : base(controller)
+        {
+            _cfg = cfg;
+            _dropDown = dropDown;
+            _onValueChanged = onValueChanged;
+
+            var button = dropDown.Button;
+            button.AddItem(string.Empty, QualityNone);
+            button.AddItem(string.Empty, QualitySilly);
+            button.AddItem(string.Empty, QualityStrong);
+            ReloadLocalization();
+            button.OnItemSelected += OnOptionSelected;
+        }
+
+        private void OnOptionSelected(OptionButton.ItemSelectedEventArgs args)
+        {
+            _dropDown.Button.SelectId(args.Id);
+            ValueChanged();
+        }
+
+        public override void ReloadLocalization()
+        {
+            var button = _dropDown.Button;
+            button.SetItemText(button.GetIdx(QualityNone), Loc.GetString("arcane-ui-options-lighting-shader-quality-none"));
+            button.SetItemText(button.GetIdx(QualitySilly), Loc.GetString("arcane-ui-options-lighting-shader-quality-silly"));
+            button.SetItemText(button.GetIdx(QualityStrong), Loc.GetString("arcane-ui-options-lighting-shader-quality-strong"));
+        }
+
+        public override void LoadValue()
+        {
+            var value = _cfg.GetCVar<int>(CVarName);
+            _dropDown.Button.SelectId(value is >= QualityNone and <= QualityStrong ? value : QualityDefault);
+            _onValueChanged();
+        }
+
+        public override void SaveValue()
+        {
+            if (_dropDown.Button.SelectedId is >= QualityNone and <= QualityStrong)
+                _cfg.SetCVar(CVarName, _dropDown.Button.SelectedId);
+        }
+
+        public override void ResetToDefault()
+        {
+            _dropDown.Button.SelectId(QualityDefault);
+            _onValueChanged();
+        }
+
+        public override bool IsModified()
+        {
+            return _dropDown.Button.SelectedId != _cfg.GetCVar<int>(CVarName);
+        }
+
+        public override bool IsModifiedFromDefault()
+        {
+            return _dropDown.Button.SelectedId != QualityDefault;
+        }
+    }
+    // Arcane-End
 
     private sealed class OptionFullscreen : BaseOptionCVar<int>
     {

@@ -1,0 +1,115 @@
+- type: listing
+  id: NukeOpsUplinkTacticalDeniabilityImplanter
+  name: uplink-tactical-deniability-implanter-name
+  description: uplink-tactical-deniability-implanter-desc
+  icon: { sprite: /Textures/Actions/Implants/implants.rsi, state: explosive }
+  productEntity: TacticalDeniabilityImplanter
+  cost:
+    Telecrystal: 30
+  categories:
+  - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
+
+- type: listing
+  id: UplinkAutosurgeonArmElectrification
+  name: uplink-autosurgeon-arm-electrification-name
+  description: uplink-autosurgeon-arm-electrification-desc
+  icon: { sprite: _Arcane/Objects/Weapons/Melee/arm_electrode.rsi, state: elecarm }
+  productEntity: AutosurgeonArmElectrification
+  cost:
+    Telecrystal: 35
+  categories:
+  - UplinkImplants
+
+- type: listing
+  id: UplinkAutosurgeonLeftLaserArm
+  name: uplink-autosurgeon-left-laser-arm-name
+  description: uplink-autosurgeon-laser-arm-desc
+  icon: { sprite: _Arcane/Mobs/Species/Cybernetics/arm_modules.rsi, state: arm_laser }
+  productEntity: AutosurgeonLeftLaserArm
+  cost:
+    Telecrystal: 50
+  categories:
+  - UplinkJob
+  conditions:
+  - !type:BuyerJobCondition
+    whitelist:
+    - Roboticist
+
+- type: listing
+  id: UplinkAutosurgeonRightLaserArm
+  name: uplink-autosurgeon-right-laser-arm-name
+  description: uplink-autosurgeon-laser-arm-desc
+  icon: { sprite: _Arcane/Mobs/Species/Cybernetics/arm_modules.rsi, state: arm_laser }
+  productEntity: AutosurgeonRightLaserArm
+  cost:
+    Telecrystal: 50
+  categories:
+  - UplinkJob
+  conditions:
+  - !type:BuyerJobCondition
+    whitelist:
+    - Roboticist
+
+- type: listing
+  id: NukeOpsUplinkAutosurgeonCnsRebooter
+  name: uplink-autosurgeon-cns-rebooter-name
+  description: uplink-autosurgeon-cns-rebooter-desc
+  icon: { sprite: _Arcane/Mobs/Species/Cybernetics/organs.rsi, state: brain_implant_rebooter }
+  productEntity: AutosurgeonCnsRebooter
+  cost:
+    Telecrystal: 40
+  categories:
+  - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
+
+- type: listing
+  id: NukeOpsUplinkAutosurgeonAntiDrop
+  name: uplink-autosurgeon-anti-drop-name
+  description: uplink-autosurgeon-anti-drop-desc
+  icon: { sprite: _Arcane/Mobs/Species/Cybernetics/organs.rsi, state: brain_implant_antidrop }
+  productEntity: AutosurgeonAntiDrop
+  cost:
+    Telecrystal: 30
+  categories:
+  - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
+
+- type: listing
+  id: NukeOpsUplinkAutosurgeonReviver
+  name: uplink-autosurgeon-reviver-name
+  description: uplink-autosurgeon-reviver-desc
+  icon: { sprite: _Arcane/Mobs/Species/Cybernetics/organs.rsi, state: reviver_implant }
+  productEntity: AutosurgeonReviver
+  cost:
+    Telecrystal: 40
+  categories:
+  - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
+
+- type: listing
+  id: UplinkAutosurgeonUpgradedHerculean
+  name: uplink-autosurgeon-upgraded-herculean-name
+  description: uplink-autosurgeon-upgraded-herculean-desc
+  icon: { sprite: _Arcane/Mobs/Species/Cybernetics/organs.rsi, state: herculean_implant }
+  productEntity: AutosurgeonUpgradedHerculean
+  cost:
+    Telecrystal: 40
+  categories:
+  - UplinkImplants

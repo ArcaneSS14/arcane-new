@@ -17,6 +17,7 @@ using Content.Shared.Roles.Components;
 using Content.Shared.Roles.Jobs;
 using Content.Shared.Store;
 using Content.Shared.Verbs;
+using Content.Trauma.Common.Spy;
 using Content.Trauma.Shared.Roles;
 using Content.Trauma.Shared.Spy.Ui;
 using Content.Trauma.Shared.Wizard.FadingTimedDespawn;
@@ -25,6 +26,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Content.Trauma.Shared.Areas; // Arcane
 
 namespace Content.Trauma.Shared.Spy;
 
@@ -44,6 +46,7 @@ public sealed partial class SpyUplinkSystem : EntitySystem
     [Dependency] private SharedJobSystem _job = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedFadingTimedDespawnSystem _fadeDespawn = default!;
+    [Dependency] private AreaSystem _area = default!; // Arcane
 
     [SubscribeLocalEvent]
     private void OnMapInit(Entity<SpyUplinkComponent> ent, ref MapInitEvent args)
@@ -52,7 +55,13 @@ public sealed partial class SpyUplinkSystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
-    private void OnAfterAutoHandleState(Entity<SpyRuleComponent> ent, ref AfterAutoHandleStateEvent args)
+    private void OnUplinkHandleState(Entity<SpyUplinkComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        RefreshUi(ent.Owner);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnRuleHandleState(Entity<SpyRuleComponent> ent, ref AfterAutoHandleStateEvent args)
     {
         RefreshUi();
     }
@@ -60,15 +69,49 @@ public sealed partial class SpyUplinkSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnStateAttempt(Entity<SpyUplinkComponent> ent, ref ComponentGetStateAttemptEvent args)
     {
-        args.Cancelled = !CanGetState(args.Player);
+        args.Cancelled = args.Player is { } player && !HasSpyAccess(player); // Arcane-Edit: Reward/viewer exceptions > spy role; replay unchanged.
     }
 
-    private bool CanGetState(ICommonSession? player)
+    // Arcane-Edit-Start: Unclaimed rewards do not grant access to non-spies.
+    private bool HasSpyAccess(ICommonSession? player)
     {
-        if (player is null || !_mind.TryGetMind(player.UserId, out var mind))
-            return true;
+        return player is { } && _mind.TryGetMind(player.UserId, out var mind) &&
+               TryGetSpyRoleMind(mind.Value) != null;
+    }
+    // Arcane-Edit-End
 
-        return TryGetSpyRoleMind(mind.Value) != null;
+    // Arcane-Start
+    [SubscribeLocalEvent]
+    private void OnSpyUiAttempt(Entity<PdaComponent> ent, ref BoundUserInterfaceMessageAttempt args)
+    {
+        if (args.UiKey is SpyUplinkUiKey.Key &&
+            (!HasComp<SpyUplinkComponent>(ent) || TryGetSpyRole(args.Actor) == null))
+        {
+            args.Cancel();
+        }
+    }
+
+    [SubscribeLocalEvent]
+    private void OnSpyUiRange(Entity<PdaComponent> ent, ref BoundUserInterfaceCheckRangeEvent args)
+    {
+        if (args.UiKey is SpyUplinkUiKey.Key &&
+            (!HasComp<SpyUplinkComponent>(ent) || TryGetSpyRole(args.Actor) == null))
+        {
+            args.Result = BoundUserInterfaceRangeResult.Fail;
+        }
+    }
+
+    [SubscribeLocalEvent]
+    private void OnSpyUplinkShutdown(Entity<SpyUplinkComponent> ent, ref ComponentShutdown args)
+    {
+        _ui.CloseUi(ent.Owner, SpyUplinkUiKey.Key);
+    }
+    // Arcane-End
+
+    [SubscribeLocalEvent]
+    private void OnCanAccess(Entity<SpyUplinkComponent> ent, ref SpyUplinkAccessAttemptEvent args)
+    {
+        args.CanAccess = HasSpyAccess(args.Player); // Arcane-Edit: CanGetState > HasSpyAccess
     }
 
     [SubscribeLocalEvent]
@@ -99,7 +142,8 @@ public sealed partial class SpyUplinkSystem : EntitySystem
         _audio.PlayPredicted(ent.Comp.StealEndSound, ent, args.User);
 
         var reward = bounty.Reward;
-        role.Comp2.AvailableRewards.Add(reward);
+        ent.Comp.AvailableRewards.Add(reward);
+        Dirty(ent);
 
         RefreshUi(ent.Owner);
 
@@ -152,22 +196,17 @@ public sealed partial class SpyUplinkSystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
-    private void OnGetVerb(Entity<SpyUplinkComponent> ent, ref GetVerbsEvent<Verb> args)
+    private void OnShowUplink(Entity<SpyUplinkComponent> ent, ref PdaShowSpyUplinkMessage args)
     {
-        if (!args.CanComplexInteract || !args.CanInteract || !args.CanAccess)
+        var user = args.Actor;
+
+        if (CompOrNull<ActorComponent>(user)?.PlayerSession is not { } session)
             return;
 
-        var user = args.User;
-
-        if (TryGetSpyRule(user) is not { } rule)
+        if (!HasSpyAccess(session)) // Arcane-Edit: CanGetState > HasSpyAccess
             return;
 
-        args.Verbs.Add(new Verb
-        {
-            Priority = 20,
-            Act = () => OpenUi(user, ent, rule),
-            Text = Loc.GetString("spy-uplink-open-verb"),
-        });
+        ToggleUi(user, ent); // Arcane-Edit: OpenUi > ToggleUi
     }
 
     [SubscribeLocalEvent]
@@ -228,12 +267,21 @@ public sealed partial class SpyUplinkSystem : EntitySystem
             if (ent.Owner == oldUplink)
                 return;
 
-            if (Exists(oldUplink))
-                RemCompDeferred<SpyUplinkComponent>(oldUplink);
+            if (Exists(oldUplink) && TryComp(oldUplink, out SpyUplinkComponent? oldUplinkComp))
+            {
+                if (oldUplinkComp.AvailableRewards.Count == 0)
+                    RemCompDeferred(oldUplink, oldUplinkComp);
+                else
+                {
+                    oldUplinkComp.OwnerMind = null;
+                    Dirty(oldUplink, oldUplinkComp);
+                }
+            }
         }
 
         var uplink = EnsureComp<SpyUplinkComponent>(ent);
         uplink.OwnerMind = mind;
+        uplink.Rule = role.Comp2.Rule;
         Dirty(ent, uplink);
 
         role.Comp2.OwnedUplink = ent;
@@ -243,10 +291,7 @@ public sealed partial class SpyUplinkSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnCollectReward(Entity<SpyUplinkComponent> ent, ref SpyRewardSelectedMessage args)
     {
-        if (!_mind.TryGetMind(args.Actor, out var mind, out _) ||
-            TryGetSpyRoleMind(mind) is not { } role ||
-            TryGetSpyRule(role.Comp2) is not { } rule ||
-            !role.Comp2.AvailableRewards.Contains(args.Id))
+        if (TryGetSpyRole(args.Actor) == null || !ent.Comp.AvailableRewards.Contains(args.Id)) // Arcane-Edit: Reward check > role and reward checks.
             return;
 
         ListingPrototype? listingProto = null;
@@ -260,15 +305,22 @@ public sealed partial class SpyUplinkSystem : EntitySystem
         else if (args.Id == args.Listing)
             listingProto = ProtoMan.Index(args.Listing);
 
-        role.Comp2.AvailableRewards.Remove(args.Id);
-
+        // Arcane-Edit-Start: Validate the selection before consuming its reward
         if (listingProto is not { } proto)
             return;
+
+        ent.Comp.AvailableRewards.Remove(args.Id);
+        Dirty(ent);
+        RefreshUi(ent.Owner);
+        // Arcane-Edit-End
 
         var product = PredictedSpawnAtPosition(proto.ProductEntity, Transform(args.Actor).Coordinates);
         _hands.PickupOrDrop(args.Actor, product);
 
         if (_net.IsClient)
+            return;
+
+        if (!_mind.TryGetMind(args.Actor, out var mind, out _) || ent.Comp.Rule is not { } rule)
             return;
 
         // Raise purchase event so that listing appears in roundend screen
@@ -351,12 +403,9 @@ public sealed partial class SpyUplinkSystem : EntitySystem
         Dirty(uplink, scanner);
     }
 
-    private void OpenUi(EntityUid user, EntityUid uplink, Entity<SpyRuleComponent?> rule)
+    private void ToggleUi(EntityUid user, EntityUid uplink) // Arcane-Edit: OpenUi > ToggleUi
     {
-        if (!Resolve(rule, ref rule.Comp))
-            return;
-
-        _ui.OpenUi(uplink, SpyUplinkUiKey.Key, user);
+        _ui.TryToggleUi(uplink, SpyUplinkUiKey.Key, user); // Arcane-Edit: OpenUi > TryToggleUi
         RefreshUi(uplink);
     }
 
@@ -465,6 +514,13 @@ public sealed partial class SpyUplinkSystem : EntitySystem
             }
         }
 
-        return false;
+        // Arcane-Edit-Start: Preserve the exact location when the specified machine was rebuilt
+        return bounty.ReplaceableTargets is { } replacements &&
+               bounty.Protos is { } replacementProtos &&
+               Prototype(uid)?.ID is { } replacementProto && replacementProtos.Contains(replacementProto) &&
+               Transform(uid).Anchored &&
+               _area.GetArea(uid) is { } area && replacements.TryGetValue(GetNetEntity(area), out var original) &&
+               (!TryGetEntity(original, out var previous) || TerminatingOrDeleted(previous));
+        // Arcane-Edit-End
     }
 }

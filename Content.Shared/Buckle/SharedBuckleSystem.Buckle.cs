@@ -87,6 +87,14 @@ public abstract partial class SharedBuckleSystem
         if (args.Cancelled || !ent.Comp.Buckled)
             return;
 
+        // Arcane-Start: others can't pull a buckled entity off its strap
+        if (args.Puller != ent.Owner)
+        {
+            args.Cancel();
+            return;
+        }
+        // Arcane-End
+
         if (!CanUnbuckle(ent!, args.Puller, false))
             args.Cancel();
     }
@@ -146,7 +154,7 @@ public abstract partial class SharedBuckleSystem
             return;
         }
 
-        var delta = (xform.LocalPosition - strapComp.BuckleOffset).LengthSquared();
+        var delta = (xform.LocalPosition - GetBuckleOffset(strapComp, buckle.Owner)).LengthSquared(); // Arcane-Edit: per-entity offset
         if (delta > 1e-5)
             Unbuckle(buckle, (strapUid, strapComp), null);
     }
@@ -185,17 +193,31 @@ public abstract partial class SharedBuckleSystem
 
     private void OnBuckleUpdateCanMove(EntityUid uid, BuckleComponent component, UpdateCanMoveEvent args)
     {                            // Goobstation
-        if (component.Buckled && TryComp<StrapComponent>(component.BuckledTo, out var strap) && strap.BlockMovement)
+        // Arcane-Start: straps may veto rider movement based on their current state.
+        if (component.BuckledTo is not { } strapUid || !TryComp<StrapComponent>(strapUid, out var strap))
+            return;
+
+        if (strap.BlockMovement)
+        {
             args.Cancel();
+            return;
+        }
+
+        var attempt = new StrapRiderMoveAttemptEvent(args);
+        RaiseLocalEvent(strapUid, ref attempt);
+        // Arcane-End
     }
 
     // WD EDIT START
     private void OnUnbuckleDoAfter(EntityUid uid, BuckleComponent component, UnbuckleDoAfterEvent args)
     {
-        if (args.Cancelled || !CanUnbuckle((uid, component), uid, true, out var strap))
+        if (args.Cancelled || args.Handled ||
+            args.Target != component.BuckledTo ||
+            !CanUnbuckle((uid, component), uid, true, out var strap))
             return;
 
         Unbuckle((uid, component), strap, uid);
+        args.Handled = true; // Arcane
     }
     // WD EDIT END
 
@@ -209,6 +231,7 @@ public abstract partial class SharedBuckleSystem
         if (TryComp(buckle.Comp.BuckledTo, out StrapComponent? old))
         {
             old.BuckledEntities.Remove(buckle);
+            old.BuckleOffsets.Remove(buckle); // Arcane
             Dirty(buckle.Comp.BuckledTo.Value, old);
         }
 
@@ -389,7 +412,7 @@ public abstract partial class SharedBuckleSystem
         _rotationVisuals.SetHorizontalAngle(buckle.Owner, strap.Comp.Rotation);
 
         var xform = Transform(buckle);
-        var coords = new EntityCoordinates(strap, strap.Comp.BuckleOffset);
+        var coords = new EntityCoordinates(strap, GetBuckleOffset(strap.Comp, buckle.Owner)); // Arcane-Edit: per-entity offset
         _transform.SetCoordinates(buckle, xform, coords, rotation: Angle.Zero);
 
         _joints.SetRelay(buckle, strap);
@@ -445,7 +468,12 @@ public abstract partial class SharedBuckleSystem
         // WD EDIT START
         if (buckle.Owner == user && strap.Comp.SelfUnBuckleDelay != TimeSpan.Zero)
         {
-            var doAfter = new DoAfterArgs(EntityManager, buckle.Owner, strap.Comp.SelfUnBuckleDelay, new UnbuckleDoAfterEvent(), buckle.Owner);
+            var doAfter = new DoAfterArgs(EntityManager, buckle.Owner, strap.Comp.SelfUnBuckleDelay, new UnbuckleDoAfterEvent(),
+                buckle.Owner, target: strap.Owner) // Arcane: Keep the action tied to this strap
+            {
+                BreakOnMove = true,
+                BreakOnDamage = true,
+            };
             return _doAfter.TryStartDoAfter(doAfter);
         }
         // WD EDIT END
@@ -481,6 +509,7 @@ public abstract partial class SharedBuckleSystem
 
         _audio.PlayPredicted(strap.Comp.UnbuckleSound, strap, user);
 
+        var buckleOffset = GetBuckleOffset(strap.Comp, buckle.Owner); // Arcane
         SetBuckledTo(buckle, null);
 
         var buckleXform = Transform(buckle);
@@ -495,10 +524,12 @@ public abstract partial class SharedBuckleSystem
             _transform.SetWorldRotationNoLerp((buckle, buckleXform), oldBuckledToWorldRot);
 
             // TODO: This is doing 4 moveevents this is why I left the warning in, if you're going to remove it make it only do 1 moveevent.
-            if (strap.Comp.BuckleOffset != Vector2.Zero)
+            // Arcane-Edit-Start: per-entity offset
+            if (buckleOffset != Vector2.Zero)
             {
-                _transform.SetCoordinates(buckle, buckleXform, oldBuckledXform.Coordinates.Offset(strap.Comp.BuckleOffset));
+                _transform.SetCoordinates(buckle, buckleXform, oldBuckledXform.Coordinates.Offset(buckleOffset));
             }
+            // Arcane-Edit-End
         }
 
         _rotationVisuals.ResetHorizontalAngle(buckle.Owner);

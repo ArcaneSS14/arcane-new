@@ -407,3 +407,14 @@ ui-options-admin-overlay-ghost-hide-distance = Ghost overlay hide range from mou
 
 ui-options-admin-strip-overlay-title = Strip Overlay
 ui-options-admin-strip-overlay-setting = Show strip overlay by default
+
+# Arcane-Start
+arcane-ui-options-lighting-shader-quality = Lighting Shader Quality:
+arcane-ui-options-lighting-shader-quality-none = None
+arcane-ui-options-lighting-shader-quality-silly = Silly
+arcane-ui-options-lighting-shader-quality-strong = Strong
+arcane-ui-options-lighting-halo-samples = Lighting Halo Samples:
+arcane-ui-options-lighting-halo-samples-16 = 16 (Sharp / Max FPS)
+arcane-ui-options-lighting-halo-samples-32 = 32 (Medium)
+arcane-ui-options-lighting-halo-samples-64 = 64 (Smooth)
+# Arcane-End

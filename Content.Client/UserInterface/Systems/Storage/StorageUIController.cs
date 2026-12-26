@@ -23,6 +23,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Configuration;
 using Robust.Shared.Input;
 using Robust.Shared.Timing;
+using Content.Client.UserInterface.Motion; // Arcane
 
 namespace Content.Client.UserInterface.Systems.Storage;
 
@@ -176,6 +177,10 @@ public sealed partial class StorageUIController : UIController, IOnSystemChanged
         }
 
         _ui.RegisterControl(sBui, window);
+        // Arcane-Start
+        if (StaticStorageUIEnabled)
+            UIManager.GetUIController<UiMotionUIController>().AnimateWindow(window);
+        // Arcane-End
         return window;
     }
 
@@ -200,6 +205,18 @@ public sealed partial class StorageUIController : UIController, IOnSystemChanged
 
         if (type != KeyEventType.Down)
             return;
+
+        // Arcane-Start
+        // Let the action button consume its pin binding before storage rotation handles the raw mouse key.
+        if (keyEvent.Key == Keyboard.Key.MouseMiddle)
+        {
+            for (var control = UIManager.CurrentlyHovered; control != null; control = control.Parent)
+            {
+                if (control is Content.Client.UserInterface.Systems.Actions.Controls.ActionButton)
+                    return;
+            }
+        }
+        // Arcane-End
 
         //todo there's gotta be a method for this in InputManager just expose it to content I BEG.
         if (!_input.TryGetKeyBinding(ContentKeyFunctions.RotateStoredItem, out var binding))

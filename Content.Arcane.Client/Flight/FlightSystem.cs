@@ -17,12 +17,20 @@ using Content.Arcane.Client.Flight.Components;
 namespace Content.Arcane.Client.Flight;
 public sealed partial class FlightSystem : SharedFlightSystem
 {
+    [Dependency] private MiliraWingAnimationSystem _miliraWings = default!;
+
     [SubscribeLocalEvent]
     private void OnToggleFlightVisuals(ToggleFlightVisualsEvent args)
     {
-        if (!TryGetEntity(args.Uid, out var uid)
-            || !TryComp<FlightComponent>(uid, out var flight))
+        if (!TryGetEntity(args.Uid, out var uid))
             return;
+
+        if (!TryComp<FlightComponent>(uid, out var flight))
+        {
+            if (!args.IsFlying)
+                RemComp<FlightVisualsComponent>(uid.Value);
+            return;
+        }
 
         HandleFlightToggle(uid.Value, flight, args.IsFlying, args.IsAnimated);
     }
@@ -31,13 +39,27 @@ public sealed partial class FlightSystem : SharedFlightSystem
     private void OnFlight(EntityUid uid, FlightComponent component, FlightEvent args) =>
         HandleFlightToggle(uid, component, args.IsFlying, component.IsAnimated);
 
+    [SubscribeLocalEvent]
+    private void OnFlightState(EntityUid uid, FlightComponent component, ref AfterAutoHandleStateEvent args)
+    {
+        HandleFlightToggle(uid, component, component.On, component.IsAnimated);
+        _miliraWings.SyncWingVisuals((uid, component));
+    }
+
     private void HandleFlightToggle(EntityUid uid,
         FlightComponent component,
         bool isFlying,
         bool isAnimated)
     {
-        if (!TryComp<SpriteComponent>(uid, out var sprite)
-            || !isAnimated)
+        if (!isFlying || !isAnimated)
+        {
+            RemComp<FlightVisualsComponent>(uid);
+            return;
+        }
+
+        if (component.AnimationKey == "default"
+            || HasComp<FlightVisualsComponent>(uid)
+            || !TryComp<SpriteComponent>(uid, out var sprite))
             return;
 
         int? targetLayer = null;
@@ -48,24 +70,16 @@ public sealed partial class FlightSystem : SharedFlightSystem
                 return;
         }
 
-        if (isFlying
-            && isAnimated
-            && component.AnimationKey != "default"
-            && !HasComp<FlightVisualsComponent>(uid))
+        var comp = new FlightVisualsComponent
         {
-            var comp = new FlightVisualsComponent
-            {
-                AnimateLayer = component.IsLayerAnimated,
-                AnimationKey = component.AnimationKey,
-                Multiplier = component.ShaderMultiplier,
-                Offset = component.ShaderOffset,
-                Speed = component.ShaderSpeed,
-                TargetLayer = targetLayer,
-            };
-            AddComp(uid, comp);
-        }
-        if (!isFlying)
-            RemComp<FlightVisualsComponent>(uid);
+            AnimateLayer = component.IsLayerAnimated,
+            AnimationKey = component.AnimationKey,
+            Multiplier = component.ShaderMultiplier,
+            Offset = component.ShaderOffset,
+            Speed = component.ShaderSpeed,
+            TargetLayer = targetLayer,
+        };
+        AddComp(uid, comp);
     }
 
     public int? GetAnimatedLayer(EntityUid uid, string targetLayer, SpriteComponent? sprite = null)

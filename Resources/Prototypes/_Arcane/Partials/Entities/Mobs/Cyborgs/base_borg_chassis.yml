@@ -1,0 +1,29 @@
+- type: entity
+  id: BaseBorgChassisNotIonStormable
+  components:
+  - type: SiliconStanding
+  - type: LanguageSpeaker
+    speaks:
+    - Dwarvish
+    - Karshan
+    - Miliran
+    understands:
+    - Dwarvish
+    - Karshan
+    - Miliran
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageMiliran: 2
+  - type: TTS
+    voice: Glados
+  - type: ActionGrant
+    actions:
+    - ActionTTSVoiceChange
+    - ActionOpenRadioChannels
+
+- type: entity
+  id: BaseBorgChassisSyndicate
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageCodespeak: 2

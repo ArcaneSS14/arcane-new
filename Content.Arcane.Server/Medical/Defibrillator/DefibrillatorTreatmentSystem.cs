@@ -57,7 +57,7 @@ public sealed partial class DefibrillatorTreatmentSystem : EntitySystem
             return;
         }
 
-        if (!wasDead || _rotting.IsRotten(ent) || HasComp<UnrevivableComponent>(ent) ||
+        if (!wasDead || (!args.IgnoreRot && _rotting.IsRotten(ent)) || HasComp<UnrevivableComponent>(ent) ||
             !TryComp<BloodstreamComponent>(ent, out var blood) ||
             !_solutions.ResolveSolution(ent.Owner, blood.BloodSolutionName, ref blood.BloodSolution, out var solution))
             return;

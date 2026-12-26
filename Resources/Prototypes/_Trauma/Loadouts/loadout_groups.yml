@@ -89,6 +89,7 @@
   - PatreonCatdere
   - PatreonSuperMage
   - PatreonDino
+  - PatreonElk77420
 
 # Bartender
 
@@ -133,7 +134,7 @@
   - DClassSatchel
   - DClassDuffel
   - DClassMessenger
-  - DClassElectropack
+  # - DClassElectropack # Arcane-Edit: enabled > disabled
 
 - type: loadoutGroup
   id: DClassNeck
@@ -180,4 +181,42 @@
   minLimit: 1
   maxLimit: 1
   loadouts:
+  - BlackEnvirogloves
+
+# Tram driver
+
+- type: loadoutGroup
+  id: TramDriverJobTrinkets
+  name: loadout-group-tramdriver-trinkets
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - SecWhistle
+  - Tramadol
+
+- type: loadoutGroup
+  id: TramDriverEnvirohelm
+  name: loadout-group-tramdriver-envirohelm
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - TramDriverEnvirohelm
+  - TramDriverEnvirohelmAlt
+
+- type: loadoutGroup
+  id: TramDriverEnvirosuit
+  name: loadout-group-tramdriver-envirosuit
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - TramDriverEnvirosuit
+  - TramDriverEnvirosuitAlt
+
+- type: loadoutGroup
+  id: TramDriverEnvirogloves
+  name: loadout-group-tramdriver-envirogloves
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - WhiteEnvirogloves
   - BlackEnvirogloves

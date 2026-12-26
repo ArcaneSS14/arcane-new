@@ -8,6 +8,7 @@ namespace Content.Shared.Administration
     {
         // System users
         public static NetUserId SystemUserId { get; } = new NetUserId(Guid.Empty);
+        public const ushort PlayerMessageLengthCap = 3000; // Arcane
 
         public override void Initialize()
         {
@@ -37,8 +38,12 @@ namespace Content.Shared.Administration
             public bool PlaySound { get; }
 
             public readonly bool AdminOnly;
+            // Arcane-Start
+            public int? RoundId { get; }
+            public string? HistoryText { get; set; }
+            // Arcane-End
 
-            public BwoinkTextMessage(NetUserId userId, NetUserId trueSender, string text, DateTime? sentAt = default, bool playSound = true, bool adminOnly = false)
+            public BwoinkTextMessage(NetUserId userId, NetUserId trueSender, string text, DateTime? sentAt = default, bool playSound = true, bool adminOnly = false, int? roundId = null) // Arcane-Edit: adminOnly > adminOnly, roundId
             {
                 SentAt = sentAt ?? DateTime.Now;
                 UserId = userId;
@@ -46,6 +51,7 @@ namespace Content.Shared.Administration
                 Text = text;
                 PlaySound = playSound;
                 AdminOnly = adminOnly;
+                RoundId = roundId; // Arcane
             }
         }
     }

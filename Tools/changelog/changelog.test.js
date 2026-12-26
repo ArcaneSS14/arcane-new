@@ -1,4 +1,3 @@
-// Arcane-Start
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -298,4 +297,3 @@ test("media ignores balanced inline code but keeps real Markdown links and image
         "Unmatched delimiter: ` https://example.org/visible.png"].join("\n");
     assert.deepEqual(getMedia(body), ["https://example.org/image.png", "https://example.org/video.mp4", "https://example.org/visible.png"]);
 });
-// Arcane-End

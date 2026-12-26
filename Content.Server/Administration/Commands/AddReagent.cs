@@ -6,6 +6,7 @@ using Content.Shared.FixedPoint;
 using Robust.Shared.Console;
 using Robust.Shared.Prototypes;
 using System.Linq;
+using Content.Shared.Localizations; // Arcane
 
 namespace Content.Server.Administration.Commands
 {
@@ -57,7 +58,7 @@ namespace Content.Server.Administration.Commands
                 return;
             }
 
-            if (!float.TryParse(args[3], out var quantityFloat))
+            if (!UserInputParser.TryFloat(args[3], out var quantityFloat)) // Arcane-Edit: accept either decimal separator in console input.
             {
                 shell.WriteLine($"Failed to parse quantity");
                 return;

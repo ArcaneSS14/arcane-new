@@ -1,8 +1,9 @@
 ghost-gui-pick-character-button = Pick Character
 
 ghost-character-window-title = Ghost Role Characters
+# Arcane-Edit-Start
 ghost-character-window-info =
-    For some ghost roles, you can choose a character
-    that you haven't played in this round.
-    This only affects crew reinforcements and ninjas.
+    For crew reinforcements and ninjas.
+    Pick a character you haven’t played this round.
+# Arcane-Edit-End
 ghost-character-window-random-character = Generate random human

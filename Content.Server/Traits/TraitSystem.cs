@@ -9,6 +9,7 @@ using Content.Shared.Roles;
 using Content.Shared.Traits;
 using Content.Shared.Whitelist;
 using Robust.Shared.Prototypes;
+using Content.Shared.CombatMode.Pacification; // Arcane
 
 namespace Content.Server.Traits;
 
@@ -20,6 +21,7 @@ public sealed partial class TraitSystem : EntitySystem
     // </Trauma>
     [Dependency] private SharedHandsSystem _sharedHandsSystem = default!;
     [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
+    [Dependency] private PacificationSystem _pacification = default!; // Arcane
 
     public override void Initialize()
     {
@@ -58,8 +60,14 @@ public sealed partial class TraitSystem : EntitySystem
             // End Goobstation: Species trait support
 
             // Add all components required by the prototype
-            if (traitPrototype.Components.Count > 0)
-                EntityManager.AddComponents(args.Mob, traitPrototype.Components, false);
+            // Arcane-Edit-Start
+            var components = traitPrototype.Components;
+            if (components.Count > 0)
+            {
+                _pacification.PreserveTraitPacification(args.Mob, components);
+                EntityManager.AddComponents(args.Mob, components, false);
+            }
+            // Arcane-Edit-End
 
             // Add all JobSpecials required by the prototype
             foreach (var special in traitPrototype.Specials)

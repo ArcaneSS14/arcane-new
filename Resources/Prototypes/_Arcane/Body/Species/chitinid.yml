@@ -20,6 +20,9 @@
       limit: 1
       required: true
       default: [ ChitinidAntennasDefault ]
+    enum.HumanoidVisualLayers.HeadSide:
+      limit: 1
+      required: false
     enum.HumanoidVisualLayers.Head:
       limit: 1
       required: false
@@ -47,6 +50,17 @@
   components:
   - type: Inventory
     speciesId: moth
+    displacements:
+      shoes:
+        sizeMaps:
+          32:
+            sprite: Mobs/Species/Moth/displacement.rsi
+            state: shoes
+      socks:
+        sizeMaps:
+          32:
+            sprite: Mobs/Species/Moth/displacement.rsi
+            state: shoes
   - type: InitialBody
     organs:
       Torso: OrganChitinidTorso
@@ -89,7 +103,7 @@
     - Moffic
   - type: Speech
     speechVerb: Chitinid
-    allowedEmotes: [ 'Chitter', 'Click', 'Hiss' ]
+    allowedEmotes: [ 'Chitter', 'Click', 'Hiss', 'Scream' ]
   - type: TypingIndicator
     proto: chitinid
   - type: Vocal

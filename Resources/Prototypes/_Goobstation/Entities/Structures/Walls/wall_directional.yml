@@ -28,7 +28,7 @@
       Brute:
         collection: MetalThud
   - type: Sprite
-    drawdepth: Mobs
+    drawdepth: Walls # Arcane-Edit: Mobs > Walls
     sprite: _Goobstation/Structures/Walls/directional.rsi
     state: directionalwall
   - type: Icon

@@ -164,13 +164,6 @@ public sealed partial class AlertLevelSystem : EntitySystem
             station.Comp.IsLevelLocked = locked.Value;
         Dirty(station);
 
-        var stationName = MetaData(station.Owner).EntityName;
-
-        // The full announcement to be spat out into chat.
-        var announcementFull = Loc.GetString("alert-level-announcement",
-            ("name", prototype.LocalizedName),
-            ("announcement", AlertLevelAnnouncement(prototype)));
-
         var ev = new AlertLevelChangedEvent(station, level);
         RaiseLocalEvent(station, ref ev, true); // Trauma - raise it on the station as well as broadcast
 
@@ -193,12 +186,25 @@ public sealed partial class AlertLevelSystem : EntitySystem
 
         if (announce)
         {
+            // Arcane-Start
+            var announcement = AlertLevelAnnouncement(prototype);
+            var instructions = AlertLevelInstructions(prototype);
+            var body = string.IsNullOrWhiteSpace(instructions) ? announcement : $"{announcement}\n\n{instructions}";
+            var stationName = MetaData(station.Owner).EntityName;
+            var heading = Loc.GetString("arcane-chat-station-alert-heading",
+                ("station", stationName),
+                ("level", prototype.LocalizedName));
+            // Arcane-End
+            // Arcane-Edit-Start: Present the code in the heading, separately from the instructions.
             _chat.DispatchStationAnnouncement(
                 station,
-                announcementFull,
+                AnnouncementKind.StationAlert,
+                body,
                 playDefaultSound: playDefault,
                 colorOverride: prototype.Color,
-                sender: stationName);
+                sender: heading,
+                alertHeading: new StationAlertHeading(stationName, prototype.ID));
+            // Arcane-Edit-End
         }
 
     }

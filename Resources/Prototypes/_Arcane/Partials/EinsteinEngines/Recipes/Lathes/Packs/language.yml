@@ -1,0 +1,13 @@
+- type: latheRecipePack
+  id: TranslatorImplanters
+  recipes:
+  - SkillChipLanguageKarshan
+  - SkillChipLanguageDwarvish
+  - SkillChipLanguageMiliran
+
+- type: latheRecipePack
+  id: Translators
+  recipes:
+  - KarshanTranslator
+  - DwarvishTranslator
+  - MiliranTranslator

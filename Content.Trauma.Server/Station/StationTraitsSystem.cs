@@ -9,6 +9,7 @@ using Content.Trauma.Shared.Station;
 using Robust.Shared.Configuration;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
+using Content.Server._Arcane.GameTicking.Events; // Arcane
 
 namespace Content.Trauma.Server.Station;
 
@@ -35,7 +36,7 @@ public sealed partial class StationTraitsSystem : EntitySystem
 
         SubscribeLocalEvent<StationTraitsComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<RoundStartingEvent>(OnRoundStarting);
-        SubscribeLocalEvent<RulePlayerSpawningEvent>(OnBeforePlayerSpawning);
+        SubscribeLocalEvent<BeforeRoundstartJobPlanningEvent>(OnBeforeJobPlanning); // Arcane-Edit: RulePlayerSpawningEvent > BeforeRoundstartJobPlanningEvent
 
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
         LoadPrototypes();
@@ -60,7 +61,7 @@ public sealed partial class StationTraitsSystem : EntitySystem
         var players = _player.PlayerCount;
         foreach (var (group, chance) in ent.Comp.Groups)
         {
-            PickTraits(ent.Comp.Picked, group, chance, rolls, players);
+            PickTraits(ent.Comp, group, chance, rolls, players); // Arcane-Edit: ent.Comp.Picked > ent.Comp
         }
 
         // then apply them
@@ -100,7 +101,7 @@ public sealed partial class StationTraitsSystem : EntitySystem
         }
     }
 
-    private void OnBeforePlayerSpawning(RulePlayerSpawningEvent args)
+    private void OnBeforeJobPlanning(ref BeforeRoundstartJobPlanningEvent args) // Arcane-Edit: RulePlayerSpawningEvent > BeforeRoundstartJobPlanningEvent
     {
         if (!_enabled)
             return;
@@ -155,12 +156,18 @@ public sealed partial class StationTraitsSystem : EntitySystem
         }
     }
 
-    private void PickTraits(List<ProtoId<StationTraitPrototype>> picked, StationTraitGroup group, float chance, int rolls, int players)
+    private void PickTraits(StationTraitsComponent traits, StationTraitGroup group, float chance, int rolls, int players) // Arcane-Edit: Picked list > Station settings
     {
+        var picked = traits.Picked; // Arcane
         var all = AllTraits[group];
         var pool = new List<StationTraitPrototype>(all.Count);
         foreach (var trait in all)
         {
+            // Arcane-Start
+            if (traits.Blacklist.Contains(trait.ID))
+                continue;
+            // Arcane-End
+
             if (players < trait.MinPlayers ||
                 !_random.Prob(trait.Chance) ||
                 trait.AnyConflicting(picked) ||

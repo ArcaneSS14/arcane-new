@@ -56,13 +56,13 @@ public sealed partial class ExperimentalTeleporterSystem : EntitySystem
     private void OnUse(Entity<ExperimentalTeleporterComponent> ent, ref UseInHandEvent args)
     {
         var user = args.User;
-        if (_charges.IsEmpty(ent.Owner)
+        var initialCharges = _charges.GetCurrentCharges(ent.Owner); // Arcane
+        if (initialCharges <= 0 // Arcane-Edit: _charges.IsEmpty(ent.Owner) > initialCharges <= 0
             || (_container.IsEntityInContainer(user)
                 && !_container.TryRemoveFromContainer(user)))
             return;
 
         var xform = Transform(user);
-        var oldCoords = xform.Coordinates.SnapToGrid(EntityManager);
         var rand = SharedRandomExtensions.PredictedRandom(_timing, GetNetEntity(ent));
         var range = rand.Next(ent.Comp.MinTeleportRange, ent.Comp.MaxTeleportRange);
         var offset = xform.LocalRotation.ToWorldVec().Normalized();
@@ -71,40 +71,52 @@ public sealed partial class ExperimentalTeleporterSystem : EntitySystem
 
         var coords = xform.Coordinates.Offset(newOffset).SnapToGrid(EntityManager);
 
-        Teleport(user, ent, coords, oldCoords);
+        // Arcane-Edit-Start: Require a charge-consuming landing before attempting emergency hops
+        if (!Teleport(user, ent, coords) || !TryCheckWall(xform.Coordinates.SnapToGrid(EntityManager)))
+            return;
 
-        if (!TryCheckWall(coords)
-            || EmergencyTeleportation((user, xform), ent, rand, oldCoords, newOffset))
+        EmergencyTeleportation((user, xform), ent, rand, newOffset, initialCharges - 1);
+        // Arcane-Edit-End
+    }
+
+    // Arcane-Edit-Start: Emergency attempts share the original charge bank and first landing origin
+    private void EmergencyTeleportation(Entity<TransformComponent> user, Entity<ExperimentalTeleporterComponent> ent, IRobustRandom rand, Vector2 offset, int remainingAttempts)
+    {
+        var origin = user.Comp.Coordinates;
+        for (var attempt = 0; attempt < remainingAttempts && !_charges.IsEmpty(ent.Owner); attempt++)
+        {
+            var newOffset = offset + RandomEmergencyOffset(ent, rand, offset);
+            var coords = origin.Offset(newOffset).SnapToGrid(EntityManager);
+
+            if (!Teleport(user, ent, coords))
+                return;
+
+            if (TryCheckWall(user.Comp.Coordinates.SnapToGrid(EntityManager)))
+                continue;
+
+            _popup.PopupEntity("Emergency teleport saved your life!", ent, user, PopupType.LargeCaution);
+            return;
+        }
+
+        if (!_charges.IsEmpty(ent.Owner))
             return;
 
         // has to be defered because of interaction system's expectations that the user isn't being deleted
         _popup.PopupEntity("Teleporter malfunction", ent, user, PopupType.LargeCaution);
-        _gibQueue.Add(user);
+        _gibQueue.Add(user.Owner);
     }
+    // Arcane-Edit-End
 
-    private bool EmergencyTeleportation(Entity<TransformComponent> user, Entity<ExperimentalTeleporterComponent> ent, IRobustRandom rand, EntityCoordinates oldCoords, Vector2 offset)
+    private bool Teleport(EntityUid user, Entity<ExperimentalTeleporterComponent> ent, EntityCoordinates coords) // Arcane-Edit: void > bool, resolve departure coordinates locally
     {
-        if (_charges.IsEmpty(ent.Owner))
-            return false;
-
-        _popup.PopupEntity("Emergency teleport saved your life!", ent, user, PopupType.LargeCaution);
-        var newOffset = offset + RandomEmergencyOffset(ent, rand, offset);
-        var coords = user.Comp.Coordinates.Offset(newOffset).SnapToGrid(EntityManager);
-
-        Teleport(user, ent, coords, oldCoords);
-
-        return !TryCheckWall(coords);
-    }
-
-    private void Teleport(EntityUid user, Entity<ExperimentalTeleporterComponent> ent, EntityCoordinates coords, EntityCoordinates oldCoords)
-    {
+        var oldCoords = Transform(user).Coordinates.SnapToGrid(EntityManager); // Arcane
         var sound = ent.Comp.TeleportSound;
         if (!_teleport.Teleport(user, coords, sound, user))
-            return;
+            return false; // Arcane-Edit: return > return false
 
         _telefrag.DoTelefrag(user, coords, TimeSpan.Zero);
         SpawnEffects(ent.Comp, coords, oldCoords);
-        _charges.TryUseCharge(ent.Owner);
+        return _charges.TryUseCharge(ent.Owner); // Arcane-Edit: Ignore charge result > return charge result
     }
 
     private void SpawnEffects(ExperimentalTeleporterComponent comp, EntityCoordinates coords, EntityCoordinates oldCoords)

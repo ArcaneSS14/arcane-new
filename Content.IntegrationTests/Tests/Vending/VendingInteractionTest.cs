@@ -8,6 +8,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.VendingMachines;
 using Robust.Shared.Prototypes;
+using Content.Shared.VendingMachines.Components; // Arcane
 
 namespace Content.IntegrationTests.Tests.Vending;
 
@@ -130,12 +131,44 @@ public sealed class VendingInteractionTest : InteractionTest
 
         // Make sure the stock decreased
         Assert.That(items.First().Amount, Is.EqualTo(4), "Stocked item count did not decrease.");
-        // Make sure the dispensed item was spawned in to the world
-        await AssertEntityLookup(
-            ("APCBasic", 1),
-            (VendedItemProtoId, 1)
-        );
+        // Arcane-Edit-Start
+        await AssertEntityLookup(("APCBasic", 1));
+        var dispensed = await FindEntity(VendedItemProtoId);
+        await Server.WaitAssertion(() => Assert.That(HandSys.EnumerateHeld((SPlayer, Hands)), Is.EqualTo(new[] { dispensed })));
+        // Arcane-Edit-End
     }
+
+    // Arcane-Start
+    [Test]
+    public async Task CigaretteMachineDispensesHookahWithItsPipeOnce()
+    {
+        await SpawnTarget("VendingMachineCigs");
+        var vendor = SEntMan.GetEntity(Target!.Value);
+        var vending = Server.System<VendingMachineSystem>();
+        var stock = vending.GetAllInventory(vendor).Single(item => item.ID == "Hookah");
+        Assert.That(stock.Amount, Is.EqualTo(1));
+
+        await SpawnEntity("APCBasic", SEntMan.GetCoordinates(TargetCoords));
+        await RunTicks(1);
+        await Activate();
+        Assert.That(IsUiOpen(VendingMachineUiKey.Key), Is.True);
+        await SendBui(VendingMachineUiKey.Key, new VendingMachineEjectMessage(InventoryType.Regular, "Hookah"));
+        var delay = SComp<VendingMachineEjectComponent>(vendor).EjectDelay;
+        await RunSeconds((float) delay.TotalSeconds + 0.1f);
+
+        Assert.That(stock.Amount, Is.Zero);
+        await AssertEntityLookup(("APCBasic", 1));
+        var hookah = await FindEntity("Hookah");
+        await Server.WaitAssertion(() => Assert.That(HandSys.EnumerateHeld((SPlayer, Hands)), Is.EqualTo(new[] { hookah })));
+        var pipe = await FindEntity("hookah-pipe");
+        Assert.That(SComp<TransformComponent>(pipe).ParentUid, Is.EqualTo(hookah));
+
+        await SendBui(VendingMachineUiKey.Key, new VendingMachineEjectMessage(InventoryType.Regular, "Hookah"));
+        await RunSeconds((float) delay.TotalSeconds + 0.1f);
+        await AssertEntityLookup(("APCBasic", 1));
+        await Server.WaitAssertion(() => Assert.That(HandSys.EnumerateHeld((SPlayer, Hands)), Is.EqualTo(new[] { hookah })));
+    }
+    // Arcane-End
 
     [Test]
     public async Task RestockTest()

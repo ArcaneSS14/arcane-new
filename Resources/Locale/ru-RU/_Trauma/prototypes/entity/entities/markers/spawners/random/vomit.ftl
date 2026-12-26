@@ -1,0 +1,1 @@
+ent-DecalSpawnerVomit = спавнер декали

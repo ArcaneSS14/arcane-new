@@ -6,7 +6,6 @@ Sends updates to a Discord webhook for new changelog entries since the last GitH
 Automatically figures out the last run and changelog contents with the GitHub API.
 """
 
-import itertools
 import os
 import sys
 import urllib.parse
@@ -20,36 +19,31 @@ import yaml
 import json
 import time
 import re
+import subprocess
 from changelog.discord import render_entry, link_fallback
 from changelog.delivery import DeliveryState, RejectedDelivery, artifacts, read_artifact, restore_receipts
 # Arcane-End
 
 DEBUG = os.environ.get("SS14_CHANGELOG_DEBUG", "").lower() in {"1", "true", "yes"}
 DEBUG_CHANGELOG_FILE_OLD = Path("Resources/Changelog/Old.yml")
-DEBUG_DISCORD_DUMP_FILE = Path("Resources/Changelog/DiscordDebug.md")
 GITHUB_API_URL = os.environ.get("GITHUB_API_URL", "https://api.github.com")
 
 # https://discord.com/developers/docs/resources/webhook
-DISCORD_SPLIT_LIMIT = 2000
 DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL")
-TRUNCATION_SUFFIX = " [...]"
 
 CHANGELOG_FILE = os.environ.get("CHANGELOG_FILE") or "Resources/Changelog/ArcaneChangelog.yml" # Arcane-Edit: Trauma journal > Arcane journal
-
-TYPES_TO_EMOJI = {"Fix": "🐛", "Add": "🆕", "Remove": "❌", "Tweak": "⚒️"}
-
-EXPERIMENTAL_LABEL = "Intent: Experimental"
-EXPERIMENTAL_EMOJI = "🧪"
 
 ChangelogEntry = dict[str, Any]
 
 
 def main():
-    if not DEBUG and not DISCORD_WEBHOOK_URL:
-        # Arcane-Edit-Start: a skipped delivery must not become the next successful baseline.
-        raise RuntimeError("CHANGELOG_DISCORD_WEBHOOK is not configured; changelog was not sent")
-        # Arcane-Edit-End
+    # Arcane-Start
+    if "--publish-notification" in sys.argv:
+        if DISCORD_WEBHOOK_URL:
+            send_publish_notification()
+        return
 
+    # Arcane-End
     if DEBUG:
         # to debug this script locally, you can use
         # a separate local file as the old changelog
@@ -60,12 +54,15 @@ def main():
         # Arcane-Edit-Start: persist confirmed messages across failed runs and workflow retries.
         state = DeliveryState(os.environ["CHANGELOG_DELIVERY_STATE"])
         state.save()
+        if not DISCORD_WEBHOOK_URL:
+            raise RuntimeError("CHANGELOG_DISCORD_WEBHOOK is not configured; changelog was not sent")
         last_changelog_stream = get_last_changelog(state)
-        for key in os.environ.get("CHANGELOG_CONFIRMED_MESSAGES", "").split():
-            state.confirmed.add(key)
-            state.pending.discard(key)
-        for key in os.environ.get("CHANGELOG_RETRY_MESSAGES", "").split():
-            state.pending.discard(key)
+        confirmed = set(os.environ.get("CHANGELOG_CONFIRMED_MESSAGES", "").split())
+        retry = set(os.environ.get("CHANGELOG_RETRY_MESSAGES", "").split())
+        if confirmed & retry or not (confirmed | retry) <= state.pending:
+            raise ValueError("Recovery hashes must belong to pending messages and cannot overlap")
+        state.confirmed.update(confirmed)
+        state.pending.difference_update(confirmed | retry)
         state.prepared = True
         state.save()
         if state.pending:
@@ -73,7 +70,7 @@ def main():
         # Arcane-Edit-End
 
     last_changelog = yaml.safe_load(last_changelog_stream)
-    with open(CHANGELOG_FILE, "r", encoding="utf-8-sig") as f:
+    with open(os.environ.get("CHANGELOG_SNAPSHOT", CHANGELOG_FILE), "r", encoding="utf-8-sig") as f:
         cur_changelog = yaml.safe_load(f)
 
     diff = diff_changelog(last_changelog, cur_changelog)
@@ -88,16 +85,8 @@ def main():
     with requests.Session() as session:
         for entry in diff:
             state.deliver_entry(entry, render_entry, lambda message: send_card(session, message))
-    # Arcane-Edit-End
-
-
-def get_most_recent_workflow(
-    sess: requests.Session, github_repository: str, github_run: str
-) -> Any:
-    workflow_run = get_current_run(sess, github_repository, github_run)
-    # Arcane-Edit-Start: compare completion times, including reruns of older builds.
-    past_runs = list(get_past_runs(sess, workflow_run))
-    return max(past_runs, key=lambda run: run.get("updated_at", run["created_at"]), default=None)
+    state.complete = True
+    state.save()
     # Arcane-Edit-End
 
 
@@ -158,9 +147,30 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
     # Arcane-Edit-Start: the packaged journal is authoritative, including recovered PRs.
     current = get_current_run(session, github_repository, github_run)
     runs = list(get_past_runs(session, current, include_failed=True))
-    successful = [run for run in runs if run.get("conclusion") == "success"]
     completed_at = lambda run: run.get("updated_at", run["created_at"])
-    most_recent = max(successful, key=completed_at, default=None)
+    most_recent = None
+    latest_artifact = None
+    legacy_run = None
+    # Successful workflow is not proof of delivery: publish_changelog can be disabled.
+    newer_runs = []
+    for run in sorted(runs, key=completed_at, reverse=True):
+        saved = artifacts(session, GITHUB_API_URL, github_repository, run["id"])
+        attempt = run.get("run_attempt", 1)
+        receipt = next((a for a in saved if a["name"] == f"changelog-delivery-{attempt}"), None)
+        snapshot = next((a for a in saved if a["name"] == f"published-changelog-{attempt}"), None)
+        if receipt and snapshot and json.loads(read_artifact(session, receipt, "delivery.json")).get("complete"):
+            most_recent, latest_artifact = run, snapshot
+            break
+        if not receipt and not snapshot:
+            prior = get_last_changelog_by_sha(session, run["head_sha"], github_repository)
+            if not yaml.safe_load(prior).get("Entries"):
+                # Only a completed deployment step proves the pre-migration version was published.
+                if has_published_version(session, github_repository, run):
+                    legacy_run = run
+                    break
+                continue
+        # A build without complete delivery must be reconciled, not become the baseline.
+        newer_runs.append(run)
     base_run = os.environ.get("CHANGELOG_BASE_RUN_ID")
     if base_run:
         if not base_run.isdecimal():
@@ -170,8 +180,7 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
             or most_recent.get("workflow_url") != current.get("workflow_url")):
             raise ValueError("The recovery baseline must be a completed publication of this branch")
     if state is not None:
-        failed = [run for run in runs if run.get("conclusion") != "success"
-                  and (most_recent is None or completed_at(run) > completed_at(most_recent))]
+        failed = newer_runs if not base_run else [run for run in runs if completed_at(run) > completed_at(most_recent)]
         if current.get("run_attempt", 1) > 1:
             failed.append(current)
         def predates_journal(run):
@@ -184,11 +193,15 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
             return False
         restore_receipts(session, GITHUB_API_URL, github_repository, failed, state, predates_journal)
     if most_recent is None:
-        return "Entries: []"
-    saved = [a for a in artifacts(session, GITHUB_API_URL, github_repository, most_recent["id"])
-             if a["name"] == "published-changelog"]
-    if saved:
-        return read_artifact(session, saved[0], "ArcaneChangelog.yml")
+        if legacy_run is None:
+            raise RuntimeError("No verified publication baseline; inspect the deployment history before sending historical CL")
+        return migration_baseline(session, github_repository, legacy_run)
+    if base_run:
+        candidates = [a for a in artifacts(session, GITHUB_API_URL, github_repository, most_recent["id"])
+                      if a["name"] == f"published-changelog-{most_recent.get('run_attempt', 1)}"]
+        latest_artifact = candidates[0] if candidates else None
+    if latest_artifact:
+        return read_artifact(session, latest_artifact, "ArcaneChangelog.yml")
     last_sha = most_recent["head_sha"]
     print(f"Last successful publish job was {most_recent['id']}: {last_sha}")
     last_changelog_stream = get_last_changelog_by_sha(
@@ -196,8 +209,59 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
     )
     if yaml.safe_load(last_changelog_stream).get("Entries"):
         raise RuntimeError("The last published journal snapshot is missing; restore its artifact before sending")
-    return last_changelog_stream
+    if not has_published_version(session, github_repository, most_recent):
+        raise RuntimeError("The recovery baseline did not publish a version")
+    return migration_baseline(session, github_repository, most_recent)
     # Arcane-Edit-End
+
+
+# Arcane-Start
+def has_published_version(session, repository, run):
+    response = session.get(
+        f"{GITHUB_API_URL}/repos/{repository}/actions/runs/{run['id']}/attempts/{run.get('run_attempt', 1)}/jobs",
+        params={"per_page": 100}, timeout=30)
+    response.raise_for_status()
+    return any(step.get("name") == "Publish version" and step.get("conclusion") == "success"
+               for job in response.json()["jobs"] for step in job.get("steps", []))
+
+
+def is_ancestor(sha, head):
+    result = subprocess.run(["git", "merge-base", "--is-ancestor", sha, head],
+                            capture_output=True, check=False)
+    if result.returncode not in (0, 1):
+        raise RuntimeError("Cannot verify published changelog ancestry; full Git history is required")
+    return result.returncode == 0
+
+
+def migration_baseline(session, repository, run):
+    """The one-time migration excludes history already in the last proven deployment."""
+    published = run["head_sha"]
+    if not is_ancestor(published, os.environ["GITHUB_SHA"]):
+        raise RuntimeError("Previous published revision is not an ancestor of this build")
+    pulls = {}
+    page = 1
+    while True:
+        response = session.get(f"{GITHUB_API_URL}/repos/{repository}/pulls",
+            params={"state": "closed", "base": run["head_branch"], "sort": "created",
+                    "direction": "asc", "per_page": 100, "page": page}, timeout=30)
+        response.raise_for_status()
+        batch = response.json()
+        pulls.update((pr["number"], pr["merge_commit_sha"]) for pr in batch if pr.get("merged_at"))
+        if len(batch) < 100:
+            break
+        page += 1
+    with open(os.environ.get("CHANGELOG_SNAPSHOT", CHANGELOG_FILE), encoding="utf-8-sig") as file:
+        entries = yaml.safe_load(file)["Entries"]
+    old = []
+    for entry in entries:
+        number = entry.get("prNumber")
+        sha = pulls.get(number)
+        if not sha:
+            raise RuntimeError(f"Cannot determine the merge commit of changelog PR #{number}; check migration baseline")
+        if is_ancestor(sha, published):
+            old.append(entry)
+    return yaml.safe_dump({"Entries": old}, allow_unicode=True)
+# Arcane-End
 
 
 def get_last_changelog_by_sha(
@@ -252,158 +316,67 @@ def diff_changelog(
     # Arcane-Edit-End
 
 
-def get_discord_body(content: str):
-    return {
-        "content": content,
-        # Do not allow any mentions.
-        "allowed_mentions": {"parse": []},
-        # SUPPRESS_EMBEDS
-        "flags": 1 << 2,
+# Arcane-Start
+def send_publish_notification() -> None:
+    repository = os.environ.get("GITHUB_REPOSITORY")
+    sha = os.environ.get("GITHUB_SHA")
+    commit_url = f"https://github.com/{repository}/commit/{sha}" if repository and sha else None
+
+    description = "Новая версия успешно опубликована на сервере."
+    if sha:
+        version = f"`{sha[:7]}`"
+        if commit_url:
+            version = f"[{version}]({commit_url})"
+        description += f"\n\n**Версия:** {version}"
+
+    embed = {
+        "title": "✅ Сервер обновлён",
+        "description": description,
+        "color": int(os.environ.get("PUBLISH_EMBED_COLOR", "57F287"), 16),
+        "footer": {"text": "Arcane | Deploy"},
     }
+    if commit_url:
+        embed["url"] = commit_url
+
+    body = {"embeds": [embed], "allowed_mentions": {"parse": []}}
+    role_id = os.environ.get("CHANGELOG_PUBLISH_ROLE_ID")
+    if role_id:
+        body["content"] = f"<@&{role_id}>"
+        body["allowed_mentions"]["roles"] = [role_id]
+
+    with requests.Session() as session:
+        send_payload(session, body, allow_gallery_fallback=False)
 
 
-def send_discord_webhook(lines: list[str]):
-    content = "".join(lines)
-    body = get_discord_body(content)
-
-    response = requests.post(DISCORD_WEBHOOK_URL, json=body)
-    response.raise_for_status()
-
-
-def truncate_to_limit(text: str, limit: int) -> str:
-    if len(text) <= limit:
-        return text
-
-    if limit <= len(TRUNCATION_SUFFIX):
-        return TRUNCATION_SUFFIX[:limit]
-
-    return text[: limit - len(TRUNCATION_SUFFIX)].rstrip() + TRUNCATION_SUFFIX
-
-
-def create_change_line(emoji: str, message: str, url: str | None) -> str:
-    if url is None:
-        prefix = f"{emoji} - "
-        suffix = "\n"
-    else:
-        pr_number = urllib.parse.urlparse(url).path.rstrip("/").split("/")[-1]
-        prefix = f"{emoji} - "
-        suffix = f" ([#{pr_number}]({url}))\n"
-
-    available_message_length = DISCORD_SPLIT_LIMIT - len(prefix) - len(suffix)
-    if available_message_length < 1:
-        raise ValueError(f"Rendered changelog line has no room for a message: {url}")
-
-    message = truncate_to_limit(message, available_message_length)
-    return f"{prefix}{message}{suffix}"
-
-
-def changelog_entries_to_message_lines(entries: Iterable[ChangelogEntry]) -> list[str]:
-    """Process structured changelog entries into a list of lines making up a formatted message."""
-    message_lines = []
-
-    for contributor_name, group in itertools.groupby(entries, lambda x: x["author"]):
-        message_lines.append("\n")
-        message_lines.append(f"**{contributor_name}** updated:\n")
-
-        for entry in group:
-            url = entry.get("url")
-            if url and not url.strip():
-                url = None
-
-            for change in entry["changes"]:
-                emoji = TYPES_TO_EMOJI.get(change["type"], "❓")
-                message = change["message"]
-
-                labels = entry.get("labels") or []
-                if EXPERIMENTAL_LABEL in labels:
-                    emoji = f"{emoji}{EXPERIMENTAL_EMOJI}"
-
-                message_lines.append(create_change_line(emoji, message, url))
-
-    return message_lines
-
-
-def split_message_lines(message_lines: list[str]) -> list[list[str]]:
-    """Join message lines into chunks that are each below Discord's message length limit."""
-    chunks = []
-    chunk_lines = []
-    chunk_length = 0
-
-    for line in message_lines:
-        line_length = len(line)
-        if line_length > DISCORD_SPLIT_LIMIT:
-            raise ValueError(
-                f"Changelog line is too long for Discord after truncation: {line_length}"
-            )
-
-        new_chunk_length = chunk_length + line_length
-
-        if new_chunk_length > DISCORD_SPLIT_LIMIT:
-            if chunk_lines:
-                chunks.append(chunk_lines)
-
-            new_chunk_length = line_length
-            chunk_lines = []
-
-        chunk_lines.append(line)
-        chunk_length = new_chunk_length
-
-    if chunk_lines:
-        chunks.append(chunk_lines)
-
-    return chunks
-
-
-def dump_debug_markdown(message_lines: list[str]):
-    chunks = split_message_lines(message_lines)
-
-    with DEBUG_DISCORD_DUMP_FILE.open("w", encoding="utf-8", newline="\n") as f:
-        f.write("# Discord Changelog Debug Dump\n\n")
-        f.write(
-            f"Generated from `{DEBUG_CHANGELOG_FILE_OLD}` to `{CHANGELOG_FILE}`.\n\n"
-        )
-
-        if not chunks:
-            f.write("_No changelog entries to send._\n")
-            return
-
-        for i, chunk_lines in enumerate(chunks, start=1):
-            content = "".join(chunk_lines)
-            f.write(
-                f"<!-- Discord message break: chunk {i}/{len(chunks)}, {len(content)}/{DISCORD_SPLIT_LIMIT} characters -->\n\n"
-            )
-            f.write(f"## Discord Message {i}\n\n")
-            f.write(content.lstrip("\n"))
-            f.write("\n")
-
-    print(f"Wrote Discord changelog debug dump to {DEBUG_DISCORD_DUMP_FILE}")
-
-
-def send_message_lines(message_lines: list[str]):
-    """Join a list of message lines into chunks that are each below Discord's message length limit, and send them."""
-    chunks = split_message_lines(message_lines)
-
-    for chunk_lines in chunks[:-1]:
-        print("Split changelog and sending to discord")
-        send_discord_webhook(chunk_lines)
-
-    if chunks:
-        print("Sending final changelog to discord")
-        send_discord_webhook(chunks[-1])
-
+# Arcane-End
 
 # Arcane-Start
 def send_card(session, payload):
     """Retry explicit rate limits only; an uncertain POST must not be replayed."""
-    parsed = urllib.parse.urlsplit(DISCORD_WEBHOOK_URL or "")
-    if parsed.scheme != "https" or parsed.hostname not in ("discord.com", "discordapp.com") or not re.fullmatch(r"/api(?:/v\d+)?/webhooks/\d+/[^/]+", parsed.path):
+    return send_payload(session, payload, allow_gallery_fallback=True)
+
+
+def send_payload(session, payload, allow_gallery_fallback):
+    payload = dict(payload)
+    for key, env in (("username", "CHANGELOG_WEBHOOK_USERNAME"), ("avatar_url", "CHANGELOG_WEBHOOK_AVATAR_URL")):
+        value = os.environ.get(env)
+        if value:
+            payload[key] = value
+    try:
+        parsed = urllib.parse.urlsplit(DISCORD_WEBHOOK_URL or "")
+        port = parsed.port
+    except ValueError:
+        raise ValueError("DISCORD_WEBHOOK_URL must be a Discord HTTPS webhook") from None
+    if parsed.username or parsed.password or port not in (None, 443) or parsed.scheme != "https" or parsed.hostname not in ("discord.com", "discordapp.com") or not re.fullmatch(r"/api(?:/v\d+)?/webhooks/\d+/[^/]+", parsed.path):
         raise ValueError("DISCORD_WEBHOOK_URL must be a Discord HTTPS webhook")
     query = dict(urllib.parse.parse_qsl(parsed.query))
-    query.update(wait="true", with_components="true")
+    query.update(wait="true")
+    if allow_gallery_fallback:
+        query["with_components"] = "true"
     target = urllib.parse.urlunsplit(parsed._replace(query=urllib.parse.urlencode(query)))
     for attempt in range(6):
         try:
-            response = session.post(target, json=payload, timeout=30)
+            response = session.post(target, json=payload, timeout=30, allow_redirects=False)
         except requests.RequestException:
             raise RuntimeError("Discord delivery could not be confirmed; inspect the channel before retrying") from None
         if response.status_code == 429 and attempt < 5:
@@ -415,7 +388,7 @@ def send_card(session, payload):
                 raise RuntimeError("Discord rate-limit delay exceeds the retry budget")
             time.sleep(max(delay, 0.05))
             continue
-        if response.status_code == 400:
+        if response.status_code == 400 and allow_gallery_fallback:
             fallback = link_fallback(payload)
             if fallback:
                 print("Discord rejected a gallery; preserving its media as links")

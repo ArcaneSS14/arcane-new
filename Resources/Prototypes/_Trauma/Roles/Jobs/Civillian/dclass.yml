@@ -2,6 +2,7 @@
 
 - type: job
   id: DClass
+  restrictedDClassOnly: true # Arcane
   name: job-name-d-class
   description: job-description-dclass
   playTimeTracker: JobDClass
@@ -13,10 +14,15 @@
   guides:
   - Civilian
   special:
+  # Arcane-Start
+  - !type:RoleKnowledgeSpecial
+    skills: {}
+    chipPenaltyImmunity: {}
+  # Arcane-End
   - !type:OrganChipsSpecial
     chips:
     - SkillChipTiderDampener
-    - SkillChipEducation
+#     - SkillChipEducation # Arcane-Edit: - SkillChipEducation > #     - SkillChipEducation
   - !type:AddComponentSpecial
     components:
     - type: NpcFactionMember

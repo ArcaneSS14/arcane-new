@@ -29,6 +29,7 @@ public sealed partial class ClothingConditionsSystem : EntitySystem
         var identity = Identity.Entity(target, EntityManager);
         var user = args.User;
         args.Reason = Loc.GetString(ent.Comp.Reason, ("target", identity), ("self", target == user));
+        args.ReasonLocalized = true; // Arcane
         args.Cancel();
     }
 }

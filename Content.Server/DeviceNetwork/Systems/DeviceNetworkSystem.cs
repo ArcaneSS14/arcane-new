@@ -5,6 +5,7 @@ using Content.Shared.DeviceNetwork.Components;
 using Content.Shared.DeviceNetwork.Events;
 using Content.Shared.DeviceNetwork.Systems;
 using Robust.Shared.Random;
+using System.Linq; // Arcane
 
 namespace Content.Server.DeviceNetwork.Systems;
 
@@ -55,18 +56,22 @@ public sealed partial class DeviceNetworkSystem : SharedDeviceNetworkSystem
     private void OnNetworkShutdown(Entity<DeviceNetworkComponent> ent, ref ComponentShutdown args)
     {
         var component = ent.Comp;
-        foreach (var list in component.DeviceLists)
+        foreach (var list in component.DeviceLists.ToArray()) // Arcane-Edit: unlinking mutates the reverse set
         {
-            if (Deleted(list))
-                return;
+            // Arcane-Edit-Start
+            if (TerminatingOrDeleted(list))
+                continue;
+            // Arcane-Edit-End
 
             _deviceLists.OnDeviceShutdown(list, ent);
         }
 
-        foreach (var list in component.Configurators)
+        foreach (var list in component.Configurators.ToArray()) // Arcane-Edit: unlinking mutates the reverse set
         {
-            if (Deleted(list))
-                return;
+            // Arcane-Edit-Start
+            if (TerminatingOrDeleted(list))
+                continue;
+            // Arcane-Edit-End
 
             _configurator.OnDeviceShutdown(list, ent);
         }

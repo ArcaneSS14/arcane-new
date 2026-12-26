@@ -4,6 +4,8 @@ using Content.Shared.Eui;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Utility;
 
+using Content.Shared.Chat; // Arcane
+
 namespace Content.Client.Administration.UI
 {
     public sealed class AdminAnnounceEui : BaseEui
@@ -25,6 +27,18 @@ namespace Content.Client.Administration.UI
                 Announcer =  _window.Announcer.Text,
                 AnnounceType =  (AdminAnnounceType) (_window.AnnounceMethod.SelectedMetadata ?? AdminAnnounceType.Station),
                 CloseAfter = !_window.KeepWindowOpen.Pressed,
+                // Arcane-Start
+                Compact = _window.CompactAnnouncement,
+                CompactHeadingColor = _window.CompactHeadingColor,
+                CompactBodyColor = _window.CompactBodyColor,
+                ColorOverride = _window.AnnouncementColor,
+                Preset = _window.AnnouncementPreset,
+                Badge = _window.AnnouncementBadgeText,
+                Thumbnail = _window.AnnouncementLargeThumbnail,
+                SmallThumbnail = _window.AnnouncementSmallThumbnail,
+                IconMode = AnnouncementIconMode.Independent,
+                FrameIcon = _window.FrameAnnouncementIcon,
+                // Arcane-End
             });
 
         }

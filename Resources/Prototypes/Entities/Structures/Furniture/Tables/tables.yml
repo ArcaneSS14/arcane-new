@@ -26,8 +26,14 @@
   - type: Injurable
     damageContainer: StructuralInorganic
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: state
-    base: state_
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ state ]
+      base: state_
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: Destructible
     thresholds:
     - trigger:
@@ -79,8 +85,14 @@
   - type: Injurable
     damageContainer: StructuralInorganic
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: state
-    base: state_
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ state ]
+      base: state_
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: Destructible
     thresholds:
     - trigger:
@@ -131,8 +143,14 @@
   - type: Injurable
     damageContainer: StructuralInorganic
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: state
-    base: state_
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ state ]
+      base: state_
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: Destructible
     thresholds:
     - trigger:
@@ -187,12 +205,18 @@
             max: 1
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
-  - type: IconSmooth
-    key: metaltable
-    base: state_
   - type: Construction
     graph: Table
     node: Table
+  # Arcane-Start
+  - type: IconSmooth
+    key: metaltable
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ metaltable ]
+      base: state_
+      legacyFrameOrder: true
+  # Arcane-End
 
 - type: entity
   id: TableReinforced
@@ -226,7 +250,14 @@
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: metalreinforcedtable
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ metalreinforcedtable ]
+      base: state_
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: Construction
     graph: Table
     node: TableReinforced
@@ -278,6 +309,13 @@
         acts: [ "Destruction" ]
   - type: IconSmooth
     key: glasstable
+    # Arcane-Start
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ glasstable ]
+      base: state_
+      legacyFrameOrder: true
+    # Arcane-End
   - type: Construction
     graph: Table
     node: TableGlass
@@ -329,6 +367,12 @@
         acts: [ "Destruction" ]
   - type: IconSmooth
     key: cardtable
+    # Arcane-Start
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ cardtable ]
+      base: state_
+    # Arcane-End
   - type: Construction
     graph: Table
     node: TableCard
@@ -376,7 +420,14 @@
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: reinforcedglasstable
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ reinforcedglasstable ]
+      base: state_
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: Construction
     graph: Table
     node: TableReinforcedGlass
@@ -427,7 +478,14 @@
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: plasmaglasstable
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ plasmaglasstable ]
+      base: state_
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: Construction
     graph: Table
     node: TablePlasmaGlass
@@ -471,7 +529,13 @@
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: brasstable
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ brasstable ]
+      base: state_
+    # Arcane-Edit-End
   - type: Construction
     graph: Table
     node: TableBrass
@@ -508,6 +572,13 @@
         acts: [ "Destruction" ]
   - type: IconSmooth
     key: woodtable
+    # Arcane-Start
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ woodtable ]
+      base: state_
+      legacyFrameOrder: true
+    # Arcane-End
   - type: Construction
     graph: Table
     node: TableWood
@@ -553,7 +624,14 @@
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: woodgambletable
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ woodgambletable ]
+      base: state_
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: Construction
     graph: Table
     node: TableCarpet
@@ -590,6 +668,12 @@
         acts: [ "Destruction" ]
   - type: IconSmooth
     key: stonetable
+    # Arcane-Start
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ stonetable ]
+      base: state_
+    # Arcane-End
   - type: FootstepModifier
     footstepSoundCollection:
       collection: FootstepFloor
@@ -623,6 +707,12 @@
           "/Audio/Weapons/slash.ogg"
   - type: IconSmooth
     key: webtable
+    # Arcane-Start
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ webtable ]
+      base: state_
+    # Arcane-End
   - type: Construction
     graph: WebStructures
     node: table
@@ -692,6 +782,12 @@
         acts: [ "Destruction" ]
   - type: IconSmooth
     key: fancytable
+    # Arcane-Start
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ fancytable ]
+      base: state_
+    # Arcane-End
   - type: Tag
     tags:
     - Wooden
@@ -714,8 +810,14 @@
   - type: Construction
     graph: Table
     node: TableFancyBlue
+  # Arcane-Start
   - type: IconSmooth
     key: fancytableblue
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ fancytableblue ]
+      base: state_
+  # Arcane-End
 
 - type: entity
   id: TableFancySkyBlue
@@ -729,8 +831,14 @@
   - type: Construction
     graph: Table
     node: TableFancySkyBlue
+  # Arcane-Start
   - type: IconSmooth
     key: fancytableskyblue
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ fancytableskyblue ]
+      base: state_
+  # Arcane-End
 
 - type: entity
   id: TableFancyCyan
@@ -744,8 +852,14 @@
   - type: Construction
     graph: Table
     node: TableFancyCyan
+  # Arcane-Start
   - type: IconSmooth
     key: fancytablecyan
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ fancytablecyan ]
+      base: state_
+  # Arcane-End
 
 - type: entity
   id: TableFancyBlack
@@ -759,8 +873,14 @@
   - type: Construction
     graph: Table
     node: TableFancyBlack
+  # Arcane-Start
   - type: IconSmooth
     key: fancytableblack
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ fancytableblack ]
+      base: state_
+  # Arcane-End
 
 - type: entity
   id: TableFancyRed
@@ -774,8 +894,14 @@
   - type: Construction
     graph: Table
     node: TableFancyRed
+  # Arcane-Start
   - type: IconSmooth
     key: fancytablered
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ fancytablered ]
+      base: state_
+  # Arcane-End
 
 - type: entity
   id: TableFancyPurple
@@ -789,8 +915,14 @@
   - type: Construction
     graph: Table
     node: TableFancyPurple
+  # Arcane-Start
   - type: IconSmooth
     key: fancytablepurple
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ fancytablepurple ]
+      base: state_
+  # Arcane-End
 
 - type: entity
   id: TableFancyPink
@@ -804,8 +936,14 @@
   - type: Construction
     graph: Table
     node: TableFancyPink
+  # Arcane-Start
   - type: IconSmooth
     key: fancytablepink
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ fancytablepink ]
+      base: state_
+  # Arcane-End
 
 - type: entity
   id: TableFancyGreen
@@ -819,8 +957,14 @@
   - type: Construction
     graph: Table
     node: TableFancyGreen
+  # Arcane-Start
   - type: IconSmooth
     key: fancytablegreen
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ fancytablegreen ]
+      base: state_
+  # Arcane-End
 
 - type: entity
   id: TableFancyOrange
@@ -834,8 +978,14 @@
   - type: Construction
     graph: Table
     node: TableFancyOrange
+  # Arcane-Start
   - type: IconSmooth
     key: fancytableorange
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ fancytableorange ]
+      base: state_
+  # Arcane-End
 
 - type: entity
   id: TableFancyWhite
@@ -849,8 +999,14 @@
   - type: Construction
     graph: Table
     node: TableFancyWhite
+  # Arcane-Start
   - type: IconSmooth
     key: fancytablewhite
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ fancytablewhite ]
+      base: state_
+  # Arcane-End
 
 #Debug
 
@@ -907,15 +1063,21 @@
             max: 1
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
-  - type: IconSmooth
-    key: counterwood
-    base: state_
   - type: Construction
     graph: Table
     node: CounterWood
   - type: FootstepModifier
     footstepSoundCollection:
       collection: FootstepWood
+  # Arcane-Start
+  - type: IconSmooth
+    key: counterwood
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ counterwood ]
+      base: state_
+      legacyFrameOrder: true
+  # Arcane-End
 
 - type: entity
   id: TableCounterMetal
@@ -950,9 +1112,15 @@
             max: 1
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
-  - type: IconSmooth
-    key: countermetal
-    base: state_
   - type: Construction
     graph: Table
     node: CounterMetal
+  # Arcane-Start
+  - type: IconSmooth
+    key: countermetal
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ countermetal ]
+      base: state_
+      legacyFrameOrder: true
+  # Arcane-End

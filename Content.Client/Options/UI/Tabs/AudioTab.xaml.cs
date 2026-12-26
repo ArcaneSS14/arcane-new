@@ -11,6 +11,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared;
 using Robust.Shared.Configuration;
+using Content.Arcane.Common.CCVar; // Arcane
 
 namespace Content.Client.Options.UI.Tabs;
 
@@ -20,6 +21,41 @@ public sealed partial class AudioTab : Control
     [Dependency] private IAudioManager _audio = default!;
     [Dependency] private IClientAdminManager _admin = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
+
+    // Arcane-Start
+    /// <summary>
+    /// Updates audio controls and volume labels for the current language.
+    /// Unapplied settings are preserved.
+    /// </summary>
+    public void ReloadLocalization()
+    {
+        VolumeLabel.Text = Loc.GetString("ui-options-volume-label");
+        DropDownAudioDevice.Title = Loc.GetString("ui-options-audio-device");
+        SliderVolumeMaster.Title = Loc.GetString("ui-options-master-volume");
+        SliderVolumeMidi.Title = Loc.GetString("ui-options-midi-volume");
+        SliderVolumeAmbientMusic.Title = Loc.GetString("ui-options-ambient-music-volume");
+        SliderVolumeAmbience.Title = Loc.GetString("ui-options-ambience-volume");
+        SliderVolumeLobby.Title = Loc.GetString("ui-options-lobby-volume");
+        SliderVolumeInterface.Title = Loc.GetString("ui-options-interface-volume");
+        SliderVolumeBarks.Title = Loc.GetString("ui-options-barks-volume");
+        SliderVolumeSpecial.Title = Loc.GetString("ui-options-special-volume");
+        SliderVolumeRadioBarks.Title = Loc.GetString("ui-options-radio-bark-volume");
+        SliderVolumeStationRadio.Title = Loc.GetString("ui-options-station-radio-volume");
+        SliderMaxAmbienceSounds.Title = Loc.GetString("ui-options-ambience-max-sounds");
+        SliderHighlightVolume.Title = Loc.GetString("ui-options-highlight-volume");
+        HearSelfCheckBox.Text = Loc.GetString("ui-options-hear-self");
+        LobbyMusicCheckBox.Text = Loc.GetString("ui-options-lobby-music");
+        RestartSoundsCheckBox.Text = Loc.GetString("ui-options-restart-sounds");
+        EventMusicCheckBox.Text = Loc.GetString("ui-options-event-music");
+        AdminSoundsCheckBox.Text = Loc.GetString("ui-options-admin-sounds");
+        BwoinkSoundCheckBox.Text = Loc.GetString("ui-options-bwoink-sound");
+        StreamerModeCheckBox.Text = Loc.GetString("ui-options-streamer-mode");
+        AudioHrtfCheckBox.Text = Loc.GetString("ui-options-audio-hrtf");
+        MuteUnfocusedCheckBox.Text = Loc.GetString("ui-options-mute-unfocused");
+        Control.ReloadLocalization();
+    }
+
+    // Arcane-End
 
     public AudioTab()
     {
@@ -45,6 +81,17 @@ public sealed partial class AudioTab : Control
             SliderVolumeSpecial,
             scale: 1f);
         // </Trauma>
+
+        // Arcane-Start
+        Control.AddOptionPercentSlider(
+            ArcaneCVars.RadioBarkVolume,
+            SliderVolumeRadioBarks,
+            scale: 2f);
+        Control.AddOptionPercentSlider(
+            ArcaneCVars.StationRadioVolume,
+            SliderVolumeStationRadio,
+            scale: 1f);
+        // Arcane-End
 
         Control.AddOptionPercentSlider(
             CVars.MidiVolume,
@@ -128,7 +175,7 @@ public sealed partial class AudioTab : Control
 
         options.Add(new OptionDropDownCVar<string>.ValueOption(
             string.Empty,
-            Loc.GetString("ui-options-audio-device-default")));
+            () => Loc.GetString("ui-options-audio-device-default"))); // Arcane-Edit: captured label > deferred localized label
 
         foreach (var device in _audio.GetAudioDevices())
         {

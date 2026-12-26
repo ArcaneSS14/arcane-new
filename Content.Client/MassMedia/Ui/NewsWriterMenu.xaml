@@ -24,7 +24,8 @@ SPDX-License-Identifier: MIT
                     <graphics:StyleBoxFlat BackgroundColor="#202023" />
                 </PanelContainer.PanelOverride>
             </PanelContainer>
-            <ScrollContainer Name="ArticleListScrollbar" HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="True">
+            <!-- Arcane-Edit: horizontal scrolling > wrap discussion messages at the window width -->
+            <ScrollContainer Name="ArticleListScrollbar" HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="False">
                 <BoxContainer Name="ArticlesContainer" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Margin="6 6 6 6">
                 </BoxContainer>
             </ScrollContainer>
@@ -35,7 +36,8 @@ SPDX-License-Identifier: MIT
             </BoxContainer>
             <Control HorizontalExpand="True"/>
             <Control>
-                <Button Name="ButtonCreate" SetHeight="26" MinWidth="83" Text="{Loc news-write-ui-create-text}"/>
+                <!-- Arcane-Edit: fixed 26×83 > match the news action toolbar -->
+                <Button Name="ButtonCreate" MinWidth="108" Text="{Loc news-write-ui-create-text}"/>
             </Control>
         </BoxContainer>
         <Control SetHeight="30" Margin="2 0 0 0">

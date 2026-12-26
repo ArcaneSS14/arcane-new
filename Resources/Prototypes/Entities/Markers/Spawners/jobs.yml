@@ -495,6 +495,10 @@
   parent: SpawnPointJobBase
   name: brigmedic
   components:
+  # Arcane-Start
+  - type: SpawnPoint
+    job_id: Brigmedic
+  # Arcane-End
   - type: Sprite
     layers:
       - state: green
@@ -606,7 +610,7 @@
   name: tramdriver
   components:
   - type: SpawnPoint
-    job_id: Passenger # Trauma - disabled until map is updated
+    job_id: TramDriver
   - type: Sprite
     layers:
       - state: green

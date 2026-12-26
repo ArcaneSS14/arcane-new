@@ -14,11 +14,6 @@
         toggleAction: ActionShowStationMap
   - type: StationMap # Show location on the map
   - type: Targeting
-  - type: CollectiveMind
-    defaultChannel: Binary
-    channels:
-    - Binary
-    canUseInCrit: true
   - type: LanguageSpeaker
     speaks:
     - TauCetiBasic
@@ -32,13 +27,32 @@
   - type: MiningPoints # for mining borgs mostly
   - type: SpeechSynthesis
     voice: Borg
-  - type: KnowledgeGrantOnWear # gets added to the brain, modified when picking borg type
+  - type: KnowledgeGrantOnWear # Arcane-Edit: - type: KnowledgeGrantOnWear # gets added to the brain, modified when picking borg type > - type: KnowledgeGrantOnWear
     skills:
-      # robot basic stuff
-      FabricationKnowledge: 20
-      WallsKnowledge: 10
-      InfrastructureKnowledge: 10
-      ElectronicsKnowledge: 10
+      # Arcane-Edit-Start
+      LanguageTauCetiBasic: 2
+      LanguageRobotTalk: 2
+      LanguageBubblish: 2
+      LanguageDraconic: 2
+      LanguageSolCommon: 2
+      LanguageRootSpeak: 2
+      LanguageMoffic: 2
+      LanguageSiikMaas: 2
+      LanguageMarish: 2
+      LanguageElyran: 2
+      LanguageFreespeak: 2
+      LanguageTradeband: 2
+      LanguageSchechi: 2
+      LanguageNewKinPidgin: 2
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      ShieldKnowledge: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+      # Arcane-Edit-End
   - type: TwistedConstructionTarget
     replacementProto: ConstructShell
   # </Trauma>
@@ -134,14 +148,14 @@
   - type: IntrinsicRadioReceiver
   - type: IntrinsicRadioTransmitter
     channels:
-    # - Binary # Goobstation - replaced with collective mind
     - Common
     - Science
+    - Binary # Arcane-Edit: Restore the radio channel
   - type: ActiveRadio
     channels:
-    # - Binary # Goobstation - replaced with collective mind
     - Common
     - Science
+    - Binary # Arcane-Edit: Restore the radio channel
   - type: ZombieImmune
   - type: Repairable
     allowSelfRepair: true # Trauma
@@ -429,12 +443,12 @@
     subverted: true
   - type: IntrinsicRadioTransmitter
     channels:
-    # - Binary  # Goobstation - replaced with collective mind
     - Syndicate
+    - Binary # Arcane-Edit: Restore the radio channel
   - type: ActiveRadio
     channels:
-    #- Binary # Goob - replaced with collective mind
     - Syndicate
+    - Binary # Arcane-Edit: Restore the radio channel
   - type: ShowSyndicateIcons
   - type: MovementAlwaysTouching
   - type: Speech
@@ -518,10 +532,6 @@
   components:
   # <Trauma>
   - type: BlockShuttleRecall
-  - type: CollectiveMind
-    defaultChannel: Binary
-    channels:
-    - Binary
   # </Trauma>
   - type: RandomMetadata
     nameSegments:
@@ -543,12 +553,12 @@
   - type: IntrinsicRadioTransmitter # can only use binary and xenoborg channel
     channels:
     - Xenoborg
-    #- Binary # Goob
+    - Binary # Arcane-Edit: Restore the radio channel
   - type: ActiveRadio # but can hear the mothership channel
     channels:
     - Mothership
     - Xenoborg
-    #- Binary # Goob
+    - Binary # Arcane-Edit: Restore the radio channel
   - type: BorgChassis
     # <Trauma>
     brainWhitelist:

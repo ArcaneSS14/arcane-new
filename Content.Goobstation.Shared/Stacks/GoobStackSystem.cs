@@ -33,6 +33,6 @@ public sealed partial class GoobStackSystem : EntitySystem
     {
         var user = message.Actor;
         var amount = message.Amount;
-        _stack.UserSplit(ent, user, amount);
+        _stack.UserSplit(ent, user, amount, animateUser: true); // Arcane-Edit: ordinary predicted pickup > include the actor of this server-only UI request
     }
 }

@@ -29,6 +29,10 @@ using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Timing;
 using System.Linq;
+// Arcane-Start
+using Content.Shared.Storage.EntitySystems;
+using Robust.Shared.Map;
+// Arcane-End
 
 namespace Content.Shared.Disposal.Unit;
 
@@ -56,6 +60,7 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
     [Dependency] private SharedTransformSystem _xform = default!;
     [Dependency] private INetManager _net = default!;
     [Dependency] private SharedPowerStateSystem _powerState = default!;
+    [Dependency] private SharedStorageSystem _storageVisuals = default!; // Arcane
 
     public override void Initialize()
     {
@@ -192,6 +197,12 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
     /// <param name="doInsert">Do the insertion now.</param>
     protected void Insert(Entity<DisposalUnitComponent> ent, EntityUid inserted, EntityUid? user = null)
     {
+        // Arcane-Start
+        var initial = EntityCoordinates.Invalid;
+        var rotation = Angle.Zero;
+        if (user is { } actor && ent.Comp.Container is { } target && !target.Contains(inserted))
+            (initial, rotation) = _storageVisuals.GetGenericInsertionOrigin(ent, inserted, actor);
+        // Arcane-End
         if (ent.Comp.Container != null)
         {
             // Note: the entity may have been inserted via SharedHandsSystem already
@@ -201,6 +212,10 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
         if (!GetContainedEntities(ent).Contains(inserted))
             return;
 
+        // Arcane-Start
+        if (initial.IsValid(EntityManager))
+            _storageVisuals.NotifyContainerInsertion(ent, inserted, user, initial, rotation, animateUser: true);
+        // Arcane-End
         if (_timing.CurTime >= ent.Comp.NextAllowedInsertSound)
         {
             _audio.PlayPredicted(ent.Comp.InsertSound, ent, user: user);

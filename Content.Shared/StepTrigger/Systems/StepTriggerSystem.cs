@@ -26,6 +26,7 @@ public sealed partial class StepTriggerSystem : EntitySystem
         SubscribeLocalEvent<StepTriggerComponent, StartCollideEvent>(OnStartCollide);
         SubscribeLocalEvent<StepTriggerComponent, EndCollideEvent>(OnEndCollide);
         SubscribeLocalEvent<StepTriggerCleanupComponent, EntityTerminatingEvent>(OnTerminating); // Goobstation - Fix
+        SubscribeLocalEvent<StepTriggerComponent, ComponentShutdown>(OnTriggerShutdown); // Arcane
 #if DEBUG
         SubscribeLocalEvent<StepTriggerComponent, ComponentStartup>(OnStartup);
     }
@@ -129,6 +130,11 @@ public sealed partial class StepTriggerSystem : EntitySystem
             RaiseLocalEvent(uid, ref evStep);
         }
 
+        // Arcane-Start
+        if (TerminatingOrDeleted(uid) || TerminatingOrDeleted(otherUid))
+            return;
+        // Arcane-End
+
         component.CurrentlySteppedOn.Add(otherUid);
         Dirty(uid, component);
     }
@@ -176,6 +182,7 @@ public sealed partial class StepTriggerSystem : EntitySystem
         {
             var cleanup = EnsureComp<StepTriggerCleanupComponent>(otherUid); // Goobstation - Fix
             cleanup.StepTrigger = uid;
+            cleanup.StepTriggers.Add(uid); // Arcane
             Dirty(uid, component);
         }
     }
@@ -188,7 +195,7 @@ public sealed partial class StepTriggerSystem : EntitySystem
             return;
 
         component.CurrentlySteppedOn.Remove(otherUid);
-        RemComp<StepTriggerCleanupComponent>(otherUid); // Goobstation - Fix
+        RemoveCleanupLink(otherUid, uid); // Arcane-Edit: RemComp<StepTriggerCleanupComponent>(otherUid) > RemoveCleanupLink(otherUid, uid)
         Dirty(uid, component);
 
         if (component.StepOn)
@@ -264,14 +271,41 @@ public sealed partial class StepTriggerSystem : EntitySystem
         Dirty(uid, component);
     }
 
-    private void OnTerminating(EntityUid uid, StepTriggerCleanupComponent component, ref EntityTerminatingEvent args) // Goobstation - Fix
+    // Arcane-Edit-Start
+    private void OnTerminating(EntityUid uid, StepTriggerCleanupComponent component, ref EntityTerminatingEvent args)
     {
-        if (!TryComp<StepTriggerComponent>(component.StepTrigger, out var step))
+        // Older cleanup components only store the single trigger.
+        if (component.StepTriggers.Count == 0)
+            component.StepTriggers.Add(component.StepTrigger);
+
+        foreach (var trigger in component.StepTriggers)
+        {
+            if (TerminatingOrDeleted(trigger) || !TryComp<StepTriggerComponent>(trigger, out var step))
+                continue;
+
+            if (step.Colliding.Remove(uid) | step.CurrentlySteppedOn.Remove(uid))
+                Dirty(trigger, step);
+        }
+    }
+    // Arcane-Edit-End
+
+    // Arcane-Start
+    private void OnTriggerShutdown(Entity<StepTriggerComponent> ent, ref ComponentShutdown args)
+    {
+        foreach (var other in ent.Comp.Colliding)
+            RemoveCleanupLink(other, ent.Owner);
+    }
+
+    private void RemoveCleanupLink(EntityUid other, EntityUid trigger)
+    {
+        if (TerminatingOrDeleted(other) || !TryComp<StepTriggerCleanupComponent>(other, out var cleanup))
             return;
 
-        if (step.Colliding.Remove(uid) | step.CurrentlySteppedOn.Remove(uid)) // bitwise or so they both get removed
-            Dirty(component.StepTrigger, step);
+        cleanup.StepTriggers.Remove(trigger);
+        if (cleanup.StepTriggers.Count == 0)
+            RemComp<StepTriggerCleanupComponent>(other);
     }
+    // Arcane-End
 
 }
 

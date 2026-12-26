@@ -13,8 +13,8 @@
                ClipText="True"/>
         <Label Name="AccessorLabel"
                Align="Left"
-               SetWidth="390"
-               ClipText="True"/>
+               HorizontalExpand="True"
+               ClipText="True"/> <!-- Arcane-Edit: fixed column > fill -->
     </BoxContainer>
     <controls:Separator StyleClasses="LowDivider" Margin="0 5 0 5"/>
 </BoxContainer>

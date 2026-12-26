@@ -16,10 +16,10 @@ public sealed partial class SpyUplinkMenu : FancyWindow
 
     public event Action<string, ProtoId<ListingPrototype>>? OnCollect;
 
-    private HashSet<SpyBounty> _cachedBounties = new();
+    private HashSet<SpyBounty>? _cachedBounties = new();
     private List<string> _cachedRewards = new();
 
-    private TimeSpan _nextRefresh;
+    private TimeSpan? _nextRefresh;
 
     public SpyUplinkMenu()
     {
@@ -27,9 +27,10 @@ public sealed partial class SpyUplinkMenu : FancyWindow
         IoCManager.InjectDependencies(this);
 
         UpdateTabs();
+        DismissButton.OnPressed += _ => Close(); // Arcane
     }
 
-    public void UpdateRefreshTime(TimeSpan nextRefresh)
+    public void UpdateRefreshTime(TimeSpan? nextRefresh)
     {
         _nextRefresh = nextRefresh;
         UpdateRefreshTime();
@@ -43,7 +44,7 @@ public sealed partial class SpyUplinkMenu : FancyWindow
 
     public void UpdateRewards(List<string> rewards)
     {
-        _cachedRewards = rewards;
+        _cachedRewards = new(rewards); // Arcane-Edit: Replicated list > local copy for sorting and selection.
 
         UpdateRewards();
     }
@@ -93,7 +94,7 @@ public sealed partial class SpyUplinkMenu : FancyWindow
         RewardsContainer.AddChild(newReward);
     }
 
-    public void UpdateBounties(HashSet<SpyBounty> bounties)
+    public void UpdateBounties(HashSet<SpyBounty>? bounties)
     {
         _cachedBounties = bounties;
 
@@ -102,6 +103,14 @@ public sealed partial class SpyUplinkMenu : FancyWindow
 
     public void UpdateBounties()
     {
+        if (_cachedBounties is not { Count: > 0 } cachedBounties)
+        {
+            SpyTabs.SetTabVisible(0, false);
+            SpyTabs.CurrentTab = 1;
+            return;
+        }
+
+        SpyTabs.SetTabVisible(0, true);
         var sorted = _cachedBounties.OrderBy(l => _proto.Index(l.BountyProto).Difficulty).ThenBy(l => l.Name);
 
         ClearBounties();
@@ -125,7 +134,14 @@ public sealed partial class SpyUplinkMenu : FancyWindow
 
     public void UpdateRefreshTime()
     {
-        var difference = _nextRefresh - _timing.CurTime;
+        if (_nextRefresh is not { } nextRefresh)
+        {
+            RefreshContainer.Visible = false;
+            return;
+        }
+
+        RefreshContainer.Visible = true; // Arcane-Edit: RefreshTimeLabel > RefreshContainer
+        var difference = nextRefresh - _timing.CurTime;
         RefreshTimeLabel.Text = Loc.GetString("spy-uplink-refresh-time", ("time", $"{difference:mm\\:ss}"));
     }
 

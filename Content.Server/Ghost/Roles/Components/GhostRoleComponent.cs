@@ -104,4 +104,17 @@ public sealed partial class GhostRoleComponent : Component
     [DataField("job")]
     [Access(typeof(GhostRoleSystem), Other = AccessPermissions.ReadWriteExecute)] // also FIXME Friends
     public ProtoId<JobPrototype>? JobProto = null;
+
+    // Arcane-Start
+    /// <summary>
+    /// Whether taking this ghost role ignores upper playtime requirements while keeping minimum thresholds.
+    /// </summary>
+    [DataField]
+    public bool IgnoreUpperPlaytimeLimits;
+    /// <summary>
+    /// Available only to sessions with an active D-class punishment ban.
+    /// </summary>
+    [DataField]
+    public bool RestrictedDClassOnly;
+    // Arcane-End
 }

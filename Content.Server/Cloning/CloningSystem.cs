@@ -1,14 +1,9 @@
 // <Trauma>
-using Content.Goobstation.Common.Cloning;
-using Content.Goobstation.Shared.Clothing.Components;
-using Content.Goobstation.Shared.Clothing.Systems;
-using Content.Shared.Clothing.Components;
-using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Radio.Components;
 using Content.Shared.Radio.EntitySystems;
-using Robust.Shared.Utility;
+using Content.Trauma.Common.Cloning;
 // </Trauma>
 using Content.Shared.Administration.Logs;
 using Content.Shared.Body;
@@ -30,6 +25,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Shared.CombatMode.Pacification; // Arcane
 
 namespace Content.Server.Cloning;
 
@@ -39,11 +35,6 @@ namespace Content.Server.Cloning;
 /// </summary>
 public sealed partial class CloningSystem : SharedCloningSystem
 {
-    // <Trauma>
-    [Dependency] private ToggleableClothingSystem _toggleable = default!;
-    // TODO: decouple this shitcode
-    [Dependency] private SealableClothingSystem _sealable = default!;
-    // </Trauma>
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
@@ -54,6 +45,7 @@ public sealed partial class CloningSystem : SharedCloningSystem
     [Dependency] private SharedVisualBodySystem _visualBody = default!;
     [Dependency] private NameModifierSystem _nameMod = default!;
     [Dependency] private IdentitySystem _identity = default!;
+    [Dependency] private PacificationSystem _pacification = default!; // Arcane
 
     public override bool TryCloning(
         EntityUid original,
@@ -141,9 +133,12 @@ public sealed partial class CloningSystem : SharedCloningSystem
         // don't make status effects permanent
         if (TryComp<StatusEffectsComponent>(original, out var statusComp))
         {
-            var statusComps = statusComp.ActiveEffects.Values.Select(s => s.RelevantComponent).Where(s => s != null).ToList();
-            componentsToCopy.ExceptWith(statusComps!);
-            componentsToEvent.ExceptWith(statusComps!);
+            // Arcane-Edit-Start: One donor's temporary status must not remove a trait from the preset for future clones.
+            var statusComps = statusComp.ActiveEffects.Values.Select(s => s.RelevantComponent).OfType<string>().ToList();
+            if (componentsToCopy.Overlaps(statusComps))
+                componentsToCopy = [.. componentsToCopy.Except(statusComps)];
+            componentsToEvent.ExceptWith(statusComps);
+            // Arcane-Edit-End
         }
 
         // Goobstation Start
@@ -190,6 +185,17 @@ public sealed partial class CloningSystem : SharedCloningSystem
                 continue;
             }
 
+            // Arcane-Start: A temporary source on the donor is not a trait of the recipient.
+            if (componentRegistration.Type == typeof(PacifiedComponent))
+            {
+                if (_pacification.CopyBodyPacification(original) is { } pacified)
+                    _pacification.RestoreBodyPacification(clone, pacified);
+                else
+                    _pacification.SuspendBodyPacification(clone);
+                continue;
+            }
+            // Arcane-End
+
             // If the original does not have the component, then the clone shouldn't have it either.
             RemComp(clone, componentRegistration.Type);
             if (TryComp(original, componentRegistration.Type, out var sourceComp)) // Does the original have this component?
@@ -234,7 +240,7 @@ public sealed partial class CloningSystem : SharedCloningSystem
         {
             var cloneItem = CopyItem(item, coords, whitelist, blacklist, copyStorage); // Trauma - pass copyStorage
 
-            // Goob edit start
+            // <Trauma>
             if (cloneItem == null)
                 continue;
 
@@ -247,65 +253,9 @@ public sealed partial class CloningSystem : SharedCloningSystem
             if (makeUnremoveable)
                 EnsureComp<UnremoveableComponent>(cloneItem.Value);
 
-            if (internalContentsUnremoveable && TryComp(cloneItem.Value, out ContainerManagerComponent? manager))
-            {
-                foreach (var container in manager.Containers.Values)
-                {
-                    foreach (var contained in container.ContainedEntities)
-                    {
-                        if (!HasComp<AttachedClothingComponent>(contained))
-                            EnsureComp<UnremoveableComponent>(contained);
-                    }
-                }
-            }
-
-            if (!TryComp(item, out ToggleableClothingComponent? toggleable) || toggleable.ClothingUids.Count == 0 ||
-                !TryComp(cloneItem.Value, out ToggleableClothingComponent? clonedToggleable))
-                continue;
-
-            var allEquipped = true;
-            List<EntityUid> equipped = new();
-            foreach (var (clothing, toggleSlot) in toggleable.ClothingUids)
-            {
-                if (!_toggleable.IsToggled((item, toggleable), clothing))
-                {
-                    allEquipped = false;
-                    continue;
-                }
-
-                if (clonedToggleable.ClothingUids.FirstOrNull(kvp => kvp.Value == toggleSlot) is not
-                    { } newClothing)
-                {
-                    allEquipped = false;
-                    continue;
-                }
-
-                if (_toggleable.EquipClothing(clone.Owner,
-                        (cloneItem.Value, clonedToggleable),
-                        newClothing.Key,
-                        newClothing.Value,
-                        true))
-                    equipped.Add(newClothing.Key);
-            }
-
-            if (!allEquipped || !TryComp(item, out SealableClothingControlComponent? sealable) ||
-                !sealable.IsCurrentlySealed ||
-                !TryComp(cloneItem.Value, out SealableClothingControlComponent? clonedSealable))
-                continue;
-
-            var success = true;
-            foreach (var toSeal in equipped)
-            {
-                if (!_sealable.SealPart(toSeal, (cloneItem.Value, clonedSealable), true))
-                {
-                    success = false;
-                    break;
-                }
-            }
-
-            if (success)
-                _sealable.EndSealProcess((cloneItem.Value, clonedSealable), true);
-            // Goob edit end
+            var ev = new EquipmentCopiedEvent(item, original, clone, internalContentsUnremoveable);
+            RaiseLocalEvent(cloneItem.Value, ref ev);
+            // </Trauma>
         }
     }
 

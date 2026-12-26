@@ -41,6 +41,11 @@ public sealed partial class SignatureSystem : EntitySystem
             return;
 
         var user = args.User;
+        // Arcane-Start
+        if (!CanSignWithTool(ent, user, pen))
+            return;
+        // Arcane-End
+
         args.Verbs.Add(new AlternativeVerb()
         {
             Act = () =>
@@ -56,16 +61,12 @@ public sealed partial class SignatureSystem : EntitySystem
     /// <summary>
     ///     Tries to add a signature to the paper with signer's name.
     /// </summary>
-    public bool TrySignPaper(Entity<PaperComponent> paper, EntityUid signer, EntityUid pen)
+    public bool TrySignPaper(Entity<PaperComponent> paper, EntityUid signer, EntityUid pen, bool predicted = true) // Arcane-Edit: Signatures from the document list are not predicted.
     {
-        var attemptEv = new SignAttemptEvent(signer);
-        RaiseLocalEvent(paper, ref attemptEv);
-        if (attemptEv.Cancelled)
+        // Arcane-Edit-Start
+        if (!CanSignWithTool(paper, signer, pen) || !TryGetSignatureName(paper, signer, out var signatureName))
             return false;
-
-        var signatureEv = new GetSignatureEvent(paper);
-        RaiseLocalEvent(signer, ref signatureEv);
-        var signatureName = signatureEv.Signature ?? GetDefaultSignature(signer);
+        // Arcane-Edit-End
 
         var stampInfo = new StampDisplayInfo()
         {
@@ -73,14 +74,54 @@ public sealed partial class SignatureSystem : EntitySystem
             StampedColor = Color.DarkSlateGray, // TODO Make this configurable depending on the pen.
         };
 
+        // Arcane-Start: Identical imprints are a no-op, not another completed signature.
+        if (paper.Comp.StampedBy.Contains(stampInfo))
+            return false;
+        // Arcane-End
         if (!_paper.TryStamp(paper, stampInfo, SignatureStampState))
         {
             _popup.PopupEntity(Loc.GetString("paper-signed-failure", ("target", paper)), signer, signer, PopupType.SmallCaution);
             return false;
         }
 
-        _audio.PlayPredicted(paper.Comp.Sound, signer, signer);
+        // Arcane-Edit-Start
+        if (predicted)
+            _audio.PlayPredicted(paper.Comp.Sound, signer, signer);
+        else
+            _audio.PlayPvs(paper.Comp.Sound, signer);
+        // Arcane-Edit-End
+        NotifySigned(paper, signer);
+        return true;
+    }
 
+    // Arcane-Start
+    private bool CanSignWithTool(Entity<PaperComponent> paper, EntityUid signer, EntityUid pen)
+    {
+        var query = new PaperWritingToolEvent(signer, pen, paper.Owner);
+        RaiseLocalEvent(paper, ref query);
+        return query.Tool is { } tool && _tag.HasTag(tool, PenTag);
+    }
+
+    // Arcane-End
+
+    /// <summary>Use the same cancellable signing rules and identity for an inline signature.</summary>
+    public bool TryGetSignatureName(Entity<PaperComponent> paper, EntityUid signer, out string name)
+    {
+        name = string.Empty;
+        var attempt = new SignAttemptEvent(signer);
+        RaiseLocalEvent(paper, ref attempt);
+        if (attempt.Cancelled)
+            return false;
+
+        var signature = new GetSignatureEvent(paper);
+        RaiseLocalEvent(signer, ref signature);
+        name = signature.Signature ?? GetDefaultSignature(signer);
+        return true;
+    }
+
+    /// <summary>Notify contract consumers only after a signature has actually been written.</summary>
+    public void NotifySigned(Entity<PaperComponent> paper, EntityUid signer)
+    {
         _paper.UpdateUserInterface(paper);
 
         // devil has its own popup so let it cancel it
@@ -94,7 +135,6 @@ public sealed partial class SignatureSystem : EntitySystem
             _popup.PopupEntity(you, others, signer, signer);
         }
 
-        return true;
     }
 
     private string GetDefaultSignature(EntityUid uid)

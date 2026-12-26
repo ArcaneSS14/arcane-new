@@ -8,6 +8,10 @@ using Content.Trauma.Shared.Viewcone.Components;
 using Robust.Shared.Configuration;
 using Robust.Shared.Spawners;
 using Robust.Shared.Timing;
+// Arcane-Start
+using System.Linq;
+using Robust.Shared.Network;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Viewcone;
 
@@ -21,6 +25,7 @@ public sealed partial class ViewconeEffectSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _xform = default!;
+    [Dependency] private INetManager _net = default!; // Arcane
 
     public static readonly EntProtoId TalkEffect = "ViewconeEffectTalk";
 
@@ -33,6 +38,14 @@ public sealed partial class ViewconeEffectSystem : EntitySystem
         SubscribeLocalEvent<ViewconeFootstepsEffectComponent, FootStepEvent>(OnFootStep);
         SubscribeLocalEvent<ViewconeMeleeEffectComponent, MeleeAttackEvent>(OnMeleeAttack);
         SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
+        // Arcane-Start
+        if (_net.IsServer)
+        {
+            SubscribeLocalEvent<ViewconeOccludableComponent, ComponentStartup>(OnEffectStartup);
+            SubscribeLocalEvent<ViewconeOccludableComponent, ComponentShutdown>(OnEffectShutdown);
+            SubscribeLocalEvent<ViewconeEffectSourceComponent, EntityTerminatingEvent>(OnSourceTerminating);
+        }
+        // Arcane-End
         // TODO: CFG boing
 
         Subs.CVar(_cfg, TraumaCVars.DisableVisionEffects, x => _disabled = x, true);
@@ -69,13 +82,13 @@ public sealed partial class ViewconeEffectSystem : EntitySystem
     /// <param name="angleOverride">The local rotation to set the effect to, instead of the parent rotation.</param>
     public void SpawnEffect(EntityUid source, [ForbidLiteral] EntProtoId effect, Angle? angleOverride = null)
     {
-        if (_disabled || !_timing.IsFirstTimePredicted)
+        if (_disabled || !_timing.IsFirstTimePredicted || TerminatingOrDeleted(source)) // Arcane-Edit: do not spawn from an invalid source
             return;
 
         var ent = PredictedSpawnNextToOrDrop(effect, source);
         var viewconeEffect = EnsureComp<ViewconeOccludableComponent>(ent);
         viewconeEffect.Inverted = true; // it's always visible
-        viewconeEffect.Source = source;
+        SetSource((ent, viewconeEffect), source); // Arcane-Edit: track the source lifetime
         Dirty(ent, viewconeEffect);
 
         // set rotation
@@ -84,4 +97,54 @@ public sealed partial class ViewconeEffectSystem : EntitySystem
         // also ensure this in case somehow something without it gets here.
         EnsureComp<TimedDespawnComponent>(ent);
     }
+
+    // Arcane-Start
+    private void OnEffectStartup(Entity<ViewconeOccludableComponent> ent, ref ComponentStartup args)
+    {
+        if (_net.IsClient || ent.Comp.Source is not { } source)
+            return;
+        if (TerminatingOrDeleted(source))
+            SetSource(ent, null);
+        else
+            EnsureComp<ViewconeEffectSourceComponent>(source).ActiveEffects.Add(ent);
+    }
+
+    private void OnEffectShutdown(Entity<ViewconeOccludableComponent> ent, ref ComponentShutdown args)
+        => RemoveSourceLink(ent, ent.Comp.Source);
+
+    private void RemoveSourceLink(EntityUid effect, EntityUid? source)
+    {
+        if (!_net.IsServer || source is not { } uid || TerminatingOrDeleted(uid)
+            || !TryComp<ViewconeEffectSourceComponent>(uid, out var links))
+            return;
+
+        links.ActiveEffects.Remove(effect);
+        if (links.ActiveEffects.Count == 0)
+            RemComp<ViewconeEffectSourceComponent>(uid);
+    }
+
+    private void SetSource(Entity<ViewconeOccludableComponent> ent, EntityUid? source)
+    {
+        if (TerminatingOrDeleted(source))
+            source = null;
+        if (ent.Comp.Source == source)
+            return;
+
+        RemoveSourceLink(ent, ent.Comp.Source);
+        ent.Comp.Source = source;
+        if (_net.IsServer && source is { } uid)
+            EnsureComp<ViewconeEffectSourceComponent>(uid).ActiveEffects.Add(ent);
+        Dirty(ent);
+    }
+
+    private void OnSourceTerminating(Entity<ViewconeEffectSourceComponent> ent, ref EntityTerminatingEvent args)
+    {
+        foreach (var effect in ent.Comp.ActiveEffects.ToArray())
+        {
+            if (!TerminatingOrDeleted(effect) && TryComp<ViewconeOccludableComponent>(effect, out var component)
+                && component.Source == ent.Owner)
+                SetSource((effect, component), null);
+        }
+    }
+    // Arcane-End
 }

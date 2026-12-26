@@ -9,7 +9,12 @@
     sprite: _Arcane/Structures/Windows/window-brass.rsi
     state: full
   - type: IconSmooth
-    base: bwindow
+    key: windows
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ windows ]
+      base: bwindow
+      legacyFrameOrder: true
   - type: Construction
     graph: Window
     node: clockworkWindow

@@ -43,17 +43,39 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <BoxContainer Orientation="Horizontal">
                 <Label Align="Right" SetWidth="26" ClipText="True" Text="{Loc 'log-probe-label-number'}"/>
                 <Label Align="Center" SetWidth="100" ClipText="True" Text="{Loc 'log-probe-label-time'}"/>
-                <Label Name="ContentLabel" Access="Public" Align="Left" SetWidth="390" ClipText="True" Text="{Loc 'log-probe-label-accessor'}"/>
+                <Label Name="ContentLabel" Access="Public" Align="Left" HorizontalExpand="True" ClipText="True" Text="{Loc 'log-probe-label-accessor'}"/> <!-- Arcane-Edit: fixed column > fill -->
             </BoxContainer>
             <!-- DeltaV end -->
         </BoxContainer>
     </PanelContainer>
-    <ScrollContainer VerticalExpand="True" HScrollEnabled="True">
-        <BoxContainer Orientation="Vertical" Name="ProbedDeviceContainer" Access="Public"/>
+    <!-- Arcane-Edit-Start: Let access rows fill screen width -->
+    <ScrollContainer VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False">
+        <BoxContainer Orientation="Vertical" Name="ProbedDeviceContainer" Access="Public" HorizontalExpand="True"/>
+    <!-- Arcane-Edit-End -->
     </ScrollContainer>
-    <BoxContainer Orientation="Horizontal" Margin="4 8">
-        <Button Name="PrintButton" HorizontalAlignment="Left" Text="{Loc 'log-probe-print-button'}" Disabled="True"/>
-        <BoxContainer HorizontalExpand="True"/>
-        <Label Name="EntityName" Align="Right"/>
-    </BoxContainer>
+    <!-- Arcane-Edit-Start: framed footer bar with scanned source caption -->
+    <PanelContainer>
+        <PanelContainer.PanelOverride>
+            <gfx:StyleBoxFlat BackgroundColor="#000000FF"
+                              BorderColor="#5a5a5a"
+                              BorderThickness="0 1 0 0"/>
+        </PanelContainer.PanelOverride>
+        <BoxContainer Orientation="Horizontal" Margin="8 6">
+            <Button Name="PrintButton"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    Text="{Loc 'log-probe-print-button'}"
+                    Disabled="True"/>
+            <Control HorizontalExpand="True"/>
+            <BoxContainer Orientation="Vertical" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Label Name="EntitySourceCaption"
+                       Text="{Loc 'log-probe-scanned-source'}"
+                       StyleClasses="LabelSubText"
+                       Align="Right"
+                       Visible="False"/>
+                <Label Name="EntityName" Align="Right" VerticalAlignment="Center"/>
+            </BoxContainer>
+        </BoxContainer>
+    </PanelContainer>
+    <!-- Arcane-Edit-End -->
 </cartridges:LogProbeUiFragment>

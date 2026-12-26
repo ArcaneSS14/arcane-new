@@ -23,6 +23,16 @@ public sealed partial class ChameleonClothingSystem : SharedChameleonClothingSys
         SetSelectedPrototype(uid, component.Default, true, component: component);
     }
 
+    // Arcane-Start
+    /// <summary>
+    /// Returns the public appearance selected for this chameleon item, if it has one.
+    /// </summary>
+    public string? GetDisplayedPrototypeId(EntityUid uid)
+    {
+        return TryComp<ChameleonClothingComponent>(uid, out var chameleon) ? chameleon.Default?.Id : null;
+    }
+    // Arcane-End
+
     private void OnSelected(EntityUid uid, ChameleonClothingComponent component, ChameleonPrototypeSelectedMessage args)
     {
         SetSelectedPrototype(uid, args.SelectedId, component: component);

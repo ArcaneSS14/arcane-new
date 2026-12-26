@@ -48,6 +48,14 @@ public sealed partial class ClientClothingSystem : ClothingSystem
         {"pocket1", "POCKET1"},
         {"pocket2", "POCKET2"},
         {"suitstorage", "SUITSTORAGE"},
+        // Arcane-Start: Underwear slots (Orion #208)
+        {"earsright", "EARSRIGHT"},
+        {"underwear", "UNDERWEAR"},
+        {"undershirt", "UNDERSHIRT"},
+        {"socks", "SOCKS"},
+        {"wrists", "WRISTS"},
+        {"plug", "PLUG"},
+        // Arcane-End
     };
 
     [Dependency] private IResourceCache _cache = default!;
@@ -100,16 +108,19 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             return;
 
         List<PrototypeLayerData>? layers = null;
+        var speciesId = GetEquipmentVisualSpeciesId(args.Equipee, inventory, args.Slot); // Arcane
 
         // first attempt to get species specific data.
-        if (inventory.SpeciesId != null)
-            ent.Comp.ClothingVisuals.TryGetValue($"{args.Slot}-{inventory.SpeciesId}", out layers);
+        // Arcane-Edit-Start: Use the resolved visual species.
+        if (speciesId != null)
+            ent.Comp.ClothingVisuals.TryGetValue($"{args.Slot}-{speciesId}", out layers);
+        // Arcane-Edit-End
 
         // if that returned nothing, attempt to find generic data
         if (layers == null && !ent.Comp.ClothingVisuals.TryGetValue(args.Slot, out layers))
         {
             // No generic data either. Attempt to generate defaults from the item's RSI & item-prefixes
-            if (!TryGetDefaultVisuals(ent, args.Slot, inventory.SpeciesId, out layers))
+            if (!TryGetDefaultVisuals(ent, args.Slot, speciesId, out layers)) // Arcane-Edit: inventory.SpeciesId > speciesId
                 return;
         }
 
@@ -256,9 +267,9 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             if (layer.State == null || layer.State.EndsWith(speciesId))
                 continue;
 
-            // Use a path for the layer if specified, otherwise use the default.
+            // Resolve layer overrides from the texture root; fall back to the base RSI.
             RSI? rsi;
-            if (layer.RsiPath != null && _cache.TryGetResource<RSIResource>(layer.RsiPath, out var rsiResource))
+            if (layer.RsiPath != null && _cache.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / layer.RsiPath, out var rsiResource)) // Arcane-Edit: layer.RsiPath > SpriteSpecifierSerializer.TextureRoot / layer.RsiPath
                 rsi = rsiResource.RSI;
             else
                 rsi = baseRSI;
@@ -321,8 +332,11 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             return;
         }
 
-        if (!string.IsNullOrEmpty(inventory.SpeciesId))
-            SetSpeciesSpecificLayers((equipment, clothingComponent, clothingSprite), inventory.SpeciesId, ev.Layers);
+        var speciesId = GetEquipmentVisualSpeciesId(equipee, inventory, slot); // Arcane
+        // Arcane-Edit-Start: Resolve species-specific states and the displacement guard from the same visual species.
+        if (!string.IsNullOrEmpty(speciesId))
+            SetSpeciesSpecificLayers((equipment, clothingComponent, clothingSprite), speciesId, ev.Layers);
+        // Arcane-Edit-End
 
         // <Trauma> - better logic for slotLayerExists, check for hidden clothing
         var slotLayerExists = false;
@@ -354,11 +368,14 @@ public sealed partial class ClientClothingSystem : ClothingSystem
                         displacementData = inventory.MaleDisplacements.GetValueOrDefault(slot);
                     break;
                 case Sex.Female:
+                case Sex.Futanari: // Arcane
                     if (inventory.FemaleDisplacements.Count > 0)
                         displacementData = inventory.FemaleDisplacements.GetValueOrDefault(slot);
                     break;
             }
         }
+
+        var demonHoofMap = GetDemonHoofDisplacement(equipee, clothingComponent, slot); // Arcane
 
         // add the new layers
         foreach (var (key, layerData) in ev.Layers)
@@ -407,13 +424,21 @@ public sealed partial class ClientClothingSystem : ClothingSystem
                 _sprite.LayerSetAnimationTime(layer, time);
             // </Trauma>
 
-            if (displacementData is not null)
+            // Arcane-Start: Keep the stock fit when the atlas has no matching resolution.
+            var activeDisplacement = demonHoofMap is not null
+                && _sprite.LayerGetEffectiveRsi((equipee, sprite), index)?.Size is { } layerSize
+                && layerSize.X == layerSize.Y
+                && demonHoofMap.SizeMaps.ContainsKey(layerSize.X)
+                ? demonHoofMap
+                : displacementData;
+            // Arcane-End
+            if (activeDisplacement is not null) // Arcane-Edit: displacementData > activeDisplacement
             {
                 //Checking that the state is not tied to the current race. In this case we don't need to use the displacement maps.
-                if (layerData.State is not null && inventory.SpeciesId is not null && layerData.State.EndsWith(inventory.SpeciesId))
+                if (layerData.State is not null && speciesId is not null && layerData.State.EndsWith(speciesId)) // Arcane-Edit: inventory.SpeciesId > speciesId
                     continue;
 
-                if (_displacement.TryAddDisplacement(displacementData, (equipee, sprite), index, key, out var displacementKey))
+                if (_displacement.TryAddDisplacement(activeDisplacement, (equipee, sprite), index, key, out var displacementKey)) // Arcane-Edit: displacementData > activeDisplacement
                 {
                     revealedLayers.Add(displacementKey);
                     index++;

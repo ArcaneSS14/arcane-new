@@ -30,3 +30,14 @@ public sealed partial class ProjectileComponent
     [DataField, AutoNetworkedField]
     public EntityUid? OriginalShooter;
 }
+
+// Arcane-Start
+/// <summary>
+/// Projectiles whose networked state references this entity.
+/// </summary>
+[RegisterComponent]
+public sealed partial class ProjectileReferenceCleanupComponent : Component
+{
+    public HashSet<EntityUid> Projectiles = new();
+}
+// Arcane-End

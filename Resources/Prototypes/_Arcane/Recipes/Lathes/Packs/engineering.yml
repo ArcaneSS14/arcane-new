@@ -1,0 +1,19 @@
+- type: latheRecipePack
+  id: PaintingTools
+  recipes:
+  - SprayPainterInfinite
+
+- type: latheRecipePack
+  id: ArcanePitbikeParts
+  recipes:
+  - ArcanePitbikeKey
+  - ArcanePitbikeFrame
+  - ArcanePitbikeFork
+  - ArcanePitbikeFrontWheel
+  - ArcanePitbikeRearWheel
+  - ArcanePitbikeEngine
+  - ArcanePitbikeBar
+  - ArcanePitbikeBody
+  - ArcanePitbikeGuards
+  - ArcanePitbikeSeat
+  - ArcanePitbikeTrim

@@ -1,3 +1,4 @@
+/* // Arcane-Edit-Start: The native EUI resolver now loads SetOutfitEui from Content.Arcane.Client.
 using Content.Client.Eui;
 using Content.Shared.Administration;
 using Content.Shared.Eui;
@@ -42,3 +43,4 @@ namespace Content.Client.Administration.UI.SetOutfit
         }
     }
 }
+*/ // Arcane-Edit-End

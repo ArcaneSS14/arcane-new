@@ -147,16 +147,12 @@
     channels:
     - Mothership
     - Xenoborg
-    # - Binary # Trauma - replaced with collective mind
+    - Binary # Arcane
   - type: ActiveRadio
     channels:
     - Mothership
     - Xenoborg
-    # - Binary # Trauma - replaced with collective mind
-  - type: CollectiveMind # Trauma
-    defaultChannel: Binary
-    channels:
-    - Binary
+    - Binary # Arcane
   - type: Xenoborg
     mindRole: MindRoleMothershipCore
     briefingText: mothership-welcome
@@ -201,7 +197,7 @@
     slots:
       cell_slot:
         name: power-cell-slot-component-slot-name-default
-        startingItem: PowerCellMicroreactor
+        startingItem: PowerCellBluespaceReactor # Arcane-Edit: PowerCellMicroreactor > PowerCellBluespaceReactor
   - type: Puller
     needsHands: false
   - type: Eye

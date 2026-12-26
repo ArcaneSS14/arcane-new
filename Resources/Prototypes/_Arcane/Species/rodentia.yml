@@ -5,12 +5,11 @@
   prototype: MobRodentia
   dollPrototype: AppearanceRodentia
   defaultSkinTone: "#747474"
+  customName: true
   skinColoration: Hues
-  # Arcane-Start
-  defaultScale: 0.9
-  minScale: 0.85
-  maxScale: 0.95
-  # Arcane-End
+  defaultScale: 0.8
+  minScale: 0.8
+  maxScale: 1.15
   naming: FirstLast
   maleFirstNames: NamesRodentiaMale
   femaleFirstNames: NamesRodentiaFemale

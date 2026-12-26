@@ -74,8 +74,11 @@ public sealed partial class PickSlimeLatchTargetOperator : HTNOperator
         // TODO: cache this slop
         var satiation = _satiationQuery.Comp(owner);
         var full = _satiation.IsValueInRange((owner, satiation), SatiationSystem.Hunger, above: Peckish);
-        if (growthComp.IsFirstStage && full)
+        // Arcane-Edit-Start: allow baby slimes to keep hunting prey until they reach MobGrowth.HungerRequired.
+        var babyReadyToGrow = _satiation.IsValueInRange((owner, satiation), SatiationSystem.Hunger, above: growthComp.HungerRequired);
+        if (growthComp.IsFirstStage && babyReadyToGrow)
             return (false, null);
+        // Arcane-Edit-End
 
         var targets = new ValueList<EntityUid>();
         foreach (var entity in _factions.GetNearbyHostiles(owner, range))

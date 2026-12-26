@@ -1,4 +1,3 @@
-# Arcane-Start
 """Offline boundary checks; never send messages to a live webhook."""
 import importlib
 from pathlib import Path
@@ -16,6 +15,7 @@ publisher = importlib.import_module("actions_changelogs_since_last_run")
 from changelog.discord import render_entry, text_length, link_fallback, escape_text
 from changelog.delivery import DeliveryState, RejectedDelivery
 from changelog import delivery
+from changelog.snapshot import verify_snapshot, wait_for_manifest
 
 
 def response(status=200, data=None, links=None):
@@ -90,10 +90,9 @@ class DiscordChangelogTest(unittest.TestCase):
         def run(id, conclusion="success", branch="master"):
             return {"id": id, "status": "completed", "conclusion": conclusion, "head_branch": branch, "created_at": f"2026-11-0{id}"}
         session = Mock()
-        session.get.side_effect = [response(data=current),
-            response(data={"workflow_runs": [run(3, "failure"), run(2, branch="testing")]}, links={"next": {"url": "https://api.github.com/page2"}}),
+        session.get.side_effect = [response(data={"workflow_runs": [run(3, "failure"), run(2, branch="testing")]}, links={"next": {"url": "https://api.github.com/page2"}}),
             response(data={"workflow_runs": [run(1)]})]
-        self.assertEqual(publisher.get_most_recent_workflow(session, "ArcaneSS14/arcane-new", "9")["id"], 1)
+        self.assertEqual([run["id"] for run in publisher.get_past_runs(session, current)], [1])
 
     def test_journal_absent_before_migration_has_no_entries(self):
         session = Mock()
@@ -207,8 +206,42 @@ class DiscordChangelogTest(unittest.TestCase):
         current = {"id": 1, "created_at": "2026-10-01", "run_started_at": "2026-11-04", "head_branch": "master", "workflow_url": "https://api.github.com/workflows/1"}
         previous = {"id": 2, "created_at": "2026-11-02", "updated_at": "2026-11-03", "status": "completed", "conclusion": "success", "head_branch": "master"}
         session = Mock()
-        session.get.side_effect = [response(data=current), response(data={"workflow_runs": [previous]})]
-        self.assertEqual(publisher.get_most_recent_workflow(session, "ArcaneSS14/arcane-new", "1")["id"], 2)
+        session.get.return_value = response(data={"workflow_runs": [previous]})
+        self.assertEqual([run["id"] for run in publisher.get_past_runs(session, current)], [2])
+
+    def test_snapshot_uses_the_actual_packaged_journal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / "SS14.Client.zip"
+            source = root / "journal.yml"
+            destination = root / "receipt" / "ArcaneChangelog.yml"
+            source.write_bytes(b"Name: Arcane\nEntries: []")
+            with zipfile.ZipFile(archive, "w") as client:
+                client.writestr("Changelog/ArcaneChangelog.yml", source.read_bytes())
+            verify_snapshot(archive, source, destination)
+            self.assertEqual(destination.read_bytes(), source.read_bytes())
+            source.write_bytes(b"Name: Arcane\nEntries: [{id: 1}]")
+            with self.assertRaisesRegex(RuntimeError, "differs"):
+                verify_snapshot(archive, source, destination)
+            with zipfile.ZipFile(archive, "w") as client:
+                client.writestr("Changelog/Other.yml", source.read_bytes())
+            with self.assertRaisesRegex(RuntimeError, "must contain one"):
+                verify_snapshot(archive, source, destination)
+
+    def test_manifest_waits_for_exact_version_and_public_urls(self):
+        session = Mock()
+        build = {"client": {"url": "https://cdn.example/client.zip"},
+                 "server": {"linux-x64": {"url": "https://cdn.example/server.zip"}}}
+        session.get.side_effect = [
+            response(data={"builds": {"old": build}}),
+            response(data={"builds": {"expected": {**build, "client": {"url": "https://other.example/client.zip"}}}}),
+            response(data={"builds": {"expected": build}})
+        ]
+        sleep = Mock()
+        wait_for_manifest(session, "https://cdn.example/", "arcane", "expected", sleep)
+        self.assertEqual(session.get.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
+        self.assertFalse(session.get.call_args.kwargs["allow_redirects"])
 
     def test_artifact_reads_only_the_expected_snapshot(self):
         stream = io.BytesIO()
@@ -228,11 +261,43 @@ class DiscordChangelogTest(unittest.TestCase):
         previous = {"id": 1, "created_at": "2026-11-03", "conclusion": "success"}
         with patch.object(publisher, "get_current_run", return_value=current), \
              patch.object(publisher, "get_past_runs", return_value=iter([previous])), \
-             patch.object(publisher, "artifacts", return_value=[{"name": "published-changelog"}]), \
-             patch.object(publisher, "read_artifact", return_value="Entries: []"), \
+             patch.object(publisher, "artifacts", return_value=[{"name": "published-changelog-1"}, {"name": "changelog-delivery-1"}]), \
+             patch.object(publisher, "read_artifact", side_effect=['{"complete": true}', "Entries: []"]), \
              patch.object(publisher, "get_last_changelog_by_sha") as git_yaml:
             self.assertEqual(publisher.get_last_changelog(), "Entries: []")
             git_yaml.assert_not_called()
+
+    @patch.dict(os.environ, {"GITHUB_REPOSITORY": "ArcaneSS14/arcane-new", "GITHUB_RUN_ID": "3", "GITHUB_TOKEN": "test"}, clear=True)
+    def test_skipped_publish_is_not_the_baseline(self):
+        current = {"id": 3, "created_at": "2026-11-05", "head_branch": "master"}
+        skipped = {"id": 2, "created_at": "2026-11-04", "conclusion": "success", "head_sha": "skipped"}
+        delivered = {"id": 1, "created_at": "2026-11-03", "conclusion": "failure"}
+        with patch.object(publisher, "get_current_run", return_value=current), \
+             patch.object(publisher, "get_past_runs", return_value=iter([skipped, delivered])), \
+             patch.object(publisher, "artifacts", side_effect=[[], [{"name": "published-changelog-1"}, {"name": "changelog-delivery-1"}]]), \
+             patch.object(publisher, "read_artifact", side_effect=['{"complete": true}', "Entries: []"]), \
+             patch.object(publisher, "get_last_changelog_by_sha", return_value="Entries: [{id: 1}]"):
+            self.assertEqual(publisher.get_last_changelog(), "Entries: []")
+
+    def test_no_new_entries_does_not_send_messages(self):
+        self.assertEqual(list(publisher.diff_changelog({"Entries": [entry()]}, {"Entries": [entry()]})), [])
+
+    @patch.dict(os.environ, {"GITHUB_SHA": "current"}, clear=True)
+    def test_migration_excludes_only_changes_already_in_verified_published_revision(self):
+        session = Mock()
+        session.get.return_value = response(data=[
+            {"number": 42, "merged_at": "2026-11-04", "merge_commit_sha": "old"},
+            {"number": 43, "merged_at": "2026-11-05", "merge_commit_sha": "new"}])
+        with tempfile.TemporaryDirectory() as directory:
+            journal = Path(directory) / "ArcaneChangelog.yml"
+            import yaml
+            old = entry(prNumber=42)
+            new = entry(prNumber=43, url="https://github.com/ArcaneSS14/arcane-new/pull/43")
+            journal.write_text(yaml.safe_dump({"Entries": [old, new]}))
+            with patch.object(publisher, "CHANGELOG_FILE", str(journal)), \
+                 patch.object(publisher, "is_ancestor", side_effect=[True, True, False]):
+                result = publisher.migration_baseline(session, "ArcaneSS14/arcane-new", {"head_sha": "published", "head_branch": "master"})
+            self.assertEqual(yaml.safe_load(result)["Entries"], [old])
 
     def test_older_receipt_cannot_hide_a_missing_later_attempt(self):
         run = {"id": 5, "run_attempt": 2, "status": "completed"}
@@ -332,4 +397,3 @@ class DiscordChangelogTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-# Arcane-End

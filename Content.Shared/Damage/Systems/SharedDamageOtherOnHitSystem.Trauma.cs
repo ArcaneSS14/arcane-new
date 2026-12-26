@@ -18,6 +18,7 @@ using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.Network;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Player;
+using Content.Arcane.Common.Camera; // Arcane
 
 namespace Content.Shared.Damage.Systems;
 
@@ -31,7 +32,6 @@ public abstract partial class SharedDamageOtherOnHitSystem
     [Dependency] private SharedGunSystem _gun = default!;
     [Dependency] private SharedCameraRecoilSystem _recoil = default!;
     [Dependency] private SharedColorFlashEffectSystem _color = default!;
-    [Dependency] private ArcaneScreenshakeSystem _arcaneScreenshake = default!; // Arcane
 
     private List<EntityUid> _target = new(1);
 
@@ -46,6 +46,11 @@ public abstract partial class SharedDamageOtherOnHitSystem
 
     private void OnDoHit(EntityUid uid, DamageOtherOnHitComponent component, ThrowDoHitEvent args)
     {
+        // Arcane-Start
+        if (_net.IsClient)
+            return;
+        // Arcane-End
+
         if (TerminatingOrDeleted(args.Target))
             return;
 
@@ -72,7 +77,7 @@ public abstract partial class SharedDamageOtherOnHitSystem
         if (_mobQuery.HasComp(args.Target))
             _adminLogger.Add(LogType.ThrowHit, $"{ToPrettyString(args.Target):target} received {dmg.GetTotal():damage} damage from collision");
 
-        if (!dmg.Empty && _net.IsClient) // prevent double flash
+        if (!dmg.Empty) // Arcane-Edit: client contact flash > authoritative damage flash
         {
             _target.Clear();
             _target.Add(args.Target);
@@ -84,7 +89,7 @@ public abstract partial class SharedDamageOtherOnHitSystem
         {
             var direction = body.LinearVelocity.Normalized();
             _recoil.KickCamera(args.Target, direction * 0.1f); // Arcane-Edit: direction > direction * 0.1f
-            _arcaneScreenshake.Screenshake(args.Target, new ArcaneScreenshakeParameters(0.35f, 1.4f, 0.014f), null); // Arcane
+            ArcaneScreenshakeRequest.Raise(EntityManager, args.Target, new ArcaneScreenshakeParameters(0.35f, 1.4f, 0.014f), null); // Arcane
         }
     }
 }

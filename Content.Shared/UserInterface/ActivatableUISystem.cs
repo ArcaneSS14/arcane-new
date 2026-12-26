@@ -141,7 +141,7 @@ public sealed partial class ActivatableUISystem : EntitySystem
 
     private void OnActivate(EntityUid uid, ActivatableUIComponent component, ActivateInWorldEvent args)
     {
-        if (args.Handled || !args.Complex)
+        if (args.Handled || !args.Complex && !CanGhostOpen(args.User)) // Arcane-Edit: !args.Complex > !args.Complex && !CanGhostOpen
             return;
 
         if (component.VerbOnly)
@@ -186,6 +186,14 @@ public sealed partial class ActivatableUISystem : EntitySystem
     private void OnBoundInterfaceOpenAttempt(Entity<ActivatableUIComponent> ent,
         ref BoundUserInterfaceMessageAttempt args)
     {
+        // Arcane-Start: Keep opted-in interfaces closed until server state arrives.
+        if (args.Message is OpenBoundInterfaceMessage && WaitForServerOpen(ent.Comp) && Equals(ent.Comp.Key, args.UiKey))
+        {
+            args.Cancel();
+            return;
+        }
+        // Arcane-End
+
         if (args.Message is not OpenBoundInterfaceMessage || ent.Comp.Key != args.UiKey)
             return;
 
@@ -200,16 +208,27 @@ public sealed partial class ActivatableUISystem : EntitySystem
         if (key == null || !_uiSystem.HasUi(uiEntity, key))
             return false;
 
-        if (_uiSystem.IsUiOpen(uiEntity, key, user))
+        if (!aui.ReopenOnInteraction && _uiSystem.IsUiOpen(uiEntity, key, user)) // Arcane-Edit: IsUiOpen > !ReopenOnInteraction && IsUiOpen
         {
             _uiSystem.CloseUi(uiEntity, key, user);
             return true;
         }
 
+        // Arcane-Start: Server approves opening; a client may only close an already approved interface.
+        // Another player's UI actor is not replicated to us, so do not infer availability from the local actor list.
+        if (WaitForServerOpen(aui))
+            return false;
+        // Arcane-End
+
         if (!_blockerSystem.CanInteract(user, uiEntity) && (!HasComp<GhostComponent>(user) || aui.BlockSpectators))
             return false;
 
-        if (aui.RequiresComplex)
+        // Arcane-Start
+        if (TryComp<GhostComponent>(user, out var ghost) && !ghost.CanGhostInteract && !ghost.CanGhostOpenUI)
+            return false;
+        // Arcane-End
+
+        if (aui.RequiresComplex && !CanGhostOpen(user)) // Arcane-Edit: RequiresComplex > RequiresComplex && !CanGhostOpen
         {
             if (!_blockerSystem.CanComplexInteract(user))
                 return false;
@@ -251,8 +270,13 @@ public sealed partial class ActivatableUISystem : EntitySystem
         var bae = new BeforeActivatableUIOpenEvent(user);
         RaiseLocalEvent(uiEntity, bae);
 
-        SetCurrentSingleUser(uiEntity, user, aui);
-        _uiSystem.OpenUi(uiEntity, key, user);
+        // Arcane-Edit-Start: Reserve single-user consoles only after an accepted open.
+        if (!_uiSystem.TryOpenUi(uiEntity, key, user))
+            return false;
+
+        if (aui.CurrentSingleUser != user)
+            SetCurrentSingleUser(uiEntity, user, aui);
+        // Arcane-Edit-End
         // </Trauma>
 
         //Let the component know a user opened it so it can do whatever it needs to do
@@ -320,4 +344,11 @@ public sealed partial class ActivatableUISystem : EntitySystem
 
         return true;
     }
+
+    // Arcane-Start
+    private bool CanGhostOpen(EntityUid user)
+    {
+        return TryComp<GhostComponent>(user, out var ghost) && ghost.CanGhostOpenUI;
+    }
+    // Arcane-End
 }

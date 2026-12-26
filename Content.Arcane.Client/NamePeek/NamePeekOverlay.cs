@@ -1,9 +1,21 @@
 using System.Numerics;
+using Content.Arcane.Shared.Invisibility;
 using Content.Client.Examine;
+using Content.Client.Overlays;
+using Content.Client.Silicons.StationAi;
+using Content.Client.Stealth;
+using Content.Goobstation.Client.Overlays;
+using Content.Shared.Body;
+using Content.Shared.Examine;
+using Content.Shared.Ghost.Components;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Silicons.StationAi;
+using Content.Shared.StatusEffectNew;
+using Content.Shared.Stealth.Components;
+using Content.Trauma.Shared.Heretic.Crucible.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
@@ -19,6 +31,7 @@ namespace Content.Arcane.Client.NamePeek;
 
 public sealed class NamePeekOverlay : Overlay
 {
+    private const float MinimumVisibility = 0.5f;
     private const float MinimumLightLevel = 0.1f;
     private const float TextSpacing = 2f;
     private static readonly ProtoId<ShaderPrototype> UnshadedShader = "unshaded";
@@ -29,8 +42,13 @@ public sealed class NamePeekOverlay : Overlay
     private readonly EntityLookupSystem _lookup;
     private readonly ExamineSystem _examine;
     private readonly LightLevelSystem _lightLevel;
+    private readonly ILightManager _lighting;
+    private readonly IOverlayManager _overlays;
+    private readonly IEyeManager _eyes;
+    private readonly StealthSystem _stealth;
     private readonly SharedTransformSystem _transform;
     private readonly SpriteSystem _sprite;
+    private readonly StatusEffectsSystem _statusEffects;
     private readonly IUserInterfaceManager _userInterface;
     private readonly Font _nameFont;
     private readonly Font _pronounFont;
@@ -45,7 +63,10 @@ public sealed class NamePeekOverlay : Overlay
         IPlayerManager playerManager,
         IUserInterfaceManager userInterface,
         IResourceCache resources,
-        IPrototypeManager prototypes)
+        IPrototypeManager prototypes,
+        ILightManager lighting,
+        IOverlayManager overlays,
+        IEyeManager eyes)
     {
         _system = system;
         _entities = entities;
@@ -53,8 +74,13 @@ public sealed class NamePeekOverlay : Overlay
         _lookup = entities.System<EntityLookupSystem>();
         _examine = entities.System<ExamineSystem>();
         _lightLevel = entities.System<LightLevelSystem>();
+        _lighting = lighting;
+        _overlays = overlays;
+        _eyes = eyes;
+        _stealth = entities.System<StealthSystem>();
         _transform = entities.System<SharedTransformSystem>();
         _sprite = entities.System<SpriteSystem>();
+        _statusEffects = entities.System<StatusEffectsSystem>();
         _userInterface = userInterface;
 
         var font = resources.GetResource<FontResource>("/Fonts/NotoSans/NotoSans-Regular.ttf");
@@ -77,8 +103,28 @@ public sealed class NamePeekOverlay : Overlay
         if (_playerManager.LocalEntity is not { } player || args.Viewport.Eye is not { } eye || args.ViewportControl is null)
             return;
 
+        var isCurrentEye = eye == _eyes.CurrentEye;
+        StationAiOverlay? cameraVision = null;
+        if (_entities.HasComponent<StationAiOverlayComponent>(player)
+            && !_overlays.TryGetOverlay<StationAiOverlay>(out cameraVision))
+        {
+            return;
+        }
+
         var matrix = args.ViewportControl.GetWorldToScreenMatrix();
         var uiScale = _userInterface.RootControl.UIScale;
+        var checkLighting = eye.DrawLight && _lighting.DrawLighting;
+        var thermalVision = isCurrentEye
+            && _overlays.TryGetOverlay<ThermalVisionOverlay>(out var thermal)
+            && thermal.Comp is { } thermalComp
+            && (thermalComp.PulseTime <= 0f || thermalComp.PulseAccumulator < thermalComp.PulseTime);
+        var nightVisionFloor = 0f;
+        if (checkLighting && _overlays.TryGetOverlay<NightVisionOverlay>(out var nightVision))
+        {
+            var tint = nightVision.LightingColor;
+            // Night vision adds a lit baseline before point lights are drawn.
+            nightVisionFloor = _lightLevel.ColorToLevel(Color.FromSrgb(tint)) * tint.A;
+        }
 
         args.DrawingHandle.SetTransform(Matrix3x2.Identity);
         args.DrawingHandle.UseShader(_shader);
@@ -86,6 +132,16 @@ public sealed class NamePeekOverlay : Overlay
         _nearbyEntities.Clear();
         _lookup.GetEntitiesIntersecting(args.MapId, args.WorldBounds, _nearbyEntities, LookupFlags.Uncontained);
 
+        var origin = eye.Position;
+        // Some roles see through walls with their own eye, without a ghost component or an X-ray effect.
+        var ownUnobstructedView = !eye.DrawFov && isCurrentEye
+            && _entities.TryGetComponent<EyeComponent>(player, out var ownEye)
+            && ownEye.Eye == eye && !ownEye.DrawFov
+            && (ownEye.Target is null || ownEye.Target == player);
+        var canSeeThroughWalls = !eye.DrawFov
+            && (ownUnobstructedView || cameraVision != null
+                || _entities.HasComponent<GhostComponent>(player)
+                || (isCurrentEye && _statusEffects.HasEffectComp<XRayVisionStatusEffectComponent>(player)));
         foreach (var (uid, mobState) in _nearbyEntities)
         {
             if (uid == player || mobState.CurrentState != MobState.Alive)
@@ -94,7 +150,7 @@ public sealed class NamePeekOverlay : Overlay
             if (!_entities.TryGetComponent(uid, out TransformComponent? transform)
                 || !_entities.TryGetComponent(uid, out SpriteComponent? sprite)
                 || !sprite.Visible
-                || sprite.Color.A == 0)
+                || !IsVisibleEnough(uid, sprite, thermalVision))
             {
                 continue;
             }
@@ -103,15 +159,18 @@ public sealed class NamePeekOverlay : Overlay
             if (mapPosition.MapId != args.MapId)
                 continue;
 
-            if (eye.DrawLight
-                && eye.DrawFov
+            if (cameraVision != null && !cameraVision.IsEntityTileVisible(args.Viewport, transform))
+                continue;
+
+            // Name labels follow sight, not interaction overrides such as telekinesis.
+            if (!canSeeThroughWalls && !_examine.InRangeUnOccluded(origin, mapPosition, ExamineSystemShared.ExamineRange, null))
+                continue;
+
+            if (checkLighting && nightVisionFloor <= MinimumLightLevel
                 && (!_lightLevel.TryCalculateLightLevel(mapPosition, out var lightLevel) || lightLevel <= MinimumLightLevel))
             {
                 continue;
             }
-
-            if (eye.DrawFov && !_examine.InRangeUnOccluded(player, uid))
-                continue;
 
             var name = Identity.Name(uid, _entities, player);
             if (string.IsNullOrWhiteSpace(name))
@@ -128,6 +187,25 @@ public sealed class NamePeekOverlay : Overlay
         }
 
         args.DrawingHandle.UseShader(null);
+    }
+
+    private bool IsVisibleEnough(EntityUid uid, SpriteComponent sprite, bool thermalVision)
+    {
+        var opacity = sprite.Color.A;
+        if (_entities.TryGetComponent(uid, out ArcaneInvisibilityComponent? arcane))
+            opacity *= Math.Clamp(arcane.ShaderVisibility, 0f, 1f);
+
+        if (opacity < MinimumVisibility)
+            return false;
+
+        if (!_entities.TryGetComponent(uid, out StealthComponent? stealth)
+            || _stealth.GetVisibility(uid, stealth) >= MinimumVisibility)
+        {
+            return true;
+        }
+
+        return thermalVision && !stealth.ThermalsImmune
+            && _entities.TryGetComponent(uid, out BodyComponent? body) && body.ThermalVisibility;
     }
 
     private string GetPronouns(EntityUid uid)

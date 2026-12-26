@@ -18,6 +18,7 @@ using Robust.Shared.Input;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using static Robust.Client.UserInterface.Controls.BoxContainer;
+using Content.Arcane.Common.Input; // Arcane
 
 namespace Content.Client.Options.UI.Tabs
 {
@@ -40,6 +41,7 @@ namespace Content.Client.Options.UI.Tabs
             new();
 
         private readonly List<Action> _deferCommands = new();
+        private readonly List<Action> _reloadLocalizedText = new(); // Arcane
 
         private void InitToggleWalk()
         {
@@ -109,6 +111,31 @@ namespace Content.Client.Options.UI.Tabs
             _cfg.SaveToFile();
         }
 
+        // Arcane-Start
+        /// <summary>
+        /// Updates key-binding labels and reset buttons for the current language.
+        /// Unapplied settings are preserved.
+        /// </summary>
+        public void ReloadLocalization()
+        {
+            BindsExplanationLabel.Text = Loc.GetString("ui-options-binds-explanation");
+            ResetAllButton.Text = Loc.GetString("ui-options-binds-reset-all");
+            foreach (var refresh in _reloadLocalizedText)
+                refresh();
+            foreach (var control in _keyControls.Values)
+            {
+                control.ResetButton.Text = Loc.GetString("ui-options-bind-reset");
+                control.BindButton1.UpdateText();
+                control.BindButton2.UpdateText();
+            }
+            if (_currentlyRebinding != null)
+                _currentlyRebinding.Button.Text = Loc.GetString("ui-options-key-prompt");
+
+            _keyConflictsDirty = true;
+        }
+
+        // Arcane-End
+
         public KeyRebindTab()
         {
             IoCManager.InjectDependencies(this);
@@ -133,11 +160,15 @@ namespace Content.Client.Options.UI.Tabs
                 }
 
                 first = false;
-                KeybindsContainer.AddChild(new Label
+                var header = new Label // Arcane-Edit: inline child > retained label
                 {
                     Text = Loc.GetString(headerContents),
                     StyleClasses = { StyleClass.LabelKeyText }
-                });
+                }; // Arcane-Edit: inline AddChild completion > retained label initialization
+                // Arcane-Start
+                KeybindsContainer.AddChild(header);
+                _reloadLocalizedText.Add(() => header.Text = Loc.GetString(headerContents));
+                // Arcane-End
             }
 
             void AddButton(BoundKeyFunction function)
@@ -154,6 +185,7 @@ namespace Content.Client.Options.UI.Tabs
                 newCheckBox.OnToggled += callBackOnClick;
 
                 KeybindsContainer.AddChild(newCheckBox);
+                _reloadLocalizedText.Add(() => newCheckBox.Text = Loc.GetString(checkBoxName)); // Arcane
             }
 
             void AddToggleCvarCheckBox(string checkBoxName, CVarDef<bool> cvar)
@@ -167,6 +199,7 @@ namespace Content.Client.Options.UI.Tabs
                 };
 
                 KeybindsContainer.AddChild(newCheckBox);
+                _reloadLocalizedText.Add(() => newCheckBox.Text = Loc.GetString(checkBoxName)); // Arcane
             }
 
             AddHeader("ui-options-header-general");
@@ -216,6 +249,15 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(ContentKeyFunctions.MoveStoredItem);
             AddButton(ContentKeyFunctions.RotateStoredItem);
             AddButton(ContentKeyFunctions.SaveItemLocation);
+            // Arcane-Start: posing
+            AddButton(ArcaneKeyFunctions.TogglePosing);
+            AddButton(ArcaneKeyFunctions.PosingOffsetLeft);
+            AddButton(ArcaneKeyFunctions.PosingOffsetRight);
+            AddButton(ArcaneKeyFunctions.PosingOffsetUp);
+            AddButton(ArcaneKeyFunctions.PosingOffsetDown);
+            AddButton(ArcaneKeyFunctions.PosingRotateNegative);
+            AddButton(ArcaneKeyFunctions.PosingRotatePositive);
+            // Arcane-End
 
             AddHeader("ui-options-header-interaction-adv");
             AddButton(TraumaKeyFunctions.Tackle); // Trauma
@@ -258,6 +300,7 @@ namespace Content.Client.Options.UI.Tabs
             // </Trauma>
             AddButton(ContentKeyFunctions.OpenAHelp);
             AddButton(ContentKeyFunctions.OpenActionsMenu);
+            AddButton(ContentKeyFunctions.ToggleActionPin); // Arcane
             AddButton(ContentKeyFunctions.OpenEmotesMenu);
             AddButton(ContentKeyFunctions.ToggleRoundEndSummaryWindow);
             AddButton(ContentKeyFunctions.OpenEntitySpawnWindow);
@@ -361,6 +404,7 @@ namespace Content.Client.Options.UI.Tabs
         {
             base.EnteredTree();
 
+            _keyConflictsDirty = true; // Arcane
             _inputManager.FirstChanceOnKeyEvent += InputManagerOnFirstChanceOnKeyEvent;
             _inputManager.OnKeyBindingAdded += OnKeyBindAdded;
             _inputManager.OnKeyBindingRemoved += OnKeyBindRemoved;
@@ -387,6 +431,7 @@ namespace Content.Client.Options.UI.Tabs
 
         private void OnKeyBindModified(IKeyBinding bind, bool removal)
         {
+            _keyConflictsDirty = true; // Arcane
             if (!_keyControls.TryGetValue(bind.Function, out var keyControl))
             {
                 return;
@@ -489,6 +534,7 @@ namespace Content.Client.Options.UI.Tabs
             }
 
             _currentlyRebinding = button;
+            button.SetConflictActions([]); // Arcane
             _currentlyRebinding.Button.Text = Loc.GetString("ui-options-key-prompt");
 
             if (button.Binding != null)
@@ -505,6 +551,7 @@ namespace Content.Client.Options.UI.Tabs
         protected override void FrameUpdate(FrameEventArgs args)
         {
             base.FrameUpdate(args);
+            RefreshKeyConflicts(); // Arcane
 
             if (_deferCommands.Count == 0)
             {
@@ -531,12 +578,12 @@ namespace Content.Client.Options.UI.Tabs
                 Function = function;
                 var name = new Label
                 {
-                    Text = Loc.GetString(
-                        $"ui-options-function-{CaseConversion.PascalToKebab(function.FunctionName)}"),
+                    Text = GetBindingActionName(function), // Arcane-Edit: Direct lookup > shared action name
                     HorizontalExpand = true,
                     HorizontalAlignment = HAlignment.Left
                 };
 
+                parent._reloadLocalizedText.Add(() => name.Text = GetBindingActionName(function)); // Arcane
                 BindButton1 = new BindButton(parent, this, StyleClass.ButtonOpenRight);
                 BindButton2 = new BindButton(parent, this, StyleClass.ButtonOpenLeft);
                 ResetButton = new Button { Text = Loc.GetString("ui-options-bind-reset"), StyleClasses = { StyleClass.Negative } };

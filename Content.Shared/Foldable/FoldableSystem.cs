@@ -81,6 +81,11 @@ public sealed partial class FoldableSystem : EntitySystem
     /// </summary>
     public void SetFolded(EntityUid uid, FoldableComponent component, bool folded, EntityUid? user = null)
     {
+        // Arcane-Start: Disabled descendants must also reject direct state changes.
+        if (!component.Enabled)
+            return;
+        // Arcane-End
+
         component.IsFolded = folded;
         Dirty(uid, component);
         _appearance.SetData(uid, FoldedVisuals.State, folded);
@@ -92,8 +97,15 @@ public sealed partial class FoldableSystem : EntitySystem
 
     private void OnInsertEvent(EntityUid uid, FoldableComponent component, ContainerGettingInsertedAttemptEvent args)
     {
+        // Arcane-Edit-Start: Allow the specific destination to opt out of the folding restriction.
         if (!component.IsFolded && !component.CanFoldInsideContainer)
-            args.Cancel();
+        {
+            var ev = new UnfoldedContainerInsertAttemptEvent(uid, args.Container);
+            RaiseLocalEvent(args.Container.Owner, ref ev);
+            if (!ev.Allowed)
+                args.Cancel();
+        }
+        // Arcane-Edit-End
     }
 
     public bool TryToggleFold(EntityUid uid, FoldableComponent comp, EntityUid? folder = null)
@@ -113,6 +125,11 @@ public sealed partial class FoldableSystem : EntitySystem
     {
         if (!Resolve(uid, ref fold))
             return false;
+
+        // Arcane-Start: Keep prototype components intact while disabling inherited folding.
+        if (!fold.Enabled)
+            return false;
+        // Arcane-End
 
         // Can't un-fold in any container unless enabled (locker, hands, inventory, whatever).
         if (_container.IsEntityInContainer(uid) && !fold.CanFoldInsideContainer)
@@ -146,7 +163,7 @@ public sealed partial class FoldableSystem : EntitySystem
 
     private void AddFoldVerb(EntityUid uid, FoldableComponent component, GetVerbsEvent<AlternativeVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || args.Hands == null)
+        if (!component.Enabled || !args.CanAccess || !args.CanInteract || args.Hands == null) // Arcane-Edit: Omit disabled folding verbs.
             return;
 
         AlternativeVerb verb = new()
@@ -185,3 +202,12 @@ public record struct FoldAttemptEvent(FoldableComponent Comp, bool Cancelled = f
 /// <param name="User">The player who did the folding.</param>
 [ByRefEvent]
 public readonly record struct FoldedEvent(bool IsFolded, EntityUid? User);
+
+// Arcane-Start
+/// <summary>
+/// Raised on the destination container's owner for an unfolded entity that would normally be rejected.
+/// Allowing it only bypasses the folding restriction, not other container checks.
+/// </summary>
+[ByRefEvent]
+public record struct UnfoldedContainerInsertAttemptEvent(EntityUid Entity, BaseContainer Container, bool Allowed = false);
+// Arcane-End

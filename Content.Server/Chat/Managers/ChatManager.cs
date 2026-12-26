@@ -25,6 +25,8 @@ using Robust.Shared.Player;
 using Robust.Shared.Replays;
 using Robust.Shared.Utility;
 
+using Content.Arcane.Common.Sponsors; // Arcane
+
 namespace Content.Server.Chat.Managers;
 
 /// <summary>
@@ -53,6 +55,7 @@ internal sealed partial class ChatManager : IChatManager
     [Dependency] private INetConfigurationManager _netConfigManager = default!;
     [Dependency] private IEntityManager _entityManager = default!;
     [Dependency] private PlayerRateLimitManager _rateLimitManager = default!;
+    private ISharedSponsorsManager? _sponsorsManager; // Arcane
     [Dependency] private ISharedPlayerManager _player = default!;
     //[Dependency] private DiscordChatLink _discordLink = default!; // Trauma - wasn't cherry picked
     [Dependency] private ILogManager _logManager = default!;
@@ -72,6 +75,7 @@ internal sealed partial class ChatManager : IChatManager
 
     public void Initialize()
     {
+        IoCManager.Instance!.TryResolveType(out _sponsorsManager); // Arcane
         _netManager.RegisterNetMessage<MsgChatMessage>();
         _netManager.RegisterNetMessage<MsgDeleteChatMessagesBy>();
 
@@ -124,9 +128,18 @@ internal sealed partial class ChatManager : IChatManager
     #region Server Announcements
 
     public void DispatchServerAnnouncement(string message, Color? colorOverride = null, ICommonSession? sender = null)
+        => DispatchServerAnnouncement(new ChatAnnouncement(AnnouncementKind.Server), message, colorOverride, sender); // Arcane-Edit: Inlined dispatch > forward to announcement-aware overload
+
+    // Arcane-Start: Preserve server-channel delivery and logs for customized cards.
+    public void DispatchServerAnnouncement(ChatAnnouncement? announcement, string message, Color? colorOverride = null,
+        ICommonSession? sender = null, string? compactMarkup = null)
+    // Arcane-End
     {
-        var wrappedMessage = Loc.GetString("chat-manager-server-wrap-message", ("message", FormattedMessage.EscapeText(message)));
-        ChatMessageToAll(ChatChannel.Server, message, wrappedMessage, EntityUid.Invalid, hideChat: false, recordReplay: true, colorOverride: colorOverride);
+        var wrappedMessage = compactMarkup ?? Loc.GetString("chat-manager-server-wrap-message", ("message", FormattedMessage.EscapeText(message))); // Arcane-Edit: native wrapper > optional compact formatting
+        // Arcane-Edit-Start: Pass announcement metadata
+        ChatMessageToAll(announcement, ChatChannel.Server, message, wrappedMessage, EntityUid.Invalid, hideChat: false,
+            recordReplay: true, colorOverride: colorOverride);
+        // Arcane-Edit-End
 
         // _sawmill might have not been initialized when DispatchServerAnnouncement is called
         // during server setup when some cvars are changed
@@ -299,6 +312,37 @@ internal sealed partial class ChatManager : IChatManager
             wrappedMessage = Loc.GetString("chat-manager-send-ooc-patron-wrap-message", ("patronColor", "#aa00ff"),("playerName", player.Name), ("message", FormattedMessage.EscapeText(message))); // RMC - Patreon
         }
 
+        // Arcane-Edit-Start
+        if (_sponsorsManager != null && _sponsorsManager.TryGetServerOocColor(player.UserId, out var oocColor))
+        {
+            if (colorOverride == null &&
+                _netConfigManager.GetClientCVar(player.Channel, CCVars.ShowOocPatronColor))
+            {
+                colorOverride = oocColor;
+            }
+
+            wrappedMessage = Loc.GetString("chat-manager-send-ooc-wrap-message",
+                ("playerName", FormattedMessage.EscapeText(player.Name)),
+                ("message", FormattedMessage.EscapeText(message)));
+        }
+
+        var rank = _sponsorsManager?.GetServerChatPrefix(player.UserId) ?? string.Empty;
+        if (_adminManager.GetAdminData(player) is { Stealth: false, Title: { Length: > 0 } title })
+        {
+            rank = Loc.GetString("arcane-chat-rank-prefix",
+                ("rank", FormattedMessage.EscapeText(title)),
+                ("color", (colorOverride ?? ChatChannel.OOC.TextColor()).ToHex()));
+        }
+
+        if (!string.IsNullOrEmpty(rank))
+        {
+            wrappedMessage = Loc.GetString("arcane-chat-ooc-ranked-message",
+                ("rank", rank),
+                ("playerName", FormattedMessage.EscapeText(player.Name)),
+                ("message", FormattedMessage.EscapeText(message)));
+        }
+        // Arcane-Edit-End
+
         //TODO: player.Name color, this will need to change the structure of the MsgChatMessage
         ChatMessageToAll(ChatChannel.OOC, message, wrappedMessage, EntityUid.Invalid, hideChat: false, recordReplay: true, colorOverride: colorOverride, author: player.UserId);
         _mommiLink.SendOOCMessage(player.Name, message.Replace("@", "\\@").Replace("<", "\\<").Replace("/", "\\/")); // @ and < are both problematic for discord due to pinging. / is sanitized solely to kneecap links to murder embeds via blunt force
@@ -355,7 +399,7 @@ internal sealed partial class ChatManager : IChatManager
         if (IsValidWarpDestination(source) && ShouldShowFollowButton(recipient))
         {
             var btnText = _localizationManager.GetString("chat-manager-follow-button");
-            return $"[cmdlink=\"{btnText}\" command=\"{GhostFollowEntityCommand.CommandName} {_entityManager.GetNetEntity(source)}\" /] " + wrappedMessage;
+            return $"[cmdlink=\"{btnText}\" command=\"{GhostFollowEntityCommand.CommandName} {_entityManager.GetNetEntity(source)}\" square=1 /] " + wrappedMessage; // Arcane-Edit: command link > square command link in chat
         }
 
         return wrappedMessage;
@@ -387,6 +431,13 @@ internal sealed partial class ChatManager : IChatManager
         => ChatMessageToMany(channel, message, wrappedMessage, source, hideChat, recordReplay, clients.ToList(), colorOverride, audioPath, audioVolume, author);
 
     public void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, List<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null, bool canCoalesce = true)
+        => ChatMessageToMany(null, channel, message, wrappedMessage, source, hideChat, recordReplay, clients, colorOverride, audioPath, audioVolume, author); // Arcane-Edit: Inlined dispatch > forward to announcement-aware overload
+
+    // Arcane-Start: Forward optional announcement metadata
+    private void ChatMessageToMany(ChatAnnouncement? announcement, ChatChannel channel, string message, string wrappedMessage,
+        EntityUid source, bool hideChat, bool recordReplay, List<INetChannel> clients, Color? colorOverride = null,
+        string? audioPath = null, float audioVolume = 0, NetUserId? author = null)
+    // Arcane-End
     {
         var user = author == null ? null : EnsurePlayer(author);
         var netSource = _entityManager.GetNetEntity(source);
@@ -395,7 +446,7 @@ internal sealed partial class ChatManager : IChatManager
         foreach (var client in clients)
         {
             var customWrapMessage = PrependFollowButtonIfAppropriate(wrappedMessage, source, client);
-            var msg = new ChatMessage(channel, message, customWrapMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume);
+            var msg = new ChatMessage(channel, message, customWrapMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume) { Announcement = announcement }; // Arcane-Edit: new ChatMessage(...) > attach Announcement metadata
             _netManager.ServerSendMessage(new MsgChatMessage { Message = msg }, client);
         }
 
@@ -405,13 +456,20 @@ internal sealed partial class ChatManager : IChatManager
         if ((channel & ChatChannel.AdminRelated) == 0 ||
             _configurationManager.GetCVar(CCVars.ReplayRecordAdminChat))
         {
-            var msg = new ChatMessage(channel, message, wrappedMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume);
+            var msg = new ChatMessage(channel, message, wrappedMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume) { Announcement = announcement }; // Arcane-Edit: new ChatMessage(...) > attach Announcement metadata
             _replay.RecordServerMessage(msg);
         }
     }
 
     public void ChatMessageToManyFiltered(Filter filter, ChatChannel channel, string message, string wrappedMessage, EntityUid source,
         bool hideChat, bool recordReplay, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0)
+        => ChatMessageToManyFiltered(null, filter, channel, message, wrappedMessage, source, hideChat, recordReplay, colorOverride, audioPath, audioVolume); // Arcane-Edit: Inlined dispatch > forward to announcement-aware overload
+
+    // Arcane-Start: Forward optional announcement metadata
+    public void ChatMessageToManyFiltered(ChatAnnouncement? announcement, Filter filter, ChatChannel channel, string message,
+        string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride,
+        string? audioPath = null, float audioVolume = 0)
+    // Arcane-End
     {
         if (!recordReplay && !filter.Recipients.Any())
             return;
@@ -422,16 +480,23 @@ internal sealed partial class ChatManager : IChatManager
             clients.Add(recipient.Channel);
         }
 
-        ChatMessageToMany(channel, message, wrappedMessage, source, hideChat, recordReplay, clients, colorOverride, audioPath, audioVolume);
+        ChatMessageToMany(announcement, channel, message, wrappedMessage, source, hideChat, recordReplay, clients, colorOverride, audioPath, audioVolume); // Arcane-Edit: ChatMessageToMany(channel, ...) > pass announcement
     }
 
     public void ChatMessageToAll(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null)
+        => ChatMessageToAll(null, channel, message, wrappedMessage, source, hideChat, recordReplay, colorOverride, audioPath, audioVolume, author); // Arcane-Edit: Inlined dispatch > forward to announcement-aware overload
+
+    // Arcane-Start: Forward optional announcement metadata
+    public void ChatMessageToAll(ChatAnnouncement? announcement, ChatChannel channel, string message, string wrappedMessage,
+        EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride = null, string? audioPath = null,
+        float audioVolume = 0, NetUserId? author = null)
+    // Arcane-End
     {
         var user = author == null ? null : EnsurePlayer(author);
         var netSource = _entityManager.GetNetEntity(source);
         user?.AddEntity(netSource);
 
-        var msg = new ChatMessage(channel, message, wrappedMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume);
+        var msg = new ChatMessage(channel, message, wrappedMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume) { Announcement = announcement }; // Arcane-Edit: new ChatMessage(...) > attach Announcement metadata
         _netManager.ServerSendToAll(new MsgChatMessage() { Message = msg });
 
         if (!recordReplay)

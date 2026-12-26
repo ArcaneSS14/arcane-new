@@ -1,5 +1,4 @@
 // <Trauma>
-using Content.Goobstation.Common.Weapons.Multishot;
 using Content.Goobstation.Common.Weapons.Ranged;
 using Content.Lavaland.Common.Weapons.Ranged;
 using Content.Shared.Mech.Components;
@@ -44,6 +43,7 @@ using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using Content.Shared.Item;
+using Content.Shared._Arcane.TapeRecorder; // Arcane
 
 namespace Content.Shared.Weapons.Ranged.Systems;
 
@@ -55,12 +55,12 @@ public abstract partial class SharedGunSystem : EntitySystem
     [Dependency] private ItemSlotsSystem _slots = default!;
     [Dependency] private RechargeBasicEntityAmmoSystem _recharge = default!;
     [Dependency] private SharedCombatModeSystem _combatMode = default!;
-    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] protected SharedHandsSystem _hands = default!; // Arcane-Edit: private > protected
     [Dependency] private UseDelaySystem _useDelay = default!;
     [Dependency] protected DamageableSystem Damageable = default!;
     [Dependency] protected ExamineSystemShared Examine = default!;
     [Dependency] protected IGameTiming Timing = default!;
-    //[Dependency] protected IRobustRandom Random = default!; // Trauma - predicted Random(uid) used instead
+    [Dependency] private IRobustRandom _spreadRandom = default!; // Arcane-Edit: predicted firing RNG > server firing RNG
     [Dependency] protected ISharedAdminLogManager Logs = default!;
     [Dependency] protected SharedActionsSystem Actions = default!;
     [Dependency] protected SharedAppearanceSystem Appearance = default!;
@@ -165,23 +165,42 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (!TryGetGun(user.Value, out var gun))
             return;
 
-        if (HasComp<MultishotComponent>(gun)) // let multishot system handle it
-            return;
-
-        gun.Comp.ShootCoordinates = GetCoordinates(msg.Coordinates);
-        var potentialTarget = GetEntity(msg.Target);
-        if (gun.Comp.Target == null || !gun.Comp.BurstActivated || !gun.Comp.LockOnTargetBurst)
-            gun.Comp.Target = potentialTarget;
-        AttemptShoot(user.Value, gun);
-        if (msg.Continuous)
-            gun.Comp.ShotCounter = 0;
         // </Trauma>
+
+        // Arcane-Edit-Start: Replace the old multishot delegation with the shared trigger path.
+        if (_hands.IsHolding(user.Value, gun.Owner))
+        {
+            var paired = TryGetPairedGun(user.Value, gun, out var other);
+            if (PairInputBlocked(user.Value, msg.Continuous, paired))
+                return;
+
+            if (paired)
+            {
+                ShootPairFromInput(user.Value, gun, other, GetCoordinates(msg.Coordinates), GetEntity(msg.Target), msg.Continuous);
+                return;
+            }
+        }
+
+        ShootFromInput(user.Value, gun, GetCoordinates(msg.Coordinates), GetEntity(msg.Target), msg.Continuous);
+        // Arcane-Edit-End
     }
+
+    // Arcane-Start: Both trigger paths preserve semi-auto and burst input until release.
+    private void ShootFromInput(EntityUid user, Entity<GunComponent> gun, EntityCoordinates coordinates, EntityUid? target, bool continuous)
+    {
+        gun.Comp.ShootCoordinates = coordinates;
+        if (gun.Comp.Target == null || !gun.Comp.BurstActivated || !gun.Comp.LockOnTargetBurst)
+            gun.Comp.Target = target;
+        var fired = AttemptShoot(user, gun, null, PairTurn.Unavailable, out var empty);
+        if ((fired || empty) && _hands.IsHolding(user, gun.Owner))
+            RememberSingleTurn(user, gun, continuous, fired);
+        if (continuous)
+            gun.Comp.ShotCounter = 0;
+    }
+    // Arcane-End
 
     private void OnStopShootRequest(RequestStopShootEvent ev, EntitySessionEventArgs args)
     {
-        var gunUid = GetEntity(ev.Gun);
-
         // <Trauma> - evil shitcode for mechs :(
         if (args.SenderSession.AttachedEntity is not { } user)
             return;
@@ -189,11 +208,19 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (TryComp<MechPilotComponent>(user, out var mechPilot))
             user = mechPilot.Mech;
 
+        // </Trauma>
+
+        // Arcane-Start: Release a paired trigger even when the previous active hand is empty.
+        if (ReleasePairInput(user))
+            return;
+        // Arcane-End
+
+        // <Trauma> - evil shitcode for mechs :(
         if (!TryGetGun(user, out var userGun))
             return;
-
-        if (gunUid != userGun.Owner)
         // </Trauma>
+
+        if (GetEntity(ev.Gun) != userGun.Owner) // Arcane-Edit: gunUid != userGun.Owner > GetEntity(ev.Gun) != userGun.Owner
             return;
 
         StopShooting(userGun);
@@ -299,8 +326,14 @@ public abstract partial class SharedGunSystem : EntitySystem
         return result;
     }
 
-    private bool AttemptShoot(EntityUid user, Entity<GunComponent> gun)
+    // Arcane-Start
+    protected bool AttemptShoot(EntityUid user, Entity<GunComponent> gun)
+        => AttemptShoot(user, gun, null, PairTurn.Unavailable, out _);
+    // Arcane-End
+
+    private bool AttemptShoot(EntityUid user, Entity<GunComponent> gun, TimeSpan? pairedDeadline, PairTurn preceding, out bool empty) // Arcane-Edit: protected bool AttemptShoot(EntityUid user, Entity<GunComponent> gun) > private bool AttemptShoot(EntityUid user, Entity<GunComponent> gun, TimeSpan? pairedDeadline, PairTurn preceding, out bool empty)
     {
+        empty = false; // Arcane
         if (gun.Comp.FireRateModified <= 0f ||
             !_actionBlockerSystem.CanAttack(user))
         {
@@ -318,6 +351,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         var prevention = new ShotAttemptedEvent
         {
             User = user,
+            Quiet = preceding != PairTurn.Unavailable, // Arcane
             Used = gun
         };
         RaiseLocalEvent(gun, ref prevention);
@@ -341,8 +375,15 @@ public abstract partial class SharedGunSystem : EntitySystem
         // First shot
         // Previously we checked shotcounter but in some cases all the bullets got dumped at once
         // curTime - fireRate is insufficient because if you time it just right you can get a 3rd shot out slightly quicker.
-        if (gun.Comp.NextFire < curTime - fireRate || gun.Comp.ShotCounter == 0 && gun.Comp.NextFire < curTime)
+        // Arcane-Edit-Start: Transfer the other hand's fractional clock, never a backlog or an unexpired local delay.
+        if (pairedDeadline is {} deadline)
+        {
+            var due = gun.Comp.NextFire > deadline ? gun.Comp.NextFire : deadline;
+            gun.Comp.NextFire = due <= curTime && due > curTime - fireRate ? due : curTime;
+        }
+        else if (gun.Comp.NextFire < curTime - fireRate || gun.Comp.ShotCounter == 0 && gun.Comp.NextFire < curTime)
             gun.Comp.NextFire = curTime;
+        // Arcane-Edit-End
 
         bool isRechargingGun = HasComp<RechargeBasicEntityAmmoComponent>(gun); // Goobstation
 
@@ -357,6 +398,10 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         // NextFire has been touched regardless so need to dirty the gun.
         DirtyField(gun.AsNullable(), nameof(GunComponent.NextFire));
+        // Arcane-Start: Both sides must reconcile the progress of the same burst.
+        DirtyField(gun.AsNullable(), nameof(GunComponent.BurstActivated));
+        DirtyField(gun.AsNullable(), nameof(GunComponent.BurstShotsCount));
+        // Arcane-End
 
         // Get how many shots we're actually allowed to make, due to clip size or otherwise.
         // Don't do this in the loop so we still reset NextFire.
@@ -378,7 +423,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
         else
         {
-            shots = Math.Min(shots, gun.Comp.ShotsPerBurstModified - gun.Comp.ShotCounter);
+            shots = Math.Min(shots, gun.Comp.ShotsPerBurstModified - gun.Comp.BurstShotsCount); // Arcane-Edit: ShotCounter > BurstShotsCount
         }
 
         var attemptEv = new AttemptShootEvent(user, null);
@@ -386,7 +431,7 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         if (attemptEv.Cancelled)
         {
-            if (attemptEv.Message != null)
+            if (preceding == PairTurn.Unavailable && attemptEv.Message != null) // Arcane-Edit: attemptEv.Message != null > preceding == PairTurn.Unavailable && attemptEv.Message != null
             {
                 PopupSystem.PopupEntity(attemptEv.Message, gun, user);
             }
@@ -419,6 +464,7 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         if (ev.Ammo.Count <= 0)
         {
+            empty = shots > 0; // Arcane
             // triggers effects on the gun if it's empty
             var emptyGunShotEvent = new OnEmptyGunShotEvent(user);
             RaiseLocalEvent(gun, ref emptyGunShotEvent);
@@ -441,12 +487,14 @@ public abstract partial class SharedGunSystem : EntitySystem
             // If they're firing an existing clip then don't play anything.
             if (shots > 0)
             {
-                PopupSystem.PopupCursor(ev.Reason ?? Loc.GetString("gun-magazine-fired-empty"), user);
+                if (preceding != PairTurn.Empty) // Arcane
+                    PopupSystem.PopupCursor(ev.Reason ?? Loc.GetString("gun-magazine-fired-empty"), user);
 
                 // Don't spam safety sounds at gun fire rate, play it at a reduced rate.
                 // May cause prediction issues? Needs more tweaking
                 gun.Comp.NextFire = TimeSpan.FromSeconds(Math.Max(lastFire.TotalSeconds + SafetyNextFire, gun.Comp.NextFire.TotalSeconds));
-                Audio.PlayPredicted(gun.Comp.SoundEmpty, gun, user);
+                if (preceding != PairTurn.Empty) // Arcane
+                    Audio.PlayPredicted(gun.Comp.SoundEmpty, gun, user);
                 return false;
             }
 
@@ -505,7 +553,7 @@ public abstract partial class SharedGunSystem : EntitySystem
     }
 
     /// <summary>
-    /// Trauma - moved server version here and predicted it
+    /// Plays local firing feedback and launches physical ammunition on the server. <!-- Arcane-Edit: predicted shooting > server flight -->
     /// </summary>
     public void Shoot(
         Entity<GunComponent> gun,
@@ -533,7 +581,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (mapDirection == Vector2.Zero)
             return;
         var mapAngle = mapDirection.ToAngle();
-        var angle = GetRecoilAngle(Timing.CurTime, gun, mapDirection.ToAngle(), user); // Trauma - pass user
+        var angle = GetRecoilAngle(Timing.CurTime, gun, mapAngle, user); // Arcane-Edit: mapDirection.ToAngle() > mapAngle
         // </Trauma>
 
         userImpulse = true;
@@ -553,14 +601,26 @@ public abstract partial class SharedGunSystem : EntitySystem
         // I must be high because this was getting tripped even when true.
         // DebugTools.Assert(direction != Vector2.Zero);
         var shotProjectiles = new List<EntityUid>(ammo.Count);
+        var firedHitscan = false; // Arcane
+        var audibleShot = false; // Arcane
 
         foreach (var (ent, shootable) in ammo)
         {
             // pneumatic cannon doesn't shoot bullets it just throws them, ignore ammo handling
             if (throwItems && ent != null)
             {
-                ShootOrThrow(ent.Value, mapDirection, gunVelocity, gun, user, targetCoordinates: toMapBeforeRecoil);
-                shotProjectiles.Add(ent.Value); // Goobstation
+                // Arcane-Edit-Start
+                if (_netManager.IsServer)
+                {
+                    ShootOrThrow(ent.Value, mapDirection, gunVelocity, gun, user, targetCoordinates: toMapBeforeRecoil);
+                    shotProjectiles.Add(ent.Value);
+                }
+                else if (IsClientSide(ent.Value))
+                    Del(ent.Value);
+                else
+                    RemoveShootable(ent.Value);
+                // Arcane-Edit-End
+                Recoil(user, mapDirection, gun.Comp.CameraRecoilScalarModified); // Arcane
                 continue;
             }
 
@@ -571,12 +631,16 @@ public abstract partial class SharedGunSystem : EntitySystem
                 case CartridgeAmmoComponent cartridge:
                     if (!cartridge.Spent)
                     {
-                        var uid = PredictedSpawnAtPosition(cartridge.Prototype, fromEnt);
-                        // <Trauma>
-                        var cartEv = new CartridgeFiredEvent(uid);
-                        RaiseLocalEvent(ent!.Value, ref cartEv);
-                        // </Trauma>
-                        CreateAndFireProjectiles(uid, cartridge);
+                        // Arcane-Edit-Start: The client predicts feedback; only the server creates the projectile.
+                        if (_netManager.IsServer)
+                        {
+                            var uid = Spawn(cartridge.Prototype, fromEnt);
+                            var cartEv = new CartridgeFiredEvent(uid);
+                            RaiseLocalEvent(ent!.Value, ref cartEv);
+                            CreateAndFireProjectiles(uid);
+                        }
+                        PlayShotFeedback(cartridge);
+                        // Arcane-Edit-End
 
                         RaiseLocalEvent(ent!.Value, new AmmoShotEvent()
                         {
@@ -594,6 +658,16 @@ public abstract partial class SharedGunSystem : EntitySystem
                         Audio.PlayPredicted(gun.Comp.SoundEmpty, gun, user);
                     }
 
+                    // Arcane-Start: Keep chambered casings; discard only ejected temporary client ammo.
+                    if (_netManager.IsClient && !Deleted(ent!.Value) && IsClientSide(ent.Value) && !Containers.IsEntityInContainer(ent.Value))
+                    {
+                        if (!cartridge.DeleteOnSpawn)
+                            PlayEjectSound(cartridge, Transform(ent.Value).Coordinates, user);
+                        Del(ent.Value);
+                        break;
+                    }
+                    // Arcane-End
+
                     // Something like ballistic might want to leave it in the container still
                     if (!cartridge.DeleteOnSpawn && !Containers.IsEntityInContainer(ent!.Value))
                         EjectCartridge(Random(gun), user, ent.Value, angle); // Trauma - predicted this
@@ -604,26 +678,43 @@ public abstract partial class SharedGunSystem : EntitySystem
                 case AmmoComponent newAmmo:
                     if (ent == null)
                         break;
-                    CreateAndFireProjectiles(ent.Value, newAmmo);
+                    // Arcane-Edit-Start
+                    if (_netManager.IsServer)
+                        CreateAndFireProjectiles(ent.Value);
+                    PlayShotFeedback(newAmmo);
+                    if (_netManager.IsClient)
+                    {
+                        if (IsClientSide(ent.Value))
+                            Del(ent.Value);
+                        else
+                            RemoveShootable(ent.Value);
+                    }
+                    // Arcane-Edit-End
 
                     break;
                 case HitscanAmmoComponent:
                     if (ent == null)
                         break;
 
-                    var hitscanEv = new HitscanTraceEvent
+                    // Arcane-Edit-Start: The server owns the trace and distributes its result to every viewer.
+                    if (_netManager.IsServer)
                     {
-                        FromCoordinates = fromCoordinates,
-                        TargetCoordinates = toMapBeforeRecoil, // Goob
-                        ShotDirection = mapDirection.Normalized(),
-                        Gun = gun,
-                        Shooter = user,
-                        Target = gun.Comp.Target,
-                    };
-                    RaiseLocalEvent(ent.Value, ref hitscanEv);
+                        var hitscanEv = new HitscanTraceEvent
+                        {
+                            FromCoordinates = fromCoordinates,
+                            TargetCoordinates = toMapBeforeRecoil, // Goob
+                            ShotDirection = mapDirection.Normalized(),
+                            Gun = gun,
+                            Shooter = user,
+                            Target = gun.Comp.Target,
+                        };
+                        RaiseLocalEvent(ent.Value, ref hitscanEv);
+                    }
+                    // Arcane-Edit-End
+                    firedHitscan = true; // Arcane
                     PredictedDel(ent);
 
-                    Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user);
+                    audibleShot |= Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user) != null; // Arcane-Edit: play sound > track playback
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -635,6 +726,14 @@ public abstract partial class SharedGunSystem : EntitySystem
             // </Trauma>
         }
 
+        // Arcane-Start
+        if (_netManager.IsServer && audibleShot && gun.Comp.SoundGunshotModified is { } shotSound)
+        {
+            var recordedSound = new AudibleTapeEvent(gun, shotSound.Params.MaxDistance, "arcane-tape-gunshot");
+            RaiseLocalEvent(ref recordedSound);
+        }
+        // Arcane-End
+
         RaiseLocalEvent(gun, new AmmoShotEvent()
         {
             FiredProjectiles = shotProjectiles,
@@ -643,27 +742,29 @@ public abstract partial class SharedGunSystem : EntitySystem
         // <Goob>
         if (user.HasValue)
         {
-            var userEv = new AmmoShotUserEvent(gun, shotProjectiles);
+            var userEv = new AmmoShotUserEvent(gun, shotProjectiles, firedHitscan); // Arcane-Edit: projectiles only > include fired hitscan
             RaiseLocalEvent(user.Value, ref userEv);
         }
         // </Goob>
 
-        void CreateAndFireProjectiles(EntityUid ammoEnt, AmmoComponent ammoComp)
+        void CreateAndFireProjectiles(EntityUid ammoEnt) // Arcane-Edit: creation and feedback > server creation only
         {
             if (TryComp<ProjectileSpreadComponent>(ammoEnt, out var ammoSpreadComp))
             {
                 var spreadEvent = new GunGetAmmoSpreadEvent(ammoSpreadComp.Spread, user); // Trauma - pass user
                 RaiseLocalEvent(gun, ref spreadEvent);
 
-                var angles = LinearSpread(mapAngle - spreadEvent.Spread / 2,
-                    mapAngle + spreadEvent.Spread / 2, ammoSpreadComp.Count);
+                // Arcane-Edit-Start
+                var angles = LinearSpread(angle - spreadEvent.Spread / 2,
+                    angle + spreadEvent.Spread / 2, ammoSpreadComp.Count);
+                // Arcane-Edit-End
 
                 ShootOrThrow(ammoEnt, angles[0].ToVec(), gunVelocity, gun, user, targetCoordinates: toMapBeforeRecoil); // Trauma - add target coords
                 shotProjectiles.Add(ammoEnt);
 
                 for (var i = 1; i < ammoSpreadComp.Count; i++)
                 {
-                    var newuid = PredictedSpawnAtPosition(ammoSpreadComp.Proto, fromEnt);
+                    var newuid = Spawn(ammoSpreadComp.Proto, fromEnt); // Arcane-Edit: predicted pellet > server pellet
                     // <Trauma>
                     var pelletEv = new SpreadPelletFiredEvent(newuid);
                     RaiseLocalEvent(ammoEnt, ref pelletEv);
@@ -677,15 +778,25 @@ public abstract partial class SharedGunSystem : EntitySystem
                 ShootOrThrow(ammoEnt, mapDirection, gunVelocity, gun, user, targetCoordinates: toMapBeforeRecoil); // Trauma - add target coords
                 shotProjectiles.Add(ammoEnt);
             }
-
-            MuzzleFlash(gun, ammoComp, mapDirection.ToAngle(), user);
-            Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user);
         }
+
+        // Arcane-Start
+        void PlayShotFeedback(AmmoComponent ammo)
+        {
+            MuzzleFlash(gun, ammo, mapDirection.ToAngle(), user);
+            audibleShot |= Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user) != null; // Arcane-Edit: play sound > track playback
+        }
+        // Arcane-End
     }
 
     public void ShootProjectile(EntityUid uid, Vector2 direction, Vector2 gunVelocity, EntityUid? gunUid, EntityUid? user = null, float speed = ProjectileSpeed,
         Vector2? targetCoordinates = null) // Trauma
     {
+        // Arcane-Start
+        if (_netManager.IsClient)
+            return;
+        // Arcane-End
+
         var physics = EnsureComp<PhysicsComponent>(uid);
         Physics.SetBodyStatus(uid, physics, BodyStatus.InAir);
 
@@ -695,29 +806,31 @@ public abstract partial class SharedGunSystem : EntitySystem
         Physics.SetLinearVelocity(uid, finalLinear, body: physics);
 
         var projectile = EnsureComp<ProjectileComponent>(uid);
-        projectile.Weapon = gunUid;
+        Projectiles.SetWeapon((uid, projectile), gunUid); // Arcane-Edit: direct weapon assignment > track weapon lifetime
         var shooter = user ?? gunUid;
         if (shooter != null)
             Projectiles.SetShooter(uid, projectile, shooter.Value);
 
-        // <Trauma> - predict this shit
+        /* // Arcane-Edit-Start
         Physics.UpdateIsPredicted(uid, physics);
-        projectile.OriginalShooter = projectile.Shooter;
+        */ // Arcane-Edit-End
+        Projectiles.SetOriginalShooter((uid, projectile), projectile.Shooter); // Arcane-Edit: direct original shooter assignment > track lifetime
         Dirty(uid, projectile);
-        // </Trauma>
 
         TransformSystem.SetWorldRotation(uid, direction.ToWorldAngle() + projectile.Angle);
         // <Trauma>
         if (targetCoordinates is {} target)
             projectile.TargetCoordinates = target;
         if (user != null)
-            projectile.IgnoredEntities.Add(user.Value);
+            Projectiles.AddIgnoredEntity((uid, projectile), user.Value); // Arcane-Edit: direct ignored target > track lifetime
 
+        /* // Arcane-Edit-Start
         if (user is {} userUid)
         {
             var userEv = new PlayerShotProjectileEvent(uid, userUid);
             RaiseLocalEvent(ref userEv);
         }
+        */ // Arcane-Edit-End
         if (gunUid is {} gun)
         {
             var shotEv = new GunShotProjectileEvent(uid, user);
@@ -784,11 +897,18 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
         if (playSound && TryComp<CartridgeAmmoComponent>(entity, out var cartridge))
         {
-            var audioParams = cartridge.EjectSound?.Params ?? AudioParams.Default;
-            audioParams = audioParams.AddVolume(-1f).WithVariation(SharedContentAudioSystem.DefaultVariation);
-            Audio.PlayPredicted(cartridge.EjectSound, entity, user, audioParams);
+            PlayEjectSound(cartridge, xform.Coordinates, user); // Arcane-Edit: entity audio > coordinates surviving client ammo deletion
         }
     }
+
+    // Arcane-Start
+    private void PlayEjectSound(CartridgeAmmoComponent cartridge, EntityCoordinates coordinates, EntityUid? user)
+    {
+        var audioParams = cartridge.EjectSound?.Params ?? AudioParams.Default;
+        audioParams = audioParams.AddVolume(-1f).WithVariation(SharedContentAudioSystem.DefaultVariation);
+        Audio.PlayPredicted(cartridge.EjectSound, coordinates, user, audioParams);
+    }
+    // Arcane-End
 
     public IShootable EnsureShootable(EntityUid uid)
     {
@@ -960,12 +1080,13 @@ public abstract partial class SharedGunSystem : EntitySystem
     protected abstract void CreateEffect(EntityUid gunUid, MuzzleFlashEvent message, EntityUid? user = null);
 
     /// <summary>
-    /// Trauma - made concrete, only played by client.
-    /// All callers are predicted so anyone in PVS range would already play it locally anyway.
+    /// <!-- Arcane-Edit-Start -->
+    /// Plays authoritative impact sounds through the server's PVS.
+    /// <!-- Arcane-Edit-End -->
     /// </summary>
     public void PlayImpactSound(EntityUid otherEntity, DamageSpecifier? modifiedDamage, SoundSpecifier? weaponSound, bool forceWeaponSound)
     {
-        if (_netManager.IsServer)
+        if (_netManager.IsClient) // Arcane-Edit: client sound > authoritative server sound
             return;
 
         DebugTools.Assert(!Deleted(otherEntity), "Impact sound entity was deleted");
@@ -982,19 +1103,19 @@ public abstract partial class SharedGunSystem : EntitySystem
             {
                 var damageSoundTypeParams = damageSoundType?.Params ?? AudioParams.Default;
                 damageSoundTypeParams = damageSoundTypeParams.WithVariation(DamagePitchVariation);
-                Audio.PlayLocal(damageSoundType, otherEntity, null, damageSoundTypeParams);
+                Audio.PlayPvs(damageSoundType, otherEntity, damageSoundTypeParams); // Arcane-Edit: client local > server PVS
                 return;
             }
             if (type != null && rangedSound.SoundGroups?.TryGetValue(type, out var damageSoundGroup) == true)
             {
                 var damageSoundGroupParams = damageSoundGroup?.Params ?? AudioParams.Default;
                 damageSoundGroupParams = damageSoundGroupParams.WithVariation(DamagePitchVariation);
-                Audio.PlayLocal(damageSoundGroup, otherEntity, null, damageSoundGroupParams);
+                Audio.PlayPvs(damageSoundGroup, otherEntity, damageSoundGroupParams); // Arcane-Edit: client local > server PVS
                 return;
             }
         }
 
-        Audio.PlayLocal(weaponSound, otherEntity, null);
+        Audio.PlayPvs(weaponSound, otherEntity); // Arcane-Edit: client local > server PVS
     }
 
     /// <summary>

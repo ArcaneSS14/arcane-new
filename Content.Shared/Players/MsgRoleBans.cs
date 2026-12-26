@@ -15,10 +15,16 @@ public sealed class MsgRoleBans : NetMessage
 
     public List<ProtoId<JobPrototype>> JobBans = new();
     public List<ProtoId<AntagPrototype>> AntagBans = new();
+    // Arcane-Start
+    public bool DClassRestricted;
+    public bool PacifismRestricted;
+    public bool HardPacifismRestricted;
+    // Arcane-End
 
     public override void ReadFromBuffer(NetIncomingMessage buffer, IRobustSerializer serializer)
     {
         var jobCount = buffer.ReadVariableInt32();
+        buffer.AssertAtLeastSize(jobCount * NetMessageExt.MinSizeOfString);
         JobBans.EnsureCapacity(jobCount);
 
         for (var i = 0; i < jobCount; i++)
@@ -27,12 +33,18 @@ public sealed class MsgRoleBans : NetMessage
         }
 
         var antagCount = buffer.ReadVariableInt32();
+        buffer.AssertAtLeastSize(antagCount * NetMessageExt.MinSizeOfString);
         AntagBans.EnsureCapacity(antagCount);
 
         for (var i = 0; i < antagCount; i++)
         {
             AntagBans.Add(buffer.ReadString());
         }
+        // Arcane-Start
+        DClassRestricted = buffer.ReadBoolean();
+        PacifismRestricted = buffer.ReadBoolean();
+        HardPacifismRestricted = buffer.ReadBoolean();
+        // Arcane-End
     }
 
     public override void WriteToBuffer(NetOutgoingMessage buffer, IRobustSerializer serializer)
@@ -50,5 +62,10 @@ public sealed class MsgRoleBans : NetMessage
         {
             buffer.Write(ban);
         }
+        // Arcane-Start
+        buffer.Write(DClassRestricted);
+        buffer.Write(PacifismRestricted);
+        buffer.Write(HardPacifismRestricted);
+        // Arcane-End
     }
 }

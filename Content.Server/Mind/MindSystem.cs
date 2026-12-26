@@ -29,7 +29,7 @@ public sealed partial class MindSystem : SharedMindSystem
     [Dependency] private PvsOverrideSystem _pvsOverride = default!;
 
     [SubscribeLocalEvent]
-    private void OnMindShutdown(EntityUid uid, MindComponent mind, ComponentShutdown args)
+    private void OnMindShutdown(EntityUid uid, MindComponent mind, ref ComponentShutdown args)
     {
         if (mind.UserId is {} user)
         {
@@ -49,7 +49,11 @@ public sealed partial class MindSystem : SharedMindSystem
     [SubscribeLocalEvent]
     private void OnMindContainerTerminating(EntityUid uid, MindContainerComponent component, ref EntityTerminatingEvent args)
     {
-        if (!TryGetMind(uid, out var mindId, out var mind, component))
+        // TODO: This sucks but I want tests working; we don't want to start spawning on test teardown.
+        if (EntityManager.ShuttingDown)
+            return;
+
+        if (component.Mind is not { } mindId || !TryComp<MindComponent>(mindId, out var mind)) // Arcane-Edit: Any mind > Mind owned by this container
             return;
 
         // If the player is currently visiting some other entity, simply attach to that entity.

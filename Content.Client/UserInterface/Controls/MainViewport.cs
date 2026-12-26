@@ -16,6 +16,7 @@ namespace Content.Client.UserInterface.Controls
         [Dependency] private ViewportManager _vpManager = default!;
 
         public ScalingViewport Viewport { get; }
+        private bool _filterModeSubscribed; // Arcane
 
         public MainViewport()
         {
@@ -30,7 +31,7 @@ namespace Content.Client.UserInterface.Controls
 
             AddChild(Viewport);
 
-            _cfg.OnValueChanged(CCVars.ViewportScalingFilterMode, _ => UpdateCfg(), true);
+            UpdateCfg(); // Arcane-Edit: constructor lambda subscription > apply initial config and subscribe in EnteredTree
         }
 
         protected override void EnteredTree()
@@ -38,6 +39,13 @@ namespace Content.Client.UserInterface.Controls
             base.EnteredTree();
 
             _vpManager.AddViewport(this);
+            // Arcane-Start
+            if (!_filterModeSubscribed)
+            {
+                _cfg.OnValueChanged(CCVars.ViewportScalingFilterMode, OnScalingFilterModeChanged, true);
+                _filterModeSubscribed = true;
+            }
+            // Arcane-End
         }
 
         protected override void ExitedTree()
@@ -45,7 +53,21 @@ namespace Content.Client.UserInterface.Controls
             base.ExitedTree();
 
             _vpManager.RemoveViewport(this);
+            // Arcane-Start
+            if (_filterModeSubscribed)
+            {
+                _cfg.UnsubValueChanged(CCVars.ViewportScalingFilterMode, OnScalingFilterModeChanged);
+                _filterModeSubscribed = false;
+            }
+            // Arcane-End
         }
+
+        // Arcane-Start
+        private void OnScalingFilterModeChanged(string _)
+        {
+            UpdateCfg();
+        }
+        // Arcane-End
 
         public void UpdateCfg()
         {

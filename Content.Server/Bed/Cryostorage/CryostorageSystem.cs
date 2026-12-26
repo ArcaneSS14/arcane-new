@@ -1,3 +1,6 @@
+// <Trauma>
+using Content.Trauma.Common.Clothing;
+// </Trauma>
 using System.Globalization;
 using Content.Server.Chat.Managers;
 using Content.Server.Ghost;
@@ -27,6 +30,8 @@ using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 
+using Content.Server.Chat.Systems; // Arcane
+
 namespace Content.Server.Bed.Cryostorage;
 
 /// <inheritdoc/>
@@ -36,7 +41,7 @@ public sealed partial class CryostorageSystem : SharedCryostorageSystem
     [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private AccessReaderSystem _accessReader = default!;
-    [Dependency] private SharedChatSystem _chatSystem = default!;
+    [Dependency] private ChatSystem _chatSystem = default!; // Arcane-Edit: SharedChatSystem > ChatSystem
     [Dependency] private ClimbSystem _climb = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private GhostSystem _ghostSystem = default!;
@@ -233,7 +238,7 @@ public sealed partial class CryostorageSystem : SharedCryostorageSystem
             _stationRecords.RemoveRecord(key, stationRecords);
         }
 
-        _chatSystem.DispatchStationAnnouncement(station.Value,
+        _chatSystem.DispatchCompactStationAnnouncement(station.Value, // Arcane-Edit: DispatchStationAnnouncement > DispatchCompactStationAnnouncement
             Loc.GetString(
                 "earlyleave-cryo-announcement",
                 ("character", name),
@@ -313,7 +318,7 @@ public sealed partial class CryostorageSystem : SharedCryostorageSystem
         var enumerator = _inventory.GetSlotEnumerator(uid);
         while (enumerator.NextItem(out var item, out var slotDef))
         {
-            if (HasComp<AttachedClothingComponent>(item))
+            if (HasComp<AttachedClothingComponent>(item) || HasComp<MultiAttachedClothingComponent>(item)) // Trauma - multiattached
                 continue;
 
             data.ItemSlots.Add((slotDef.Name, slotDef.DisplayName, Name(item)));

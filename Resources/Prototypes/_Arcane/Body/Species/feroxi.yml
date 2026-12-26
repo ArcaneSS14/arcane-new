@@ -70,6 +70,11 @@
           32:
             sprite: _White/Mobs/Species/displacement.rsi
             state: shoes
+      socks:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: shoes
     displacements:
       jumpsuit:
         sizeMaps:
@@ -77,6 +82,11 @@
             sprite: _White/Mobs/Species/displacement.rsi
             state: jumpsuit
       shoes:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: shoes
+      socks:
         sizeMaps:
           32:
             sprite: _White/Mobs/Species/displacement.rsi

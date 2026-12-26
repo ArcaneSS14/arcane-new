@@ -99,12 +99,12 @@ public sealed partial class KnowledgeGrantSystem : EntitySystem
             {
                 foreach (var id in _knowledge.AllKnowledges.Keys)
                 {
-                    _knowledge.EnsureKnowledge(brain, id, 100);
+                    _knowledge.EnsureKnowledge(brain, id, KnowledgeComponent.MaxSkillLevel); // Arcane-Edit: _knowledge.EnsureKnowledge(brain, id, 100); > _knowledge.EnsureKnowledge(brain, id, KnowledgeComponent.MaxSkillLevel);
                 }
             }
             if (ent.Comp.SingleUse)
             {
-                PredictedQueueDel(ent);
+                QueueDel(ent);
                 PredictedSpawnNextToOrDrop(ent.Comp.Ash, user);
             }
             return;
@@ -120,7 +120,7 @@ public sealed partial class KnowledgeGrantSystem : EntitySystem
                 continue;
 
             hasLearned = true;
-            _knowledge.AddExperience(skill.AsNullable(), user, xp, skillCap);
+            _knowledge.AddExperience(skill.AsNullable(), user, xp, skillCap, practice: false); // Arcane-Edit: reading counted as practice > not practice
         }
 
         args.Repeat = hasLearned;

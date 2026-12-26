@@ -8,6 +8,10 @@
     - to: heater
       steps:
       - tool: Screwing
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 2
   - node: heater
     entity: ThermomachineHeaterMachineCircuitBoard
@@ -15,18 +19,24 @@
     - to: freezer
       steps:
       - tool: Screwing
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 2
-  - node: hellfirefreezer
-    entity: HellfireFreezerMachineCircuitBoard
-    edges:
-    - to: hellfireheater
-      steps:
-      - tool: Screwing
-        doAfter: 2
-  - node: hellfireheater
-    entity: HellfireHeaterMachineCircuitBoard
-    edges:
-    - to: hellfirefreezer
-      steps:
-      - tool: Screwing
-        doAfter: 2
+# Arcane-Edit-Start: hellfire boards replaced by machine part upgrades (Orion #385)
+#  - node: hellfirefreezer
+#    entity: HellfireFreezerMachineCircuitBoard
+#    edges:
+#    - to: hellfireheater
+#      steps:
+#      - tool: Screwing
+#        doAfter: 2
+#  - node: hellfireheater
+#    entity: HellfireHeaterMachineCircuitBoard
+#    edges:
+#    - to: hellfirefreezer
+#      steps:
+#      - tool: Screwing
+#        doAfter: 2
+# Arcane-Edit-End

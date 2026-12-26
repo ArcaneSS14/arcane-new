@@ -10,6 +10,7 @@ using Content.Shared.Storage.Components;
 using Content.Shared.Whitelist;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Timing;
+using Content.Shared.Stealth.Components; // Arcane
 
 namespace Content.Shared.Storage.EntitySystems;
 
@@ -109,6 +110,7 @@ public sealed partial class MagnetPickupSystem : EntitySystem
                 continue;
 
             var playedSound = false;
+            var animate = _storage.CanAnimateInsertion(uid, parentUid); // Arcane
             var finalCoords = xform.Coordinates;
             var moverCoords = _transform.GetMoverCoordinates(uid, xform);
             _nearby.Clear();
@@ -126,24 +128,32 @@ public sealed partial class MagnetPickupSystem : EntitySystem
                 if (near == parentUid)
                     continue;
 
-                // TODO: Probably move this to storage somewhere when it gets cleaned up
-                // TODO: This sucks but you need to fix a lot of stuff to make it better
-                // the problem is that stack pickups delete the original entity, which is fine, but due to
-                // game state handling we can't show a lerp animation for it.
                 var nearXform = Transform(near);
-                var nearMap = _transform.GetMapCoordinates(near, xform: nearXform);
-                var nearCoords = _transform.ToCoordinates(moverCoords.EntityId, nearMap);
+                var animateItem = animate && !(TryComp<StealthComponent>(near, out var stealth) && stealth.Enabled); // Arcane
+                // Arcane-Edit-Start: avoid computing a flight origin when the bag suppresses the effect.
+                var nearCoords = animateItem
+                    ? _transform.ToCoordinates(moverCoords.EntityId, _transform.GetMapCoordinates(near, xform: nearXform))
+                    : default;
+                // Arcane-Edit-End
+                var initialRotation = animateItem ? _storage.GetInsertionRotation(near, nearCoords) : default; // Arcane-Edit: item-local rotation > rotation relative to origin
+                var countBefore = animateItem ? _storage.GetInsertionStackCount(near) : null; // Arcane
 
-                if (!_storage.Insert(uid, near, out var stacked, user: parentUid, storageComp: storage, playSound: !playedSound))
+                if (!_storage.Insert(uid, near, out var stacked, user: parentUid, storageComp: storage, playSound: !playedSound, playVisual: false)) // Arcane-Edit: per-item feedback > batch feedback
                     continue;
 
-                // Play pickup animation for either the stack entity or the original entity.
-                // <Trauma> - use ternary instead of if/else
-                _storage.PlayPickupAnimation(stacked ?? near, nearCoords, finalCoords, nearXform.LocalRotation, parentUid);
-                // </Trauma>
+                // Arcane-Edit-Start
+                // A merge can consume the donor, so animate the surviving stack.
+                if (animateItem)
+                    _storage.PlayPickupAnimation(stacked ?? near, nearCoords, finalCoords, initialRotation, parentUid,
+                        visualStackCount: _storage.GetInsertedStackCount(storage, near, countBefore));
+                // Arcane-Edit-End
 
                 playedSound = true;
             }
+            // Arcane-Start
+            if (playedSound)
+                _storage.NotifyStorageVisuals(uid, parentUid);
+            // Arcane-End
         }
     }
 }

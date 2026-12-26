@@ -48,6 +48,9 @@ using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
+using Content.Arcane.Common.Ghost; // Arcane
+
+using Robust.Shared.Network; // Arcane
 
 namespace Content.Server.Ghost
 {
@@ -200,7 +203,7 @@ namespace Content.Server.Ghost
             Dirty(uid, component);
         }
 
-        private void OnGhostShutdown(EntityUid uid, GhostComponent component, ComponentShutdown args)
+        private void OnGhostShutdown(EntityUid uid, GhostComponent component, ref ComponentShutdown args)
         {
             // Perf: If the entity is deleting itself, no reason to change these back.
             if (Terminating(uid))
@@ -286,14 +289,14 @@ namespace Content.Server.Ghost
 
         private void OnGhostWarpsRequest(GhostWarpsRequestEvent msg, EntitySessionEventArgs args)
         {
-            if (!CanGhostWarp(args.SenderSession, out var entity))
-            {
-                Log.Warning($"User {args.SenderSession.Name} sent a {nameof(GhostWarpsRequestEvent)} without being a ghost.");
+            // Arcane-Edit-Start: share one authorized request path with the richer warp snapshot.
+            if (!CanGhostWarp(args.SenderSession, out var entity) || !CanRequestWarpSnapshot(args.SenderSession))
                 return;
-            }
 
-            var response = new GhostWarpsResponseEvent(GetPlayerWarps(entity).Concat(GetLocationWarps()).ToList());
+            var response = new GhostWarpsResponseEvent(GetPlayerWarps(entity).Concat(GetCachedWarpLocations()).ToList()) { RequestId = msg.RequestId };
+            // Arcane-Edit-End
             RaiseNetworkEvent(response, args.SenderSession.Channel);
+            RaiseLocalEvent(new GhostWarpSnapshotRequestedEvent(args.SenderSession)); // Arcane
         }
 
         public void GhostWarpRequest(ICommonSession player, NetEntity target)
@@ -304,15 +307,15 @@ namespace Content.Server.Ghost
                 return;
             }
 
-            var realTarget = GetEntity(target);
-
-            if (!Exists(realTarget))
-            {
-                Log.Warning($"User {player.Name} tried to warp to an invalid entity id: {target}");
+            // Arcane-Edit-Start: targets can disappear while an open menu still lists them.
+            if (!TryGetEntity(target, out var realTarget) ||
+                realTarget.Value == attached ||
+                TerminatingOrDeleted(realTarget.Value) ||
+                Transform(realTarget.Value).MapID == MapId.Nullspace)
                 return;
-            }
 
-            WarpTo(attached, realTarget);
+            WarpTo(attached, realTarget.Value);
+            // Arcane-Edit-End
         }
 
         private void OnGhostWarpToTargetRequest(GhostWarpToTargetRequestEvent msg, EntitySessionEventArgs args)
@@ -382,6 +385,10 @@ namespace Content.Server.Ghost
 
         private void WarpTo(EntityUid uid, EntityUid target)
         {
+            // Arcane-Start
+            if (uid == target || TerminatingOrDeleted(uid) || TerminatingOrDeleted(target))
+                return;
+            // Arcane-End
             _adminLog.Add(LogType.GhostWarp, $"{ToPrettyString(uid)} ghost warped to {ToPrettyString(target)}");
 
             if ((TryComp(target, out WarpPointComponent? warp) && warp.Follow) || HasComp<MobStateComponent>(target))
@@ -390,8 +397,17 @@ namespace Content.Server.Ghost
                 return;
             }
 
+            // Arcane-Start: a target can be parented to this observer or one of its followers
+            if (!_transformSystem.TryGetMapOrGridCoordinates(target, out var coordinates)
+                || !coordinates.Value.IsValid(EntityManager) || coordinates.Value.EntityId == uid)
+                return;
+
+            if (_followerQuery.TryComp(uid, out var follower))
+                _followerSystem.StopFollowingEntity(uid, follower.Following, deparent: false);
+            // Arcane-End
+
             var xform = Transform(uid);
-            _transformSystem.SetCoordinates(uid, xform, Transform(target).Coordinates);
+            _transformSystem.SetCoordinates(uid, xform, coordinates.Value); // Arcane-Edit: use a map/grid parent instead of the target's arbitrary parent
             _transformSystem.AttachToGridOrMap(uid, xform);
             if (_physicsQuery.TryComp(uid, out var physics))
                 _physics.SetLinearVelocity(uid, Vector2.Zero, body: physics);
@@ -498,7 +514,7 @@ namespace Content.Server.Ghost
         }
 
         public EntityUid? SpawnGhost(Entity<MindComponent?> mind, EntityCoordinates? spawnPosition = null,
-            bool canReturn = false)
+            bool canReturn = false, NetUserId? appearanceUser = null) // Arcane-Edit: Allow an unbound original mind to restore the player's appearance.
         {
             if (!Resolve(mind, ref mind.Comp))
                 return null;
@@ -518,10 +534,18 @@ namespace Content.Server.Ghost
                 }
             }
 
-            var ghost = SpawnAtPosition(ServerGameTicker.ObserverPrototypeName, spawnPosition.Value);
+            // Arcane-Start
+            var ghostProto = new GhostPrototypeEvent(appearanceUser ?? mind.Comp.UserId, ServerGameTicker.ObserverPrototypeName);
+            RaiseLocalEvent(ref ghostProto);
+            // Arcane-End
+            var ghost = SpawnAtPosition(ghostProto.Prototype, spawnPosition.Value); // Arcane-Edit
             var ghostComponent = Comp<GhostComponent>(ghost);
+            // Arcane-Start
+            var spawned = new GhostSpawnedEvent(ghost, appearanceUser ?? mind.Comp.UserId);
+            RaiseLocalEvent(ref spawned);
+            // Arcane-End
 
-            if (TryComp<GhostSpriteStateComponent>(ghost, out var state))  // If more TryComps are added this should be turned into an event
+            if (!ghostProto.Custom && TryComp<GhostSpriteStateComponent>(ghost, out var state)) // Arcane-Edit: TryComp > !ghostProto.Custom && TryComp, custom sprites lack death states  // If more TryComps are added this should be turned into an event
             {
                 _ghostState.SetGhostSprite((ghost, state), mind);
             }

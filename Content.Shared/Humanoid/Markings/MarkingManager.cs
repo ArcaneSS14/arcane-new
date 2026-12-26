@@ -50,6 +50,7 @@ public sealed partial class MarkingManager
         _categorizedMarkings = markingDict.ToFrozenDictionary(
             x => x.Key,
             x => x.Value.ToFrozenDictionary());
+        CacheWagging(); // Arcane
     }
 
     public FrozenDictionary<string, MarkingPrototype> MarkingsByLayer(HumanoidVisualLayers category)
@@ -198,11 +199,60 @@ public sealed partial class MarkingManager
     /// </summary>
     public void EnsureValidLayers(Dictionary<HumanoidVisualLayers, List<Marking>> markingSets, HashSet<HumanoidVisualLayers> layers)
     {
+        List<(HumanoidVisualLayers TargetLayer, Marking Marking)>? relocated = null; // Arcane
         foreach (var (markingSet, markings) in markingSets)
         {
             for (var i = markings.Count - 1; i >= 0; i--)
             {
                 if (!TryGetMarking(markings[i], out var marking) || !layers.Contains(marking.BodyPart))
+                    markings.RemoveAt(i);
+                // Arcane-Start
+                else if (markingSet != marking.BodyPart)
+                {
+                    relocated ??= new();
+                    relocated.Add((marking.BodyPart, markings[i]));
+                    markings.RemoveAt(i);
+                }
+                // Arcane-End
+            }
+
+            if (markings.Count == 0)
+                markingSets.Remove(markingSet);
+        }
+
+        // Arcane-Start
+        if (relocated == null)
+            return;
+
+        for (var i = relocated.Count - 1; i >= 0; i--)
+        {
+            var (targetLayer, marking) = relocated[i];
+            if (!markingSets.TryGetValue(targetLayer, out var targetList))
+            {
+                targetList = new List<Marking>();
+                markingSets[targetLayer] = targetList;
+            }
+
+            if (!targetList.Any(existing => existing.MarkingId == marking.MarkingId))
+                targetList.Add(marking);
+        }
+        // Arcane-End
+    }
+
+    // Arcane-Start
+    /// <summary>
+    /// Ensures that the <see cref="markingSets"/> only contain sponsor markings the player is allowed to use.
+    /// </summary>
+    public void EnsureValidSponsors(Dictionary<HumanoidVisualLayers, List<Marking>> markingSets, string[]? sponsorPrototypes)
+    {
+        foreach (var (markingSet, markings) in markingSets)
+        {
+            for (var i = markings.Count - 1; i >= 0; i--)
+            {
+                if (!TryGetMarking(markings[i], out var marking))
+                    continue;
+
+                if (marking.SponsorOnly && (sponsorPrototypes == null || !sponsorPrototypes.Contains(marking.ID)))
                     markings.RemoveAt(i);
             }
 
@@ -210,6 +260,7 @@ public sealed partial class MarkingManager
                 markingSets.Remove(markingSet);
         }
     }
+    // Arcane-End
 
     /// <summary>
     /// Ensures the list of <see cref="markingSets"/> is valid per the limits of the <see cref="group"/>
@@ -365,8 +416,7 @@ public sealed partial class MarkingManager
             return ret;
         // </Trauma>
 
-        var data = GetMarkingData(species);
-        var layersToOrgans = data.SelectMany(kvp => kvp.Value.Layers.Select(layer => (layer, kvp.Key))).ToDictionary(pair => pair.layer, pair => pair.Key);
+        var layersToOrgans = GetLegacyMarkingOrgans(species); // Arcane-Edit: GetMarkingData(...).SelectMany(...) > GetLegacyMarkingOrgans(species)
 
         foreach (var marking in markings)
         {
@@ -386,6 +436,34 @@ public sealed partial class MarkingManager
 
         return ret;
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Maps each legacy layer to its organ. A dedicated visual organ takes precedence
+    /// over a fallback such as the torso's tail layer.
+    /// </summary>
+    public Dictionary<HumanoidVisualLayers, ProtoId<OrganCategoryPrototype>> GetLegacyMarkingOrgans(ProtoId<SpeciesPrototype> species)
+    {
+        var result = new Dictionary<HumanoidVisualLayers, ProtoId<OrganCategoryPrototype>>();
+        foreach (var (category, id) in GetOrgans(species))
+        {
+            if (!_prototype.TryIndex(id, out var prototype) ||
+                !prototype.TryComp<VisualOrganMarkingsComponent>(out var markings, _component))
+                continue;
+
+            prototype.TryComp<VisualOrganComponent>(out var visual, _component);
+            foreach (var layer in markings.MarkingData.Layers)
+            {
+                if (visual?.Layer is HumanoidVisualLayers ownLayer && ownLayer == layer)
+                    result[layer] = category;
+                else
+                    result.TryAdd(layer, category);
+            }
+        }
+
+        return result;
+    }
+    // Arcane-End
 
     /// <summary>
     /// Recursively compares two markings dictionaries for equality.

@@ -1,4 +1,3 @@
-# Arcane-Start
 """Confirmed-delivery receipts and exact published journal snapshots."""
 import hashlib
 import io
@@ -20,6 +19,7 @@ class DeliveryState:
         self.fallbacks = {}
         self.planned = {}
         self.prepared = False
+        self.complete = False
 
     def absorb(self, data):
         self.confirmed.update(data.get("confirmed", []))
@@ -33,7 +33,7 @@ class DeliveryState:
     def save(self):
         self.filename.parent.mkdir(parents=True, exist_ok=True)
         temporary = self.filename.with_suffix(".tmp")
-        temporary.write_text(json.dumps({"prepared": self.prepared, "confirmed": sorted(self.confirmed), "pending": sorted(self.pending), "messages": self.messages, "fallbacks": self.fallbacks, "planned": self.planned}, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.write_text(json.dumps({"prepared": self.prepared, "complete": self.complete, "confirmed": sorted(self.confirmed), "pending": sorted(self.pending), "messages": self.messages, "fallbacks": self.fallbacks, "planned": self.planned}, ensure_ascii=False, indent=2), encoding="utf-8")
         temporary.replace(self.filename)
 
     def deliver_entry(self, entry, render, send):
@@ -120,7 +120,7 @@ def restore_receipts(session, api, repository, runs, state, predates_journal=Non
     for run in runs:
         run_artifacts = artifacts(session, api, repository, run["id"])
         saved = [a for a in run_artifacts if a["name"].startswith("changelog-delivery-")]
-        if (not saved and not any(a["name"] == "published-changelog" for a in run_artifacts)
+        if (not saved and not any(a["name"].startswith("published-changelog-") for a in run_artifacts)
                 and predates_journal is not None and predates_journal(run)):
             # Legacy runs could send the upstream journal, never the not-yet-existing Arcane CL.
             continue
@@ -142,4 +142,3 @@ def restore_receipts(session, api, repository, runs, state, predates_journal=Non
         if data.get("prepared", True):
             state.absorb(data)
             break
-# Arcane-End

@@ -12,7 +12,7 @@ namespace Content.Goobstation.UIKit.UserInterface.Controls;
 /// </summary>
 internal struct CustomWordWrap
 {
-    private readonly float _maxSizeX;
+    private float _maxSizeX; // Arcane-Edit: private readonly float _maxSizeX > private float _maxSizeX
     private ISawmill _sawmill;
 
     public float MaxUsedWidth;
@@ -37,6 +37,8 @@ internal struct CustomWordWrap
         _sawmill = IoCManager.Resolve<ILogManager>().GetSawmill("custom_word_wrap");
         LastRune = new Rune('A');
     }
+
+    internal void SetMaxWidth(float width) => _maxSizeX = width; // Arcane
 
     public void NextRune(Rune rune, out int? breakLine, out int? breakNewLine, out bool skip)
     {

@@ -1,0 +1,30 @@
+- type: latheRecipePack
+  id: EmptyMedicalSprayBottlesStatic
+  recipes:
+  - SprayBottleRed
+  - SprayBottleOrange
+  - SprayBottleBlue
+
+- type: latheRecipePack
+  id: BodyBagsDynamic
+  recipes:
+  - NTBodyBag
+  - PrisonerBodyBag
+  - RadiationBodyBag
+  - BluespaceBodyBag
+  - SyndicateBodyBag
+
+- type: latheRecipePack
+  id: BodyBagsSyndicateStatic
+  recipes:
+  - SyndicateBodyBag
+
+- type: latheRecipePack
+  id: NeurodocksStatic
+  recipes:
+  - OrganNeurodockStandard
+
+- type: latheRecipePack
+  id: NeurodocksDynamic
+  recipes:
+  - OrganNeurodockExperimental

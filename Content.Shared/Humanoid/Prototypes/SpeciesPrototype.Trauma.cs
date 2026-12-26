@@ -12,7 +12,7 @@ public sealed partial class SpeciesPrototype
 {
     // Arcane-Start: Character scale range
     [DataField]
-    public float MinScale = 0.9f;
+    public float MinScale = 0.8f;
 
     [DataField]
     public float DefaultScale = 1f;
@@ -21,7 +21,7 @@ public sealed partial class SpeciesPrototype
     public float MaxScale = 1.2f;
 
     [DataField]
-    public float AverageHeight = 170f;
+    public float AverageHeight = 176.1f;
 
     [DataField]
     public float AverageWeight = 65f;

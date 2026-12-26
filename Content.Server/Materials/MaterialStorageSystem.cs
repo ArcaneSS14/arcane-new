@@ -16,6 +16,8 @@ using JetBrains.Annotations;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
+using Content.Shared.Ghost.Components; // Arcane
+using Content.Arcane.Common.ItemAnimations; // Arcane
 
 namespace Content.Server.Materials;
 
@@ -53,6 +55,11 @@ public sealed partial class MaterialStorageSystem : SharedMaterialStorageSystem
     {
         if (args.SenderSession.AttachedEntity is not { } player)
             return;
+
+        // Arcane-Start - ghosts can view lathes since Orion #379, but not eject from them
+        if (TryComp<GhostComponent>(player, out var ghost) && !ghost.CanGhostInteract)
+            return;
+        // Arcane-End
 
         var uid = GetEntity(msg.Entity);
 
@@ -106,12 +113,16 @@ public sealed partial class MaterialStorageSystem : SharedMaterialStorageSystem
         MaterialComponent? material = null,
         PhysicalCompositionComponent? composition = null)
     {
-        if (!Resolve(receiver, ref storage) || !Resolve(toInsert, ref material, ref composition, false))
+        if (!Resolve(receiver, ref storage)) // Arcane-Edit: defer input eligibility to the shared storage logic
             return false;
         if (TryComp<ApcPowerReceiverComponent>(receiver, out var power) && !power.Powered)
             return false;
         if (!base.TryInsertMaterialEntity(user, toInsert, receiver, storage, material, composition))
             return false;
+        // Arcane-Start
+        var visual = new MaterialInsertionVisualEvent(receiver, toInsert, user);
+        RaiseLocalEvent(ref visual);
+        // Arcane-End
         _audio.PlayPvs(storage.InsertingSound, receiver);
         if (user != receiver) // Trauma - for automation to not spam popups
             _popup.PopupEntity(Loc.GetString("machine-insert-item",

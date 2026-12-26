@@ -10,11 +10,23 @@
         value: false
       steps:
       - material: Steel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 4
         doAfter: 2
 
   - node: assembly
-    entity: AirlockAssembly
+    # Arcane-Edit-Start: Preserve the width of multi-tile airlocks during rebuilding.
+    entity: !type:PrototypeMappedNodeEntity
+      fallback: AirlockAssembly
+      replacements:
+        DoubleGlassAirlock: DoubleGlassAirlockAssembly
+        TripleGlassAirlock: TripleGlassAirlockAssembly
+        DoubleGlassAirlockAssembly: DoubleGlassAirlockAssembly
+        TripleGlassAirlockAssembly: TripleGlassAirlockAssembly
+    # Arcane-Edit-End
     actions:
     - !type:SnapToGrid {}
     - !type:SetAnchor {}
@@ -24,6 +36,10 @@
       - !type:EntityAnchored {}
       steps:
       - material: Cable
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 5
         doAfter: 2.5
     - to: start
@@ -37,16 +53,32 @@
       - !type:DeleteEntity {}
       steps:
       - tool: Welding
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 3
 
   - node: wired
-    entity: AirlockAssembly
+    # Arcane-Edit-Start
+    entity: !type:PrototypeMappedNodeEntity
+      fallback: AirlockAssembly
+      replacements:
+        DoubleGlassAirlock: DoubleGlassAirlockAssembly
+        TripleGlassAirlock: TripleGlassAirlockAssembly
+        DoubleGlassAirlockAssembly: DoubleGlassAirlockAssembly
+        TripleGlassAirlockAssembly: TripleGlassAirlockAssembly
+    # Arcane-Edit-End
     edges:
     - to: electronics
       conditions:
       - !type:EntityAnchored {}
       steps:
       - component: DoorElectronics
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         store: board
         name: construction-graph-component-door-electronics-circuit-board
         icon:
@@ -60,6 +92,10 @@
         amount: 5
       steps:
       - tool: Cutting
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 2.5
 
   - node: electronics
@@ -69,12 +105,20 @@
       - !type:EntityAnchored {}
       steps:
       - tool: Screwing
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 2.5
     - to: glassElectronics
       conditions:
       - !type:EntityAnchored {}
       steps:
       - material: ReinforcedGlass
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 1
         doAfter: 2
     - to: sealedElectronics # Goobstation - Sealed Doors
@@ -82,6 +126,10 @@
       - !type:EntityAnchored {}
       steps:
       - material: Steel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         amount: 2
         doAfter: 2
     - to: wired
@@ -93,19 +141,39 @@
         emptyAtUser: true
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 5
 
   - node: glassElectronics
-    entity: AirlockAssembly
+    # Arcane-Edit-Start
+    entity: !type:PrototypeMappedNodeEntity
+      fallback: AirlockAssembly
+      replacements:
+        DoubleGlassAirlock: DoubleGlassAirlockAssembly
+        TripleGlassAirlock: TripleGlassAirlockAssembly
+        DoubleGlassAirlockAssembly: DoubleGlassAirlockAssembly
+        TripleGlassAirlockAssembly: TripleGlassAirlockAssembly
+    # Arcane-Edit-End
     edges:
     - to: glassAirlock
       conditions:
       - !type:EntityAnchored {}
       steps:
       - material: ReinforcedGlass
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 1
         doAfter: 2
       - tool: Screwing
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 2.5
     - to: wired
       conditions:
@@ -119,6 +187,10 @@
         amount: 1
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 5
 
   - node: sealedElectronics # Goobstation - Sealed doors
@@ -129,15 +201,27 @@
       - !type:EntityAnchored {}
       steps:
       - tool: Screwing
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         doAfter: 2.5
     - to: sealedGlassAirlock
       conditions:
       - !type:EntityAnchored {}
       steps:
       - material: ReinforcedGlass
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         amount: 2
         doAfter: 2
       - tool: Screwing
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         doAfter: 4
     - to: electronics
       conditions:
@@ -148,6 +232,10 @@
         amount: 2
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         doAfter: 5
 
 ## Sealed Glass airlock
@@ -172,12 +260,20 @@
         amount: 2
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         doAfter: 2
     - to: medSecurityUnfinished
       conditions:
       - !type:WirePanel {}
       steps:
       - material: Steel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         amount: 2
         doAfter: 2
     - to: highSecurityUnfinished
@@ -185,6 +281,10 @@
       - !type:WirePanel {}
       steps:
       - material: Plasteel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         amount: 2
         doAfter: 2
 
@@ -210,12 +310,20 @@
         amount: 2
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         doAfter: 2
     - to: medSecurityUnfinished
       conditions:
       - !type:WirePanel {}
       steps:
       - material: Steel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         amount: 2
         doAfter: 2
     - to: highSecurityUnfinished
@@ -223,13 +331,25 @@
       - !type:WirePanel {}
       steps:
       - material: Plasteel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         amount: 2
         doAfter: 2
 
 
 ## Glass airlock
   - node: glassAirlock
-    entity: AirlockGlass
+    # Arcane-Edit-Start
+    entity: !type:PrototypeMappedNodeEntity
+      fallback: AirlockGlass
+      replacements:
+        DoubleGlassAirlock: DoubleGlassAirlock
+        TripleGlassAirlock: TripleGlassAirlock
+        DoubleGlassAirlockAssembly: DoubleGlassAirlock
+        TripleGlassAirlockAssembly: TripleGlassAirlock
+    # Arcane-Edit-End
     doNotReplaceInheritingEntities: true
     actions:
     - !type:SetWiresPanelSecurity
@@ -249,6 +369,10 @@
         amount: 1
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 2
 
     - to: medSecurityUnfinished
@@ -256,6 +380,10 @@
       - !type:WirePanel {}
       steps:
       - material: Steel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 2
         doAfter: 2
 
@@ -264,6 +392,10 @@
       - !type:WirePanel {}
       steps:
       - material: Plasteel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 2
         doAfter: 2
 
@@ -289,6 +421,10 @@
         emptyAtUser: true
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 5
 
     - to: medSecurityUnfinished
@@ -296,6 +432,10 @@
       - !type:WirePanel {}
       steps:
       - material: Steel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 2
         doAfter: 2
 
@@ -304,6 +444,10 @@
       - !type:WirePanel {}
       steps:
       - material: Plasteel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 2
         doAfter: 2
 
@@ -318,6 +462,10 @@
       - !type:WirePanel {}
       steps:
       - material: Steel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 2
         doAfter: 2
 
@@ -326,6 +474,10 @@
       - !type:WirePanel {}
       steps:
       - material: Plasteel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 2
         doAfter: 2
 
@@ -347,6 +499,10 @@
         tag: SealedGlassAirlock
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         doAfter: 4
 
     - to: sealedAirlock # Goobstation - Sealed doors
@@ -360,6 +516,10 @@
         tag: SealedAirlock
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         doAfter: 4
 
     - to: glassAirlock
@@ -373,6 +533,10 @@
         tag: GlassAirlock
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 4
 
     - to: airlock
@@ -386,6 +550,10 @@
         tag: Airlock
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 4
 
     - to: highSecDoor
@@ -399,6 +567,10 @@
         tag: HighSecDoor
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 4
 
     - to: medSecurity
@@ -406,6 +578,10 @@
       - !type:WirePanel {}
       steps:
       - tool: Welding
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 3
 
   - node: medSecurity
@@ -419,6 +595,10 @@
       - !type:WirePanel {}
       steps:
       - tool: Welding
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 10
 
 ## High security level door: a layer of plasteel plating protects the internal wiring
@@ -439,6 +619,10 @@
         tag: SealedGlassAirlock
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         doAfter: 4
 
     - to: sealedAirlock # Goobstation - Sealed doors
@@ -452,6 +636,10 @@
         tag: SealedAirlock
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
         doAfter: 4
 
     - to: glassAirlock
@@ -465,6 +653,10 @@
         tag: GlassAirlock
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 4
 
     - to: airlock
@@ -478,6 +670,10 @@
         tag: Airlock
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 4
 
     - to: highSecDoor
@@ -491,6 +687,10 @@
         tag: HighSecDoor
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 4
 
     - to: highSecurity
@@ -498,6 +698,10 @@
       - !type:WirePanel {}
       steps:
       - tool: Welding
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 5
 
   - node: highSecurity
@@ -511,6 +715,10 @@
       - !type:WirePanel {}
       steps:
       - tool: Welding
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 15
 
     - to: maxSecurity
@@ -518,6 +726,10 @@
       - !type:WirePanel {}
       steps:
       - material: MetalRod
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 2
         doAfter: 1
 
@@ -538,6 +750,10 @@
       - !type:WirePanel {}
       steps:
       - tool: Cutting
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 0.5
 
     - to: superMaxSecurityUnfinished
@@ -545,6 +761,10 @@
       - !type:WirePanel {}
       steps:
       - material: Plasteel
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         amount: 2
         doAfter: 2
 
@@ -564,6 +784,10 @@
       - !type:WirePanel {}
       steps:
       - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 4
 
     - to: superMaxSecurity
@@ -571,6 +795,10 @@
       - !type:WirePanel {}
       steps:
       - tool: Welding
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 5
 
   - node: superMaxSecurity
@@ -584,4 +812,8 @@
       - !type:WirePanel {}
       steps:
       - tool: Welding
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 1
+        # Arcane-End
         doAfter: 15

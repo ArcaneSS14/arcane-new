@@ -11,6 +11,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using Content.Shared.Research.Components;
+using Robust.Shared.Network; // Arcane
 
 namespace Content.Shared.Materials;
 
@@ -23,6 +24,7 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
+    [Dependency] private INetManager _net = default!; // Arcane
 
     /// <summary>
     /// Default volume for a sheet if the material's entity prototype has no material composition.
@@ -42,6 +44,11 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        // Arcane-Start
+        // Clients display the confirmed state; only the server expires it.
+        if (_net.IsClient)
+            return;
+        // Arcane-End
         var query = EntityQueryEnumerator<InsertingMaterialStorageComponent>();
         while (query.MoveNext(out var uid, out var inserting))
         {
@@ -149,6 +156,17 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
 
         return ent.Comp.MaterialWhiteList.Contains(material);
     }
+
+    // Arcane-Start
+    public void SetStorageLimit(EntityUid uid, int? storageLimit, MaterialStorageComponent? component = null)
+    {
+        if (!Resolve(uid, ref component))
+            return;
+
+        component.StorageLimit = storageLimit;
+        Dirty(uid, component);
+    }
+    // Arcane-End
 
     /// <summary>
     /// Checks if the specified material can be changed by the specified volume.
@@ -329,6 +347,48 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
         return TryChangeMaterialAmount(uid, materialId, delta, component);
     }
 
+    // Arcane-Start: Let item-carrying NPCs check ordinary insertion without consuming the item.
+    /// <summary>
+    /// Checks ordinary material eligibility without raising insertion events or changing storage.
+    /// A successful check does not reserve capacity; callers must still use TryInsertMaterialEntity.
+    /// </summary>
+    [PublicAPI]
+    public bool CanInsertMaterialEntity(
+        EntityUid toInsert,
+        EntityUid receiver,
+        MaterialStorageComponent? storage = null,
+        MaterialComponent? material = null,
+        PhysicalCompositionComponent? composition = null)
+    {
+        if (!Resolve(receiver, ref storage, false) ||
+            !Resolve(toInsert, ref composition, false) ||
+            composition.MaterialComposition.Count == 0 ||
+            !ResolveMaterialInput(toInsert, storage, ref material) ||
+            _whitelistSystem.IsWhitelistFail(storage.Whitelist, toInsert) ||
+            HasComp<UnremoveableComponent>(toInsert))
+            return false;
+
+        var multiplier = TryComp<StackComponent>(toInsert, out var stack) ? stack.Count : 1;
+        var totalVolume = 0;
+        foreach (var (mat, vol) in composition.MaterialComposition)
+        {
+            if (!CanChangeMaterialAmount(receiver, mat, vol * multiplier, storage))
+                return false;
+
+            totalVolume += vol * multiplier;
+        }
+
+        return CanTakeVolume(receiver, totalVolume, storage, localOnly: true);
+    }
+
+    private bool ResolveMaterialInput(EntityUid item, MaterialStorageComponent storage, ref MaterialComponent? material)
+    {
+        material ??= CompOrNull<MaterialComponent>(item);
+        return material != null || storage.CompositionWhitelist is { } whitelist &&
+            _whitelistSystem.IsWhitelistPass(whitelist, item);
+    }
+    // Arcane-End
+
     /// <summary>
     /// Tries to insert an entity into the material storage.
     /// </summary>
@@ -342,8 +402,10 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
         if (!Resolve(receiver, ref storage))
             return false;
 
-        if (!Resolve(toInsert, ref material, ref composition, false))
+        // Arcane-Edit-Start
+        if (!Resolve(toInsert, ref composition, false) || !ResolveMaterialInput(toInsert, storage, ref material))
             return false;
+        // Arcane-Edit-End
 
         // <Trauma>
         var attemptEv = new MaterialStorageInsertAttemptEvent(toInsert, user);
@@ -352,43 +414,40 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
             return !attemptEv.Cancelled;
         // </Trauma>
 
-        if (_whitelistSystem.IsWhitelistFail(storage.Whitelist, toInsert))
+        // Arcane-Edit-Start: Share the ordinary eligibility check while retaining the insertion event above.
+        if (!CanInsertMaterialEntity(toInsert, receiver, storage, material, composition))
             return false;
-
-        if (HasComp<UnremoveableComponent>(toInsert))
-            return false;
-
-        // Material Whitelist checked implicitly by CanChangeMaterialAmount();
 
         var multiplier = TryComp<StackComponent>(toInsert, out var stackComponent) ? stackComponent.Count : 1;
-        var totalVolume = 0;
-        foreach (var (mat, vol) in composition.MaterialComposition)
-        {
-            if (!CanChangeMaterialAmount(receiver, mat, vol * multiplier, storage))
-                return false;
-            totalVolume += vol * multiplier;
-        }
-
-        if (!CanTakeVolume(receiver, totalVolume, storage, localOnly: true))
-            return false;
+        // Arcane-Edit-End
 
         foreach (var (mat, vol) in composition.MaterialComposition)
         {
             TryChangeMaterialAmount(receiver, mat, vol * multiplier, storage);
         }
 
-        var insertingComp = EnsureComp<InsertingMaterialStorageComponent>(receiver);
-        insertingComp.EndTime = _timing.CurTime + storage.InsertionTime;
-        if (!storage.IgnoreColor)
+        // Arcane-Edit-Start: machine feedback starts only after authoritative acceptance.
+        if (_net.IsServer)
         {
-            ProtoMan.TryIndex<MaterialPrototype>(composition.MaterialComposition.Keys.First(), out var lastMat);
-            insertingComp.MaterialColor = lastMat?.Color;
+            var insertingComp = EnsureComp<InsertingMaterialStorageComponent>(receiver);
+            insertingComp.EndTime = _timing.CurTime + storage.InsertionTime;
+            if (!storage.IgnoreColor)
+            {
+                ProtoMan.TryIndex<MaterialPrototype>(composition.MaterialComposition.Keys.First(), out var lastMat);
+                insertingComp.MaterialColor = lastMat?.Color;
+            }
+            _appearance.SetData(receiver, MaterialStorageVisuals.Inserting, true);
+            Dirty(receiver, insertingComp);
         }
-        _appearance.SetData(receiver, MaterialStorageVisuals.Inserting, true);
-        Dirty(receiver, insertingComp);
+        // Arcane-Edit-End
 
-        var ev = new MaterialEntityInsertedEvent(toInsert, material, multiplier); // Trauma - added toInsert/multiplier
-        RaiseLocalEvent(receiver, ref ev);
+        // Arcane-Edit-Start: this event describes raw materials, not composition-only inputs.
+        if (material != null)
+        {
+            var ev = new MaterialEntityInsertedEvent(toInsert, material, multiplier);
+            RaiseLocalEvent(receiver, ref ev);
+        }
+        // Arcane-Edit-End
         return true;
     }
 

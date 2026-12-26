@@ -49,6 +49,7 @@ public sealed partial class TraumaCVars
 
     #endregion
 
+    /* // Arcane-Edit-Start: Projectile lag compensation is disabled.
     #region Gun prediction
 
     /// <summary>
@@ -58,6 +59,7 @@ public sealed partial class TraumaCVars
         CVarDef.Create("trauma.gun_lag_comp_range", 0.6f, CVar.SERVER);
 
     #endregion
+    */ // Arcane-Edit-End
 
     #region Softcrit
 
@@ -65,7 +67,7 @@ public sealed partial class TraumaCVars
     /// Speed modifier for softcrit mobs, on top of being forced to crawl.
     /// </summary>
     public static readonly CVarDef<float> SoftCritMoveSpeed =
-        CVarDef.Create("trauma.softcrit_move_speed", 0.5f, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("trauma.softcrit_move_speed", 0.25f, CVar.SERVER | CVar.REPLICATED); // Arcane-Edit: 0.5 > 0.25
 
     /// <summary>
     /// Inhaled gas modifier for softcrit mobs, makes it harder to breathe.
@@ -103,16 +105,6 @@ public sealed partial class TraumaCVars
     /// </summary>
     public static readonly CVarDef<int> ErrorWebhookLimit =
         CVarDef.Create("trauma.error_webhook_limit", 64, CVar.SERVERONLY);
-
-    #endregion
-
-    #region EndCredits
-
-    /// <summary>
-    /// Whether to play the cool end credits.
-    /// </summary>
-    public static readonly CVarDef<bool> PlayMovieEndCredits =
-        CVarDef.Create("trauma.play_credits", true, CVar.ARCHIVE | CVar.CLIENTONLY);
 
     #endregion
 

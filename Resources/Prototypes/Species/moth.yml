@@ -6,10 +6,7 @@
   defaultSkinTone: "#ffda93"
   dollPrototype: AppearanceMoth
   skinColoration: Hues
-  # Arcane-Start
-  maxScale: 1.1
-  averageWeight: 55
-  # Arcane-End
+  averageWeight: 55 # Arcane
   maleFirstNames: NamesMothFirstMale
   femaleFirstNames: NamesMothFirstFemale
   lastNames: NamesMothLast

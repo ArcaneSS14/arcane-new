@@ -50,6 +50,10 @@ public sealed partial class DepartmentTimeRequirement : JobRequirement
 
         var deptDiffSpan = Time - playtime;
         var deptDiff = deptDiffSpan.TotalMinutes;
+        // Arcane-Start: Inverted caps are strict; show how many whole minutes less would actually qualify.
+        if (Inverted && deptDiff <= 0)
+            deptDiffSpan = TimeSpan.FromMinutes(Math.Floor(-deptDiff) + 1);
+        // Arcane-End
         var formattedDeptDiff = ContentLocalizationManager.FormatPlaytime(deptDiffSpan);
         var nameDepartment = "role-timer-department-unknown";
 

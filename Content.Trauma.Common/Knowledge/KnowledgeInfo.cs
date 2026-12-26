@@ -4,4 +4,7 @@
 namespace Content.Trauma.Common.Knowledge;
 
 [Serializable, NetSerializable]
-public record struct KnowledgeInfo(string Name, string Desc, string LevelString, Color Color, SpriteSpecifier? Sprite, int LearnedLevel, int NetLevel, int CurrentExp, int ExpCost);
+// Arcane-Edit-Start
+public record struct KnowledgeInfo(string Name, string Desc, Color Color, SpriteSpecifier? Sprite, int LearnedLevel, int NetLevel, int CurrentExp, int ExpCost, string Id,
+    int RoleBonus = 0, int AntagBonus = 0, int ChipBonus = 0, int EquipmentBonus = 0, int MaxLevel = 5);
+// Arcane-Edit-End

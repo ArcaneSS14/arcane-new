@@ -26,4 +26,10 @@
   </ItemGroup>
 
   <Import Project="..\RobustToolbox\MSBuild\Robust.Properties.targets" />
+  <!-- Arcane-Start -->
+  <ItemGroup>
+    <EmbeddedResource Include="_Arcane/LegacySharedDatabasePrepare.sql" LogicalName="LegacySharedDatabasePrepare.sql" />
+    <EmbeddedResource Include="_Arcane/LegacySharedDatabaseRestore.sql" LogicalName="LegacySharedDatabaseRestore.sql" />
+  </ItemGroup>
+  <!-- Arcane-End -->
 </Project>

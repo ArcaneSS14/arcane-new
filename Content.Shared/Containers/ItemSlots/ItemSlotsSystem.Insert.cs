@@ -16,11 +16,16 @@ public sealed partial class ItemSlotsSystem
         EntityUid? user,
         bool excludeUserAudio = false)
     {
+        var (initial, angle) = user is { } actor ? GetSlotInsertionOrigin(actor, item) : default; // Arcane
         if (slot.ContainerSlot == null || !_containers.Insert(item, slot.ContainerSlot))
             return false;
 
         if (user != null)
         {
+            // Arcane-Start
+            if (initial.IsValid(EntityManager))
+                _slotVisualStorage.NotifyContainerInsertion(uid, item, user.Value, initial, angle);
+            // Arcane-End
             _adminLogger.Add(LogType.Action,
                 LogImpact.Low,
                 $"{ToPrettyString(user.Value)} inserted {ToPrettyString(item)} into {slot.ContainerSlot?.ID + " slot of "}{ToPrettyString(uid)}");

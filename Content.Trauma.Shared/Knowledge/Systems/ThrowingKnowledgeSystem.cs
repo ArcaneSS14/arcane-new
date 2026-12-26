@@ -5,6 +5,9 @@ using Content.Trauma.Common.Throwing;
 using Content.Trauma.Shared.Containers;
 using Content.Trauma.Shared.Knowledge.Components;
 using Robust.Shared.Physics.Components;
+// Arcane-Start
+using Content.Trauma.Common.Knowledge.Systems;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
@@ -26,7 +29,7 @@ public sealed partial class ThrowingKnowledgeSystem : EntitySystem
     private void OnModifyThrowInsertChance(Entity<ThrowInsertKnowledgeComponent> ent, ref ModifyThrowInsertChanceEvent args)
     {
         var level = _knowledge.GetLevel(ent);
-        args.Chance += ent.Comp.Curve.GetCurve(level);
+        args.Chance *= ent.Comp.Curve.GetCurve(level); // Arcane-Edit: args.Chance += ent.Comp.Curve.GetCurve(level); > args.Chance *= ent.Comp.Curve.GetCurve(level);
     }
 
     public void OnModifyThrowSpeed(Entity<PhysicsComponent> ent, ref ModifyThrownSpeedEvent args)
@@ -37,16 +40,18 @@ public sealed partial class ThrowingKnowledgeSystem : EntitySystem
         if (_knowledge.GetContainer(user) is not { } brain)
             return;
 
-        // high throwing skill increases speed
-        if (_knowledge.GetKnowledge(brain, ThrowingKnowledge) is { } throwing &&
-            _knowledge.GetMastery(throwing.Comp) > 2)
-        {
-            baseThrowSpeed *= 0.75f * _knowledge.SharpCurve(throwing, 200, 200);
-        }
+        // Arcane-Edit-Start
+        if (_knowledge.SkillsEnabled)
+            baseThrowSpeed *= CommonKnowledgeSystem.SkillMultiplier(_knowledge.GetKnowledgeLevel(user, ThrowingKnowledge));
+        // Arcane-Edit-End
 
         // Make it so you gotta throw it further then just at a wall in front.
-        _knowledge.AddExperience(brain, ThrowingKnowledge, 1, (int) args.Distance * 5);
+        // Arcane-Edit-Start: limit distance * 5 > no limit, a too short throw still gives nothing
+        if (args.Distance >= 1f)
+            _knowledge.AddExperience(brain, ThrowingKnowledge, 1);
+        // Arcane-Edit-End
 
         args.BaseThrowSpeed = baseThrowSpeed;
     }
+
 }

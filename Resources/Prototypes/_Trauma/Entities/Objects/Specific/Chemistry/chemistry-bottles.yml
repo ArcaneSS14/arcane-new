@@ -16,7 +16,7 @@
 - type: entity
   parent: BaseChemistryBottleFilled
   id: ChemistryBottlePlasma
-  suffix: phoron
+  suffix: plasma # Arcane-Edit: phoron > plasma
   components:
   - type: Label
     localizedLabel: reagent-name-plasma

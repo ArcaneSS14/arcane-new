@@ -87,8 +87,16 @@ public abstract partial class SharedChatSystem : EntitySystem
 
     private void CacheRadios()
     {
-        _keyCodes = ProtoMan.EnumeratePrototypes<RadioChannelPrototype>()
-            .ToFrozenDictionary(x => x.KeyCode);
+        // Arcane-Edit-Start: Preserve the old Arcane channel shortcuts alongside the primary keys.
+        var keys = new Dictionary<char, RadioChannelPrototype>();
+        foreach (var channel in ProtoMan.EnumeratePrototypes<RadioChannelPrototype>())
+        {
+            keys.Add(channel.KeyCode, channel);
+            if (channel.AlternateKeyCode != '\0')
+                keys.Add(channel.AlternateKeyCode, channel);
+        }
+        _keyCodes = keys.ToFrozenDictionary();
+        // Arcane-Edit-End
     }
 
     /// <summary>
@@ -490,6 +498,24 @@ public abstract partial class SharedChatSystem : EntitySystem
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null)
     { }
+    // Arcane-Start
+    /// <summary>
+    /// Sends a station announcement with an explicit card category.
+    /// </summary>
+    public virtual void DispatchStationAnnouncement(
+        EntityUid source,
+        AnnouncementKind kind,
+        string message,
+        string? sender = null,
+        bool playDefaultSound = true,
+        SoundSpecifier? announcementSound = null,
+        Color? colorOverride = null,
+        LocId? senderLocId = null,
+        ArrivalPortraitSnapshot? arrivalPortrait = null,
+        StationAlertHeading? alertHeading = null)
+    { }
+    // Arcane-End
+
 }
 
 // Trauma - moved to Content.Common

@@ -6,12 +6,18 @@
   dollPrototype: AppearanceShadowkin
   defaultSkinTone: "#FFFFFF"
   skinColoration: Hues
-  # Arcane-Start
   averageWeight: 70
-  defaultScale: 0.9
+  defaultScale: 0.85
   minScale: 0.8
-  maxScale: 0.95
-  # Arcane-End
+  maxScale: 1.15
   naming: First
+  customName: true
   maleFirstNames: NamesShadowkin
   femaleFirstNames: NamesShadowkin
+  defaultSoundsBySex:
+  - MaleShadowkin
+  - FemaleShadowkin
+  - MaleShadowkin
+  voices:
+  - MaleShadowkin
+  - FemaleShadowkin

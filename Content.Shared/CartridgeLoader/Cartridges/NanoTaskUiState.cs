@@ -13,6 +13,19 @@ public enum NanoTaskPriority : byte
     Low,
 };
 
+// Arcane-Start
+/// <summary>
+/// Kanban workflow column assigned to a <see cref="NanoTaskItem"/>.
+/// </summary>
+[Serializable, NetSerializable]
+public enum NanoTaskStage : byte
+{
+    ToDo,
+    InProgress,
+    Done,
+}
+// Arcane-End
+
 /// <summary>
 ///     The data relating to a single NanoTask item, but not its identifier
 /// </summary>
@@ -44,22 +57,44 @@ public sealed partial class NanoTaskItem : IRobustCloneable<NanoTaskItem>
     /// </summary>
     public readonly NanoTaskPriority Priority;
 
+    // Arcane-Start
+    /// <summary>
+    /// Kanban workflow stage for this task.
+    /// </summary>
+    public readonly NanoTaskStage Stage;
+    // Arcane-End
+
     public NanoTaskItem(string description, string taskIsFor, bool isTaskDone, NanoTaskPriority priority)
+        // Arcane-Edit-Start: Delegate initialization to the Kanban constructor.
+        : this(description, taskIsFor, isTaskDone, priority, isTaskDone ? NanoTaskStage.Done : NanoTaskStage.ToDo)
+    {
+    }
+    // Arcane-Edit-End
+
+    // Arcane-Start
+    public NanoTaskItem(string description, string taskIsFor, bool isTaskDone, NanoTaskPriority priority, NanoTaskStage stage)
     {
         Description = description;
         TaskIsFor = taskIsFor;
-        IsTaskDone = isTaskDone;
+        Stage = stage;
+        IsTaskDone = stage == NanoTaskStage.Done;
         Priority = priority;
     }
+    // Arcane-End
 
     public bool Validate()
     {
-        return Description.Length <= MaximumStringLength && TaskIsFor.Length <= MaximumStringLength;
+        // Arcane-Edit-Start: Validate Priority and Stage bounds
+        return Description.Length <= MaximumStringLength
+               && TaskIsFor.Length <= MaximumStringLength
+               && Priority is >= NanoTaskPriority.High and <= NanoTaskPriority.Low
+               && Stage is >= NanoTaskStage.ToDo and <= NanoTaskStage.Done;
+        // Arcane-Edit-End
     }
 
     public NanoTaskItem Clone()
     {
-        return new(Description, TaskIsFor, IsTaskDone, Priority);
+        return new(Description, TaskIsFor, IsTaskDone, Priority, Stage); // Arcane-Edit: pass Stage
     }
 };
 

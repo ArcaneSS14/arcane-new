@@ -67,7 +67,7 @@ public sealed partial class SpeedModifierContactsSystem : EntitySystem
         _toUpdate.UnionWith(_physics.GetContactingEntities(uid));
     }
 
-    private void OnShutdown(EntityUid uid, SpeedModifierContactsComponent component, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, SpeedModifierContactsComponent component, ref ComponentShutdown args)
     {
         if (!TryComp(uid, out PhysicsComponent? phys))
             return;
@@ -169,7 +169,7 @@ public sealed partial class SpeedModifierContactsSystem : EntitySystem
     /// <param name="uid">The entity to be added.</param>
     public void AddModifiedEntity(EntityUid uid)
     {
-        if (!HasComp<MovementSpeedModifierComponent>(uid))
+        if (TerminatingOrDeleted(uid) || !HasComp<MovementSpeedModifierComponent>(uid)) // Arcane-Edit: Skip entities being deleted
             return;
 
         EnsureComp<SpeedModifiedByContactComponent>(uid);

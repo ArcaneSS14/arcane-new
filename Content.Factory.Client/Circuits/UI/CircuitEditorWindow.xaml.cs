@@ -35,6 +35,8 @@ public sealed partial class CircuitEditorWindow : FancyWindow
     private static readonly Color LinkingColor = new(0.9f, 0.4f, 0.4f, 0.9f);
     private static readonly Color LinkedColor = new(0.9f, 0.9f, 0.4f, 0.9f);
     private static readonly Vector2 Center = new(500f, 500f);
+    // nfi why this makes it centered...
+    private static readonly Vector2 ScrollBias = new(30f, 30f);
 
     public CircuitEditorWindow()
     {
@@ -44,7 +46,7 @@ public sealed partial class CircuitEditorWindow : FancyWindow
         // center scroll after ui is ready
         UserInterfaceManager.DeferAction(() =>
         {
-            GatesScroll.SetScrollValue(new Vector2(280f, 280f)); // nfi why this makes it centered...
+            GatesScroll.SetScrollValue(Center * 0.5f + ScrollBias);
         });
         GatesPanel.PanelOverride = new StyleBoxTexture()
         {
@@ -94,14 +96,14 @@ public sealed partial class CircuitEditorWindow : FancyWindow
         ExportButton.Disabled = isEmpty;
 
         GatesContainer.RemoveAllChildren();
-        if (_data is { } data)
+        if (_data is { Gates: { } gates } data)
         {
             if (_timing.IsFirstTimePredicted) // don't spam update it when adding gates
-                GateCountLabel.Text = $"{data.Gates.Count} gates total";
-            for (var i = 0; i < data.Gates.Count; i++)
+                GateCountLabel.Text = $"{gates.Count} gates total";
+            for (var i = 0; i < gates.Count; i++)
             {
                 var index = i; // dogshit language :)
-                var gate = data.Gates[i];
+                var gate = gates[i];
                 var control = new CircuitGateControl(_cache, gate, i);
                 control.OnDrag += () =>
                 {
@@ -115,7 +117,7 @@ public sealed partial class CircuitEditorWindow : FancyWindow
                 };
                 control.OnPinPressed += OnPinPressed;
                 control.OnRemove += () => OnRemoveGate?.Invoke(index);
-                LayoutContainer.SetPosition(control, Center + gate.Pos);
+                LayoutContainer.SetPosition(control, Center + gate.Pos - ScrollBias - control.DesiredSize * 0.5f);
                 GatesContainer.AddChild(control);
             }
         }

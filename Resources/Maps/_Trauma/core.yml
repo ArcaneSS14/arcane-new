@@ -120532,6 +120532,10 @@ entities:
   entities:
   - uid: 5676
     components:
+    # Arcane-Start
+    - type: SpawnPoint
+      extraJobs: [ Brigmedic ]
+    # Arcane-End
     - type: Transform
       pos: -9.5,33.5
       parent: 2
@@ -121983,7 +121987,7 @@ entities:
       setupAvailableNetworks:
       - SurveillanceCameraEngineering
       nameSet: True
-      id: Drone room
+      id: Room
   - uid: 10655
     components:
     - type: Transform

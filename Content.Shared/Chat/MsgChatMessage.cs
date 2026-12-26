@@ -39,6 +39,7 @@ namespace Content.Shared.Chat
         public float AudioVolume;
         public bool CanCoalesce; // Goobstation Edit
         public bool HidePopup; // Trauma phones
+        public ChatAnnouncement? Announcement; // Arcane
 
         [NonSerialized]
         public bool Read;
@@ -71,6 +72,7 @@ namespace Content.Shared.Chat
             AudioPath = copyFrom.AudioPath;
             AudioVolume = copyFrom.AudioVolume;
             Read = copyFrom.Read;
+            Announcement = copyFrom.Announcement; // Arcane
         }
     }
 
@@ -87,6 +89,7 @@ namespace Content.Shared.Chat
         public override void ReadFromBuffer(NetIncomingMessage buffer, IRobustSerializer serializer)
         {
             var length = buffer.ReadVariableInt32();
+            buffer.AssertAtLeastSize(length);
             using var stream = new MemoryStream(length);
             buffer.ReadAlignedMemory(stream, length);
             serializer.DeserializeDirect(stream, out Message);

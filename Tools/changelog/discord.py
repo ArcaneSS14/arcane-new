@@ -1,4 +1,3 @@
-# Arcane-Start
 """Russian Discord cards for the Arcane journal (Discord Components V2).
 
 Behavior adapted from ArcaneSS14/arcane: per-PR cards and media galleries.
@@ -151,4 +150,3 @@ def link_fallback(payload):
     for text in pages:
         result.append({**payload, "components": [{**card, "components": [components[0], {"type": 10, "content": text}]}]})
     return result
-# Arcane-End

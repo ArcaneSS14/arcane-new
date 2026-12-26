@@ -41,7 +41,7 @@ public sealed partial class HumanoidProfileEditor
         {
             var profile = HumanoidCharacterProfile.FromStream(file, _playerManager.LocalSession!);
             var oldProfile = Profile;
-            SetProfile(profile, CharacterSlot);
+            SetProfile(profile, CharacterSlot, keepBaseline: true); // Arcane-Edit: (profile, CharacterSlot) > (profile, CharacterSlot, keepBaseline: true)
 
             IsDirty = !profile.MemberwiseEquals(oldProfile);
         }

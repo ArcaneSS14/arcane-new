@@ -46,6 +46,12 @@
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: walls
-    base: membrane
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ walls ]
+      base: membrane
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: Appearance

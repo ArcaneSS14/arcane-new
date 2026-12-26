@@ -1,4 +1,3 @@
-# Arcane-Start
 name: Changelog tests
 
 on:
@@ -35,4 +34,3 @@ jobs:
         run: node --test Tools/changelog/changelog.test.js
       - name: Check Discord rendering and delivery
         run: /usr/bin/python3 -m unittest discover -s Tools/changelog -p test_discord.py
-# Arcane-End

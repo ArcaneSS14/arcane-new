@@ -15,6 +15,7 @@ public sealed partial class OrganMarkingPicker : Control
 {
     [Dependency] private MarkingManager _marking = default!;
     [Dependency] private IEntityManager _entity = default!;
+    [Dependency] private IPrototypeManager _prototype = default!; // Arcane
 
     private readonly SpriteSystem _sprite;
 
@@ -77,7 +78,26 @@ public sealed partial class OrganMarkingPicker : Control
             if (allMarkings.Count == 0)
                 continue;
 
-            var control = new LayerMarkingPicker(_markingsModel, _organ, layer, allMarkings);
+            // Arcane-Start: layers turned off by the group, e.g. undergarments replaced by clothing
+            if (_prototype.Index(_group).Limits.GetValueOrDefault(layer) is { Limit: <= 0 })
+                continue;
+            // Arcane-End
+
+            // Arcane-Start: Shape is paired; color is still editable for each selected hoof.
+            Control control;
+            if (_markingsModel.IsPairedDemonShape(_organ, layer))
+            {
+                var shape = allMarkings.Values.FirstOrDefault(marking =>
+                    _markingsModel.IsMarkingSelected(_organ, layer, marking.ID) &&
+                    _markingsModel.IsMarkingColorCustomizable(_organ, layer, marking.ID));
+                if (shape is null)
+                    continue;
+
+                control = new LayerMarkingItem(_markingsModel, _organ, layer, shape, true);
+            }
+            else
+            // Arcane-End
+                control = new LayerMarkingPicker(_markingsModel, _organ, layer, allMarkings); // Arcane-Edit: var control > control
             LayerTabs.AddChild(control);
             if (Loc.TryGetString($"markings-layer-{layer}-{_group.Id}", out var layerTitle))
                 LayerTabs.SetTabTitle(i, layerTitle);

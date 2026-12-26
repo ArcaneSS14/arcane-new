@@ -134,8 +134,16 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
     {
         PreviewPanel?.SetLoaded(true);
 
-        if (_stateManager.CurrentState is not LobbyState)
+        if (_stateManager.CurrentState is not LobbyState) // Arcane-Edit: state or dirty check > check state first
             return;
+
+        // Arcane-Start: refresh destructive actions without replacing an unsaved draft
+        if (_profileEditor is { IsDirty: true })
+        {
+            _characterSetup?.ReloadCharacterPickers();
+            return;
+        }
+        // Arcane-End
 
         ReloadCharacterSetup();
     }
@@ -198,20 +206,23 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
         _profileEditor?.RefreshLoadouts();
     }
 
-    private void SaveProfile()
+    private void SaveProfile() => TrySaveProfile(); // Arcane
+
+    private bool TrySaveProfile()
     {
         DebugTools.Assert(EditedProfile != null);
 
-        if (EditedProfile == null || EditedSlot == null)
-            return;
+        if (EditedProfile == null || EditedSlot == null || _preferencesManager.IsProfileSavePending(EditedSlot.Value))
+            return false;
 
         var selected = _preferencesManager.Preferences?.SelectedCharacterIndex;
 
         if (selected == null)
-            return;
+            return false;
 
-        _preferencesManager.UpdateCharacter(EditedProfile, EditedSlot.Value);
+        _preferencesManager.UpdateCharacter(EditedProfile, EditedSlot.Value, _profileEditor?.BaselineToken); // Arcane-Edit: (profile, slot) > (profile, slot, baselineToken)
         ReloadCharacterSetup();
+        return true;
     }
 
     private void CloseProfileEditor()
@@ -237,7 +248,8 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
 
         _savePanel.SaveButton.OnPressed += _ =>
         {
-            SaveProfile();
+            if (!TrySaveProfile())
+                return;
 
             _savePanel.Close();
 

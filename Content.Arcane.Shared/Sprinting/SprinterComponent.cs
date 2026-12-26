@@ -53,7 +53,25 @@ public sealed partial class SprinterComponent : Component
     ///     How much do we multiply sprint speed?
     /// </summary>
     [DataField, AutoNetworkedField]
-    public float SprintSpeedMultiplier = 1.2f;
+    public float SprintSpeedMultiplier = 1.45f;
+
+    /// <summary>
+    ///     Multiplier applied to ranged weapon spread while sprinting.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float SprintSpreadMultiplier = 1.3f;
+
+    /// <summary>
+    ///     Flat spread angle added to one-handed ranged weapons while sprinting.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public Angle SprintOneHandedSpreadBonus = Angle.FromDegrees(7.5);
+
+    /// <summary>
+    ///     Flat spread angle added to two-handed ranged weapons while sprinting.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public Angle SprintTwoHandedSpreadBonus = Angle.FromDegrees(15);
 
     /// <summary>
     ///     How long do we have to wait between sprints?

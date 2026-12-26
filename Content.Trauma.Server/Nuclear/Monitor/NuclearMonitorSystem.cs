@@ -7,6 +7,7 @@ using Content.Shared.UserInterface;
 using Content.Shared.Whitelist;
 using Content.Trauma.Shared.Nuclear;
 using Content.Trauma.Shared.Nuclear.Monitor;
+using Content.Shared.Lock; // Arcane
 
 namespace Content.Trauma.Server.Nuclear.Monitor;
 
@@ -18,6 +19,7 @@ public sealed partial class NuclearMonitorSystem : EntitySystem
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private EntityQuery<DeviceLinkSourceComponent> _sourceQuery = default!;
     [Dependency] private EntityQuery<NuclearMonitorComponent> _query = default!;
+    [Dependency] private LockSystem _lock = default!; // Arcane
 
     public override void Initialize()
     {
@@ -33,18 +35,37 @@ public sealed partial class NuclearMonitorSystem : EntitySystem
         if (args.SinkPort != ent.Comp.LinkingPort || _whitelist.IsWhitelistFail(ent.Comp.Whitelist, args.Source))
             return;
 
-        ent.Comp.Linked = args.Source;
-        Dirty(ent);
+        // Arcane-Edit-Start
+        SetLinked(ent, args.Source);
+        // Arcane-Edit-End
     }
 
     private void OnPortDisconnected(Entity<NuclearMonitorComponent> ent, ref PortDisconnectedEvent args)
     {
-        if (ent.Comp.Linked == null || args.Port != ent.Comp.LinkingPort)
+        if (ent.Comp.Linked != args.RemovedPortUid || args.Port != ent.Comp.LinkingPort) // Arcane-Edit: Linked == null > Linked != args.RemovedPortUid
             return;
 
-        ent.Comp.Linked = null;
+        // Arcane-Edit-Start
+        SetLinked(ent, null);
+        // Arcane-Edit-End
+    }
+
+    // Arcane-Start
+    private void SetLinked(Entity<NuclearMonitorComponent> ent, EntityUid? linked)
+    {
+        if (ent.Comp.Linked == linked)
+            return;
+
+        if (TryComp<ActivatableUIComponent>(ent, out var activatable) && activatable.Key is { } key)
+        {
+            _ui.CloseUi(ent.Owner, key);
+            _ui.SetUiState(ent.Owner, key, null);
+        }
+
+        ent.Comp.Linked = linked;
         Dirty(ent);
     }
+    // Arcane-End
 
     private void OnAnchorChanged(Entity<NuclearMonitorComponent> ent, ref AnchorStateChangedEvent args)
     {
@@ -69,10 +90,9 @@ public sealed partial class NuclearMonitorSystem : EntitySystem
             _transform.InRange(ent.Owner, linked, source.Range))
             return;
 
-        var key = Comp<ActivatableUIComponent>(ent).Key!;
-        _ui.CloseUi(ent.Owner, key);
-        ent.Comp.Linked = null;
-        Dirty(ent);
+        // Arcane-Edit-Start
+        SetLinked((ent.Owner, ent.Comp), null);
+        // Arcane-Edit-End
         _device.RemoveSinkFromSource(linked, ent, source);
     }
 
@@ -81,10 +101,15 @@ public sealed partial class NuclearMonitorSystem : EntitySystem
     /// </summary>
     public void RelayMessage(EntityUid uid, NuclearMonitorComponent comp, NuclearMachineBUIMessage args)
     {
+        // Arcane-Start
+        if (_lock.IsLocked(uid))
+            return;
+        // Arcane-End
+
         if (comp.Linked is { } linked)
         {
             args.Monitor = uid;
-            RaiseLocalEvent(linked, args);
+            RaiseLocalEvent(linked, (object) args); // Arcane-Edit: args > (object) args
         }
     }
 }

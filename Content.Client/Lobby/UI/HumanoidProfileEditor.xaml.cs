@@ -50,6 +50,7 @@ namespace Content.Client.Lobby.UI
         /// The character slot for the current profile.
         /// </summary>
         public int? CharacterSlot;
+        internal Guid BaselineToken { get; private set; } // Arcane
 
         /// <summary>
         /// The work in progress profile being edited.
@@ -299,7 +300,18 @@ namespace Content.Client.Lobby.UI
             TabContainer.SetTabTitle(4, Loc.GetString("humanoid-profile-editor-markings-tab"));
 
             _markingsModel.MarkingsChanged += (_, _) => OnMarkingChange();
-            _markingsModel.MarkingsReset += OnMarkingChange;
+            _markingsModel.MarkingsReset += OnMarkingsReset; // Arcane-Edit: OnMarkingChange > OnMarkingsReset
+            // Arcane-Start
+            _markingsModel.PreviewChanged += UpdateMarkingPreview;
+            _markingsModel.PixelPaintProfile = () => Profile;
+            _markingsModel.PixelPaintSlot = () => CharacterSlot;
+            Markings.ShowEarsAboveHairOption = true;
+            Markings.EarsAboveHairChanged += OnEarsAboveHairChanged;
+            _markingsModel.PairDemonLegs = true;
+            LegShapeButton.AddItem(Loc.GetString("markings-leg-shape-normal"), 0);
+            LegShapeButton.AddItem(Loc.GetString("markings-leg-shape-hoofed"), 1);
+            LegShapeButton.OnItemSelected += args => SetLegShape(args.Id == 1);
+            // Arcane-End
 
             #endregion Markings
 
@@ -322,10 +334,16 @@ namespace Content.Client.Lobby.UI
 
             #endregion Left
 
-            ShowClothes.OnToggled += args =>
+            // Arcane-Edit-Start: three preview modes instead of the ShowClothes toggle
+            ClothesModeButton.AddItem(Loc.GetString("humanoid-profile-editor-clothing-all"), PreviewClothesAll);
+            ClothesModeButton.AddItem(Loc.GetString("humanoid-profile-editor-clothing-underwear"), PreviewClothesUnderwear);
+            ClothesModeButton.AddItem(Loc.GetString("humanoid-profile-editor-clothing-none"), PreviewClothesNone);
+            ClothesModeButton.OnItemSelected += args =>
             {
+                ClothesModeButton.SelectId(args.Id);
                 ReloadPreview();
             };
+            // Arcane-Edit-End
 
             SpeciesInfoButton.OnPressed += OnSpeciesInfoButtonPressed;
 
@@ -346,6 +364,12 @@ namespace Content.Client.Lobby.UI
             IsDirty = true;
         }
 
+        // Arcane-Start
+        private const int PreviewClothesAll = 0;
+        private const int PreviewClothesUnderwear = 1;
+        private const int PreviewClothesNone = 2;
+        // Arcane-End
+
         /// <summary>
         /// Reloads the entire dummy entity for preview.
         /// </summary>
@@ -357,7 +381,8 @@ namespace Content.Client.Lobby.UI
             if (Profile == null)
                 return;
 
-            SpriteView.LoadPreview(Profile, JobOverride, ShowClothes.Pressed);
+            SpriteView.LoadPreview(GetMarkingPreviewProfile(), JobOverride, ClothesModeButton.SelectedId == PreviewClothesAll, ClothesModeButton.SelectedId != PreviewClothesNone); // Arcane-Edit: Profile/ShowClothes.Pressed > marking preview and clothes mode
+            UpdateFlavorPreview(); // Arcane
 
             // Check and set the dirty flag to enable the save/reset buttons as appropriate.
             SetDirty();
@@ -376,9 +401,14 @@ namespace Content.Client.Lobby.UI
         /// <summary>
         /// Sets the editor to the specified profile with the specified slot.
         /// </summary>
-        public void SetProfile(HumanoidCharacterProfile? profile, int? slot)
+        public void SetProfile(HumanoidCharacterProfile? profile, int? slot, bool keepBaseline = false) // Arcane-Edit: (profile, slot) > (profile, slot, keepBaseline)
         {
+            _markingsModel.ClosePixelPaint(); // Arcane
             Profile = profile?.Clone();
+            // Arcane-Start
+            if (!keepBaseline || CharacterSlot != slot)
+                BaselineToken = slot is { } index ? _preferencesManager.GetProfileSaveToken(index) : Guid.Empty;
+            // Arcane-End
             CharacterSlot = slot;
             IsDirty = false;
             JobOverride = null;
@@ -419,7 +449,7 @@ namespace Content.Client.Lobby.UI
             if (Profile == null)
                 return;
 
-            SpriteView.ReloadProfilePreview(Profile);
+            UpdateMarkingPreview(); // Arcane-Edit: SpriteView.ReloadProfilePreview(Profile) > UpdateMarkingPreview()
 
             // Check and set the dirty flag to enable the save/reset buttons as appropriate.
             SetDirty();
@@ -440,6 +470,14 @@ namespace Content.Client.Lobby.UI
             base.EnteredTree();
             ReloadPreview();
         }
+
+        // Arcane-Start
+        protected override void ExitedTree()
+        {
+            _markingsModel.ClosePixelPaint();
+            base.ExitedTree();
+        }
+        // Arcane-End
 
         private void UpdateSaveButton()
         {

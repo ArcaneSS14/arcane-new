@@ -30,6 +30,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Robust.Shared.Timing; // Arcane
 
 namespace Content.Server.PDA
 {
@@ -47,6 +48,9 @@ namespace Content.Server.PDA
         [Dependency] private ContainerSystem _containerSystem = default!;
         [Dependency] private IdCardSystem _idCard = default!;
         [Dependency] private IPrototypeManager _prototype = default!;
+        [Dependency] private IGameTiming _rotationTiming = default!; // Arcane
+
+        private static readonly TimeSpan RotationCooldown = TimeSpan.FromMilliseconds(250); // Arcane
 
         private DateTime ServerDate; // DeltaV - PDA
 
@@ -60,6 +64,7 @@ namespace Content.Server.PDA
             SubscribeLocalEvent<PdaComponent, BoundUIOpenedEvent>(OnPdaOpen);
             SubscribeLocalEvent<PdaComponent, PdaRequestUpdateInterfaceMessage>(OnUiMessage);
             SubscribeLocalEvent<PdaComponent, PdaToggleFlashlightMessage>(OnUiMessage);
+            SubscribeLocalEvent<PdaComponent, PdaRotateMessage>(OnPdaRotate); // Arcane
             SubscribeLocalEvent<PdaComponent, PdaShowRingtoneMessage>(OnUiMessage);
             SubscribeLocalEvent<PdaComponent, PdaShowMusicMessage>(OnUiMessage);
             SubscribeLocalEvent<PdaComponent, PdaShowUplinkMessage>(OnUiMessage);
@@ -129,7 +134,10 @@ namespace Content.Server.PDA
 
         protected override void OnItemRemoved(EntityUid uid, PdaComponent pda, EntRemovedFromContainerMessage args)
         {
-            if (args.Container.ID != pda.IdSlot.ID && args.Container.ID != pda.PenSlot.ID && args.Container.ID != pda.PaiSlot.ID)
+            // Arcane-Edit-Start
+            if (args.Container.ID != pda.IdSlot.ID && args.Container.ID != pda.PenSlot.ID &&
+                args.Container.ID != pda.PaiSlot.ID && args.Container.ID != pda.PaperSlot?.ID)
+            // Arcane-Edit-End
                 return;
 
             // TODO: This is super cursed just use compstates please.
@@ -167,10 +175,14 @@ namespace Content.Server.PDA
 
         private void OnNotification(Entity<PdaComponent> ent, ref CartridgeLoaderNotificationSentEvent args)
         {
-            _ringer.RingerPlayRingtone(ent.Owner);
+            _ringer.RingerPlayRingtone(ent.Owner, args.SoundOverride); // Arcane-Edit: (ent.Owner) > (ent.Owner, args.SoundOverride)
 
-            if (!_containerSystem.TryGetContainingContainer((ent, null, null), out var container)
-                || !TryComp<ActorComponent>(container.Owner, out var actor))
+            // Arcane-Edit-Start
+            var holder = args.IncludeNested
+                ? _containerSystem.GetContainingContainers(ent.Owner).FirstOrDefault(c => HasComp<ActorComponent>(c.Owner))
+                : _containerSystem.TryGetContainingContainer((ent, null, null), out var container) ? container : null;
+            if (holder == null || !TryComp<ActorComponent>(holder.Owner, out var actor))
+            // Arcane-Edit-End
                 return;
 
             var message = FormattedMessage.EscapeText(args.Message);
@@ -201,7 +213,6 @@ namespace Content.Server.PDA
             var address = GetDeviceNetAddress(uid);
             var hasInstrument = HasComp<InstrumentComponent>(uid);
             var showUplink = TryGetUnlockedStore(uid, out _);
-            var showJobBoard = showUplink && HasComp<RemoteJobListingsComponent>(uid);
 
             pda.CurrentDate = ServerDate; // DeltaV - PDA date
             UpdateStationName(uid, pda);
@@ -220,6 +231,7 @@ namespace Content.Server.PDA
                 GetNetEntity(loader.ActiveProgram),
                 pda.FlashlightOn,
                 pda.PenSlot.HasItem,
+                pda.PaperSlot?.HasItem ?? false, // Arcane
                 pda.PaiSlot.HasItem,
                 new PdaIdInfoText
                 {
@@ -232,9 +244,13 @@ namespace Content.Server.PDA
                 },
                 pda.StationName,
                 showUplink,
-                showJobBoard, // Trauma
                 hasInstrument,
-                address);
+                // Arcane-Edit-Start: Include the physical PDA orientation on initial open
+                address,
+                pda.Landscape);
+                // Arcane-Edit-End
+
+            state.HasJobBoard = showUplink && HasComp<RemoteJobListingsComponent>(uid); // Trauma
 
             _ui.SetUiState(uid, PdaUiKey.Key, state);
         }
@@ -264,6 +280,24 @@ namespace Content.Server.PDA
             // When moving this to shared, fill in the user field
             _unpoweredFlashlight.TryToggleLight(uid, user: null);
         }
+
+        // Arcane-Start
+        private void OnPdaRotate(EntityUid uid, PdaComponent pda, PdaRotateMessage msg)
+        {
+            // Input validation for this UI checks actor permissions, accessibility, and range.
+            if (!PdaUiKey.Key.Equals(msg.UiKey) || !_ui.IsUiOpen(uid, PdaUiKey.Key, msg.Actor))
+                return;
+
+            var now = _rotationTiming.CurTime;
+            if (now < pda.NextRotationAt)
+                return;
+
+            pda.NextRotationAt = now + RotationCooldown;
+            pda.Landscape = !pda.Landscape;
+            // The component update reaches all viewers without replacing the active cartridge's payload.
+            DirtyField(uid, pda, nameof(PdaComponent.Landscape));
+        }
+        // Arcane-End
 
         private void OnUiMessage(EntityUid uid, PdaComponent pda, PdaShowRingtoneMessage msg)
         {

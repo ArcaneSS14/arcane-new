@@ -33,7 +33,11 @@
         acts: [ "Destruction" ]
   - type: IconSmooth
     key: walls
-    base: bananium
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ walls ]
+      base: bananium
+      legacyFrameOrder: true
   - type: Fixtures
     fixtures:
       fix1:
@@ -76,7 +80,11 @@
         acts: [ "Destruction" ]
   - type: IconSmooth
     key: walls
-    base: cult
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ walls ]
+      base: cult
+      legacyFrameOrder: true
 
 - type: entity
   parent: [ BaseWall, StructureHealthWallWeak ]
@@ -108,4 +116,8 @@
         acts: [ "Destruction" ]
   - type: IconSmooth
     key: walls
-    base: diamond
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ walls ]
+      base: diamond
+      legacyFrameOrder: true

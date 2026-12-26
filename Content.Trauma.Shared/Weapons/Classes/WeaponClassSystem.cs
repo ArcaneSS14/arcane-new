@@ -16,14 +16,17 @@ public sealed partial class WeaponClassSystem : EntitySystem
     [Dependency] private EntityQuery<WeaponClassComponent> _query = default!;
 
     public static readonly ProtoId<WeaponClassPrototype> Unarmed = "Unarmed";
+    public static readonly EntProtoId MeleeWeaponKnowledge = "MeleeWeaponKnowledge"; // Arcane
 
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<WeaponClassComponent, ExaminedEvent>(OnExamined);
+        /* // Arcane-Edit-Start
         SubscribeLocalEvent<WeaponClassComponent, GetMeleeDamageEvent>(OnGetMeleeDamage);
         SubscribeLocalEvent<WeaponClassComponent, GetRecoilModifiersEvent>(OnGetRecoilModifiers);
+        */ // Arcane-Edit-End
     }
 
     private void OnExamined(Entity<WeaponClassComponent> ent, ref ExaminedEvent args)
@@ -33,6 +36,7 @@ public sealed partial class WeaponClassSystem : EntitySystem
 
         var name = ProtoMan.Index(ent.Comp.Class).Name;
         args.PushMarkup($"This weapon benefits from [color=green]{name}[/color] training");
+    /* // Arcane-Edit-Start
     }
 
     private void OnGetMeleeDamage(Entity<WeaponClassComponent> ent, ref GetMeleeDamageEvent args)
@@ -54,6 +58,7 @@ public sealed partial class WeaponClassSystem : EntitySystem
         var proto = ProtoMan.Index(ent.Comp.Class);
         var level = GetSkillLevel(proto, args.User);
         args.Modifier /= proto.AimSpeed.GetCurve(level);
+    */ // Arcane-Edit-End
     }
 
     /// <summary>
@@ -61,6 +66,14 @@ public sealed partial class WeaponClassSystem : EntitySystem
     /// </summary>
     public bool IsUnarmed(EntityUid user, EntityUid weapon)
         => user == weapon || _query.TryComp(weapon, out var comp) && comp.Class == Unarmed;
+
+    // Arcane-Start
+    /// <summary>
+    /// Gets the training knowledge of a weapon, or null if it has no class.
+    /// </summary>
+    public EntProtoId? GetKnowledge(EntityUid weapon)
+        => _query.TryComp(weapon, out var comp) ? ProtoMan.Index(comp.Class).Knowledge : (EntProtoId?) null;
+    // Arcane-End
 
     public int GetSkillLevel(Entity<WeaponClassComponent> ent, EntityUid user)
         => GetSkillLevel(ProtoMan.Index(ent.Comp.Class), user);

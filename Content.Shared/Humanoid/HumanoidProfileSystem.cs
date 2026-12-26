@@ -4,6 +4,7 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Preferences;
 using Robust.Shared.GameObjects.Components.Localization;
 using Robust.Shared.Prototypes;
+using Content.Arcane.Common.Preferences; // Arcane
 
 namespace Content.Shared.Humanoid;
 
@@ -28,12 +29,17 @@ public sealed partial class HumanoidProfileSystem : EntitySystem
         ent.Comp.Species = profile.Species;
         ent.Comp.Voice = profile.Voice;
         ent.Comp.Sex = profile.Sex;
+        ent.Comp.Customization = profile.Customization; // Arcane
         Dirty(ent);
         // <Trauma>
         SetBarkVoice((ent, ent.Comp), profile.BarkVoice);
         SetKnowledgeProfile((ent, ent.Comp), profile.Knowledge);
         // </Trauma>
         ApplyGrowth((ent.Owner, ent.Comp), profile.Scale); // Arcane
+        // Arcane-Start
+        var arcaneEv = new HumanoidProfileAppliedEvent(profile);
+        RaiseLocalEvent(ent, ref arcaneEv);
+        // Arcane-End
 
         var voiceChanged = new VoiceChangedEvent(ent.Comp.Voice, profile.Voice);
         RaiseLocalEvent(ent, ref voiceChanged);
@@ -47,10 +53,15 @@ public sealed partial class HumanoidProfileSystem : EntitySystem
     private void OnExamined(Entity<HumanoidProfileComponent> ent, ref ExaminedEvent args)
     {
         var identity = Identity.Entity(ent, EntityManager);
-        var species = GetSpeciesRepresentation(ent.Comp.Species).ToLower();
+        var species = CharacterCustomization.GetSpeciesLongName(GetSpeciesRepresentation(ent.Comp.Species), ent.Comp.Customization.CustomSpeciesName).ToLower(); // Arcane-Edit: GetSpeciesRepresentation(...) > with the custom species name
         var age = GetAgeRepresentation(ent.Comp.Species, ent.Comp.Age);
 
-        args.PushText(Loc.GetString("humanoid-appearance-component-examine", ("user", identity), ("age", age), ("species", species)));
+        // Arcane-Edit-Start: match the classic examine block and its position above hands
+        var locale = args.Examiner == args.Examined
+            ? "humanoid-appearance-component-examine-selfaware"
+            : "humanoid-appearance-component-examine";
+        args.PushText(Loc.GetString(locale, ("user", identity), ("age", age), ("species", species)), 100);
+        // Arcane-Edit-End
     }
 
     /// <summary>
@@ -68,24 +79,31 @@ public sealed partial class HumanoidProfileSystem : EntitySystem
     /// <summary>
     /// Takes ID of the species prototype and an age, returns an approximate description
     /// </summary>
-    public string GetAgeRepresentation(ProtoId<SpeciesPrototype> species, int age)
+    public string GetAgeRepresentation(ProtoId<SpeciesPrototype> species, int age, bool localize) // Arcane-Edit: (species, age) > (species, age, localize)
     {
         if (!ProtoMan.TryIndex(species, out var speciesPrototype))
         {
             Log.Error("Tried to get age representation of species that couldn't be indexed: " + species);
-            return Loc.GetString("identity-age-young");
+            return localize ? Loc.GetString("identity-age-young") : "identity-age-young"; // Arcane-Edit: Loc.GetString("identity-age-young") > optionally return the localization key
         }
 
         if (age < speciesPrototype.YoungAge)
         {
-            return Loc.GetString("identity-age-young");
+            return localize ? Loc.GetString("identity-age-young") : "identity-age-young"; // Arcane-Edit: Loc.GetString("identity-age-young") > optionally return the localization key
         }
 
         if (age < speciesPrototype.OldAge)
         {
-            return Loc.GetString("identity-age-middle-aged");
+            return localize ? Loc.GetString("identity-age-middle-aged") : "identity-age-middle-aged"; // Arcane-Edit: Loc.GetString("identity-age-middle-aged") > optionally return the localization key
         }
 
-        return Loc.GetString("identity-age-old");
+        return localize ? Loc.GetString("identity-age-old") : "identity-age-old"; // Arcane-Edit: Loc.GetString("identity-age-old") > optionally return the localization key
     }
+
+    // Arcane-Start: preserve the existing two-argument API
+    public string GetAgeRepresentation(ProtoId<SpeciesPrototype> species, int age)
+    {
+        return GetAgeRepresentation(species, age, localize: true);
+    }
+    // Arcane-End
 }

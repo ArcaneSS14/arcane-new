@@ -273,16 +273,12 @@ namespace Content.Shared.Storage
     public sealed class AnimateInsertingEntitiesEvent : EntityEventArgs
     {
         public readonly NetEntity Storage;
-        public readonly List<NetEntity> StoredEntities;
-        public readonly List<NetCoordinates> EntityPositions;
-        public readonly List<Angle> EntityAngles;
+        public readonly List<StorageInsertionVisual> Items; // Arcane-Edit: parallel lists > one entry per flight
 
-        public AnimateInsertingEntitiesEvent(NetEntity storage, List<NetEntity> storedEntities, List<NetCoordinates> entityPositions, List<Angle> entityAngles)
+        public AnimateInsertingEntitiesEvent(NetEntity storage, List<StorageInsertionVisual> items) // Arcane-Edit: parallel lists > item visuals
         {
             Storage = storage;
-            StoredEntities = storedEntities;
-            EntityPositions = entityPositions;
-            EntityAngles = entityAngles;
+            Items = items; // Arcane-Edit: parallel lists > item visuals
         }
     }
 

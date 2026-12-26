@@ -1,15 +1,11 @@
+<!-- Arcane-Edit-Start: Preferred size replaces the inherited Shitmed minimum of 800×525. -->
 <controls:FancyWindow
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
     xmlns:ui="clr-namespace:Content.Client.HealthAnalyzer.UI"
-    MinWidth="800"
-    MinHeight="525"> <!-- Shitmed - increased size from 525x300 -->
-    <ScrollContainer
-        Margin="5 5 5 5"
-        ReturnMeasure="True"
-        VerticalExpand="True">
-
-        <ui:HealthAnalyzerControl
-            Name="HealthAnalyzer"/>
-    </ScrollContainer>
+    SetSize="720 400">
+    <!-- Arcane-Edit-End -->
+    <!-- Arcane-Edit-Start: Each diagnostic column scrolls independently. -->
+    <ui:HealthAnalyzerControl Name="HealthAnalyzer" Margin="8"/>
+    <!-- Arcane-Edit-End -->
 </controls:FancyWindow>

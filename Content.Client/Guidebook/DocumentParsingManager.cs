@@ -22,6 +22,7 @@ public sealed partial class DocumentParsingManager
     [Dependency] private IReflectionManager _reflectionManager = default!;
     [Dependency] private IResourceManager _resourceManager = default!;
     [Dependency] private ISandboxHelper _sandboxHelper = default!;
+    [Dependency] private ILocalizationManager _localization = default!; // Arcane
 
     private readonly Dictionary<string, Parser<char, Control>> _tagControlParsers = new();
     private Parser<char, Control> _controlParser = default!;
@@ -56,15 +57,28 @@ public sealed partial class DocumentParsingManager
         if (!_prototype.Resolve(entryId, out var entry))
             return false;
 
-        using var file = _resourceManager.ContentFileReadText(entry.Text);
+        using var file = _resourceManager.ContentFileReadText(ResolveDocumentPath(entry.Text)); // Arcane-Edit: entry.Text > localized path with original fallback
         return TryAddMarkup(control, file.ReadToEnd());
     }
 
     public bool TryAddMarkup(Control control, GuideEntry entry)
     {
-        using var file = _resourceManager.ContentFileReadText(entry.Text);
+        using var file = _resourceManager.ContentFileReadText(ResolveDocumentPath(entry.Text)); // Arcane-Edit: entry.Text > localized path with original fallback
         return TryAddMarkup(control, file.ReadToEnd());
     }
+
+    // Arcane-Start: keep inherited documents at their original paths and resolve translations only when shown.
+    internal ResPath ResolveDocumentPath(ResPath original)
+    {
+        const string serverInfoRoot = "/ServerInfo/";
+        if (_localization.DefaultCulture?.Name != "ru-RU" ||
+            !original.CanonPath.StartsWith(serverInfoRoot, StringComparison.Ordinal))
+            return original;
+
+        var translated = new ResPath($"/ServerInfo/_Arcane/Guidebook/ru-RU/{original.CanonPath[serverInfoRoot.Length..]}");
+        return _resourceManager.ContentFileExists(translated) ? translated : original;
+    }
+    // Arcane-End
 
     public bool TryAddMarkup(Control control, string text)
     {

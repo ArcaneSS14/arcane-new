@@ -1,0 +1,1 @@
+ent-SalvageMineObjective = Обогатите компанию

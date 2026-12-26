@@ -27,12 +27,13 @@ public sealed partial class ProfilePreviewSpriteView
 
         EntMan.System<SharedVisualBodySystem>().ApplyProfileTo(PreviewDummy, humanoid);
         EntMan.System<HumanoidProfileSystem>().SetGrowthVisualScale(PreviewDummy, new(humanoid.Scale, humanoid.Scale)); // Arcane
+        SetDummyCustomization(humanoid); // Arcane
     }
 
     /// <summary>
     /// Loads the profile onto a dummy entity.
     /// </summary>
-    private void LoadHumanoidEntity(HumanoidCharacterProfile? humanoid, JobPrototype? job, bool jobClothes)
+    private void LoadHumanoidEntity(HumanoidCharacterProfile? humanoid, JobPrototype? job, bool jobClothes, bool underwear = true) // Arcane-Edit: Added underwear
     {
         EntProtoId? previewEntity = null;
         if (humanoid != null && jobClothes)
@@ -61,6 +62,8 @@ public sealed partial class ProfilePreviewSpriteView
         // Arcane-Start
         if (humanoid is not null && EntMan.HasComponent<VisualBodyComponent>(PreviewDummy))
             EntMan.System<HumanoidProfileSystem>().SetGrowthVisualScale(PreviewDummy, new(humanoid.Scale, humanoid.Scale));
+        if (humanoid is not null)
+            SetDummyCustomization(humanoid);
         // Arcane-End
 
         if (humanoid != null && jobClothes)
@@ -75,6 +78,12 @@ public sealed partial class ProfilePreviewSpriteView
                 GiveDummyLoadout(loadout);
             }
         }
+        // Arcane-Start: Without job clothes the preview still wears the chosen underwear
+        else if (humanoid != null && previewEntity == null && underwear)
+        {
+            GiveDummyUnderwear(humanoid, job ?? GetPreferredJob(humanoid));
+        }
+        // Arcane-End
     }
 
     /// <summary>

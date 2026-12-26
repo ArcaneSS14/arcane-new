@@ -12,6 +12,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.DiscordRoles; // Arcane
 
 namespace Content.Client.Players.PlayTimeTracking;
 
@@ -30,8 +31,14 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
     private readonly List<string> _jobWhitelists = new();
 
     private ISawmill _sawmill = default!;
+    private IJobPlaytimeUnlock? _jobUnlock; // Arcane
 
     public event Action? Updated;
+    // Arcane-Start
+    public bool IsDClassRestricted { get; private set; }
+    public bool IsPacifismRestricted { get; private set; }
+    public bool IsHardPacifismRestricted { get; private set; }
+    // Arcane-End
 
     public void Initialize()
     {
@@ -43,6 +50,10 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         _net.RegisterNetMessage<MsgJobWhitelist>(RxJobWhitelist);
 
         _client.RunLevelChanged += ClientOnRunLevelChanged;
+        // Arcane-Start
+        if (IoCManager.Instance!.TryResolveType(out _jobUnlock))
+            _jobUnlock.RolesUpdated += () => Updated?.Invoke();
+        // Arcane-End
     }
 
     private void ClientOnRunLevelChanged(object? sender, RunLevelChangedEventArgs e)
@@ -54,6 +65,11 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
             _jobWhitelists.Clear();
             _jobBans.Clear();
             _antagBans.Clear();
+            // Arcane-Start
+            IsDClassRestricted = false;
+            IsPacifismRestricted = false;
+            IsHardPacifismRestricted = false;
+            // Arcane-End
         }
     }
 
@@ -65,8 +81,20 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         _jobBans.AddRange(message.JobBans);
         _antagBans.Clear();
         _antagBans.AddRange(message.AntagBans);
+        // Arcane-Start
+        IsDClassRestricted = message.DClassRestricted;
+        IsPacifismRestricted = message.PacifismRestricted;
+        IsHardPacifismRestricted = message.HardPacifismRestricted;
+        // Arcane-End
         Updated?.Invoke();
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Whether this job should appear in station-job selection controls.
+    /// </summary>
+    public bool IsJobVisible(JobPrototype job) => !job.RestrictedDClassOnly || IsDClassRestricted;
+    // Arcane-End
 
     private void RxPlayTime(MsgPlayTime message)
     {
@@ -103,7 +131,11 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         List<ProtoId<JobPrototype>>? jobs,
         List<ProtoId<AntagPrototype>>? antags,
         HumanoidCharacterProfile? profile,
-        [NotNullWhen(false)] out FormattedMessage? reason)
+        // Arcane-Edit-Start: Support reinforcement timer policy and ghost-role playtime requirements.
+        [NotNullWhen(false)] out FormattedMessage? reason,
+        bool ignoreUpperPlaytimeLimits = false,
+        HashSet<JobRequirement>? extraRequirements = null)
+        // Arcane-Edit-End
     {
         reason = null;
 
@@ -120,24 +152,39 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         {
             foreach (var proto in jobs)
             {
-                if (!IsAllowed(_prototypes.Index(proto), profile, out reason))
+                // Arcane-Edit-Start: Ghost roles use their existing job timer rules, not the station-job exemption.
+                if (!IsAllowed(_prototypes.Index(proto), profile, out reason, ignoreUpperPlaytimeLimits,
+                        applyJobPlaytimeUnlock: false))
+                // Arcane-Edit-End
                     return false;
             }
         }
 
-        return true;
+        return CheckRoleRequirements(extraRequirements, profile, out reason, ignoreUpperPlaytimeLimits); // Arcane-Edit: Check job and antagonist requirements > Also check ghost role requirements
     }
 
     /// <summary>
     /// Check the job prototype against the current player, for requirements and bans
     /// </summary>
+    /// <param name="applyJobPlaytimeUnlock">Whether this check is for station job selection.<!-- Arcane --></param>
     public bool IsAllowed(
         JobPrototype job,
         HumanoidCharacterProfile? profile,
-        [NotNullWhen(false)] out FormattedMessage? reason)
+        // Arcane-Edit-Start
+        [NotNullWhen(false)] out FormattedMessage? reason,
+        bool ignoreUpperPlaytimeLimits = false,
+        bool applyJobPlaytimeUnlock = true)
+        // Arcane-Edit-End
     {
+        // Arcane-Start
+        if (!IsJobVisible(job) || IsDClassRestricted && !job.RestrictedDClassOnly)
+        {
+            reason = FormattedMessage.FromUnformatted(Loc.GetString(IsDClassRestricted ? "role-ban-dclass-only" : "role-ban-dclass-restricted-only"));
+            return false;
+        }
+        // Arcane-End
         // Check the player's bans
-        if (_jobBans.Contains(job.ID))
+        if (_jobBans.Contains(job.ID) && !(IsDClassRestricted && job.RestrictedDClassOnly)) // Arcane-Edit: Explicit bans > Preserve mandatory DClass access
         {
             reason = FormattedMessage.FromUnformatted(Loc.GetString("role-ban"));
             return false;
@@ -149,7 +196,11 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
 
         // Check other role requirements
         var reqs = _entManager.System<SharedRoleSystem>().GetRoleRequirements(job);
-        if (!CheckRoleRequirements(reqs, profile, out reason))
+        // Arcane-Start
+        var ignoreJobPlaytime = applyJobPlaytimeUnlock && job.AllowPlaytimeUnlock && _playerManager.LocalSession is { } session &&
+            _jobUnlock?.HasJobPlaytimeUnlock(session) == true;
+        // Arcane-End
+        if (!CheckRoleRequirements(reqs, profile, out reason, ignoreUpperPlaytimeLimits, ignoreJobPlaytime)) // Arcane-Edit: apply job timer policy
             return false;
 
         return true;
@@ -163,6 +214,13 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         HumanoidCharacterProfile? profile,
         [NotNullWhen(false)] out FormattedMessage? reason)
     {
+        // Arcane-Start
+        if (IsDClassRestricted || IsHardPacifismRestricted)
+        {
+            reason = FormattedMessage.FromUnformatted(Loc.GetString("role-ban"));
+            return false;
+        }
+        // Arcane-End
         // Check the player's bans
         if (_antagBans.Contains(antag.ID))
         {
@@ -183,7 +241,7 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
     }
 
     // This must be private so code paths can't accidentally skip requirement overrides. Call this through IsAllowed()
-    private bool CheckRoleRequirements(HashSet<JobRequirement>? requirements, HumanoidCharacterProfile? profile, [NotNullWhen(false)] out FormattedMessage? reason)
+    private bool CheckRoleRequirements(HashSet<JobRequirement>? requirements, HumanoidCharacterProfile? profile, [NotNullWhen(false)] out FormattedMessage? reason, bool ignoreUpperPlaytimeLimits = false, bool ignoreJobPlaytime = false) // Arcane-Edit: optional job timer exemptions
     {
         reason = null;
 
@@ -193,6 +251,10 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         var reasons = new List<string>();
         foreach (var requirement in requirements)
         {
+            // Arcane-Start
+            if (requirement.ShouldSkipPlaytime(ignoreUpperPlaytimeLimits, ignoreJobPlaytime))
+                continue;
+            // Arcane-End
             if (requirement.Check(_entManager, _prototypes, profile, _roles, out var jobReason))
                 continue;
 

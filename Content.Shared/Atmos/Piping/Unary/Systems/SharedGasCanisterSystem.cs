@@ -7,6 +7,7 @@ using Content.Shared.Database;
 using Content.Shared.NodeContainer;
 using Robust.Shared.Containers;
 using GasCanisterComponent = Content.Shared.Atmos.Piping.Unary.Components.GasCanisterComponent;
+using Content.Shared._Arcane.Administration; // Arcane
 
 namespace Content.Shared.Atmos.Piping.Unary.Systems;
 
@@ -16,6 +17,7 @@ public abstract partial class SharedGasCanisterSystem : GasMaxPressureSystem<Gas
     [Dependency] private ItemSlotsSystem _slots = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] protected SharedUserInterfaceSystem UI = default!;
+    [Dependency] private PunishmentRestrictionChecksSystem _punishment = default!; // Arcane
 
     public override void Initialize()
     {
@@ -69,10 +71,24 @@ public abstract partial class SharedGasCanisterSystem : GasMaxPressureSystem<Gas
 
     private void OnHoldingTankEjectMessage(EntityUid uid, GasCanisterComponent canister, GasCanisterHoldingTankEjectMessage args)
     {
+        // Arcane-Start
+        if (_punishment.BlockDangerousGas(args.Actor, canister.Air))
+        {
+            DirtyUI(uid, canister);
+            return;
+        }
+        // Arcane-End
         if (canister.GasTankSlot.Item == null)
             return;
 
         var item = canister.GasTankSlot.Item;
+        // Arcane-Start
+        if (TryComp<GasTankComponent>(item, out var tank) && _punishment.BlockDangerousGas(args.Actor, tank.Air))
+        {
+            DirtyUI(uid, canister);
+            return;
+        }
+        // Arcane-End
         _slots.TryEjectToHands(uid, canister.GasTankSlot, args.Actor, excludeUserAudio: true);
 
         if (canister.ReleaseValveOpen)
@@ -96,6 +112,13 @@ public abstract partial class SharedGasCanisterSystem : GasMaxPressureSystem<Gas
 
     private void OnCanisterChangeReleasePressure(EntityUid uid, GasCanisterComponent canister, GasCanisterChangeReleasePressureMessage args)
     {
+        // Arcane-Start
+        if (_punishment.BlockDangerousGas(args.Actor, canister.Air))
+        {
+            DirtyUI(uid, canister);
+            return;
+        }
+        // Arcane-End
         var pressure = Math.Clamp(args.Pressure, canister.MinReleasePressure, canister.MaxReleasePressure);
 
         AdminLogger.Add(LogType.CanisterPressure, LogImpact.Medium, $"{ToPrettyString(args.Actor):player} set the release pressure on {ToPrettyString(uid):canister} to {args.Pressure}");
@@ -107,6 +130,13 @@ public abstract partial class SharedGasCanisterSystem : GasMaxPressureSystem<Gas
 
     private void OnCanisterChangeReleaseValve(Entity<GasCanisterComponent> entity, ref GasCanisterChangeReleaseValveMessage args)
     {
+        // Arcane-Start
+        if (_punishment.BlockDangerousGas(args.Actor, entity.Comp.Air))
+        {
+            DirtyUI(entity);
+            return;
+        }
+        // Arcane-End
         // filling a jetpack with plasma is less important than filling a room with it
         var impact = entity.Comp.GasTankSlot.HasItem ? LogImpact.Medium : LogImpact.High;
 

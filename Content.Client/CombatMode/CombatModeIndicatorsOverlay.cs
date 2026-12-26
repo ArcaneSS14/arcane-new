@@ -33,7 +33,7 @@ public sealed partial class CombatModeIndicatorsOverlay : Overlay // Trauma - ad
 
     public Color MainColor = Color.White.WithAlpha(0.3f);
     public Color StrokeColor = Color.Black.WithAlpha(0.5f);
-    public float Scale = 0.6f;  // 1 is a little big
+    public float Scale = 2f;  // 1 is a little big // Arcane-Edit: 0.6f > 2f
 
     public CombatModeIndicatorsOverlay(IInputManager input, IEntityManager entMan,
             IEyeManager eye, CombatModeSystem combatSys, HandsSystem hands)
@@ -91,7 +91,10 @@ public sealed partial class CombatModeIndicatorsOverlay : Overlay // Trauma - ad
                 sight = _sprite.Frame0(sprite);
         }
         // </Trauma>
-        DrawSight(sight, args.ScreenHandle, mousePos, limitedScale * Scale);
+        // Arcane-Edit-Start: normalize oversized custom combat cursors (e.g. 64x64 Trauma bloodsuck RSI) to the base 32x32 crosshair scale.
+        var sizeNormalization = Math.Min(1f, Math.Max(_meleeSight.Width, _meleeSight.Height) / (float) Math.Max(1, Math.Max(sight.Width, sight.Height)));
+        DrawSight(sight, args.ScreenHandle, mousePos, limitedScale * Scale * sizeNormalization);
+        // Arcane-Edit-End
     }
 
     private void DrawSight(Texture sight, DrawingHandleScreen screen, Vector2 centerPos, float scale)

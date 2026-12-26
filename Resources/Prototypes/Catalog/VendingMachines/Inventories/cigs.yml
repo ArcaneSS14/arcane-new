@@ -14,6 +14,7 @@
     CheapLighter: 4
     Lighter: 2
     FlippoLighter: 2
+    Hookah: 1 # Arcane
   contrabandInventory:
     GroundTobacco: 3
     CigarGold: 2
@@ -24,6 +25,8 @@
   emaggedInventory:
     CigPackSyndicate: 1
     CybersunFlippo: 1
-    HoloCigar: 1 # remove if you ever make it a non-meme item
-    HoloCigarWestern: 1 # remove if you ever make it a non-meme item
   # </Trauma>
+    # Arcane-Edit-Start: Functional holo-cigars are no longer available from emagged dispensers.
+    # HoloCigar: 1
+    # HoloCigarWestern: 1
+    # Arcane-Edit-End

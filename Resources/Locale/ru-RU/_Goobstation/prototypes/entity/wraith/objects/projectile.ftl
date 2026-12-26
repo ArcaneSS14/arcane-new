@@ -1,0 +1,1 @@
+ent-TentacleHook = щупальцевый крюк

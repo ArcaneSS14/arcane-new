@@ -1,0 +1,12 @@
+- type: entity
+  id: PersonalAI
+  components:
+  - type: LanguageSpeaker
+    speaks:
+    - Dwarvish
+    - Karshan
+    - Miliran
+    understands:
+    - Dwarvish
+    - Karshan
+    - Miliran

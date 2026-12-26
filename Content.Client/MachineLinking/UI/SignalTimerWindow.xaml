@@ -6,18 +6,30 @@ SPDX-License-Identifier: MIT
 -->
 
 <DefaultWindow xmlns="https://spacestation14.io"
-            Title="{Loc signal-timer-menu-title}">
-    <BoxContainer Orientation="Vertical" SeparationOverride="4" MinSize="200 100"> <!-- Goob: changed to MinSize instead of MinWidth -->
-        <BoxContainer Name="TextEdit" Orientation="Horizontal">
-            <Label Name="CurrentLabel" Text="{Loc signal-timer-menu-label}" />
-            <LineEdit Name="CurrentTextEdit" MinWidth="160" /> <!-- Goob: increased MinWidth -->
+               xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
+               Title="{Loc signal-timer-menu-title}">
+    <!-- Arcane-Edit-Start: Add the segment display and separate minute and second inputs. -->
+    <BoxContainer Orientation="Vertical" SeparationOverride="8" MinWidth="246" Margin="4 1 4 4">
+        <BoxContainer Name="TextEdit" Orientation="Horizontal" SeparationOverride="8">
+            <Label Text="{Loc signal-timer-menu-label}" MinWidth="68" VerticalAlignment="Center" />
+            <LineEdit Name="CurrentTextEdit" HorizontalExpand="True" />
         </BoxContainer>
-        <BoxContainer Name="DelayEdit" Orientation="Horizontal">
-            <Label Name="CurrentDelay" Text="{Loc signal-timer-menu-delay}" />
-            <!-- Mono: Changed from integer MM:SS to float seconds -->
-            <FloatSpinBox Name="CurrentDelayEdit" MinWidth="160" /> <!-- Goob: increased MinWidth -->
-            <Label Text="s" />
+        <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+            <Label Text="{Loc signal-timer-menu-delay}" MinWidth="70" VerticalAlignment="Center" />
+            <LineEdit Name="MinutesEdit" MinWidth="42" ToolTip="{Loc arcane-signal-timer-minutes}" />
+            <Label Text=":" VerticalAlignment="Center" />
+            <LineEdit Name="SecondsEdit" MinWidth="64" ToolTip="{Loc arcane-signal-timer-seconds}" />
+            <Label Text="(mm:ss)" StyleClasses="LabelWeak" VerticalAlignment="Center" />
         </BoxContainer>
-        <Button Name="StartTimer" Text="{Loc signal-timer-menu-start}" />
+        <PanelContainer MinHeight="76">
+            <PanelContainer.PanelOverride>
+                <gfx:StyleBoxFlat BackgroundColor="#111C23" BorderColor="#354C55"
+                                  BorderThickness="1" />
+            </PanelContainer.PanelOverride>
+            <Label Name="UnlitSegments" HorizontalAlignment="Center" VerticalAlignment="Center" FontColorOverride="#203C3F" />
+            <Label Name="Countdown" HorizontalAlignment="Center" VerticalAlignment="Center" FontColorOverride="#79D3BE" />
+        </PanelContainer>
+        <Button Name="StartTimer" Text="{Loc signal-timer-menu-start}" MinHeight="29" />
     </BoxContainer>
+    <!-- Arcane-Edit-End -->
 </DefaultWindow>

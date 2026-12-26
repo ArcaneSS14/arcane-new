@@ -4,40 +4,25 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Goobstation.Common.Medical;
 using Content.Medical.Common.Body;
-using Content.Medical.Common.CCVar;
 using Content.Medical.Common.Damage;
 using Content.Medical.Common.DoAfter;
 using Content.Medical.Common.Healing;
-using Content.Medical.Common.Targeting;
-using Content.Medical.Common.Traumas;
 using Content.Medical.Common.Wounds;
 using Content.Medical.Shared.Body;
-using Content.Medical.Shared.Targeting;
 using Content.Medical.Shared.Traumas;
-using Content.Medical.Shared.Wounds;
 using Content.Shared.Body;
-using Content.Shared.Coordinates;
-using Content.Shared.Damage;
-using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
-using Content.Shared.Gibbing;
-using Content.Shared.Humanoid;
-using Content.Shared.Inventory;
-using Content.Shared.Popups;
 using Content.Shared.Random.Helpers;
-using Content.Shared.Standing;
-using Robust.Shared.Audio;
 using Robust.Shared.Containers;
-using Robust.Shared.Random;
+using Content.Shared.Damage; // Arcane
 
 namespace Content.Medical.Shared.Wounds;
 
 public sealed partial class WoundSystem
 {
     [Dependency] private BodyStatusSystem _bodyStatus = default!;
-    [Dependency] private GibbingSystem _gibbing = default!;
 
     private const string WoundContainerId = "Wounds";
     public static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
@@ -61,7 +46,7 @@ public sealed partial class WoundSystem
             return;
 
         wound.Comp.HoldingWoundable = EntityUid.Invalid;
-        PredictedQueueDel(wound);
+        QueueDel(wound);
     }
 
     [SubscribeLocalEvent]
@@ -154,16 +139,19 @@ public sealed partial class WoundSystem
             return;
 
         // Create or update wounds based on damage changes
+        // If damage is positive create wounds based on damage changed to prevent wounds being created even if no damage being dealt
+        // If we TRIED to heal, use unmodified damage dict so it actually heals wounds even if there is no damage
+        var dmg = args.Damage.AnyPositive() ? args.ModifiedDamage : args.Damage;
+
         var part = ent.AsNullable();
-        foreach (var (damageType, requested) in args.Damage.DamageDict) // Arcane-Edit: Include residual wound healing even when ordinary damage is already zero.
+        foreach (var (damageType, damageValue) in dmg.DamageDict)
         {
-            var damageValue = requested < 0 ? requested : args.ModifiedDamage.DamageDict.GetValueOrDefault(damageType); // Arcane: Create positive wounds only from damage the part accepted.
             if (damageValue == 0)
                 continue; // Only create wounds for damage or healing
 
             if (damageValue < 0)
             {
-                TryHealWoundsOfType(part, -damageValue, damageType, out var healed, ignoreBlockers: args.IgnoreBlockers);
+                TryHealWoundsOfType(part, -damageValue, damageType, out _, ignoreBlockers: args.IgnoreBlockers);
             }
             else
             {
@@ -363,14 +351,15 @@ public sealed partial class WoundSystem
             DirtyField(wound, wound.Comp, nameof(WoundComponent.WoundSeverityPoint));
         }
 
+        var boneDamageHandled = false; // Arcane
         if (severity > old &&
             wound.Comp.MangleSeverity != null &&
             HasWoundsExceedingMangleSeverity(part))
         {
-            _trauma.ApplyMangledTraumas((part, woundable), wound.Owner, severity, user);
+            boneDamageHandled = _trauma.ApplyMangledTraumas((part, woundable), wound.Owner, change, user); // Arcane-Edit: severity > change (record the guaranteed bone hit)
         }
 
-        WoundSeverityChanged(wound, old, overflow);
+        WoundSeverityChanged(wound, old, overflow, boneDamageHandled); // Arcane-Edit: overflow > overflow, boneDamageHandled
 
         CheckSeverityThresholds(wound, (part, woundable));
 
@@ -454,10 +443,15 @@ public sealed partial class WoundSystem
 
     #region Private API
 
-    private void WoundSeverityChanged(Entity<WoundComponent> wound, FixedPoint2 old, FixedPoint2? overflow = null)
+    // Arcane-Edit-Start: Forward the result for this hit only.
+    private void WoundSeverityChanged(Entity<WoundComponent> wound,
+        FixedPoint2 old,
+        FixedPoint2? overflow,
+        bool boneDamageHandled)
+    // Arcane-Edit-End
     {
         var total = wound.Comp.WoundSeverityPoint;
-        var ev = new WoundSeverityPointChangedEvent(wound.Comp, old, total, overflow);
+        var ev = new WoundSeverityPointChangedEvent(wound.Comp, old, total, overflow, boneDamageHandled); // Arcane-Edit: overflow > overflow, boneDamageHandled
         RaiseLocalEvent(wound, ref ev);
     }
 
@@ -515,7 +509,7 @@ public sealed partial class WoundSystem
                 return false;
         }
 
-        PredictedDel(wound);
+        Del(wound);
         return true;
     }
 

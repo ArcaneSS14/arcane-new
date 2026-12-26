@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 
+using Robust.Shared.Prototypes; // Arcane
+
 namespace Content.Trauma.Shared.Station;
 
 /// <summary>
@@ -22,6 +24,14 @@ public sealed partial class StationTraitsComponent : Component
     /// </summary>
     [DataField(required: true)]
     public Dictionary<StationTraitGroup, float> Groups = new();
+
+    // Arcane-Start
+    /// <summary>
+    /// Traits that cannot be randomly selected on this station.
+    /// </summary>
+    [DataField]
+    public HashSet<ProtoId<StationTraitPrototype>> Blacklist = new();
+    // Arcane-End
 
     /// <summary>
     /// All picked traits which are active.

@@ -190,6 +190,10 @@ public sealed partial class HumanoidProfileEditor
 
             foreach (var job in jobs)
             {
+                // Arcane-Start
+                if (!_requirements.IsJobVisible(job))
+                    continue;
+                // Arcane-End
                 var jobContainer = new BoxContainer()
                 {
                     Orientation = LayoutOrientation.Horizontal,
@@ -209,6 +213,7 @@ public sealed partial class HumanoidProfileEditor
                 var jobIcon = _prototypeManager.Index(job.Icon);
                 icon.Texture = _sprite.Frame0(jobIcon.Icon);
                 selector.Setup(items, job.LocalizedName, 200, job.LocalizedDescription, icon, job.Guides);
+                SetupJobAltTitle(selector, job); // Arcane
 
                 if (!_requirements.IsAllowed(job, (HumanoidCharacterProfile?)_preferencesManager.Preferences?.SelectedCharacter, out var reason))
                 {
@@ -288,6 +293,7 @@ public sealed partial class HumanoidProfileEditor
                 _jobPriorities.Add((job.ID, selector));
                 jobContainer.AddChild(selector);
                 jobContainer.AddChild(loadoutWindowBtn);
+                AddRoleHighlightEditorButton(jobContainer, job); // Arcane
                 category.AddChild(jobContainer);
             }
         }

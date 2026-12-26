@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: entity
-  parent: [ BaseItem, BasePistolWhip ]
-  id: BaseWeaponRevolver
   abstract: true
+  parent: [ BasePistolWhip, BaseSidearmFlashlightMount ] # Arcane-Edit: preserve the flashlight mount
+  id: BaseWeaponRevolver
   components:
   - type: WeaponClass
-    class: Pistol
+    class: Ranged # Arcane-Edit: class: Pistol > class: Ranged
   - type: Gun
     fireRate: 2
   - type: EmitSoundOnPickup

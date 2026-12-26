@@ -1,0 +1,1 @@
+ent-OrganRatLungs = лёгкие

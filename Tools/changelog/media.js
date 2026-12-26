@@ -1,4 +1,3 @@
-// Arcane-Start: PR media belongs to the Media section, never examples or hidden comments.
 function visibleMarkdown(body) {
     let fence = null;
     let comment = false;
@@ -90,4 +89,3 @@ function getMedia(body) {
 }
 
 module.exports = { getMedia, visibleMarkdown };
-// Arcane-End

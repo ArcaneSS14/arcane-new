@@ -143,19 +143,40 @@ namespace Content.Shared.Movement.Systems
             // <Trauma>
             // pass evImmune to the event here
             var isImmune = HasComp<SpeedModifierImmunityComponent>(ent);
-            var ev = new RefreshMovementSpeedModifiersEvent(isImmune);
+            var trackFlightPenalties = ent.Comp.ApplyGroundSpeedPenaltiesInWeightlessness; // Arcane
+            var ev = new RefreshMovementSpeedModifiersEvent(isImmune, trackFlightPenalties); // Arcane-Edit: new RefreshMovementSpeedModifiersEvent(isImmune) > new RefreshMovementSpeedModifiersEvent(isImmune, trackFlightPenalties)
             RaiseLocalEvent(ent, ev);
 
             var ev2 = new BeforeMovespeedModifierAppliedEvent(ev.WalkSpeedModifier, ev.SprintSpeedModifier);
+            // Arcane-Start: Preserve explicit slowdown resistance without applying speed boosts to wing flight.
+            if (trackFlightPenalties)
+            {
+                ev2.FlightWalkPenalty = ev.WalkSpeedPenalty;
+                ev2.FlightSprintPenalty = ev.SprintSpeedPenalty;
+            }
+            // Arcane-End
             RaiseLocalEvent(ent, ref ev2);
+
+            // Arcane-Start
+            var walkPenalty = MathF.Min(1f, ev2.FlightWalkPenalty ?? 1f);
+            var sprintPenalty = MathF.Min(1f, ev2.FlightSprintPenalty ?? 1f);
+            // Arcane-End
 
             // Changed below: ev -> ev2
             if (MathHelper.CloseTo(ev2.WalkModifier, ent.Comp.WalkSpeedModifier) &&
-                MathHelper.CloseTo(ev2.SprintModifier, ent.Comp.SprintSpeedModifier))
+                MathHelper.CloseTo(ev2.SprintModifier, ent.Comp.SprintSpeedModifier) && // Arcane-Edit: MathHelper.CloseTo(ev2.SprintModifier, ent.Comp.SprintSpeedModifier)) > MathHelper.CloseTo(ev2.SprintModifier, ent.Comp.SprintSpeedModifier) &&
+                // Arcane-Start
+                MathHelper.CloseTo(walkPenalty, ent.Comp.WeightlessWalkPenalty) &&
+                MathHelper.CloseTo(sprintPenalty, ent.Comp.WeightlessSprintPenalty))
+                // Arcane-End
                 return;
 
             ent.Comp.WalkSpeedModifier = ev2.WalkModifier;
             ent.Comp.SprintSpeedModifier = ev2.SprintModifier;
+            // Arcane-Start
+            ent.Comp.WeightlessWalkPenalty = walkPenalty;
+            ent.Comp.WeightlessSprintPenalty = sprintPenalty;
+            // Arcane-End
             // <Trauma>
             Dirty(ent);
         }
@@ -227,6 +248,12 @@ namespace Content.Shared.Movement.Systems
         public float WalkSpeedModifier { get; private set; } = 1.0f;
         public float SprintSpeedModifier { get; private set; } = 1.0f;
 
+        // Arcane-Start: Only collect penalties for callers that opt in (active Milira flight).
+        private readonly bool _trackPenalties;
+        public float WalkSpeedPenalty { get; private set; } = 1f;
+        public float SprintSpeedPenalty { get; private set; } = 1f;
+        // Arcane-End
+
         /// <summary>
         ///    Goobstation Change: Whether or not this entity is immune to most movement speed modifiers.
         ///    Bypassable by setting bypassImmunity to true.
@@ -242,11 +269,20 @@ namespace Content.Shared.Movement.Systems
 
             WalkSpeedModifier *= walk;
             SprintSpeedModifier *= sprint;
+
+            // Arcane-Start
+            if (_trackPenalties)
+            {
+                WalkSpeedPenalty *= MathF.Min(1f, walk);
+                SprintSpeedPenalty *= MathF.Min(1f, sprint);
+            }
+            // Arcane-End
         }
 
-        public RefreshMovementSpeedModifiersEvent(bool isImmune = false)
+        public RefreshMovementSpeedModifiersEvent(bool isImmune = false, bool trackPenalties = false) // Arcane-Edit: RefreshMovementSpeedModifiersEvent(bool isImmune = false) > RefreshMovementSpeedModifiersEvent(bool isImmune = false, bool trackPenalties = false)
         {
             _isImmune = isImmune;
+            _trackPenalties = trackPenalties; // Arcane
         }
         // </Goobstation Change>
 

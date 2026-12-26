@@ -1,5 +1,9 @@
 using Robust.Shared.Audio;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
+// Arcane-Start
+using Content.Shared.Roles;
+using Robust.Shared.Prototypes;
+// Arcane-End
 
 namespace Content.Server.StationEvents.Components;
 
@@ -24,11 +28,19 @@ public sealed partial class StationEventComponent : Component
     [DataField]
     public string? EndAnnouncement;
 
+    // Arcane-Edit-Start: Omitted colors use the announcement preset.
+    /// <summary>
+    /// Optional accent override for the event's opening announcement.
+    /// </summary>
     [DataField]
-    public Color StartAnnouncementColor = Color.Gold;
+    public Color? StartAnnouncementColor;
 
+    /// <summary>
+    /// Optional accent override for the event's closing announcement.
+    /// </summary>
     [DataField]
-    public Color EndAnnouncementColor = Color.Gold;
+    public Color? EndAnnouncementColor;
+    // Arcane-Edit-End
 
     [DataField]
     public SoundSpecifier? StartAudio;
@@ -68,6 +80,27 @@ public sealed partial class StationEventComponent : Component
     /// </remarks>
     [DataField]
     public int MinimumPlayers;
+
+    // Arcane-Start
+    /// <summary>
+    /// Unscaled minimum round time, unaffected by station-event speedup.
+    /// </summary>
+    [DataField]
+    public TimeSpan MinimumRoundTime;
+
+    /// <summary>
+    /// Job that at least one connected, living player must hold.
+    /// </summary>
+    [DataField]
+    public ProtoId<JobPrototype>? RequiredActiveJob;
+
+    /// <summary>
+    /// A ghost-antagonist event without a timer can recur after its offers close and its antagonists are gone.
+    /// The original rule stays available for objective summaries.
+    /// </summary>
+    [DataField]
+    public bool RepeatAfterGhostAntagsGone;
+    // Arcane-End
 
     /// <summary>
     ///     How many times this even can occur in a single round

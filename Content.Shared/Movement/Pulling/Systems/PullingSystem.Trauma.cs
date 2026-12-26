@@ -31,6 +31,7 @@ using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Dynamics.Joints;
 using Robust.Shared.Player;
+using Content.Shared.Movement.Components; // Arcane
 
 namespace Content.Shared.Movement.Pulling.Systems;
 
@@ -115,7 +116,8 @@ public sealed partial class PullingSystem
             || !TryComp(args.User, out PullableComponent? pullable))
             return;
 
-        if (SharedRandomExtensions.PredictedProb(_timing, pullable.GrabEscapeChance, GetNetEntity(ent)))
+        var chance = GetEscapeChance(pullable); // Arcane
+        if (SharedRandomExtensions.PredictedProb(_timing, chance, GetNetEntity(ent))) // Arcane-Edit: pullable.GrabEscapeChance > chance
             TryLowerGrabStage((args.User, pullable), (ent.Owner, ent.Comp), true);
     }
 
@@ -182,6 +184,7 @@ public sealed partial class PullingSystem
     {
         if (!Resolve(pullable.Owner, ref pullable.Comp)
             || !Resolve(puller.Owner, ref puller.Comp)
+            || (puller.Comp.RequiresGrabStageOverride && grabStageOverride == null) // Arcane-Edit
             || !pullable.Comp.CanBeGrabbed
             || HasComp<PacifiedComponent>(puller)
             || !HasComp<MobStateComponent>(pullable)
@@ -261,6 +264,20 @@ public sealed partial class PullingSystem
         _color.RaiseEffect(Color.Yellow, new List<EntityUid> { pullable }, filter);
         return true;
     }
+
+    // Arcane-Edit-Start
+    /// <summary>
+    /// Attempts to tighten an existing pull into a hard grab using the standard grab checks and effects.
+    /// </summary>
+    public bool TryUpgradeToHardGrab(Entity<PullerComponent> puller, Entity<PullableComponent> pullable)
+    {
+        if (pullable.Comp.GrabStage >= GrabStage.Hard || !CanPull(puller, pullable, puller.Comp))
+            return false;
+
+        return TryGrab((pullable.Owner, pullable.Comp), (puller.Owner, puller.Comp), grabStageOverride: GrabStage.Hard)
+            && pullable.Comp.GrabStage == GrabStage.Hard;
+    }
+    // Arcane-Edit-End
 
     public bool TrySetGrabStages(Entity<PullerComponent> puller, Entity<PullableComponent> pullable, GrabStage stage, float escapeAttemptModifier = 1f)
     {
@@ -400,6 +417,16 @@ public sealed partial class PullingSystem
         return true;
     }
 
+    // Arcane-Start
+    private float GetEscapeChance(PullableComponent pullable)
+    {
+        if (pullable.GrabStage != GrabStage.No && TryComp<HerculeanSpineComponent>(pullable.Puller, out var spine))
+            return pullable.GrabEscapeChance * spine.GrabEscapeMultiplier;
+
+        return pullable.GrabEscapeChance;
+    }
+    // Arcane-End
+
     /// <summary>
     /// Attempts to release entity from grab
     /// </summary>
@@ -411,7 +438,8 @@ public sealed partial class PullingSystem
             _timing.CurTime < pullable.Comp.NextEscapeAttempt)
             return GrabResistResult.TooSoon;
 
-        if (SharedRandomExtensions.PredictedProb(_timing, pullable.Comp.GrabEscapeChance, GetNetEntity(pullable)))
+        var chance = GetEscapeChance(pullable.Comp); // Arcane
+        if (SharedRandomExtensions.PredictedProb(_timing, chance, GetNetEntity(pullable))) // Arcane-Edit: pullable.Comp.GrabEscapeChance > chance
             return GrabResistResult.Succeeded;
 
         pullable.Comp.NextEscapeAttempt = _timing.CurTime.Add(TimeSpan.FromSeconds(pullable.Comp.EscapeAttemptCooldown));

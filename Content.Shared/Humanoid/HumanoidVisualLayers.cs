@@ -40,6 +40,15 @@ namespace Content.Shared.Humanoid
         StencilMask,
         Ensnare,
         Fire,
+        Groin, // Arcane
+        // Arcane-Start
+        WingsOverlay,
+        WingsOverlayBehind,
+        RLegShape,
+        LLegShape,
+        RFootShape,
+        LFootShape,
+        // Arcane-End
 
     }
 }

@@ -107,7 +107,7 @@ public sealed partial class BodyCacheSystem : CommonBodyCacheSystem
             if (!cache.Organs.TryGetValue(category, out var newOrgan))
                 continue;
 
-            var ev = new PolymorphedEvent(organ, newOrgan, args.IsRevert);
+            var ev = args with { OldEntity = organ, NewEntity = newOrgan }; // Arcane-Edit: Fresh event > preserve transfer policy for organs
             RaiseLocalEvent(organ, ref ev);
             RaiseLocalEvent(newOrgan, ref ev);
         }

@@ -32,7 +32,7 @@ public abstract partial class SharedCombatModeSystem : EntitySystem
         Dirty(uid, component);
     }
 
-    private void OnShutdown(EntityUid uid, CombatModeComponent component, ComponentShutdown args)
+    protected virtual void OnShutdown(EntityUid uid, CombatModeComponent component, ref ComponentShutdown args) // Arcane-Edit: private void > protected virtual void
     {
         _actionsSystem.RemoveAction(uid, component.CombatToggleActionEntity);
 
@@ -51,7 +51,9 @@ public abstract partial class SharedCombatModeSystem : EntitySystem
         _popup.PopupEntity(Loc.GetString(msg), args.Performer, args.Performer);
     }
 
-    public void SetCanDisarm(EntityUid entity, bool canDisarm, CombatModeComponent? component = null)
+    public bool? GetCanDisarm(EntityUid entity) => CompOrNull<CombatModeComponent>(entity)?.CanDisarm; // Arcane
+
+    public void SetCanDisarm(EntityUid entity, bool? canDisarm, CombatModeComponent? component = null) // Arcane: Restore an unset value too
     {
         if (!Resolve(entity, ref component))
             return;
@@ -94,7 +96,15 @@ public abstract partial class SharedCombatModeSystem : EntitySystem
     {
         if (value)
         {
-            EnsureComp<MouseRotatorComponent>(uid);
+            // Arcane-Edit-Start: smooth rotation in combat mode
+            var rotator = EnsureComp<MouseRotatorComponent>(uid);
+            if (TryComp<CombatModeComponent>(uid, out var combat) && combat.SmoothRotation)
+            {
+                rotator.AngleTolerance = Angle.FromDegrees(1);
+                rotator.Simple4DirMode = false;
+                Dirty(uid, rotator);
+            }
+            // Arcane-Edit-End
             EnsureComp<NoRotateOnMoveComponent>(uid);
         }
         else

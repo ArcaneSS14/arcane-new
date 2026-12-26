@@ -3,6 +3,7 @@ using Content.Shared.CCVar;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.GameWindow;
+using Content.Shared.Ghost.Components; // Arcane
 using Content.Shared.Players;
 using Content.Shared.Preferences;
 using JetBrains.Annotations;
@@ -12,6 +13,8 @@ using Robust.Shared.Enums;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+
+using Content.Server.GameTicking.Events; // Arcane
 
 namespace Content.Server.GameTicking
 {
@@ -53,9 +56,13 @@ namespace Content.Server.GameTicking
                         session.Data.ContentDataUncast = data;
                     }
 
-                    // Make the player actually join the game.
-                    // timer time must be > tick length
-                    Timer.Spawn(0, () => _playerManager.JoinGame(args.Session));
+                    // Arcane-Edit-Start: Load before a possible queue wait, without entering the world twice.
+                    var joining = new PlayerJoinRequestedEvent(session);
+                    RaiseLocalEvent(ref joining);
+                    _userDb.ClientConnected(session);
+                    if (!joining.Deferred)
+                        Timer.Spawn(0, () => _playerManager.JoinGame(args.Session));
+                    // Arcane-Edit-End
 
                     var record = await _db.GetPlayerRecordByUserId(args.Session.UserId);
                     var firstConnection = record != null &&
@@ -72,18 +79,39 @@ namespace Content.Server.GameTicking
                             Filter.Empty().AddPlayers(_adminManager.ActiveAdmins), false,
                             audioParams: new AudioParams { Volume = -5f });
 
-                    if (LobbyEnabled && _roundStartCountdownHasNotStartedYetDueToNoPlayers)
-                    {
-                        _roundStartCountdownHasNotStartedYetDueToNoPlayers = false;
-                        _roundStartTime = Timing.CurTime + LobbyDuration;
-                    }
+                    // Arcane-Edit: Countdown begins on admission below, rather than while waiting Connected.
 
                     break;
                 }
 
                 case SessionStatus.InGame:
                 {
-                    _userDb.ClientConnected(session);
+                    // Arcane-Start: Existing bodies must wait for the same ban load as newly spawned bodies.
+                    if (mind != null)
+                    {
+                        try
+                        {
+                            await _userDb.WaitLoadComplete(session);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            Log.Debug($"Database load cancelled while waiting to reattach {session}");
+                            return;
+                        }
+
+                        if (session.Status != SessionStatus.InGame)
+                            return;
+                        Mind.TryGetMind(session.UserId, out mindId, out mind);
+                    }
+                    // Arcane-End
+                    // Arcane-Edit: User data now starts loading in Connected, before queue admission.
+                    // Arcane-Start
+                    if (LobbyEnabled && _roundStartCountdownHasNotStartedYetDueToNoPlayers)
+                    {
+                        _roundStartCountdownHasNotStartedYetDueToNoPlayers = false;
+                        _roundStartTime = Timing.CurTime + LobbyDuration;
+                    }
+                    // Arcane-End
                     if (mind == null)
                     {
                         if (LobbyEnabled)
@@ -129,6 +157,11 @@ namespace Content.Server.GameTicking
                     if (mindId != null)
                     {
                         _pvsOverride.RemoveSessionOverride(mindId.Value, session);
+
+                        // Arcane-Start: Stop visiting a ghost before reconnect can fall back to a new observer.
+                        if (mind?.VisitingEntity is { } ghost && HasComp<GhostComponent>(ghost))
+                            Mind.UnVisit(mindId.Value, mind);
+                        // Arcane-End
                     }
 
                     _userDb.ClientDisconnected(session);
@@ -183,11 +216,15 @@ namespace Content.Server.GameTicking
 
         public HumanoidCharacterProfile GetPlayerProfile(ICommonSession p)
         {
-            return (HumanoidCharacterProfile) _prefsManager.GetPreferences(p.UserId).SelectedCharacter;
+            return _prefsManager.GetValidatedSelectedCharacter(p); // Arcane-Edit: Revalidate permissions at spawn
         }
 
         public override void PlayerJoinGame(ICommonSession session, bool silent = false)
         {
+            // Arcane-Start
+            if (session.Status != SessionStatus.InGame)
+                return;
+            // Arcane-End
             if (!silent)
                 _chatManager.DispatchServerMessage(session, Loc.GetString("game-ticker-player-join-game-message"));
 

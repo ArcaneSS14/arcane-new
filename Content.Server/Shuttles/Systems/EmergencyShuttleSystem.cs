@@ -110,7 +110,7 @@ public sealed partial class EmergencyShuttleSystem : SharedEmergencyShuttleSyste
         _roundEndCancelToken = null;
     }
 
-    private void OnCentcommShutdown(EntityUid uid, StationCentcommComponent component, ComponentShutdown args)
+    private void OnCentcommShutdown(EntityUid uid, StationCentcommComponent component, ref ComponentShutdown args)
     {
         ClearCentcomm(component);
     }
@@ -445,6 +445,14 @@ public sealed partial class EmergencyShuttleSystem : SharedEmergencyShuttleSyste
             if (DockSingleEmergencyShuttle(uid, comp) is { } dockResult)
                 dockResults.Add(dockResult);
         }
+
+        // Arcane-Start
+        if (dockResults.Count == 0)
+        {
+            _commsConsole.UpdateCommsConsoleInterface();
+            return;
+        }
+        // Arcane-End
 
         // Make the shuttle wait longer if it couldn't dock in the normal spot.
         // We have to handle the possibility of there being multiple stations, so since the shuttle timer is global,

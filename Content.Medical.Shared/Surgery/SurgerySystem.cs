@@ -117,7 +117,7 @@ public sealed partial class SurgerySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnMapInit(Entity<SurgeryTargetComponent> ent, ref MapInitEvent args)
     {
-        var data = new InterfaceData("SurgeryBui");
+        var data = new InterfaceData("ArcaneSurgeryBui"); // Arcane-Edit: SurgeryBui > ArcaneSurgeryBui
         _ui.SetUi(ent.Owner, SurgeryUIKey.Key, data);
     }
 
@@ -138,7 +138,7 @@ public sealed partial class SurgerySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnTargetDoAfter(Entity<SurgeryTargetComponent> ent, ref SurgeryDoAfterEvent args)
     {
-        if (args.Cancelled)
+        if (args.Cancelled || args.RequireAttachedPart && args.Target is { } attached && _body.GetBody(attached) != ent.Owner) // Arcane-Edit: a detached or transferred part interrupts the step
         {
             var failEv = new SurgeryStepFailedEvent(args.User, ent, args.Surgery, args.Step);
             RaiseLocalEvent(args.User, ref failEv);
@@ -149,17 +149,40 @@ public sealed partial class SurgerySystem : EntitySystem
         if (args.Handled
             || args.Target is not { } target
             || !IsSurgeryValid(ent, target, args.Surgery, args.Step, args.User, out var surgery, out var part, out var step)
-            || !PreviousStepsComplete(ent, part, surgery, args.Step, args.User)
-            || !CanPerformStep(args.User, ent, part, step, tool, false))
+            || !PreviousStepsComplete(ent, part, surgery, args.Step, args.User)) // Arcane-Edit: Tool readiness is checked separately below.
         {
             Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery.");
             return;
         }
 
+        // Arcane-Start: Switching off or losing a usable tool during a step is an ordinary interruption.
+        if (!CanPerformStep(args.User, ent, part, step, tool, false))
+            return;
+        // A botched step does not apply its normal effects
+        var outcome = new SurgeryStepOutcomeEvent(args.User, ent, part, args.FailureChance, args.Penalty);
+        RaiseLocalEvent(step, ref outcome);
+        if (outcome.Botched)
+        {
+            var botched = new SurgeryStepBotchedEvent(args.User, ent, part);
+            RaiseLocalEvent(step, ref botched);
+            args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step);
+            RefreshRepeatRisk(ent, part, step, tool, ref args);
+            if (!args.Repeat)
+            {
+                var failEv = new SurgeryStepFailedEvent(args.User, ent, args.Surgery, args.Step);
+                RaiseLocalEvent(args.User, ref failEv);
+            }
+            return;
+        }
+        // Arcane-End
         var complete = IsStepComplete(ent, part, args.Step, surgery);
-        args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step) && !complete;
         var ev = new SurgeryStepEvent(args.User, ent, part, tool, surgery, step, complete);
         RaiseLocalEvent(step, ref ev);
+        // Arcane-Start: Effects may complete the final step, including removing a cavity item.
+        ev.Complete |= IsStepComplete(ent, part, args.Step, surgery);
+        args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step) && !ev.Complete;
+        RefreshRepeatRisk(ent, part, step, tool, ref args);
+        // Arcane-End
         RaiseLocalEvent(args.User, ref ev);
 
         // consume the tool if it's something like using LV cable as stitches
@@ -168,9 +191,25 @@ public sealed partial class SurgerySystem : EntitySystem
             if (_stackQuery.TryComp(tool, out var stack))
                 _stack.TryUse((tool, stack), 1);
             else
-                PredictedQueueDel(tool);
+                QueueDel(tool);
         }
     }
+
+    // Arcane-Start: A repeated cycle uses current conditions while keeping its original do-after duration.
+    private void RefreshRepeatRisk(EntityUid body, EntityUid part, EntityUid step, EntityUid tool,
+        ref SurgeryDoAfterEvent args)
+    {
+        if (!args.Repeat || !CanPerformStep(args.User, body, part, step, tool, false, out _, out _, out var data))
+            return;
+        var speed = data?.Speed ?? 0.5f;
+        var duration = GetSurgeryDuration(step, args.User, body, speed);
+        var ideal = (_stepQuery.CompOrNull(step)?.Duration ?? duration) / (data == null ? speed : 1f);
+        var timing = new SurgeryStepTimingEvent(args.User, body, part, ideal, duration);
+        RaiseLocalEvent(step, ref timing);
+        args.FailureChance = timing.FailureChance;
+        args.Penalty = timing.Penalty;
+    }
+    // Arcane-End
 
     [SubscribeLocalEvent]
     private void OnCloseIncisionValid(Entity<SurgeryCloseIncisionConditionComponent> ent, ref SurgeryValidEvent args)
@@ -188,13 +227,19 @@ public sealed partial class SurgerySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnWoundedValid(Entity<SurgeryWoundedConditionComponent> ent, ref SurgeryValidEvent args)
     {
-        if (_wounds.GetWoundableSeverityPoint(
-                args.Part,
-                ent.Comp.DamageGroup,
-                healable: true) <= 0)
+        // Arcane-Edit-Start
+        var wounded = _wounds.GetWoundableSeverityPoint(args.Part, ent.Comp.DamageGroup, healable: true) > 0;
+        foreach (var group in ent.Comp.AdditionalGroups)
+            wounded |= _wounds.GetWoundableSeverityPoint(args.Part, group, healable: true) > 0;
+        // Arcane-Edit-End
+        args.HasHealableWounds = wounded; // Arcane
+        if (!wounded)
         {
             args.Cancelled = true;
-            args.Reason = args.User == args.Body ? "You aren't wounded" : "The patient isn't wounded";
+            // Arcane-Edit-Start
+            args.Reason = Loc.GetString(args.User == args.Body
+                ? "surgery-condition-no-treatable-wounds-self" : "surgery-condition-no-treatable-wounds-target");
+            // Arcane-Edit-End
         }
     }
 
@@ -257,7 +302,7 @@ public sealed partial class SurgerySystem : EntitySystem
         if (_body.GetBody(args.Part) == null)
         {
             args.Cancelled = true;
-            args.Reason = "The part must be attached to a body!";
+            args.Reason = Loc.GetString("surgery-condition-part-detached"); // Arcane-Edit: "The part must be attached to a body!" > surgery-condition-part-detached
         }
     }
 
@@ -305,8 +350,13 @@ public sealed partial class SurgerySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnPartRemovedConditionValid(Entity<SurgeryPartRemovedConditionComponent> ent, ref SurgeryValidEvent args)
     {
-        if (!_part.CanInsertOrgan(args.Part, ent.Comp.Category))
+        // Arcane-Edit-Start
+        var reattaching = _body.GetOrgan(args.Body, ent.Comp.Category) is { } installed
+            && HasComp<OrganReattachedComponent>(installed)
+            && _part.GetParentPart(installed) == args.Part;
+        if (!reattaching && !_part.CanInsertOrgan(args.Part, ent.Comp.Category))
             args.Cancelled = true;
+        // Arcane-Edit-End
 
         // TODO NUBODY: OrganReattachedComponent shitcode logic??? cancel if there are parts and none of them have it
     }
@@ -318,7 +368,7 @@ public sealed partial class SurgerySystem : EntitySystem
             || !HasComp<BodyPartComponent>(args.Part))
         {
             args.Cancelled = true;
-            args.Reason = "You aren't operating on a part!";
+            args.Reason = Loc.GetString("surgery-condition-no-part"); // Arcane-Edit: "You aren't operating on a part!" > surgery-condition-no-part
         }
     }
 
@@ -332,10 +382,18 @@ public sealed partial class SurgerySystem : EntitySystem
         // inverted = cancel if trauma present
         if (_trauma.HasWoundableTrauma(args.Part, ent.Comp.TraumaType) == ent.Comp.Inverted)
         {
-            var verb = args.User == args.Body ? "You have" : "The patient has";
-            var name = ent.Comp.TraumaType.ToString().ToLower();
+            // Arcane-Edit-Start
+            var name = Loc.GetString("surgery-condition-trauma-kind", ("kind", ent.Comp.TraumaType.ToString()));
+            var message = (ent.Comp.Inverted, args.User == args.Body) switch
+            {
+                (true, true) => "surgery-condition-trauma-present-self",
+                (true, false) => "surgery-condition-trauma-present-target",
+                (false, true) => "surgery-condition-trauma-missing-self",
+                (false, false) => "surgery-condition-trauma-missing-target",
+            };
+            // Arcane-Edit-End
             args.Cancelled = true;
-            args.Reason = ent.Comp.Inverted ? $"{verb} a {name} trauma!" : $"{verb} no {name} traumas";
+            args.Reason = Loc.GetString(message, ("trauma", name)); // Arcane-Edit: ent.Comp.Inverted ? $"{verb} a {name} trauma!" : $"{verb} no {name} traumas" > Loc.GetString(message, ("trauma", name))
         }
     }
 
@@ -354,10 +412,12 @@ public sealed partial class SurgerySystem : EntitySystem
             args.Cancelled = true;
             args.Reason = (ent.Comp.Inverted, args.User == args.Body) switch
             {
-                (false, false) => "The subject isn't bleeding",
-                (false, true) => "You aren't bleeding",
-                (true, false) => "The subject is bleeding too heavily!",
-                (true, true) => "You're bleeding too heavily!"
+                // Arcane-Edit-Start
+                (false, false) => Loc.GetString("surgery-condition-no-bleeding-target"),
+                (false, true) => Loc.GetString("surgery-condition-no-bleeding-self"),
+                (true, false) => Loc.GetString("surgery-condition-stop-bleeding-target"),
+                (true, true) => Loc.GetString("surgery-condition-stop-bleeding-self"),
+                // Arcane-Edit-End
             };
         }
     }
@@ -371,6 +431,7 @@ public sealed partial class SurgerySystem : EntitySystem
 
         if (!_targetQuery.HasComp(body) ||
             !IsLyingDown(body, user) ||
+            targetPart != body && _body.GetBody(targetPart) != body || // Arcane-Edit: The selected part must belong to this patient.
             GetSingleton(surgery) is not { } surgeryEntId ||
             !TryComp(surgeryEntId, out SurgeryComponent? surgeryComp) ||
             !surgeryComp.Steps.Contains(stepId) ||
@@ -418,7 +479,7 @@ public sealed partial class SurgerySystem : EntitySystem
     /// Checks if someone is lying down (and is able to)
     /// Shows a popup if this is run on the user's client.
     /// </summary>
-    public bool IsLyingDown(EntityUid entity, EntityUid user)
+    public bool IsLyingDown(EntityUid entity, EntityUid user, bool popup = true) // Arcane-Edit
     {
         if (_standing.IsDown(entity))
             return true;
@@ -435,7 +496,8 @@ public sealed partial class SurgerySystem : EntitySystem
                 return true;
         }
 
-        _popup.PopupEntity(Loc.GetString("surgery-error-laying"), user, user);
+        if (popup) // Arcane-Edit
+            _popup.PopupEntity(Loc.GetString("surgery-error-laying"), user, user);
         return false;
     }
 

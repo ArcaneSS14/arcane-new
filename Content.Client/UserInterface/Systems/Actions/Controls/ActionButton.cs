@@ -14,10 +14,12 @@ using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using static Robust.Client.UserInterface.Controls.BoxContainer;
 using Direction = Robust.Shared.Maths.Direction;
+using Content.Client.UserInterface.Motion; // Arcane
 
 namespace Content.Client.UserInterface.Systems.Actions.Controls;
 
-public sealed class ActionButton : Control, IEntityControl
+[Virtual] // Arcane
+public partial class ActionButton : Control, IEntityControl // Arcane-Edit: sealed > extensible slot presentation
 {
     public const string StyleClassActionHighlightRect = "ActionHighlightRect";
 
@@ -54,6 +56,7 @@ public sealed class ActionButton : Control, IEntityControl
     private readonly SpriteView _bigItemSpriteView;
 
     public Entity<ActionComponent>? Action { get; private set; }
+    public virtual bool CanDrag => Action != null; // Arcane
     public bool Locked { get; set; }
 
     public event Action<GUIBoundKeyEventArgs, ActionButton>? ActionPressed;
@@ -161,6 +164,7 @@ public sealed class ActionButton : Control, IEntityControl
         OnKeyBindUp += OnUnpressed;
 
         TooltipSupplier = SupplyTooltip;
+        InitializeMotion(); // Arcane
     }
 
     protected override void OnThemeUpdated()
@@ -308,16 +312,25 @@ public sealed class ActionButton : Control, IEntityControl
         return true;
     }
 
-    public void UpdateData(EntityUid? actionId, ActionsSystem system)
+    public virtual void UpdateData(EntityUid? actionId, ActionsSystem system) // Arcane-Edit
     {
-        Action = system.GetAction(actionId);
+        var previous = Action?.Owner; // Arcane
+        Action = system.GetAction(actionId, logError: false); // Arcane-Edit: Unavailable slots may outlive their actions
 
         Label.Visible = Action != null;
         UpdateIcons();
+        // Arcane-Start
+        if (previous != Action?.Owner)
+        {
+            _motionCooling = null;
+            UserInterfaceManager.GetUIController<UiMotionUIController>().QueueAppearance(this);
+        }
+        // Arcane-End
     }
 
-    public void ClearData()
+    public virtual void ClearData() // Arcane-Edit
     {
+        ResetMotion(); // Arcane
         Action = null;
         Cooldown.Visible = false;
         Cooldown.Progress = 1;
@@ -335,6 +348,8 @@ public sealed class ActionButton : Control, IEntityControl
 
         if (action.Cooldown is {} cooldown)
             Cooldown.FromTime(cooldown.Start, cooldown.End);
+
+        UpdateMotion(args.DeltaSeconds); // Arcane
 
         if (_toggled != action.Toggled)
             _toggled = action.Toggled;

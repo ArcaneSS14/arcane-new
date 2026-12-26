@@ -2,6 +2,7 @@
 
 using Content.Shared.Body;
 using Robust.Shared.Audio;
+using Content.Shared.Whitelist; // Arcane
 
 namespace Content.Goobstation.Shared.Autosurgeon;
 
@@ -56,4 +57,25 @@ public sealed partial class AutoSurgeonEntry
     /// </summary>
     [DataField]
     public EntProtoId<OrganComponent>? NewOrganProto;
+
+    // Arcane-Start: augmentation-specific devices may create the cavity they install into.
+    /// <summary>
+    /// Allow creating the new organ's missing slot in the targeted body part before installation.
+    /// Only applies when <see cref="NewOrganProto"/> is specified.
+    /// </summary>
+    [DataField]
+    public bool CreateMissingSlot;
+
+    /// <summary>
+    /// Only install in a humanoid's vacant implant slot; never replace an existing organ.
+    /// </summary>
+    [DataField]
+    public bool InstallOnly;
+
+    /// <summary>
+    /// Patients who cannot receive this implant from a single-use device.
+    /// </summary>
+    [DataField]
+    public EntityWhitelist? PatientBlacklist;
+    // Arcane-End
 }

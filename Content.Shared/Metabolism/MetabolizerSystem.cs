@@ -18,6 +18,8 @@ using Content.Shared.Random.Helpers;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
+using Content.Shared.Zombies; // Arcane
+
 namespace Content.Shared.Metabolism;
 
 /// <inheritdoc/>
@@ -166,6 +168,25 @@ public sealed partial class MetabolizerSystem : EntitySystem
             {
                 var mostToTransfer = FixedPoint2.Clamp(solutionData.TransferRate, 0, quantity);
 
+                // Arcane-Start
+                if (ent.Comp1.FallbackStages is { } fallbacks &&
+                    fallbacks.TryGetValue(stage, out var fallback) &&
+                    proto.Metabolisms?.Metabolisms.ContainsKey(fallback) == true &&
+                    ent.Comp1.Solutions.TryGetValue(fallback, out var input) &&
+                    LookupSolution(ent, input, false, out var receiver, out var receiverEntity, out _) &&
+                    receiverEntity.Value.Owner != solutionEntity.Value.Owner)
+                {
+                    var amount = FixedPoint2.Min(mostToTransfer, receiver.AvailableVolume);
+                    if (amount > 0)
+                    {
+                        var moved = solution.RemoveReagent(reagent, amount);
+                        if (!_solutionContainerSystem.TryAddReagent(receiverEntity.Value, reagent, moved, out var accepted))
+                            solution.AddReagent(reagent, moved - FixedPoint2.Max(accepted, 0));
+                    }
+                    continue;
+                }
+                // Arcane-End
+
                 if (transferSolution is not null)
                 {
                     solution.RemoveReagent(reagent, mostToTransfer);
@@ -184,9 +205,8 @@ public sealed partial class MetabolizerSystem : EntitySystem
             // Remove $rate, as long as there's enough reagent there to actually remove that much
             var mostToRemove = FixedPoint2.Clamp(rate, 0, quantity);
 
-            // we're done here entirely if this is true
             if (reagents >= ent.Comp1.MaxReagentsProcessable)
-                return;
+                break; // Arcane-Edit: return > break (publish both solutions below)
 
             var scale = (float) mostToRemove;
             if (!solutionData.MetabolizeAll)
@@ -266,6 +286,9 @@ public sealed partial class MetabolizerSystem : EntitySystem
     private void TryMetabolize(Entity<MetabolizerComponent, OrganComponent?, SolutionManagerComponent?> ent)
     {
         _organQuery.Resolve(ent, ref ent.Comp2, logMissing: false);
+        if (HasComp<ZombieComponent>(ent.Comp2?.Body ?? ent.Owner)) // Arcane
+            return;
+
         _solutionQuery.Resolve(ent, ref ent.Comp3, logMissing: false);
 
         foreach (var stage in ent.Comp1.Stages)

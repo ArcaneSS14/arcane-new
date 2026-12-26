@@ -99,6 +99,7 @@ public sealed partial class GasTileHeatBlurOverlay : Overlay
                 name: nameof(GasTileHeatBlurOverlaySystem));
         }
 
+        /* // Arcane-Edit-Start: The distortion shader reads only HeatTarget.
         if (res.HeatBlurTarget?.Texture.Size != target.Size)
         {
             res.HeatBlurTarget?.Dispose();
@@ -107,6 +108,7 @@ public sealed partial class GasTileHeatBlurOverlay : Overlay
                 new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb),
                 name: $"{nameof(GasTileHeatBlurOverlaySystem)}-blur");
         }
+        */ // Arcane-Edit-End
 
         var overlayQuery = _entManager.GetEntityQuery<GasTileOverlayComponent>();
 
@@ -165,6 +167,11 @@ public sealed partial class GasTileHeatBlurOverlay : Overlay
                     // for each tile and its gas --->
                     foreach (var chunk in comp.Chunks.Values)
                     {
+                        // Arcane-Start
+                        if (!SharedGasTileOverlaySystem.ChunkIntersects(chunk, localBounds))
+                            continue;
+
+                        // Arcane-End
                         var enumerator = new GasChunkEnumerator(chunk);
 
                         while (enumerator.MoveNext(out var tileGas))
@@ -210,7 +217,7 @@ public sealed partial class GasTileHeatBlurOverlay : Overlay
     {
         var res = _resources.GetForViewport(args.Viewport, static _ => new CachedResources());
 
-        if (ScreenTexture is null || res.HeatTarget is null || res.HeatBlurTarget is null)
+        if (ScreenTexture is null || res.HeatTarget is null) // Arcane-Edit: HeatTarget and HeatBlurTarget required > only HeatTarget required
             return;
 
         _shader.SetParameter("SCREEN_TEXTURE", ScreenTexture);
@@ -253,12 +260,16 @@ public sealed partial class GasTileHeatBlurOverlay : Overlay
     internal sealed class CachedResources : IDisposable
     {
         public IRenderTexture? HeatTarget;
+        /* // Arcane-Edit-Start
         public IRenderTexture? HeatBlurTarget;
+        */ // Arcane-Edit-End
 
         public void Dispose()
         {
             HeatTarget?.Dispose();
+            /* // Arcane-Edit-Start
             HeatBlurTarget?.Dispose();
+            */ // Arcane-Edit-End
         }
     }
 }

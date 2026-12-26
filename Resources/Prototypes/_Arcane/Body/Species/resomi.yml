@@ -1,10 +1,12 @@
 - type: markingsGroup
   parent: Undergarments
   id: Resomi
-  onlyGroupWhitelisted: true
   limits:
     enum.HumanoidVisualLayers.Hair:
       limit: 1
+      required: false
+    enum.HumanoidVisualLayers.FacialHair:
+      limit: 0
       required: false
     enum.HumanoidVisualLayers.Head:
       limit: 2
@@ -119,6 +121,31 @@
           32:
             sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
             state: belt
+      underwear:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
+            state: jumpsuit
+      undershirt:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
+            state: jumpsuit
+      socks:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
+            state: feet
+      earsright:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
+            state: ears
+      wrists:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
+            state: hands
     femaleDisplacements:
       jumpsuit:
         sizeMaps:
@@ -180,6 +207,31 @@
           32:
             sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
             state: belt
+      underwear:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
+            state: jumpsuit
+      undershirt:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
+            state: jumpsuit
+      socks:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
+            state: feet
+      earsright:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
+            state: ears
+      wrists:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Resomi/displacement.rsi
+            state: hands
   - type: Hands
     handDisplacement:
       sizeMaps:

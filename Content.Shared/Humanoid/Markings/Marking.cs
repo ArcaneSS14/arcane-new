@@ -25,6 +25,14 @@ public partial record struct Marking
     [DataField("markingColor")]
     private List<Color> _markingColors;
 
+    // Arcane-Start
+    /// <summary>
+    /// Sparse custom pixel colors for a hair or facial hair marking, if any.
+    /// </summary>
+    [DataField]
+    public string? PixelPaint { get; set; }
+    // Arcane-End
+
     /// <summary>
     /// The colors taken on by the marking
     /// </summary>
@@ -55,12 +63,13 @@ public partial record struct Marking
     {
         return MarkingId.Equals(other.MarkingId)
             && MarkingColors.SequenceEqual(other.MarkingColors)
+            && PixelPaint == other.PixelPaint // Arcane
             && Forced.Equals(other.Forced);
     }
 
     public override int GetHashCode()
     {
-        return HashCode.Combine(MarkingId, MarkingColors, Forced);
+        return HashCode.Combine(MarkingId, MarkingColors, Forced, PixelPaint); // Arcane-Edit: (..., Forced) > (..., Forced, PixelPaint)
     }
 
     public Marking WithColor(Color color) =>

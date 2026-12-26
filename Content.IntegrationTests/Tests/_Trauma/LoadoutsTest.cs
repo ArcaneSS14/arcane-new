@@ -40,11 +40,21 @@ public sealed partial class LoadoutsTest : GameTest
     }
 
     /// <summary>
-    /// Makes sure that all loadout equipment items are clothing that can be placed in the set slot.
+    /// Makes sure equipment fits its clothing slot or the native pocket allowance.
     /// </summary>
     [Test]
     public async Task LoadoutsEquipmentValidTest()
     {
+        // Arcane-Start: Small items can enter pockets without a POCKET clothing flag.
+        var map = await Pair.CreateTestMap();
+        EntityUid wearer = default;
+        await Server.WaitAssertion(() =>
+        {
+            wearer = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var uniform = SSpawnAtPosition("ClothingUniformJumpsuitColorGrey", map.GridCoords);
+            Assert.That(Server.System<InventorySystem>().TryEquip(wearer, uniform, "jumpsuit"), Is.True);
+        });
+        // Arcane-End
         var clothingName = SEntMan.ComponentFactory.CompName<ClothingComponent>();
         var invalid = new List<string>();
         foreach (var loadout in SProtoMan.EnumeratePrototypes<LoadoutPrototype>())
@@ -52,14 +62,29 @@ public sealed partial class LoadoutsTest : GameTest
             foreach (var (slot, id) in loadout.Equipment)
             {
                 var proto = SProtoMan.Index(id);
-                if (!proto.TryComp<ClothingComponent>(clothingName, out var clothing))
+                var hasClothing = proto.TryComp<ClothingComponent>(clothingName, out var clothing);
+                var mask = SProtoMan.Index(slot).Flags;
+                // Arcane-Edit-Start: Use the actual equip API for the native exception.
+                if (mask.HasFlag(SlotFlags.POCKET) && (!hasClothing || (clothing!.Slots & mask) == SlotFlags.NONE))
+                {
+                    var canEquip = false;
+                    await Server.WaitAssertion(() =>
+                    {
+                        var item = SSpawnAtPosition(id, map.GridCoords);
+                        canEquip = Server.System<InventorySystem>().CanEquip(wearer, item, slot, out _);
+                        SEntMan.DeleteEntity(item);
+                    });
+                    if (canEquip)
+                        continue;
+                }
+                // Arcane-Edit-End
+                if (!hasClothing)
                 {
                     invalid.Add($"- {loadout.ID} - {id} in {slot} slot is missing ClothingComponent");
                     continue;
                 }
 
-                var mask = SProtoMan.Index(slot).Flags;
-                if ((clothing.Slots & mask) == SlotFlags.NONE)
+                if ((clothing!.Slots & mask) == SlotFlags.NONE)
                 {
                     invalid.Add($"- {loadout.ID} - {id} cannot be equipped to {slot} slot");
                     continue;

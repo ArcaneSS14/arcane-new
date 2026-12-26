@@ -50,6 +50,10 @@
   id: MouseSentient
   configuration:
     entity: MobMouseSentient
+    # Arcane-Start
+    transferSubdermalImplants: false
+    transferMartialArts: false
+    # Arcane-End
     forced: true
     inventory: Transfer
     revertOnDeath: true

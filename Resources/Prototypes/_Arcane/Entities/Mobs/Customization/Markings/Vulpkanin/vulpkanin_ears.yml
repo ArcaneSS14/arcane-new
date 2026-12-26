@@ -1,23 +1,26 @@
 
 # Ears Markings
+
 - type: marking
   id: VulpEar
   bodyPart: HeadTop
-  groupWhitelist: [ Vulpkanin ]
+  underHair: true # Arcane
+  groupWhitelist: [ Vulpkanin, Felinid, Human ]
   sprites:
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: vulp
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: vulp-inner
 
 - type: marking
   id: VulpEarSharp
   bodyPart: HeadTop
+  underHair: true # Arcane
   groupWhitelist: [ Vulpkanin ]
   sprites:
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: vulp
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: vulp-sharp
     - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: vulp-inner
@@ -25,11 +28,12 @@
 - type: marking
   id: VulpEarFade
   bodyPart: HeadTop
+  underHair: true # Arcane
   groupWhitelist: [ Vulpkanin ]
   sprites:
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: vulp
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: vulp-fade
     - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: vulp-inner
@@ -37,56 +41,64 @@
 - type: marking
   id: VulpEarJackal
   bodyPart: HeadTop
+  underHair: true # Arcane
   groupWhitelist: [ Vulpkanin ]
   sprites:
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: jackal
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: jackal-inner
 
 - type: marking
   id: VulpEarTerrier
   bodyPart: HeadTop
+  underHair: true # Arcane
   groupWhitelist: [ Vulpkanin ]
   sprites:
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: terrier
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: terrier-inner
 
 - type: marking
   id: VulpEarFennec
   bodyPart: HeadTop
+  underHair: true # Arcane
   groupWhitelist: [ Vulpkanin ]
   sprites:
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: fennec
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: fennec-inner
 
 - type: marking
   id: VulpEarFox
   bodyPart: HeadTop
-  groupWhitelist: [ Vulpkanin ]
+  underHair: true # Arcane
+  groupWhitelist: [ Vulpkanin, Human, Oni, Slime, Felinid ]
   sprites:
     - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: fox
+    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+      state: fox-tips
     - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: fox-inner
 
 - type: marking
   id: VulpEarOtie
   bodyPart: HeadTop
+  underHair: true # Arcane
   groupWhitelist: [ Vulpkanin ]
   sprites:
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: otie
-    - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
+    - sprite: _DV/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: otie-inner
 
 - type: marking
   id: VulpEarShock
   bodyPart: HeadTop
+  underHair: true # Arcane
   groupWhitelist: [ Vulpkanin ]
   sprites:
     - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
@@ -97,6 +109,7 @@
 - type: marking
   id: VulpEarCoyote
   bodyPart: HeadTop
+  underHair: true # Arcane
   groupWhitelist: [ Vulpkanin ]
   sprites:
     - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi

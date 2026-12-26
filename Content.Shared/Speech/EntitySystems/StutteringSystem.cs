@@ -12,7 +12,7 @@ namespace Content.Shared.Speech.EntitySystems;
 
 public sealed partial class StutteringSystem : RelayAccentSystem<StutteringAccentComponent>
 {
-    public static readonly EntProtoId StutterEffect = "StatusEffectSlurred";
+    public static readonly EntProtoId StutterEffect = "StatusEffectStutter"; // Arcane-Edit: StatusEffectSlurred > StatusEffectStutter
 
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private StatusEffectsSystem _statusEffects = default!;

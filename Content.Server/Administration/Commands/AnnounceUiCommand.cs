@@ -6,6 +6,7 @@ using Robust.Shared.Console;
 namespace Content.Server.Administration.Commands
 {
     [AdminCommand(AdminFlags.Moderator)]
+    [AdminCommand(AdminFlags.Admin | AdminFlags.Fun)] // Arcane
     public sealed partial class AnnounceUiCommand : LocalizedEntityCommands
     {
         [Dependency] private EuiManager _euiManager = default!;

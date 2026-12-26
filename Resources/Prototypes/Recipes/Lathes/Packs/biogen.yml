@@ -32,6 +32,7 @@
   - BioGenMaterialCardboard1
   - BioGenPaper
   - BioGenPaperRolling1
+  - BioHandheldSoil # Arcane
 
 - type: latheRecipePack
   abstract: true # Trauma - mutagen moved to non emag recipes

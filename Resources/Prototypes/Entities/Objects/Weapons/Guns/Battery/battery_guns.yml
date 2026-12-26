@@ -24,6 +24,7 @@
     startingCharge: 1000
   - type: StaticPrice
     price: 500
+  - type: Multishot # Arcane
 
 - type: entity
   abstract: true
@@ -151,6 +152,7 @@
     quickEquip: false
     slots:
     - Belt
+  - type: Multishot # Arcane
 
 - type: entity
   name: svalinn laser pistol
@@ -343,7 +345,7 @@
 
 - type: entity
   name: pulse pistol
-  parent: [BaseWeaponBatterySmall, BaseCentcommContraband]
+  parent: [BaseWeaponBatterySmall, BaseCentcommContraband, BaseSidearmFlashlightMount] # Arcane-Edit
   id: WeaponPulsePistol
   description: A state-of-the-art pulse based weapon. It's smaller frame allows it to passively regenerate charge. # Goobstation
   components:
@@ -610,13 +612,13 @@
 
 - type: entity
   name: practice disabler
-  parent: BaseWeaponBatterySmall
+  parent: [BaseWeaponBatterySmall, BaseSidearmFlashlightMount] # Arcane-Edit
   id: WeaponDisablerPractice
   description: A self-defense weapon that exhausts organic targets, weakening them until they collapse. This one has been undertuned for cadets making it mostly harmless.
   components:
   # <Trauma>
   - type: WeaponClass
-    class: NonLethal
+    class: MeleeWeapon # Arcane-Edit: class: NonLethal > class: MeleeWeapon
   # </Trauma>
   - type: Sprite
     sprite: Objects/Weapons/Guns/Battery/practice_disabler.rsi
@@ -735,7 +737,7 @@
 
 - type: entity
   name: taser
-  parent: [BaseWeaponBatterySmall, BaseSecurityContraband]
+  parent: [BaseWeaponBatterySmall, BaseSecurityContraband, BaseSidearmFlashlightMount] # Arcane-Edit-Edit
   id: WeaponTaser
   description: A low-capacity, energy-based stun gun used by security teams to subdue targets at close range.
   components:
@@ -790,7 +792,7 @@
 
 - type: entity
   name: antique laser pistol
-  parent: [BaseWeaponBatterySmall, BaseGrandTheftContraband]
+  parent: [BaseWeaponBatterySmall, BaseGrandTheftContraband, BaseSidearmFlashlightMount] # Arcane-Edit-Edit
   id: WeaponAntiqueLaser
   description: This is an antique laser pistol. All craftsmanship is of the highest quality. It is decorated with a mahogany grip and chrome filigree. The object menaces with spikes of energy. On the item is an image of a captain and a clown. The clown is dead. The captain is striking a heroic pose.
   components:
@@ -834,7 +836,7 @@
 
 - type: entity
   name: advanced laser pistol
-  parent: [BaseWeaponBatterySmall, BaseSecurityContraband]
+  parent: [BaseWeaponBatterySmall, BaseSecurityContraband, BaseSidearmFlashlightMount] # Arcane-Edit-Edit
   id: WeaponAdvancedLaser
   description: An experimental high-energy laser pistol with a self-charging nuclear battery.
   components:
@@ -875,7 +877,7 @@
 
 - type: entity
   name: C.H.I.M.P. handcannon
-  parent: [BaseWeaponBatterySmall, BaseScienceContraband]
+  parent: [BaseWeaponBatterySmall, BaseScienceContraband, BaseSidearmFlashlightMount] # Arcane-Edit
   id: WeaponPistolCHIMP
   description: Just because it's a little C.H.I.M.P. doesn't mean it can't punch like an A.P.E.
   components:
@@ -994,7 +996,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/energy_shotgun.rsi
   - type: Gun
-    fireRate: 1.25 # Trauma, was 2
+    fireRate: 2
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
   - type: BatteryAmmoProvider
@@ -1012,7 +1014,7 @@
     prototypes:
       - BulletLaserSpread
       - BulletLaserSpreadNarrow
-      - BulletDisablerSmgSpread
+      - BulletDisablerShotgunSpread # Arcane-Edit: BulletDisablerSmgSpread > BulletDisablerShotgunSpread
   - type: UserInterface
     interfaces:
       enum.AmmoSelectorUiKey.Key:
@@ -1036,7 +1038,7 @@
 
 - type: entity
   name: energy magnum
-  parent: [BaseWeaponBatterySmall, BaseGrandTheftContraband]
+  parent: [BaseWeaponBatterySmall, BaseGrandTheftContraband, BaseSidearmFlashlightMount] # Arcane-Edit-Edit
   id: WeaponEnergyMagnum
   description: A high powered self-charging energy pistol designed for elite security personnel. It has has three firing modes allowing for either high damage, window piercing, or non-lethal disabling.
   components:

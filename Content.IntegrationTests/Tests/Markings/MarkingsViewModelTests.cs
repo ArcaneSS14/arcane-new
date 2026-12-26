@@ -44,6 +44,14 @@ public sealed class MarkingsViewModelTests
     public ProtoId<SpeciesPrototype> TestSpecies = "Moth";
     public ProtoId<OrganCategoryPrototype> Head = "Head";
     public ProtoId<OrganCategoryPrototype> Torso = "Torso";
+    // Arcane-Start: use limit-1 Wings and limit-2 ArmLeft after restoring old Arcane Moth HeadTop (6) and Chest (8) limits
+    public ProtoId<OrganCategoryPrototype> Wings = "Wings";
+    public ProtoId<OrganCategoryPrototype> ArmLeft = "ArmLeft";
+    public ProtoId<MarkingPrototype> MothWingsUnderwing = "MothWingsUnderwing";
+    public ProtoId<MarkingPrototype> MothLArmCharred = "MothLArmCharred";
+    public ProtoId<MarkingPrototype> MothLArmDeathhead = "MothLArmDeathhead";
+    public ProtoId<MarkingPrototype> MothLArmFan = "MothLArmFan";
+    // Arcane-End
     public ProtoId<MarkingPrototype> MothAntennasCharred = "MothAntennasCharred";
     public ProtoId<MarkingPrototype> MothChestCharred = "MothChestCharred";
     public ProtoId<MarkingPrototype> MothChestDeathhead = "MothChestDeathhead";
@@ -80,25 +88,27 @@ public sealed class MarkingsViewModelTests
     [MarkingTest]
     public void MarkingSelection()
     {
-        Assert.That(Model.TrySelectMarking(Head, HumanoidVisualLayers.HeadTop, MothAntennasCharred), Is.True, "You should be able to select a marking in a limit-1 category if another marking is selected");
-        Assert.That(Model.SelectedMarkings(Head, HumanoidVisualLayers.HeadTop)!, Has.Count.EqualTo(1), "The markings model should respect the limits when selecting markings");
-        Assert.That(Model.SelectedMarkings(Head, HumanoidVisualLayers.HeadTop)![0].MarkingId, Is.EqualTo(MothAntennasCharred), "The markings model should have replaced the default marking with charred antennae");
+        // Arcane-Edit-Start: Moth HeadTop (6) and Chest (8) use restored Arcane limits; test limit-1 replace on Wings and limit-2 cap on ArmLeft
+        Assert.That(Model.TrySelectMarking(Wings, HumanoidVisualLayers.Wings, MothWingsUnderwing), Is.True, "You should be able to select a marking in a limit-1 category if another marking is selected");
+        Assert.That(Model.SelectedMarkings(Wings, HumanoidVisualLayers.Wings)!, Has.Count.EqualTo(1), "The markings model should respect the limits when selecting markings");
+        Assert.That(Model.SelectedMarkings(Wings, HumanoidVisualLayers.Wings)![0].MarkingId, Is.EqualTo(MothWingsUnderwing), "The markings model should have replaced the default marking with underwing");
 
-        Assert.That(Model.TrySelectMarking(Torso, HumanoidVisualLayers.Chest, MothChestCharred), Is.True);
-        Assert.That(Model.SelectedMarkings(Torso, HumanoidVisualLayers.Chest)!, Has.Count.EqualTo(1));
-        Assert.That(Model.SelectedMarkings(Torso, HumanoidVisualLayers.Chest)![0].MarkingId, Is.EqualTo(MothChestCharred));
+        Assert.That(Model.TrySelectMarking(ArmLeft, HumanoidVisualLayers.LArm, MothLArmCharred), Is.True);
+        Assert.That(Model.SelectedMarkings(ArmLeft, HumanoidVisualLayers.LArm)!, Has.Count.EqualTo(1));
+        Assert.That(Model.SelectedMarkings(ArmLeft, HumanoidVisualLayers.LArm)![0].MarkingId, Is.EqualTo(MothLArmCharred));
 
-        Assert.That(Model.TrySelectMarking(Torso, HumanoidVisualLayers.Chest, MothChestDeathhead), Is.True);
-        Assert.That(Model.SelectedMarkings(Torso, HumanoidVisualLayers.Chest)!, Has.Count.EqualTo(2));
-        Assert.That(Model.SelectedMarkings(Torso, HumanoidVisualLayers.Chest)![1].MarkingId, Is.EqualTo(MothChestDeathhead));
+        Assert.That(Model.TrySelectMarking(ArmLeft, HumanoidVisualLayers.LArm, MothLArmDeathhead), Is.True);
+        Assert.That(Model.SelectedMarkings(ArmLeft, HumanoidVisualLayers.LArm)!, Has.Count.EqualTo(2));
+        Assert.That(Model.SelectedMarkings(ArmLeft, HumanoidVisualLayers.LArm)![1].MarkingId, Is.EqualTo(MothLArmDeathhead));
 
-        Assert.That(Model.TrySelectMarking(Torso, HumanoidVisualLayers.Chest, MothChestFan), Is.False);
+        Assert.That(Model.TrySelectMarking(ArmLeft, HumanoidVisualLayers.LArm, MothLArmFan), Is.False);
         Assert.That(Model.TrySelectMarking(Head, HumanoidVisualLayers.HeadTop, LizardHornsCurled), Is.False);
 
         Model.EnforceLimits = false;
-        Assert.That(Model.TrySelectMarking(Torso, HumanoidVisualLayers.Chest, MothChestFan), Is.True);
-        Assert.That(Model.SelectedMarkings(Torso, HumanoidVisualLayers.Chest)!, Has.Count.EqualTo(3));
-        Assert.That(Model.SelectedMarkings(Torso, HumanoidVisualLayers.Chest)![2].MarkingId, Is.EqualTo(MothChestFan));
+        Assert.That(Model.TrySelectMarking(ArmLeft, HumanoidVisualLayers.LArm, MothLArmFan), Is.True);
+        Assert.That(Model.SelectedMarkings(ArmLeft, HumanoidVisualLayers.LArm)!, Has.Count.EqualTo(3));
+        Assert.That(Model.SelectedMarkings(ArmLeft, HumanoidVisualLayers.LArm)![2].MarkingId, Is.EqualTo(MothLArmFan));
+        // Arcane-Edit-End
     }
 
     [MarkingTest]
@@ -133,4 +143,44 @@ public sealed class MarkingsViewModelTests
 
         Assert.That(Model.SelectedMarkings(Head, HumanoidVisualLayers.HeadTop)![0].MarkingColors[0], Is.EqualTo(Color.AliceBlue));
     }
+
+    // Arcane-Start
+    [MarkingTest]
+    [TestCase("Human", "Head", HumanoidVisualLayers.HeadTop, "CatEars", true)]
+    [TestCase("Dwarf", "Head", HumanoidVisualLayers.HeadTop, "CatEars", true)]
+    [TestCase("Demon", "Head", HumanoidVisualLayers.HeadTop, "CatEars", true)]
+    [TestCase("IPC", "Head", HumanoidVisualLayers.HeadTop, "CatEars", true)]
+    [TestCase("Rodentia", "Head", HumanoidVisualLayers.HeadTop, "RodentiaHeadTopMouseEars2", true)]
+    [TestCase("Rodentia", "Tail", HumanoidVisualLayers.Tail, "RodentiaTailMouse2", true)]
+    [TestCase("Demon", "Head", HumanoidVisualLayers.HeadSide, "PiercingRightEar", true)]
+    [TestCase("Demon", "Head", HumanoidVisualLayers.HeadSide, "PiercingLeftEar", true)]
+    [TestCase("Demon", "Head", HumanoidVisualLayers.Head, "PiercingNose", true)]
+    [TestCase("Demon", "Torso", HumanoidVisualLayers.Chest, "PiercingPubis", true)]
+    [TestCase("Demon", "Torso", HumanoidVisualLayers.Chest, "PiercingNipples", true)]
+    [TestCase("Demon", "Torso", HumanoidVisualLayers.Chest, "PiercingBellybutton", true)]
+    [TestCase("Demon", "Eyes", HumanoidVisualLayers.Eyes, "TattooEyeRight", true)]
+    [TestCase("Demon", "Eyes", HumanoidVisualLayers.Eyes, "TattooEyeLeft", true)]
+    [TestCase("Human", "Eyes", HumanoidVisualLayers.Eyes, "TattooEyeRight", true)]
+    [TestCase("Human", "Eyes", HumanoidVisualLayers.Eyes, "TattooEyeLeft", true)]
+    [TestCase("Human", "Head", HumanoidVisualLayers.HeadSide, "PiercingRightEar", true)]
+    [TestCase("Human", "Head", HumanoidVisualLayers.HeadTop, "RodentiaHeadTopMouseEars2", false)]
+    [TestCase("Human", "Tail", HumanoidVisualLayers.Tail, "RodentiaTailMouse2", false)]
+    public void ArcaneMarkingsRemainSelectableAfterValidation(string species, string organ,
+        HumanoidVisualLayers layer, string marking, bool allowed)
+    {
+        var speciesId = new ProtoId<SpeciesPrototype>(species);
+        var organId = new ProtoId<OrganCategoryPrototype>(organ);
+        var markingId = new ProtoId<MarkingPrototype>(marking);
+        Assert.That(Manager.MarkingsByLayer(layer).ContainsKey(marking), Is.True, "The menu must list the marking in its intended layer.");
+        Model = new MarkingsViewModel
+        {
+            OrganData = Manager.GetMarkingData(speciesId),
+            OrganProfileData = Manager.GetProfileData(speciesId, Sex.Male, Color.White, Color.White),
+        };
+        Model.ValidateMarkings();
+        Assert.That(Model.TrySelectMarking(organId, layer, markingId), Is.EqualTo(allowed));
+        Model.ValidateMarkings();
+        Assert.That(Model.IsMarkingSelected(organId, layer, markingId), Is.EqualTo(allowed));
+    }
+    // Arcane-End
 }

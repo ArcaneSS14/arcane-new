@@ -9,12 +9,18 @@ using Content.Trauma.Common.Silicons.Borgs;
 using Content.Trauma.Shared.Body.Chips;
 using Content.Trauma.Shared.Knowledge.Components;
 using Content.Trauma.Shared.MartialArts.Components;
+// Arcane-Start
+using Content.Shared.Implants.Components;
+using Content.Trauma.Common.Knowledge.Components;
+using Content.Trauma.Shared.Silicons.Borgs;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
 public abstract partial class SharedKnowledgeSystem
 {
     [Dependency] private SharedEntityConditionsSystem _conditions = default!;
+    [Dependency] private BorgBrainRelaySystem _borgBrainRelay = default!; // Arcane
 
     private void InitializeOnWear()
     {
@@ -60,11 +66,26 @@ public abstract partial class SharedKnowledgeSystem
 
     [SubscribeLocalEvent]
     private void OnBrainInsertedIntoBorg(Entity<KnowledgeGrantOnWearComponent> ent, ref BrainInsertedIntoBorgEvent args)
-        => ApplyKnowledgeModifiers(args.Brain, ent);
+    // Arcane-Edit-Start
+    {
+        if (_borgBrainRelay.ResolveBrain(args.Brain) is { } brain)
+            ApplyKnowledgeModifiers(brain, ent);
+        RefreshBorgLanguages(ent.Owner);
+    }
+    // Arcane-Edit-End
 
     [SubscribeLocalEvent]
     private void OnBrainRemovedFromBorg(Entity<KnowledgeGrantOnWearComponent> ent, ref BrainRemovedFromBorgEvent args)
-        => RemoveKnowledgeModifiers(args.Brain, ent);
+    // Arcane-Edit-Start
+    {
+        if (_borgBrainRelay.ResolveBrain(args.Brain) is { } brain)
+        {
+            RemoveKnowledgeModifiers(brain, ent);
+            RefreshBorgLanguages(brain);
+        }
+        RefreshBorgLanguages(ent.Owner);
+    }
+    // Arcane-Edit-End
 
     [SubscribeLocalEvent]
     private void OnImplantImplanted(Entity<KnowledgeGrantOnWearComponent> ent, ref ImplantImplantedEvent args)
@@ -106,8 +127,10 @@ public abstract partial class SharedKnowledgeSystem
         {
             if (EnsureKnowledge(brain, id) is { } unit)
             {
-                unit.Comp.TemporaryLevel += level;
+                var wasDormant = IsDormantMartialArt(unit); // Arcane
+                unit.Comp.EquipmentLevel += level; // Arcane-Edit: unit.Comp.TemporaryLevel += level; > unit.Comp.EquipmentLevel += level;
                 Dirty(unit);
+                RefreshRetainedMartialArt(brain, unit, wasDormant); // Arcane
             }
         }
 
@@ -122,6 +145,8 @@ public abstract partial class SharedKnowledgeSystem
             }
         }*/
 
+        RefreshBorgLanguages(brain.Comp.Holder ?? wearer); // Arcane
+
         // Handle Blocks
         foreach (var id in ent.Comp.Blocked.Keys)
         {
@@ -133,6 +158,52 @@ public abstract partial class SharedKnowledgeSystem
             }
         }
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Restore the equipment part of knowledge from implants that never left this body.
+    /// Their applied state and the character's learned levels are not changed.
+    /// </summary>
+    private void RestoreRetainedImplantKnowledge(EntityUid wearer, bool transferMartialArts)
+    {
+        if (GetContainer(wearer) is not { } brain)
+            return;
+
+        RestoreRetainedImplantKnowledge(wearer, brain, transferMartialArts);
+        if (brain.Owner != wearer)
+            RestoreRetainedImplantKnowledge(brain.Owner, brain, transferMartialArts);
+
+        RefreshBorgLanguages(brain.Comp.Holder ?? wearer);
+    }
+
+    private void RestoreRetainedImplantKnowledge(EntityUid target, Entity<KnowledgeContainerComponent> brain,
+        bool transferMartialArts)
+    {
+        if (!TryComp<ImplantedComponent>(target, out var implants))
+            return;
+
+        foreach (var implant in implants.ImplantContainer.ContainedEntities)
+        {
+            if (!TryComp<KnowledgeGrantOnWearComponent>(implant, out var grant) || !grant.Applied)
+                continue;
+
+            foreach (var (id, level) in grant.Skills)
+            {
+                // Body-bound martial art units were not reset by the transfer.
+                if (!transferMartialArts && IsMartialArtPrototype(id))
+                    continue;
+
+                if (EnsureKnowledge(brain, id, popup: false) is not { } unit)
+                    continue;
+
+                var wasDormant = IsDormantMartialArt(unit);
+                unit.Comp.EquipmentLevel += level;
+                Dirty(unit);
+                RefreshRetainedMartialArt(brain, unit, wasDormant);
+            }
+        }
+    }
+    // Arcane-End
 
     private void RemoveKnowledgeModifiers(EntityUid wearer, Entity<KnowledgeGrantOnWearComponent> ent)
     {
@@ -148,10 +219,15 @@ public abstract partial class SharedKnowledgeSystem
             if (GetKnowledge(brain, id) is not { } unit)
                 continue;
 
-            unit.Comp.TemporaryLevel = Math.Max(0, unit.Comp.TemporaryLevel - level);
+            unit.Comp.EquipmentLevel -= level; // Arcane-Edit: unit.Comp.TemporaryLevel = Math.Max(0, unit.Comp.TemporaryLevel - level); > unit.Comp.EquipmentLevel -= level;
+            RefreshRetainedMartialArt(brain, unit); // Arcane
 
             // If they have no real levels and no more temp levels, clean up
-            if (unit.Comp.NetLevel <= 0)
+            // Arcane-Edit-Start
+            if (unit.Comp.Costs == null && unit.Comp.LearnedLevel == 0 &&
+                unit.Comp.Experience == 0 && unit.Comp.EquipmentLevel == 0 &&
+                unit.Comp.TemporaryLevel == 0 && unit.Comp.RoleBonus == 0 && unit.Comp.AntagBonus == 0)
+            // Arcane-Edit-End
                 RemoveKnowledge(brain, id);
             else
                 Dirty(unit);
@@ -170,6 +246,8 @@ public abstract partial class SharedKnowledgeSystem
             else
                 Dirty(unit);
         }*/
+
+        RefreshBorgLanguages(brain.Comp.Holder ?? wearer); // Arcane
 
         // Remove Blocks
         foreach (var id in ent.Comp.Blocked.Keys)
@@ -205,9 +283,12 @@ public abstract partial class SharedKnowledgeSystem
         {
             if (EnsureKnowledge(brain, id) is { } unit)
             {
-                unit.Comp.TemporaryLevel += level;
+                var wasDormant = IsDormantMartialArt(unit); // Arcane
+                unit.Comp.EquipmentLevel += level; // Arcane-Edit: unit.Comp.TemporaryLevel += level; > unit.Comp.EquipmentLevel += level;
                 Dirty(unit);
+                RefreshRetainedMartialArt(brain, unit, wasDormant); // Arcane
             }
         }
+        RefreshBorgLanguages(brain.Comp.Holder ?? user); // Arcane
     }
 }

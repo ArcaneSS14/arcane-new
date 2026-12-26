@@ -10,6 +10,7 @@ namespace Content.Shared.Damage.Events;
 public sealed class StaminaMeleeHitEvent : HandledEntityEventArgs
 {
     public bool WideSwing; // Trauma
+    public bool LightAttack; // Arcane
     /// <summary>
     /// List of hit stamina components.
     /// </summary>

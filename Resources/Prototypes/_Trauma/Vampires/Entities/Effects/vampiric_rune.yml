@@ -2,6 +2,7 @@
 
 - type: entity
   id: VampiricRune
+  name: vampiric rune # Arcane
   categories: [ HideSpawnMenu ]
   description: The marking of a vampire's blood... Usually, a sign that a lair has been manifested.
   components:

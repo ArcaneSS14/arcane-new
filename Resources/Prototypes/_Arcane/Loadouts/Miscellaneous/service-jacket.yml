@@ -1,0 +1,10 @@
+
+- type: loadout
+  id: ServiceJacketPatron
+  effects:
+  - !type:SponsorRequirementLoadoutEffect
+    roles:
+    - SponsorTier2
+    - AdminBenefit
+  equipment:
+    outerClothing: ClothingOuterServiceJacket

@@ -1,0 +1,12 @@
+- type: entity
+  id: MobPollyParrot
+  components:
+  - type: TTS
+    voice: Alchemist_dota_2
+
+- type: entity
+  id: MobSlimesPet
+  components:
+  - type: Icon
+    sprite: Mobs/Aliens/slimes.rsi
+    state: rainbow_baby_slime

@@ -4,6 +4,7 @@ using Content.Shared.Research.Prototypes;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
+using Content.Arcane.Common.Construction.Prototypes; // Arcane
 
 namespace Content.Shared.Lathe
 {
@@ -69,6 +70,15 @@ namespace Content.Shared.Lathe
         /// </summary>
         [ViewVariables]
         public ProtoId<LatheRecipePrototype>? CurrentRecipe;
+        // Arcane-Start
+        public EntityUid? CurrentRecipeActor;
+
+        /// <summary>
+        /// Retains each queued recipe's requester for production callbacks, such as document autofill.
+        /// </summary>
+        [DataField]
+        public bool TrackQueueActors;
+        // Arcane-End
 
         #region MachineUpgrading
         /// <summary>
@@ -82,6 +92,39 @@ namespace Content.Shared.Lathe
         /// </summary>
         [DataField, ViewVariables(VVAccess.ReadWrite), AutoNetworkedField]
         public float MaterialUseMultiplier = 1;
+
+        // Arcane-Start
+        [DataField, AutoNetworkedField]
+        public float FinalTimeMultiplier = 1;
+
+        [DataField, AutoNetworkedField]
+        public float FinalMaterialMultiplier = 1;
+
+        [DataField]
+        public ProtoId<MachinePartPrototype> MachinePartPrintSpeed = "Servo";
+
+        [DataField]
+        public float BaseMachinePartEfficiency = 1.2f;
+
+        [DataField]
+        public float MachinePartEfficiencyTierStep = 0.1f;
+
+        [DataField]
+        public float MachinePartEfficiencyExponent = 0.8f;
+
+        [DataField]
+        public float MinMachinePartEfficiency = 0.1f;
+
+        [DataField]
+        public ProtoId<MachinePartPrototype> MachinePartMaterialCapacity = "MatterBin";
+
+        [DataField]
+        public int MaterialStorageTierCapacityBonus = 3750;
+
+        [DataField]
+        public int? BaseStorageLimit;
+        // Arcane-End
+
         #endregion
     }
 
@@ -107,12 +150,17 @@ namespace Content.Shared.Lathe
         public ProtoId<LatheRecipePrototype> Recipe;
         public int ItemsPrinted;
         public int ItemsRequested;
+        // Arcane-Start
+        [NonSerialized]
+        public EntityUid? QueuedBy;
+        // Arcane-End
 
-        public LatheRecipeBatch(ProtoId<LatheRecipePrototype> recipe, int itemsPrinted, int itemsRequested)
+        public LatheRecipeBatch(ProtoId<LatheRecipePrototype> recipe, int itemsPrinted, int itemsRequested, EntityUid? queuedBy = null) // Arcane-Edit: No actor > Optional queue actor
         {
             Recipe = recipe;
             ItemsPrinted = itemsPrinted;
             ItemsRequested = itemsRequested;
+            QueuedBy = queuedBy; // Arcane
         }
     }
 
@@ -121,4 +169,9 @@ namespace Content.Shared.Lathe
     /// </summary>
     [ByRefEvent]
     public readonly record struct LatheStartPrintingEvent(LatheRecipePrototype Recipe);
+
+    // Arcane-Start
+    [ByRefEvent]
+    public readonly record struct LatheItemProducedEvent(EntityUid Result, EntityUid? Actor);
+    // Arcane-End
 }

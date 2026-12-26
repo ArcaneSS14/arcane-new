@@ -3,10 +3,10 @@
 # Glass
 materials-glass = glass
 materials-reinforced-glass = reinforced glass
-# <Trauma>
-materials-plasma-glass = glass-phoron
-materials-reinforced-plasma-glass = reinforced glass-phoron
-# </Trauma>
+# Arcane-Edit-Start: phoron > plasma
+materials-plasma-glass = plasma glass
+materials-reinforced-plasma-glass = reinforced plasma glass
+# Arcane-Edit-End
 materials-uranium-glass = uranium glass
 materials-reinforced-uranium-glass = reinforced uranium glass
 
@@ -21,8 +21,8 @@ materials-biomass = biomass
 materials-cardboard = cardboard
 materials-cloth = cloth
 materials-durathread = durathread
-# Trauma - plasma -> phoron
-materials-plasma = phoron
+# Arcane-Edit: phoron > plasma
+materials-plasma = plasma
 materials-plastic = plastic
 materials-wood = wood
 materials-paper = paper
@@ -42,8 +42,8 @@ materials-raw-iron = raw iron
 materials-raw-quartz = raw quartz
 materials-raw-gold = raw gold
 materials-raw-silver = raw silver
-# Trauma - plasma -> phoron
-materials-raw-plasma = raw phoron
+# Arcane-Edit: phoron > plasma
+materials-raw-plasma = raw plasma
 materials-raw-uranium = raw uranium
 materials-raw-bananium = raw bananium
 materials-raw-salt = raw salt

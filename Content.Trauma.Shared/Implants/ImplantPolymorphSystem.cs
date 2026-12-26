@@ -19,6 +19,11 @@ public sealed partial class ImplantPolymorphSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnPolymorphed(Entity<ImplantedComponent> ent, ref PolymorphedEvent args)
     {
+        // Arcane-Start
+        if (!args.TransferSubdermalImplants)
+            return;
+        // Arcane-End
+
         // copy it to prevent collection modification error
         var implants = new List<EntityUid>(ent.Comp.ImplantContainer.ContainedEntities);
         var target = args.NewEntity;

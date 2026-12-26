@@ -19,7 +19,6 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.EntityEffects;
 using Content.Shared.Examine;
-using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Friction;
@@ -52,7 +51,6 @@ using Content.Shared.Roles;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Speech.Components;
 using Content.Shared.Speech.EntitySystems;
-using Content.Shared.Speech.Muting;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
 using Content.Shared.Tag;
@@ -86,7 +84,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Trauma.Shared.Wizard;
 
-public abstract partial class SharedSpellsSystem : CommonSpellsSystem
+public abstract partial class SharedSpellsSystem : EntitySystem
 {
     #region Dependencies
 
@@ -150,22 +148,6 @@ public abstract partial class SharedSpellsSystem : CommonSpellsSystem
     private static readonly EntProtoId ClumsyWizard = "StatusEffectClumsyWizard";
     private static readonly EntProtoId BlurryVision = "StatusEffectBlurryVision";
     private static readonly EntProtoId MutedEffect = "StatusEffectMuted";
-
-    [SubscribeLocalEvent, SubscribeNetworkEvent]
-    private void OnSwapSecondaryTarget(SetSwapSecondaryTarget ev)
-    {
-        var action = GetEntity(ev.Action);
-        var target = GetEntity(ev.Target);
-
-        if (!TryComp(action, out SwapSpellComponent? swap))
-            return;
-
-        if (!swap.AllowSecondaryTarget)
-            return;
-
-        swap.SecondaryTarget = target;
-        Dirty(action, swap);
-    }
 
     #region Spells
 
@@ -915,7 +897,10 @@ public abstract partial class SharedSpellsSystem : CommonSpellsSystem
         var userXform = Transform(ev.Performer);
         var targetXform = Transform(ev.Target);
 
-        Swap(ev.Performer, userXform, ev.Target, targetXform, ev.Sound, ev.Effect);
+        // Arcane-Edit-Start
+        if (!Swap(ev.Performer, userXform, ev.Target, targetXform, ev.Sound, ev.Effect))
+            return;
+        // Arcane-Edit-End
 
         if (swap.SecondaryTarget != null && Exists(swap.SecondaryTarget) &&
             swap.SecondaryTarget.Value != ev.Target && swap.SecondaryTarget.Value != ev.Performer)
@@ -923,15 +908,16 @@ public abstract partial class SharedSpellsSystem : CommonSpellsSystem
             var secondaryTarget = swap.SecondaryTarget.Value;
             var secondaryTargetXform = Transform(secondaryTarget);
 
-            if (secondaryTargetXform.MapID == userXform.MapID &&
-                TransformSystem.InRange((ev.Performer, userXform), (secondaryTarget, secondaryTargetXform), ev.Range))
+            // Arcane-Edit-Start
+            if (secondaryTargetXform.MapID == userXform.MapID && !IsTouchSpellDenied(secondaryTarget) &&
+                TransformSystem.InRange((ev.Performer, userXform), (secondaryTarget, secondaryTargetXform), ev.Range) &&
+                (ev.ThroughWalls || _examine.InRangeUnOccluded(ev.Performer, secondaryTarget, ev.Range)))
+            // Arcane-Edit-End
                 Swap(secondaryTarget, secondaryTargetXform, ev.Target, targetXform, ev.Sound, ev.Effect, false);
         }
 
         swap.SecondaryTarget = null;
         Dirty(ev.Action, swap);
-        if (_net.IsServer)
-            RaiseNetworkEvent(new StopTargetingEvent(), ev.Performer); // Just in case
 
         ev.Handled = true;
     }
@@ -1117,7 +1103,7 @@ public abstract partial class SharedSpellsSystem : CommonSpellsSystem
 
     #region Helpers
 
-    public void Swap(EntityUid uid,
+    public bool Swap(EntityUid uid, // Arcane-Edit: void > bool
         TransformComponent xform,
         EntityUid otherUid,
         TransformComponent otherXform,
@@ -1125,31 +1111,46 @@ public abstract partial class SharedSpellsSystem : CommonSpellsSystem
         EntProtoId swapEffect,
         bool spawnSecondaryEffects = true)
     {
+        // Arcane-Start: Reject invalid positions before touching either entity.
+        if (uid == otherUid || TerminatingOrDeleted(uid) || TerminatingOrDeleted(otherUid) ||
+            Paused(uid) || Paused(otherUid) || xform.MapID == MapId.Nullspace || xform.MapID != otherXform.MapID ||
+            xform.Anchored || otherXform.Anchored || Container.IsEntityOrParentInContainer(uid) ||
+            Container.IsEntityOrParentInContainer(otherUid) || TransformSystem.IsParentOf(xform, otherUid) ||
+            TransformSystem.IsParentOf(otherXform, uid))
+            return false;
+
+        var origin = TransformSystem.GetMoverCoordinates(uid, xform);
+        var otherOrigin = TransformSystem.GetMoverCoordinates(otherUid, otherXform);
+        TransformSystem.SetCoordinates(uid, otherOrigin);
+        TransformSystem.SetCoordinates(otherUid, origin);
+        // Arcane-End
+
         _pulling.StopAllPulls(uid);
         _pulling.StopAllPulls(otherUid);
-        SpawnEffects(uid, xform);
+        SpawnEffects(uid, origin); // Arcane-Edit: Use the position before the swap
         if (spawnSecondaryEffects)
-            SpawnEffects(otherUid, otherXform);
-        TransformSystem.SwapPositions((uid, xform), (otherUid, otherXform));
+            SpawnEffects(otherUid, otherOrigin); // Arcane-Edit: Use the position before the swap
         Physics.WakeBody(uid);
         Physics.WakeBody(otherUid);
-        return;
+        return true; // Arcane-Edit: Report a completed swap
 
-        void SpawnEffects(EntityUid ent, TransformComponent transform)
+        void SpawnEffects(EntityUid ent, EntityCoordinates from) // Arcane-Edit: TransformComponent > EntityCoordinates
         {
             if (_net.IsClient)
                 return;
 
-            Audio.PlayPvs(swapSound, transform.Coordinates);
-            var effect = Spawn(swapEffect, transform.Coordinates);
+            // Arcane-Edit-Start
+            Audio.PlayPvs(swapSound, from);
+            var effect = Spawn(swapEffect, from);
+            // Arcane-Edit-End
             if (TryComp(effect, out TrailComponent? trail))
             {
-                trail.SpawnPosition = TransformSystem.GetWorldPosition(transform);
+                trail.SpawnPosition = TransformSystem.ToMapCoordinates(from).Position; // Arcane-Edit: Use the world position before the swap
                 trail.RenderedEntity = ent;
                 Dirty(effect, trail);
             }
 
-            TransformSystem.SetParent(effect, Transform(effect), ent, transform);
+            TransformSystem.SetParent(effect, Transform(effect), ent, Transform(ent)); // Arcane-Edit: Use the current transform after the swap
         }
     }
 
@@ -1226,7 +1227,7 @@ public abstract partial class SharedSpellsSystem : CommonSpellsSystem
         if (Hands.TryPickup(user, item, hand, false))
             return item;
 
-        PredictedQueueDel(item);
+        QueueDel(item);
         Actions.SetCooldown(action, TimeSpan.FromSeconds(0.5));
         return null;
     }
@@ -1272,6 +1273,11 @@ public abstract partial class SharedSpellsSystem : CommonSpellsSystem
         bool checkMobState,
         MapCoordinates? toCoords = null)
     {
+        // Arcane-Start
+        if (_net.IsClient)
+            return;
+        // Arcane-End
+
         if (target == null && toCoords == null)
             return;
 
@@ -1281,7 +1287,7 @@ public abstract partial class SharedSpellsSystem : CommonSpellsSystem
         if (direction == Vector2.Zero)
             return;
 
-        var projectile = PredictedSpawnAtPosition(proto, coords);
+        var projectile = Spawn(proto, coords); // Arcane-Edit: predicted copy > authoritative projectile
 
         _gun.ShootProjectile(projectile, direction, velocity, user, user, speed);
 
@@ -1356,6 +1362,11 @@ public abstract partial class SharedSpellsSystem : CommonSpellsSystem
 
     private void ShootSpellCards(SpellCardsEvent ev, EntProtoId proto)
     {
+        // Arcane-Start
+        if (_net.IsClient)
+            return;
+        // Arcane-End
+
         var targetMap = TransformSystem.ToMapCoordinates(ev.Target);
 
         var (_, mapCoords, spawnCoords, velocity) = GetProjectileData(ev.Performer);
@@ -1375,7 +1386,7 @@ public abstract partial class SharedSpellsSystem : CommonSpellsSystem
 
         for (var i = 0; i < ev.ProjectilesAmount; i++)
         {
-            var newUid = PredictedSpawnAtPosition(proto, spawnCoords);
+            var newUid = Spawn(proto, spawnCoords); // Arcane-Edit: predicted copy > authoritative projectile
             _gun.ShootProjectile(newUid, angles[i].ToVec(), velocity, ev.Performer, ev.Performer, ev.ProjectileSpeed);
 
             if (!TryComp(newUid, out PhysicsComponent? physics))
@@ -1455,15 +1466,4 @@ public abstract partial class SharedSpellsSystem : CommonSpellsSystem
         _randomTeleport.RandomTeleport(user, ev.Radius, user: user);
     }
     #endregion
-}
-
-[Serializable, NetSerializable]
-public sealed class StopTargetingEvent : EntityEventArgs;
-
-[Serializable, NetSerializable]
-public sealed class SetSwapSecondaryTarget(NetEntity action, NetEntity? target) : EntityEventArgs
-{
-    public NetEntity Action = action;
-
-    public NetEntity? Target = target;
 }

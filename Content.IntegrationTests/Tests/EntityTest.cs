@@ -14,6 +14,7 @@ using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.Manager.Attributes;
 using Robust.Shared.Spawners;
+using Content.Client.Animations; // Arcane
 
 namespace Content.IntegrationTests.Tests
 {
@@ -510,6 +511,14 @@ namespace Content.IntegrationTests.Tests
                 }
             });
             await pair.RunTicksSync(3);
+
+            // Arcane-Start
+            // Pickup clones expire after the client animation finishes, not when the server entity is deleted.
+            var client = pair.Client;
+            var pickupCleanupTicks = (client.Timing.TickRate + 1) / 2 + 2;
+            for (var i = 0; i < pickupCleanupTicks && client.EntMan.Count<EntityPickupAnimationComponent>() > 0; i++)
+                await pair.RunTicksSync(1);
+            // Arcane-End
         }
 
         private static string BuildDiffString(IEnumerable<EntityUid> oldEnts, IEnumerable<EntityUid> newEnts, IEntityManager entMan)

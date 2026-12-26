@@ -10,7 +10,12 @@ namespace Content.Shared.Localizations
         [Dependency] private ILocalizationManager _loc = default!;
 
         // If you want to change your codebase's language, do it here.
-        private const string Culture = "en-US";
+        public const string DefaultCulture = "ru-RU"; // Arcane-Edit: private Culture > shared content and client default
+
+        // Arcane-Start: register each loaded Fluent bundle once, including cultures selected at runtime.
+        private const string EnglishCulture = "en-US";
+        private readonly HashSet<string> _initializedCultures = new(StringComparer.OrdinalIgnoreCase);
+        // Arcane-End
 
         /// <summary>
         /// Custom format strings used for parsing and displaying minutes:seconds timespans.
@@ -23,34 +28,61 @@ namespace Content.Shared.Localizations
             @"mm"
         };
 
+        // Arcane-Edit-Start: register content functions for every culture loaded at runtime.
         public void Initialize()
         {
-            var culture = new CultureInfo(Culture);
+            var culture = CultureInfo.GetCultureInfo(DefaultCulture);
+            _loc.SetCulture(culture);
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            LoadCulture(culture);
 
-            _loc.LoadCulture(culture);
-            _loc.AddFunction(culture, "PRESSURE", FormatPressure);
-            _loc.AddFunction(culture, "POWERWATTS", FormatPowerWatts);
-            _loc.AddFunction(culture, "POWERJOULES", FormatPowerJoules);
-            // NOTE: ENERGYWATTHOURS() still takes a value in joules, but formats as watt-hours.
-            _loc.AddFunction(culture, "ENERGYWATTHOURS", FormatEnergyWattHours);
-            _loc.AddFunction(culture, "UNITS", FormatUnits);
-            _loc.AddFunction(culture, "TOSTRING", args => FormatToString(culture, args));
-            _loc.AddFunction(culture, "LOC", FormatLoc);
-            _loc.AddFunction(culture, "NATURALFIXED", FormatNaturalFixed);
-            _loc.AddFunction(culture, "NATURALPERCENT", FormatNaturalPercent);
-            _loc.AddFunction(culture, "PLAYTIME", FormatPlaytime);
+            var english = CultureInfo.GetCultureInfo(EnglishCulture);
+            if (!culture.Equals(english))
+            {
+                LoadCulture(english);
+                _loc.SetFallbackCulture(english);
+            }
+        }
 
+        public void LoadCulture(CultureInfo culture)
+        {
+            if (!_loc.HasCulture(culture))
+                _loc.LoadCulture(culture);
+
+            if (!_initializedCultures.Add(culture.Name))
+                return;
+
+            RegisterContentFunctions(culture);
 
             /*
              * The following language functions are specific to the english localization. When working on your own
              * localization you should NOT modify these, instead add new functions specific to your language/culture.
              * This ensures the english translations continue to work as expected when fallbacks are needed.
              */
-            var cultureEn = new CultureInfo("en-US");
+            if (!culture.Name.Equals(EnglishCulture, StringComparison.OrdinalIgnoreCase))
+                return;
 
-            _loc.AddFunction(cultureEn, "MAKEPLURAL", FormatMakePlural);
-            _loc.AddFunction(cultureEn, "MANY", FormatMany);
+            _loc.AddFunction(culture, "MAKEPLURAL", FormatMakePlural);
+            _loc.AddFunction(culture, "MANY", FormatMany);
         }
+        // Arcane-Edit-End
+
+        // Arcane-Start: both Fluent bundles must have the shared content functions.
+        private void RegisterContentFunctions(CultureInfo culture)
+        {
+            _loc.AddFunction(culture, "PRESSURE", FormatPressure);
+            _loc.AddFunction(culture, "POWERWATTS", FormatPowerWatts);
+            _loc.AddFunction(culture, "POWERJOULES", FormatPowerJoules);
+            // NOTE: ENERGYWATTHOURS() still takes a value in joules, but formats as watt-hours.
+            _loc.AddFunction(culture, "ENERGYWATTHOURS", FormatEnergyWattHours);
+            _loc.AddFunction(culture, "UNITS", args => FormatUnits(culture, args));
+            _loc.AddFunction(culture, "TOSTRING", args => FormatToString(culture, args));
+            _loc.AddFunction(culture, "LOC", FormatLoc);
+            _loc.AddFunction(culture, "NATURALFIXED", args => FormatNaturalFixed(culture, args));
+            _loc.AddFunction(culture, "NATURALPERCENT", args => FormatNaturalPercent(culture, args));
+            _loc.AddFunction(culture, "PLAYTIME", FormatPlaytime);
+        }
+        // Arcane-End
 
         private ILocValue FormatMany(LocArgs args)
         {
@@ -66,20 +98,20 @@ namespace Content.Shared.Localizations
             }
         }
 
-        private ILocValue FormatNaturalPercent(LocArgs args)
+        private ILocValue FormatNaturalPercent(CultureInfo culture, LocArgs args) // Arcane-Edit: (LocArgs args) > (CultureInfo culture, LocArgs args)
         {
             var number = ((LocValueNumber) args.Args[0]).Value * 100;
             var maxDecimals = (int)Math.Floor(((LocValueNumber) args.Args[1]).Value);
-            var formatter = (NumberFormatInfo)NumberFormatInfo.GetInstance(CultureInfo.GetCultureInfo(Culture)).Clone();
+            var formatter = (NumberFormatInfo)NumberFormatInfo.GetInstance(culture).Clone(); // Arcane-Edit: GetInstance(CultureInfo.GetCultureInfo(Culture)) > GetInstance(culture)
             formatter.NumberDecimalDigits = maxDecimals;
             return new LocValueString(string.Format(formatter, "{0:N}", number).TrimEnd('0').TrimEnd(char.Parse(formatter.NumberDecimalSeparator)) + "%");
         }
 
-        private ILocValue FormatNaturalFixed(LocArgs args)
+        private ILocValue FormatNaturalFixed(CultureInfo culture, LocArgs args) // Arcane-Edit: (LocArgs args) > (CultureInfo culture, LocArgs args)
         {
             var number = ((LocValueNumber) args.Args[0]).Value;
             var maxDecimals = (int)Math.Floor(((LocValueNumber) args.Args[1]).Value);
-            var formatter = (NumberFormatInfo)NumberFormatInfo.GetInstance(CultureInfo.GetCultureInfo(Culture)).Clone();
+            var formatter = (NumberFormatInfo)NumberFormatInfo.GetInstance(culture).Clone(); // Arcane-Edit: GetInstance(CultureInfo.GetCultureInfo(Culture)) > GetInstance(culture)
             formatter.NumberDecimalDigits = maxDecimals;
             return new LocValueString(string.Format(formatter, "{0:N}", number).TrimEnd('0').TrimEnd(char.Parse(formatter.NumberDecimalSeparator)));
         }
@@ -109,7 +141,7 @@ namespace Content.Shared.Localizations
 
         // TODO: allow fluent to take in lists of strings so this can be a format function like it should be.
         /// <summary>
-        /// Formats a list as per english grammar rules.
+        /// Formats a list using the active locale's conjunction. <!-- Arcane-Edit: English grammar > active locale conjunction -->
         /// </summary>
         public static string FormatList(List<string> list)
         {
@@ -117,13 +149,17 @@ namespace Content.Shared.Localizations
             {
                 <= 0 => string.Empty,
                 1 => list[0],
-                2 => $"{list[0]} and {list[1]}",
-                _ => $"{string.Join(", ", list.GetRange(0, list.Count - 1))}, and {list[^1]}"
+                // Arcane-Edit-Start: let the locale control the conjunction and punctuation.
+                2 => Loc.GetString("zzzz-fmt-list-and-pair", ("first", list[0]), ("last", list[1])),
+                _ => Loc.GetString("zzzz-fmt-list-and-end",
+                    ("head", string.Join(Loc.GetString("zzzz-fmt-list-separator"), list.GetRange(0, list.Count - 1))),
+                    ("last", list[^1]))
+                // Arcane-Edit-End
             };
         }
 
         /// <summary>
-        /// Formats a list as per english grammar rules, but uses or instead of and.
+        /// Formats a list of alternatives according to the active locale. <!-- Arcane-Edit: English grammar > active locale alternatives -->
         /// </summary>
         public static string FormatListToOr(List<string> list)
         {
@@ -131,8 +167,12 @@ namespace Content.Shared.Localizations
             {
                 <= 0 => string.Empty,
                 1 => list[0],
-                2 => $"{list[0]} or {list[1]}",
-                _ => $"{string.Join(", ", list.GetRange(0, list.Count - 1))}, or {list[^1]}"
+                // Arcane-Edit-Start: let the locale control the conjunction and punctuation.
+                2 => Loc.GetString("zzzz-fmt-list-or-pair", ("first", list[0]), ("last", list[1])),
+                _ => Loc.GetString("zzzz-fmt-list-or-end",
+                    ("head", string.Join(Loc.GetString("zzzz-fmt-list-separator"), list.GetRange(0, list.Count - 1))),
+                    ("last", list[^1]))
+                // Arcane-Edit-End
             };
         }
 
@@ -217,7 +257,7 @@ namespace Content.Shared.Localizations
             return FormatUnitsGeneric(args, "zzzz-fmt-energy-watt-hours", joules => joules * joulesToWattHours);
         }
 
-        private static ILocValue FormatUnits(LocArgs args)
+        private static ILocValue FormatUnits(CultureInfo culture, LocArgs args) // Arcane-Edit: format with the calling bundle culture.
         {
             if (!Units.Types.TryGetValue(((LocValueString) args.Args[0]).Value, out var ut))
                 throw new ArgumentException($"Unknown unit type {((LocValueString) args.Args[0]).Value}");
@@ -249,6 +289,7 @@ namespace Content.Shared.Localizations
             // https://docs.microsoft.com/en-us/dotnet/standard/base-types/composite-formatting#escaping-braces
             // Note that the closing brace isn't replaced so that format specifiers can be applied.
             var res = String.Format(
+                culture, // Arcane
                 fmtstr.Replace("{UNIT", "{" + $"{fargs.Length - 1}"),
                 fargs
             );

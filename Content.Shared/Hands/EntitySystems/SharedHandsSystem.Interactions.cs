@@ -126,7 +126,14 @@ public abstract partial class SharedHandsSystem : EntitySystem
                 if (virtEv.Cancelled) return false;
             }
             var activeHand = GetActiveHand(session.AttachedEntity.Value);
-            TryDrop(ent, activeHand!, coords); // Supress nullable, because if active hand has something, it exists.
+            // Arcane-Edit-Start
+            var initial = Transform(ent).Coordinates;
+            if (TryDrop(ent, activeHand!, coords) && activeItem is { } placed && !TerminatingOrDeleted(placed))
+            {
+                var placedEvent = new DeliberateItemPlacementEvent(ent, initial);
+                RaiseLocalEvent(placed, ref placedEvent);
+            }
+            // Arcane-Edit-End
             // Goobstation end
         }
 

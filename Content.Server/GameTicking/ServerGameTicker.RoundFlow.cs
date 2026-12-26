@@ -29,6 +29,8 @@ using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
 
+using Robust.Shared.Enums; // Arcane
+
 namespace Content.Server.GameTicking;
 
 public sealed partial class ServerGameTicker
@@ -53,6 +55,19 @@ public sealed partial class ServerGameTicker
     [ViewVariables]
     private bool _startingRound;
 
+    // Arcane-Start
+    /// <summary>
+    /// The round-start procedure has begun, but the lobby run level may not have changed yet.
+    /// </summary>
+    public bool IsStartingRound => _startingRound;
+    // Arcane-End
+
+    // Arcane-Start
+    private readonly Queue<string> _playedMapVoteHistory = new(2);
+    private string? _loadedMapForVote;
+    internal IReadOnlyCollection<string> PlayedMapVoteHistory => _playedMapVoteHistory;
+    // Arcane-End
+
     private RoundEndMessageEvent.RoundEndPlayerInfo[]? _replayRoundPlayerInfo;
 
     private string? _replayRoundText;
@@ -64,6 +79,7 @@ public sealed partial class ServerGameTicker
     public bool CanUpdateMap()
     {
         return RunLevel == GameRunLevel.PreRoundLobby &&
+               !Map.MapExists(DefaultMap) && // Arcane
                _roundStartTime - RoundPreloadTime > Timing.CurTime;
     }
 
@@ -109,13 +125,14 @@ public sealed partial class ServerGameTicker
         {
             var msg = Loc.GetString("game-ticker-start-round-invalid-map",
                 ("map", mainStationMap.MapName),
-                ("mode", Loc.GetString(CurrentPreset.ModeTitle)));
+                ("mode", Loc.GetString((PublicPreset ?? CurrentPreset).ModeTitle))); // Arcane-Edit: Use the public preset title
             Log.Debug(msg);
             SendServerMessage(msg);
         }
 
         // Let game rules dictate what maps we should load.
         RaiseLocalEvent(new LoadingMapsEvent(maps));
+        _loadedMapForVote = null; // Arcane
 
         if (maps.Count == 0)
         {
@@ -130,7 +147,10 @@ public sealed partial class ServerGameTicker
             DebugTools.Assert(!Map.IsInitialized(mapId));
 
             if (i == 0)
+            {
                 DefaultMap = mapId;
+                _loadedMapForVote = maps[i].ID; // Arcane
+            }
         }
     }
 
@@ -306,7 +326,7 @@ public sealed partial class ServerGameTicker
             if (LobbyEnabled && status == PlayerGameStatus.NotReadyToPlay)
                 continue;
 
-            if (!_playerManager.TryGetSessionById(userId, out _))
+            if (!_playerManager.TryGetSessionById(userId, out var session) || session.Status != SessionStatus.InGame) // Arcane-Edit: connected session > admitted session
                 continue;
 
             total++;
@@ -345,7 +365,7 @@ public sealed partial class ServerGameTicker
             if (LobbyEnabled && status != PlayerGameStatus.ReadyToPlay)
                 continue;
 
-            if (!_playerManager.TryGetSessionById(userId, out var session))
+            if (!_playerManager.TryGetSessionById(userId, out var session) || session.Status != SessionStatus.InGame) // Arcane-Edit: session lookup > admitted session lookup
                 continue;
 
             if (autoDeAdmin && _adminManager.IsAdmin(session))
@@ -358,9 +378,9 @@ public sealed partial class ServerGameTicker
 
             readyPlayers.Add(session);
             HumanoidCharacterProfile profile;
-            if (_prefsManager.TryGetCachedPreferences(userId, out var preferences))
+            if (_prefsManager.TryGetCachedPreferences(userId, out _)) // Arcane-Edit: Validate the cached profile below
             {
-                profile = preferences.SelectedCharacter;
+                profile = _prefsManager.GetValidatedSelectedCharacter(session); // Arcane-Edit: Revalidate permissions at spawn
             }
             else
             {
@@ -380,7 +400,14 @@ public sealed partial class ServerGameTicker
         // applies to players who didn't ready up
         UpdateInfoText();
 
-        StartGamePresetRules();
+        // Arcane-Edit-Start: Recheck population after preload before any rule can activate.
+        var connectedPlayers = _playerManager.PlayerCount;
+        var populationRejected = !force && !CanStartSecretPlusPreset(CurrentPreset, connectedPlayers);
+        if (!populationRejected)
+            StartGamePresetRules();
+        else
+            Log.Info($"Preset '{CurrentPreset?.ID}' failed its population or recent-round requirements with {connectedPlayers} connected players.");
+        // Arcane-Edit-End
 
         RoundLengthMetric.Set(0);
 
@@ -389,7 +416,7 @@ public sealed partial class ServerGameTicker
 
         var origReadyPlayers = readyPlayers.ToArray();
 
-        if (!StartPreset(origReadyPlayers, force))
+        if (!StartPreset(origReadyPlayers, force, populationRejected)) // Arcane-Edit: Apply the pre-activation population result.
         {
             _startingRound = false;
             return;
@@ -401,6 +428,15 @@ public sealed partial class ServerGameTicker
         SpawnPlayers(readyPlayers, readyPlayerProfiles, force);
 
         _roundStartDateTime = DateTime.UtcNow;
+        // Arcane-Start
+        if (_loadedMapForVote is { } playedMap)
+        {
+            if (_playedMapVoteHistory.Count == 2)
+                _playedMapVoteHistory.Dequeue();
+
+            _playedMapVoteHistory.Enqueue(playedMap);
+        }
+        // Arcane-End
         RunLevel = GameRunLevel.InRound;
 
         RoundStartTimeSpan = Timing.CurTime;
@@ -653,7 +689,7 @@ public sealed partial class ServerGameTicker
         }
         else
         {
-            if (_playerManager.PlayerCount == 0)
+            if (GetAdmittedPlayerCount() == 0) // Arcane-Edit: connections > admitted players
                 _roundStartCountdownHasNotStartedYetDueToNoPlayers = true;
             else
                 _roundStartTime = Timing.CurTime + LobbyDuration;
@@ -693,6 +729,10 @@ public sealed partial class ServerGameTicker
         // Move everybody currently in the server to lobby.
         foreach (var player in _playerManager.Sessions)
         {
+            // Arcane-Start
+            if (player.Status != SessionStatus.InGame)
+                continue;
+            // Arcane-End
             PlayerJoinLobby(player);
         }
 
@@ -727,6 +767,7 @@ public sealed partial class ServerGameTicker
 
         // Clear up any game rules.
         CurrentPreset = null;
+        _activePublicPreset = null; // Arcane
 
         AllRoundGameRules.Clear();
 
@@ -734,6 +775,10 @@ public sealed partial class ServerGameTicker
         _playerGameStatuses.Clear();
         foreach (var session in _playerManager.Sessions)
         {
+            // Arcane-Start
+            if (session.Status != SessionStatus.InGame)
+                continue;
+            // Arcane-End
             _playerGameStatuses[session.UserId] = LobbyEnabled ? PlayerGameStatus.NotReadyToPlay : PlayerGameStatus.ReadyToPlay;
         }
     }
@@ -808,7 +853,11 @@ public sealed partial class ServerGameTicker
                 return;
 
             var mapName = _gameMapManager.GetSelectedMap()?.MapName ?? Loc.GetString("discord-round-notifications-unknown-map");
-            var content = Loc.GetString("discord-round-notifications-started", ("id", RoundId), ("map", mapName));
+            // Arcane-Edit-Start: Show the game mode (decoy title for secret modes, like the lobby)
+            var preset = PublicPreset; // Arcane-Edit: Use the active round disguise until the round ends
+            var gameMode = preset != null ? Loc.GetString(preset.ModeTitle) : Loc.GetString("discord-round-notifications-unknown-gamemode");
+            var content = Loc.GetString("discord-round-notifications-started-gamemode", ("id", RoundId), ("map", mapName), ("mode", gameMode));
+            // Arcane-Edit-End
 
             var payload = new WebhookPayload { Content = content };
 

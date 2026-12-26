@@ -5,12 +5,13 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared.PDA
 {
-    [RegisterComponent, NetworkedComponent]
+    [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true, fieldDeltas: true)] // Arcane-Edit: Replicate the handset orientation independently of active cartridge UI state
     public sealed partial class PdaComponent : Component
     {
         public const string PdaIdSlotId = "PDA-id";
         public const string PdaPenSlotId = "PDA-pen";
         public const string PdaPaiSlotId = "PDA-pai";
+        public const string PdaPaperSlotId = "PDA-paper"; // Arcane
 
         [DataField]
         public ItemSlot IdSlot = new();
@@ -19,6 +20,23 @@ namespace Content.Shared.PDA
         public ItemSlot PenSlot = new();
         [DataField]
         public ItemSlot PaiSlot = new();
+        // Arcane-Start
+        [DataField]
+        public ItemSlot? PaperSlot;
+        // Arcane-End
+
+        // Arcane-Start
+        /// <summary>
+        /// Whether this physical PDA is in landscape orientation.
+        /// </summary>
+        [DataField, AutoNetworkedField]
+        public bool Landscape;
+
+        /// <summary>
+        /// Earliest server time at which this PDA may be rotated again.
+        /// </summary>
+        public TimeSpan NextRotationAt;
+        // Arcane-End
 
         // Really this should just be using ItemSlot.StartingItem. However, seeing as we have so many different starting
         // PDA's and no nice way to inherit the other fields from the ItemSlot data definition, this makes the yaml much

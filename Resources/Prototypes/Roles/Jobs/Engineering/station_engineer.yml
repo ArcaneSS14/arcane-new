@@ -21,7 +21,7 @@
 - type: startingGear
   id: StationEngineerGear
   equipment:
-    eyes: ClothingEyesGlassesMeson
+    # eyes: ClothingEyesGlassesMeson # Arcane-Edit: Selected by StationEngineerEyes loadout
     belt: ClothingBeltUtilityEngineering
     ears: ClothingHeadsetEngineering
   #storage:

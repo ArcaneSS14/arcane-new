@@ -7,6 +7,7 @@ using Content.Shared.Item;
 using Content.Shared.Popups;
 using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
+using Content.Shared.UserInterface; // Arcane
 
 namespace Content.Shared.Ghost.Systems;
 
@@ -42,7 +43,7 @@ public abstract partial class SharedGhostSystem : EntitySystem
 
     private void OnAttemptInteract(Entity<GhostComponent> ent, ref InteractionAttemptEvent args)
     {
-        if (!ent.Comp.CanGhostInteract)
+        if (!ent.Comp.CanGhostInteract && !(ent.Comp.CanGhostOpenUI && HasComp<ActivatableUIComponent>(args.Target))) // Arcane-Edit: !CanGhostInteract > also allow activatable UIs, BUI messages stay blocked
             args.Cancelled = true;
     }
 
@@ -124,6 +125,7 @@ public abstract partial class SharedGhostSystem : EntitySystem
 [Serializable, NetSerializable]
 public sealed class GhostWarpsRequestEvent : EntityEventArgs
 {
+    public int RequestId { get; init; } // Arcane
 }
 
 /// <summary>
@@ -168,6 +170,8 @@ public sealed class GhostWarpsResponseEvent : EntityEventArgs
     {
         Warps = warps;
     }
+
+    public int RequestId { get; init; } // Arcane
 
     /// <summary>
     /// A list of warp points.

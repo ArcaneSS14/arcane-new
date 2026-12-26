@@ -102,13 +102,20 @@ public sealed partial class BlobCoreActionSystem : EntitySystem
             return;
 
         var placing = ProtoMan.Index(GrowthTile);
-        var cost = placing.Cost;
+        // Arcane-Start
+        var cost = _core.GetTileCost(core.Comp, GrowthTile);
         if (targetTileEmpty)
         {
-            // 2.5x
-            cost *= 5;
-            cost /= 2;
+            var chem = ProtoMan.Index(core.Comp.CurrentChem);
+            if (chem.SpaceGrowthCost is { } spaceCost)
+                cost = spaceCost;
+            else
+            {
+                cost *= 5;
+                cost /= 2;
+            }
         }
+        // Arcane-End
 
         if (!_core.TryUseAbility(core.AsNullable(), cost, location))
             return;
@@ -147,7 +154,10 @@ public sealed partial class BlobCoreActionSystem : EntitySystem
         {
             foreach (var ent in _map.GetAnchoredEntities(grid, grid, indices))
             {
-                if (_tileQuery.CompOrNull(ent)?.Core == core)
+                // Arcane-Edit-Start: Do not attack or expand from a tile queued for removal.
+                if (_tileQuery.CompOrNull(ent)?.Core == core
+                    && !TerminatingOrDeleted(ent) && !EntityManager.IsQueuedForDeletion(ent))
+                // Arcane-Edit-End
                     return ent;
             }
         }
@@ -181,8 +191,10 @@ public sealed partial class BlobCoreActionSystem : EntitySystem
         if (args.Target == ent.Owner)
             return;
 
+        // Arcane-Edit-Start: Ignore stale observers or cores awaiting deletion.
         if (ent.Comp.Core is not { } core ||
-            !_coreQuery.TryComp(core, out var coreComp))
+            !_coreQuery.TryComp(core, out var coreComp) || !_core.IsCoreObserver((core, coreComp), ent))
+        // Arcane-Edit-End
             return;
 
         var now = _timing.CurTime;

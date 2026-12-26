@@ -1,6 +1,8 @@
 using Robust.Shared.Serialization;
 using Content.Shared.MassMedia.Systems;
 
+using Content.Shared._Arcane.MassMedia; // Arcane
+
 namespace Content.Shared.CartridgeLoader.Cartridges;
 
 [Serializable, NetSerializable]
@@ -10,6 +12,7 @@ public sealed class NewsReaderBoundUserInterfaceState : BoundUserInterfaceState
     public int TargetNum;
     public int TotalNum;
     public bool NotificationOn;
+    public NewsReaderArticleSummary[] Articles = []; // Arcane
 
     public NewsReaderBoundUserInterfaceState(NewsArticle article, int targetNum, int totalNum, bool notificationOn)
     {

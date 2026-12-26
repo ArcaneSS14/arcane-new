@@ -26,7 +26,7 @@
   equipment:
     eyes: ClothingEyesGlassesSecurity
     ears: ClothingHeadsetSecurity
-    pocket1: WeaponPistolMk58
+    # Arcane-Edit: Pocket1 sidearm is supplied by SecuritySidearmArcane.
   storage:
     back:
     - Flash

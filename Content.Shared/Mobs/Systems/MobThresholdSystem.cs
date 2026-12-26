@@ -364,7 +364,13 @@ public sealed partial class MobThresholdSystem : EntitySystem
             return;
 
         if (mobState.CurrentState != MobState.Dead || thresholds.AllowRevives)
-            _mobStateSystem.ChangeMobState(target, newState, mobState, origin);
+        // Arcane-Edit-Start: allow installed hardware to adjust the threshold state before its side effects.
+        {
+            var thresholdState = new MobThresholdStateEvent(newState);
+            RaiseLocalEvent(target, ref thresholdState);
+            _mobStateSystem.ChangeMobState(target, thresholdState.State, mobState, origin);
+        }
+        // Arcane-Edit-End
     }
 
     private void UpdateAlerts(EntityUid target, MobState currentMobState, MobThresholdsComponent? threshold = null,
@@ -439,7 +445,7 @@ public sealed partial class MobThresholdSystem : EntitySystem
         UpdateAllEffects((target, thresholds, mobState, damageable), mobState.CurrentState);
     }
 
-    private void MobThresholdShutdown(EntityUid target, MobThresholdsComponent component, ComponentShutdown args)
+    private void MobThresholdShutdown(EntityUid target, MobThresholdsComponent component, ref ComponentShutdown args)
     {
         if (component.TriggersAlerts)
             _alerts.ClearAlertCategory(target, component.HealthAlertCategory);

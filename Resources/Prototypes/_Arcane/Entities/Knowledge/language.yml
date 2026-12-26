@@ -1,4 +1,25 @@
 - type: entity
+  parent: [BaseLanguageKnowledge]
+  id: LanguageCorporateCodespeak
+  components:
+  - type: LanguageKnowledge
+    languageId: CorporateCodespeak
+
+- type: entity
+  parent: BaseLanguageKnowledge
+  id: LanguageCorporateVeya
+  components:
+  - type: LanguageKnowledge
+    languageId: CorporateVeya
+
+- type: entity
+  parent: BaseLanguageKnowledge
+  id: LanguageOldFastCodes
+  components:
+  - type: LanguageKnowledge
+    languageId: OldFastCodes
+
+- type: entity
   parent: BaseLanguageKnowledge
   id: LanguageMarish
   components:
@@ -32,3 +53,24 @@
   components:
   - type: LanguageKnowledge
     languageId: Hydraspeak
+
+- type: entity
+  parent: BaseLanguageKnowledge
+  id: LanguageDwarvish
+  components:
+  - type: LanguageKnowledge
+    languageId: Dwarvish
+
+- type: entity
+  parent: BaseLanguageKnowledge
+  id: LanguageKarshan
+  components:
+  - type: LanguageKnowledge
+    languageId: Karshan
+
+- type: entity
+  parent: [BaseLanguageKnowledge]
+  id: LanguageMiliran
+  components:
+  - type: LanguageKnowledge
+    languageId: Miliran

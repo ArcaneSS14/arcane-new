@@ -10,28 +10,19 @@ namespace Content.Trauma.Shared.Knowledge.Systems;
 /// </summary>
 public abstract partial class SharedKnowledgeSystem
 {
+    /* // Arcane-Edit-Start
     private List<EntProtoId> _invalid = new();
 
+    */ // Arcane-Edit-End
     public override void EnsureProfileValid([ForbidLiteral] ProtoId<KnowledgeProfilePrototype> parentId, ref KnowledgeProfile profile)
     {
-        if (!SkillsEnabled)
-            return;
+        // Arcane-Edit-Start
+        var selections = new Dictionary<string, int>();
+        foreach (var (id, level) in profile.Mastery)
+            selections[id.Id] = level;
+        // Arcane-Edit-End
 
-        var parent = ProtoMan.Index(parentId);
-
-        _invalid.Clear();
-        foreach (var (id, mastery) in profile.Mastery)
-        {
-            // remove any masteries that go out of bounds when added to the parent, or if their skill is invalid/cant be bought
-            var net = mastery + parent.Profile.Mastery.GetValueOrDefault(id);
-            if (net < 0 || SkillCost(id, net) == null)
-                _invalid.Add(id);
-        }
-
-        foreach (var id in _invalid)
-        {
-            profile.Mastery.Remove(id);
-        }
+        profile = KnowledgeProfile.Verify(selections, ProtoMan, Factory); // Arcane-Edit: Verify(selections, ProtoMan) > Verify(selections, ProtoMan, Factory)
     }
 
     public override void ApplyProfile(EntityUid target, [ForbidLiteral] ProtoId<KnowledgeProfilePrototype> parentId, KnowledgeProfile profile)
@@ -72,8 +63,13 @@ public abstract partial class SharedKnowledgeSystem
 
         foreach (var (id, mastery) in profile.Mastery)
         {
-            if (SkillCost(id, mastery) is not { } cost || points < cost)
-                return; // were done here, outdated profile in DB
+            // Arcane-Edit-Start: a removed choice in an old profile must not discard the remaining choices
+            if (SkillCost(id, mastery) is not { } cost)
+                continue;
+
+            if (points < cost)
+                return;
+            // Arcane-Edit-End
 
             if (RaiseMastery(ent, id, mastery, popup: false) == null)
             {

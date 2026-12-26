@@ -11,17 +11,20 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <BoxContainer xmlns="https://spacestation14.io"
+              xmlns:roles="clr-namespace:Content.Client.UserInterface.Systems.Ghost.Controls.Roles"
               Orientation="Horizontal"
               HorizontalAlignment="Stretch">
-    <Button Name="RequestButton"
+    <!-- Arcane-Edit-Start: share the browser colors while keeping the open-ended action shapes. -->
+    <roles:GhostRoleActionButton Name="RequestButton"
             Access="Public"
             Text="{Loc 'ghost-roles-window-request-role-button'}"
             StyleClasses="OpenRight"
             HorizontalExpand="True"
             SizeFlagsStretchRatio="3"/>
-    <Button Name="FollowButton"
+    <roles:GhostRoleActionButton Name="FollowButton"
             Access="Public"
             Text="{Loc 'ghost-roles-window-follow-role-button'}"
             StyleClasses="OpenLeft"
             HorizontalExpand="True"/>
+    <!-- Arcane-Edit-End -->
 </BoxContainer>

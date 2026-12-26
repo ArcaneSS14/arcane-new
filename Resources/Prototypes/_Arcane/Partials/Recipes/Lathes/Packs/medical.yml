@@ -1,0 +1,10 @@
+- type: latheRecipePack
+  id: Chemistry
+  recipes:
+  - XLargeBeaker
+  - MetamaterialBeaker
+
+- type: latheRecipePack
+  id: MedicalBoardsStatic
+  recipes:
+  - NanoChemCircuitboard

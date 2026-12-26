@@ -103,6 +103,11 @@ public sealed partial class MoveToOperator : HTNOperator, IHtnConditionalShutdow
             !_entManager.TryGetComponent<PhysicsComponent>(owner, out var body))
             return (false, null);
 
+        // Arcane-Start
+        if (!IsValidTarget(owner, xform, targetCoordinates))
+            return (false, null);
+        // Arcane-End
+
         // Goobstation - check if we or target are offgrid or on different grids
         var doDirectMove = !_entManager.TryGetComponent<MapGridComponent>(xform.GridUid, out var ownerGrid) ||
                       !_entManager.TryGetComponent<MapGridComponent>(_transform.GetGrid(targetCoordinates), out var targetGrid) ||
@@ -137,6 +142,11 @@ public sealed partial class MoveToOperator : HTNOperator, IHtnConditionalShutdow
                 cancelToken,
                 _pathfind.GetFlags(blackboard));
 
+            // Arcane-Start: planning yields while food, puddles and their maps can disappear
+            if (!IsValidTarget(owner, xform, targetCoordinates))
+                return (false, null);
+            // Arcane-End
+
             if (path.Result != PathResult.Path)
             {
                 return (false, null);
@@ -167,15 +177,20 @@ public sealed partial class MoveToOperator : HTNOperator, IHtnConditionalShutdow
 
         // Need to remove the planning value for execution.
         blackboard.Remove<EntityCoordinates>(NPCBlackboard.OwnerCoordinates);
-        var targetCoordinates = blackboard.GetValue<EntityCoordinates>(TargetKey);
         var uid = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
-        // <Trauma> - better error than shitty mapcoords one
-        if (_entManager.Deleted(targetCoordinates.EntityId))
+        // Arcane-Edit-Start: an invalidated plan must not inherit an older steering task
+        if (!blackboard.TryGetValue<EntityCoordinates>(TargetKey, out var targetCoordinates, _entManager)
+            || !_entManager.TryGetComponent<TransformComponent>(uid, out var xform)
+            || !IsValidTarget(uid, xform, targetCoordinates))
         {
-            _log.GetSawmill("npc").Error($"{_entManager.ToPrettyString(uid)} tried to move towards invalid coordinates {targetCoordinates} ({TargetKey})");
+            _log.GetSawmill("npc").Debug($"Move target invalidated for {_entManager.ToPrettyString(uid)} ({TargetKey})");
+            _steering.Unregister(uid);
+            blackboard.Remove<EntityCoordinates>(TargetKey);
+            blackboard.Remove<PathResultEvent>(PathfindKey);
+            blackboard.Remove<bool>(DirectMoveTargetKey);
             return;
         }
-        // </Trauma>
+        // Arcane-Edit-End
 
         // Re-use the path we may have if applicable.
         var comp = _steering.Register(uid, targetCoordinates);
@@ -229,6 +244,19 @@ public sealed partial class MoveToOperator : HTNOperator, IHtnConditionalShutdow
             _ => throw new ArgumentOutOfRangeException()
         };
     }
+
+    // Arcane-Start
+    private bool IsValidTarget(EntityUid owner, TransformComponent ownerXform, EntityCoordinates coordinates)
+    {
+        return _entManager.TryGetComponent<MetaDataComponent>(owner, out var ownerMeta)
+            && ownerMeta.EntityLifeStage < EntityLifeStage.Terminating
+            && coordinates.IsValid(_entManager)
+            && _entManager.TryGetComponent<MetaDataComponent>(coordinates.EntityId, out var targetMeta)
+            && targetMeta.EntityLifeStage < EntityLifeStage.Terminating
+            && ownerXform.MapID != MapId.Nullspace
+            && _transform.GetMapId(coordinates) == ownerXform.MapID;
+    }
+    // Arcane-End
 
     public void ConditionalShutdown(NPCBlackboard blackboard)
     {

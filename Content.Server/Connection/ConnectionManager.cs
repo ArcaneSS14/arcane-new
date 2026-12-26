@@ -19,6 +19,10 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
+using Content.Arcane.Common.Sponsors;
+
+using Content.Goobstation.Common.CCVar; // Arcane
+
 /*
  * TODO: Remove baby jail code once a more mature gateway process is established. This code is only being issued as a stopgap to help with potential tiding in the immediate future.
  */
@@ -29,6 +33,9 @@ namespace Content.Server.Connection
     {
         void Initialize();
         void PostInit();
+
+        /// <summary>Checks existing Trauma soft-cap exemptions. Other connection checks still apply.</summary>
+        Task<bool> HasPrivilegedJoin(NetUserId user); // Arcane
 
         /// <summary>
         /// Temporarily allow a user to bypass regular connection requirements.
@@ -63,6 +70,7 @@ namespace Content.Server.Connection
         [Dependency] private IHttpClientHolder _http = default!;
         [Dependency] private IAdminManager _adminManager = default!;
         [Dependency] private IEntityManager _entityManager = default!;
+        private ISharedSponsorsManager? _sponsorsMgr; // Arcane
 
         private ServerGameTicker? _ticker;
 
@@ -80,6 +88,8 @@ namespace Content.Server.Connection
             _sawmill = _logManager.GetSawmill("connections");
 
             _ipintel = new IPIntel.IPIntel(new IPIntelApi(_http, _cfg), _db, _cfg, _logManager, _chatManager, _gameTiming);
+
+            IoCManager.Instance!.TryResolveType(out _sponsorsMgr); // Arcane
 
             _netMgr.Connecting += NetMgrOnConnecting;
             _netMgr.AssignUserIdCallback = AssignUserIdCallback;
@@ -144,13 +154,13 @@ namespace Content.Server.Connection
 
             if (deny != null)
             {
-                var (reason, msg, banHits) = deny.Value;
+                var (reason, msg, banHits, extraProperties) = deny.Value; // Arcane-Edit: include optional structured deny properties
 
                 var id = await _db.AddConnectionLogAsync(userId, e.UserName, addr, hwid, trust, reason, serverId);
                 if (banHits is { Count: > 0 })
                     await _db.AddServerBanHitsAsync(id, banHits);
 
-                var properties = new Dictionary<string, object>();
+                var properties = extraProperties ?? new Dictionary<string, object>(); // Arcane-Edit: new Dictionary<string, object>() > extraProperties ?? new Dictionary<string, object>()
                 if (reason == ConnectionDenyReason.Full)
                     properties["delay"] = _cfg.GetCVar(CCVars.GameServerFullReconnectDelay);
 
@@ -207,7 +217,7 @@ namespace Content.Server.Connection
          * TODO: Jesus H Christ what is this utter mess of a function
          * TODO: Break this apart into is constituent steps.
          */
-        private async Task<(ConnectionDenyReason, string, List<BanDef>? bansHit)?> ShouldDeny(
+        private async Task<(ConnectionDenyReason, string, List<BanDef>? bansHit, Dictionary<string, object>? properties)?> ShouldDeny( // Arcane-Edit: return optional deny properties
             NetConnectingArgs e)
         {
             // Check if banned.
@@ -225,7 +235,7 @@ namespace Content.Server.Connection
 
             if (modernHwid.Length == 0 && e.AuthType == LoginType.LoggedIn && _cfg.GetCVar(CCVars.RequireModernHardwareId))
             {
-                return (ConnectionDenyReason.NoHwid, Loc.GetString("hwid-required"), null);
+                return (ConnectionDenyReason.NoHwid, Loc.GetString("hwid-required"), null, null); // Arcane-Edit: add null properties
             }
 
             var bans = await _db.GetBansAsync(addr, userId, hwId, modernHwid, includeUnbanned: false);
@@ -233,7 +243,7 @@ namespace Content.Server.Connection
             {
                 var firstBan = bans[0];
                 var message = firstBan.FormatBanMessage(_cfg, _loc);
-                return (ConnectionDenyReason.Ban, message, bans);
+                return (ConnectionDenyReason.Ban, message, bans, null); // Arcane-Edit: add null properties
             }
 
             if (HasTemporaryBypass(userId))
@@ -243,8 +253,12 @@ namespace Content.Server.Connection
             }
 
             var adminData = await _db.GetAdminDataForAsync(e.UserId);
+            // Arcane-Start
+            if (_sponsorsMgr != null)
+                await _sponsorsMgr.PreloadServer(userId);
+            // Arcane-End
 
-            if (_cfg.GetCVar(CCVars.PanicBunkerEnabled) && adminData == null)
+            if (_cfg.GetCVar(CCVars.PanicBunkerEnabled) && adminData == null && !(_sponsorsMgr?.HaveServerPriorityJoin(userId) ?? false)) // Arcane-Edit: Sponsor priority join bypasses the bunker
             {
                 var showReason = _cfg.GetCVar(CCVars.PanicBunkerShowReason);
                 var customReason = _cfg.GetCVar(CCVars.PanicBunkerCustomReason);
@@ -258,14 +272,14 @@ namespace Content.Server.Connection
                 // Use the custom reason if it exists & they don't have the minimum account age
                 if (customReason != string.Empty && !validAccountAge && !bypassAllowed)
                 {
-                    return (ConnectionDenyReason.Panic, customReason, null);
+                    return (ConnectionDenyReason.Panic, customReason, null, null); // Arcane-Edit: add null properties
                 }
 
                 if (showReason && !validAccountAge && !bypassAllowed)
                 {
                     return (ConnectionDenyReason.Panic,
                         Loc.GetString("panic-bunker-account-denied-reason",
-                            ("reason", Loc.GetString("panic-bunker-account-reason-account", ("minutes", minMinutesAge)))), null);
+                            ("reason", Loc.GetString("panic-bunker-account-reason-account", ("minutes", minMinutesAge)))), null, null); // Arcane-Edit: add null properties
                 }
 
                 var minOverallMinutes = _cfg.GetCVar(CCVars.PanicBunkerMinOverallMinutes);
@@ -275,37 +289,50 @@ namespace Content.Server.Connection
                 // Use the custom reason if it exists & they don't have the minimum time
                 if (customReason != string.Empty && !haveMinOverallTime && !bypassAllowed)
                 {
-                    return (ConnectionDenyReason.Panic, customReason, null);
+                    return (ConnectionDenyReason.Panic, customReason, null, null); // Arcane-Edit: add null properties
                 }
 
                 if (showReason && !haveMinOverallTime && !bypassAllowed)
                 {
                     return (ConnectionDenyReason.Panic,
                         Loc.GetString("panic-bunker-account-denied-reason",
-                            ("reason", Loc.GetString("panic-bunker-account-reason-overall", ("minutes", minOverallMinutes)))), null);
+                            ("reason", Loc.GetString("panic-bunker-account-reason-overall", ("minutes", minOverallMinutes)))), null, null); // Arcane-Edit: add null properties
                 }
 
                 if (!validAccountAge || !haveMinOverallTime && !bypassAllowed)
                 {
-                    return (ConnectionDenyReason.Panic, Loc.GetString("panic-bunker-account-denied"), null);
+                    return (ConnectionDenyReason.Panic, Loc.GetString("panic-bunker-account-denied"), null, null); // Arcane-Edit: add null properties
                 }
             }
+
+            // Arcane-Start: Require linked Discord account before queue/cap/IP checks when enabled
+            if (await CheckDiscordLinkAsync(e, adminData) is { } discordDeny)
+                return discordDeny;
+            // Arcane-End
 
             _ticker ??= _entityManager.SystemOrNull<ServerGameTicker>();
             var wasInGame = _ticker != null &&
                             _ticker.PlayerGameStatuses.TryGetValue(userId, out var status) &&
                             status == PlayerGameStatus.JoinedGame;
             var adminBypass = _cfg.GetCVar(CCVars.AdminBypassMaxPlayers) && adminData != null;
+            var sponsorPriorityJoin = _sponsorsMgr?.HaveServerPriorityJoin(userId) ?? false; // Arcane
             var softPlayerCount = _plyMgr.PlayerCount;
+            // Arcane-Start
+            if (_cfg.GetCVar(GoobCVars.QueueEnabled) && _ticker != null)
+                softPlayerCount = _ticker.AdmittedPlayerCount;
+            // Arcane-End
 
             if (!_cfg.GetCVar(CCVars.AdminsCountForMaxPlayers))
             {
                 softPlayerCount -= _adminManager.ActiveAdmins.Count();
             }
 
-            if ((softPlayerCount >= _cfg.GetCVar(CCVars.SoftMaxPlayers) && !adminBypass) && !wasInGame)
+            // Arcane-Edit-Start: Defer the player cap to the queue while preserving priority access.
+            if (softPlayerCount >= _cfg.GetCVar(CCVars.SoftMaxPlayers) && !adminBypass && !sponsorPriorityJoin
+                && !wasInGame && !_cfg.GetCVar(GoobCVars.QueueEnabled))
+            // Arcane-Edit-End
             {
-                return (ConnectionDenyReason.Full, Loc.GetString("soft-player-cap-full"), null);
+                return (ConnectionDenyReason.Full, Loc.GetString("soft-player-cap-full"), null, null); // Arcane-Edit: add null properties
             }
 
             // Checks for whitelist IF it's enabled AND the user isn't an admin. Admins are always allowed.
@@ -315,7 +342,7 @@ namespace Content.Server.Connection
                 {
                     _sawmill.Error("Whitelist enabled but no whitelists loaded.");
                     // Misconfigured, deny everyone.
-                    return (ConnectionDenyReason.Whitelist, Loc.GetString("generic-misconfigured"), null);
+                    return (ConnectionDenyReason.Whitelist, Loc.GetString("generic-misconfigured"), null, null); // Arcane-Edit: add null properties
                 }
 
                 foreach (var whitelist in _whitelists)
@@ -330,7 +357,7 @@ namespace Content.Server.Connection
                     if (!whitelistStatus.isWhitelisted)
                     {
                         // Not whitelisted.
-                        return (ConnectionDenyReason.Whitelist, Loc.GetString("whitelist-fail-prefix", ("msg", whitelistStatus.denyMessage!)), null);
+                        return (ConnectionDenyReason.Whitelist, Loc.GetString("whitelist-fail-prefix", ("msg", whitelistStatus.denyMessage!)), null, null); // Arcane-Edit: add null properties
                     }
 
                     // Whitelisted, don't check any more.
@@ -344,7 +371,7 @@ namespace Content.Server.Connection
                 var result = await _ipintel.IsVpnOrProxy(e);
 
                 if (result.IsBad)
-                    return (ConnectionDenyReason.IPChecks, result.Reason, null);
+                    return (ConnectionDenyReason.IPChecks, result.Reason, null, null); // Arcane-Edit: add null properties
             }
 
             return null;

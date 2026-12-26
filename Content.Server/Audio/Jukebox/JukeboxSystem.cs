@@ -10,23 +10,34 @@ using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing; // Arcane
 
 namespace Content.Server.Audio.Jukebox;
 
 public sealed partial class JukeboxSystem : SharedJukeboxSystem
 {
     [Dependency] private AppearanceSystem _appearanceSystem = default!;
+    [Dependency] private IGameTiming _timing = default!; // Arcane
 
     public override void Initialize()
     {
         base.Initialize();
+        InitializeQueue(); // Arcane
         SubscribeLocalEvent<JukeboxComponent, JukeboxSelectedMessage>(OnJukeboxSelected);
         SubscribeLocalEvent<JukeboxComponent, JukeboxPlayingMessage>(OnJukeboxPlay);
         SubscribeLocalEvent<JukeboxComponent, JukeboxPauseMessage>(OnJukeboxPause);
         SubscribeLocalEvent<JukeboxComponent, JukeboxStopMessage>(OnJukeboxStop);
         SubscribeLocalEvent<JukeboxComponent, JukeboxSetTimeMessage>(OnJukeboxSetTime);
+        // Arcane-Start
+        SubscribeLocalEvent<JukeboxComponent, JukeboxSetVolumeMessage>(OnJukeboxSetVolume);
+        SubscribeLocalEvent<JukeboxComponent, JukeboxToggleLoopMessage>(OnJukeboxToggleLoop);
+        // Arcane-End
         SubscribeLocalEvent<JukeboxComponent, ComponentInit>(OnComponentInit);
         SubscribeLocalEvent<JukeboxComponent, ComponentShutdown>(OnComponentShutdown);
+        // Arcane-Start
+        SubscribeLocalEvent<AudioComponent, EntityTerminatingEvent>(OnAudioTerminating);
+        SubscribeLocalEvent<AudioComponent, ComponentShutdown>(OnAudioShutdown);
+        // Arcane-End
 
         SubscribeLocalEvent<JukeboxComponent, PowerChangedEvent>(OnPowerChanged);
     }
@@ -41,17 +52,38 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
 
     private void OnJukeboxPlay(Entity<JukeboxComponent> ent, ref JukeboxPlayingMessage args)
     {
-        TryPlay(ent.AsNullable());
+        // Arcane-Edit-Start: Validate transport and start a pending track when no track is loaded.
+        if (!CanChangeTransport(ent, args))
+            return;
+
+        if (ent.Comp.SelectedSongId == null && _queues.TryGetValue(ent.Owner, out var queue))
+            AdvanceQueue(ent, queue);
+        else
+            TryPlay(ent.AsNullable());
+        // Arcane-Edit-End
     }
 
     private void OnJukeboxPause(Entity<JukeboxComponent> ent, ref JukeboxPauseMessage args)
     {
-        Pause(ent.AsNullable());
+        // Arcane-Edit-Start: Only a listener with this interface open can pause active playback.
+        if (CanChangeTransport(ent, args) && Audio.IsPlaying(ent.Comp.AudioStream))
+            Pause(ent.AsNullable());
+        // Arcane-Edit-End
     }
 
     private void OnJukeboxSetTime(Entity<JukeboxComponent> ent, ref JukeboxSetTimeMessage args)
     {
-        if (TryComp(args.Actor, out ActorComponent? actorComp))
+        // Arcane-Edit-Start: Reject invalid seek values, stopped streams, and seeks targeting a replaced stream.
+        if (float.IsFinite(args.SongTime)
+            && ent.Comp.AudioStream is { } currentStream
+            && args.AudioStream is { } requestedStream
+            && TryGetNetEntity(currentStream, out var currentNetStream)
+            && requestedStream == currentNetStream
+            && TryComp<AudioComponent>(currentStream, out var audio)
+            && audio.State != AudioState.Stopped
+            && CanChangeTransport(ent, args)
+            && TryComp(args.Actor, out ActorComponent? actorComp))
+        // Arcane-Edit-End
         {
             var offset = actorComp.PlayerSession.Channel.Ping * 1.5f / 1000f;
             SetTime(ent.AsNullable(), args.SongTime + offset);
@@ -70,12 +102,20 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
 
     private void OnJukeboxStop(Entity<JukeboxComponent> entity, ref JukeboxStopMessage args)
     {
-        Stop(entity.AsNullable());
+        // Arcane-Edit-Start: Validate stop without sharing the cooldown for seek and other transport actions.
+        if (CanControl(entity, args))
+            Stop(entity.AsNullable());
+        // Arcane-Edit-End
     }
 
     private void OnJukeboxSelected(EntityUid uid, JukeboxComponent component, JukeboxSelectedMessage args)
     {
-        SetSelectedTrack((uid, component), args.SongId);
+        // Arcane-Edit-Start: Guard direct track selection against stale or malformed song IDs.
+        if (component.SelectedSongId != args.SongId
+            && CanChangeTransport((uid, component), args)
+            && ProtoMan.TryIndex(args.SongId, out _))
+            SetSelectedTrack((uid, component), args.SongId);
+        // Arcane-Edit-End
     }
 
     public override void Update(float frameTime)
@@ -101,8 +141,33 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
 
     private void OnComponentShutdown(Entity<JukeboxComponent> ent, ref ComponentShutdown args)
     {
+        _queues.Remove(ent.Owner); // Arcane
         ent.Comp.AudioStream = Audio.Stop(ent.Comp.AudioStream);
     }
+
+    // Arcane-Start: clear the jukebox reference on audio entity deletion or component removal
+    private void OnAudioTerminating(Entity<AudioComponent> ent, ref EntityTerminatingEvent args)
+    {
+        ClearAudioReference(ent.Owner);
+    }
+
+    private void OnAudioShutdown(Entity<AudioComponent> ent, ref ComponentShutdown args)
+    {
+        ClearAudioReference(ent.Owner);
+    }
+
+    private void ClearAudioReference(EntityUid audio)
+    {
+        var jukeboxUid = Transform(audio).ParentUid;
+        if (TerminatingOrDeleted(jukeboxUid) ||
+            !TryComp<JukeboxComponent>(jukeboxUid, out var jukebox) ||
+            jukebox.AudioStream != audio)
+            return;
+
+        jukebox.AudioStream = null;
+        Dirty(jukeboxUid, jukebox);
+    }
+    // Arcane-End
 
     private void DirectSetVisualState(EntityUid uid, JukeboxVisualState state)
     {
@@ -151,9 +216,14 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
         if (!Resolve(ent, ref ent.Comp))
             return false;
 
-        if (Exists(ent.Comp.AudioStream))
+        // Arcane-Edit-Start: Avoid touching an already playing track or its finish time.
+        if (TryComp<AudioComponent>(ent.Comp.AudioStream, out var stream))
         {
-            Audio.SetState(ent.Comp.AudioStream, AudioState.Playing);
+            if (stream.State == AudioState.Playing)
+                return true;
+
+            Audio.SetState(ent.Comp.AudioStream, AudioState.Playing, component: stream);
+        // Arcane-Edit-End
         }
         else
         {
@@ -163,14 +233,19 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
                 return false;
             }
 
-            ent.Comp.AudioStream = Audio.PlayPvs(jukeboxProto.Path, ent, AudioParams.Default.WithMaxDistance(10f))?.Entity;
+            ent.Comp.AudioStream = Audio.PlayPvs(jukeboxProto.Path, ent, AudioParams.Default.WithMaxDistance(10f).WithVolume(SliderToVolume(ent.Comp.Volume)))?.Entity; // Arcane-Edit: volume slider
             Dirty(ent);
+            // Arcane-Start
+            if (ent.Comp.AudioStream is { } trackAudio)
+                EnsureComp<JukeboxTrackAudioComponent>(trackAudio);
+            // Arcane-End
             // <Trauma>
             if (ent.Comp.AudioStream is {} audio)
                 EnsureComp<CopyrightedAudioComponent>(audio);
             // </Trauma>
         }
-        return true;
+        SyncTrackExpiry(ent.Comp.AudioStream); // Arcane
+        return ent.Comp.AudioStream != null; // Arcane-Edit: true > report a failed playback spawn
     }
 
     /// <summary>

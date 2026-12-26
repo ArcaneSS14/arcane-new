@@ -76,6 +76,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(Reset);
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnGhostRoleMenuPrototypesReloaded); // Arcane
         SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
 
         SubscribeLocalEvent<GhostTakeoverAvailableComponent, MindAddedMessage>(OnMindAdded);
@@ -132,12 +133,10 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
     public void OpenEui(ICommonSession session)
     {
-        if (session.AttachedEntity is not { Valid: true } attached ||
-            !TryComp<GhostComponent>(attached, out var ghost) || !ghost.CanTakeGhostRoles) // Goob edit
+        // Arcane-Edit-Start: avoid replacing an open EUI or rebuilding it repeatedly on rapid reopen.
+        if (!CanOpenGhostRoleMenu(session))
             return;
-
-        if (_openUis.ContainsKey(session))
-            CloseEui(session);
+        // Arcane-Edit-End
 
         var eui = _openUis[session] = new GhostRolesEui();
         _euiManager.OpenEui(eui, session);
@@ -200,15 +199,16 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// </summary>
     private void UpdateGhostRoleCount()
     {
-        if (!_needsUpdateGhostRoleCount)
-            return;
-
-        _needsUpdateGhostRoleCount = false;
-        var response = new GhostUpdateGhostRoleCountEvent(GetGhostRoleCount());
-        foreach (var player in _playerManager.Sessions)
+        // Arcane-Edit-Start: Coalesce punishment count refreshes with ordinary role-list updates.
+        if (_needsUpdateGhostRoleCount)
         {
-            RaiseNetworkEvent(response, player.Channel);
+            _needsUpdateGhostRoleCount = false;
+            SendPunishmentFilteredRoleCounts(_playerManager.Sessions);
         }
+        else if (_pendingPunishmentCounts.Count > 0)
+            SendPunishmentFilteredRoleCounts(_pendingPunishmentCounts);
+        _pendingPunishmentCounts.Clear();
+        // Arcane-Edit-End
     }
 
     /// <summary>
@@ -249,27 +249,32 @@ public sealed partial class GhostRoleSystem : EntitySystem
             }
 
             var foundWinner = false;
-            var deciderPrototype = ProtoMan.Index(ghostRole.RaffleConfig.Decider);
-
-            // use the ghost role's chosen winner picker to find a winner
-            deciderPrototype.Decider.PickWinner(
-                raffle.CurrentMembers.AsEnumerable(),
-                session =>
-                {
-                    var success = TryTakeover(session, raffle.Identifier);
-                    foundWinner |= success;
-                    return success;
-                }
-            );
+            // Arcane-Edit-Start: Retire an expired raffle even when winner selection fails.
+            try
+            {
+                var deciderPrototype = ProtoMan.Index(ghostRole.RaffleConfig.Decider);
+                deciderPrototype.Decider.PickWinner(
+                    raffle.CurrentMembers.AsEnumerable(),
+                    session =>
+                    {
+                        var success = TryTakeover(session, raffle.Identifier);
+                        foundWinner |= success;
+                        return success;
+                    }
+                );
+            }
+            finally
+            {
+                if (!raffle.Deleted)
+                    RemoveRaffleAndUpdateEui(entityUid, raffle);
+            }
+            // Arcane-Edit-End
 
             if (!foundWinner)
             {
                 Log.Error($"Ghost role raffle for {entityUid} ({ghostRole.RoleName}) finished without " + // Trauma - changed to error
                             $"{ghostRole.RaffleConfig?.Decider} finding a winner");
             }
-
-            // raffle over
-            RemoveRaffleAndUpdateEui(entityUid, raffle);
         }
     }
 
@@ -306,11 +311,11 @@ public sealed partial class GhostRoleSystem : EntitySystem
     {
         if (args.NewStatus == SessionStatus.InGame)
         {
-            var response = new GhostUpdateGhostRoleCountEvent(_ghostRoles.Count);
-            RaiseNetworkEvent(response, args.Session.Channel);
+            _pendingPunishmentCounts.Add(args.Session); // Arcane-Edit: Send ghost count immediately > queue a batched update
         }
         else
         {
+            _pendingPunishmentCounts.Remove(args.Session); // Arcane
             // people who disconnect are removed from ghost role raffles
             LeaveAllRaffles(args.Session);
         }
@@ -318,6 +323,11 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
     public void RegisterGhostRole(Entity<GhostRoleComponent> role)
     {
+        // Arcane-Start: Mind removal must not revive a role after its only shutdown callback.
+        if (role.Comp.LifeStage > ComponentLifeStage.Running || TerminatingOrDeleted(role.Owner))
+            return;
+        // Arcane-End
+
         if (_ghostRoles.ContainsValue(role))
             return;
 
@@ -425,17 +435,14 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// </summary>
     public void LeaveRaffle(ICommonSession player, uint identifier)
     {
-        if (!_ghostRoleRaffles.TryGetValue(identifier, out var raffleEnt))
+        // Arcane-Edit-Start: tolerate stale leave clicks without logging or refreshing other viewers.
+        if (!CanUseGhostRoleMenu(player, out _) ||
+            !_ghostRoleRaffles.TryGetValue(identifier, out var raffleEnt) ||
+            !raffleEnt.Comp.CurrentMembers.Remove(player))
             return;
 
-        if (raffleEnt.Comp.CurrentMembers.Remove(player))
-        {
-            UpdateAllEui();
-        }
-        else
-        {
-            Log.Warning($"{player.Name} tried to leave raffle for ghost role {identifier} but they are not in the raffle");
-        }
+        UpdateAllEui();
+        // Arcane-Edit-End
 
         // (raffle ending because all players left is handled in update())
     }
@@ -468,10 +475,15 @@ public sealed partial class GhostRoleSystem : EntitySystem
             !TryComp<GhostComponent>(attached, out var ghost) || !ghost.CanTakeGhostRoles) // Goobstation
             return;
 
-        if (!_ghostRoles.TryGetValue(identifier, out var roleEnt))
+        if (!_ghostRoles.TryGetValue(identifier, out var roleEnt) || !IsAvailableGhostRole(roleEnt)) // Arcane-Edit: registered > available
             return;
 
         TryPrototypes(roleEnt, out var antags, out var jobs);
+
+        // Arcane-Start
+        if (!IsGhostRoleAllowedForPunishmentBans(player, roleEnt.Comp))
+            return;
+        // Arcane-End
 
         // Check role bans
         if (_ban.IsRoleBanned(player, antags) || _ban.IsRoleBanned(player, jobs))
@@ -481,7 +493,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
         }
 
         // Check role requirements
-        if (!IsRoleAllowed(player, jobs, antags))
+        if (!IsRoleAllowed(player, jobs, antags, roleEnt.Comp.IgnoreUpperPlaytimeLimits) || !MeetsGhostRoleRequirements(player, roleEnt.Comp)) // Arcane-Edit: Check job and antagonist eligibility > Also check ghost role requirements
         {
             Log.Warning($"Server rejected ghost role request '{roleEnt.Comp.RoleName}' for '{player.Name}' - client missed requirement check?");
             return;
@@ -511,6 +523,11 @@ public sealed partial class GhostRoleSystem : EntitySystem
     {
         antags = [];
         jobs = [];
+
+        // Arcane-Start
+        if (roleEnt.Comp.BanJob is { } banJob)
+            jobs.Add(banJob);
+        // Arcane-End
 
         // If there is a mind already, check its mind roles.
         // Not sure if this can ever actually happen.
@@ -561,9 +578,17 @@ public sealed partial class GhostRoleSystem : EntitySystem
     private bool IsRoleAllowed(
         ICommonSession player,
         List<ProtoId<JobPrototype>>? jobIds,
-        List<ProtoId<AntagPrototype>>? antagIds)
+        // Arcane-Edit-Start
+        List<ProtoId<AntagPrototype>>? antagIds,
+        bool ignoreUpperPlaytimeLimits)
+        // Arcane-Edit-End
     {
-        var ev = new IsRoleAllowedEvent(player, jobIds, antagIds);
+        // Arcane-Edit-Start
+        var ev = new IsRoleAllowedEvent(player, jobIds, antagIds)
+        {
+            IgnoreUpperPlaytimeLimits = ignoreUpperPlaytimeLimits,
+        };
+        // Arcane-Edit-End
         RaiseLocalEvent(ref ev);
 
         return !ev.Cancelled;
@@ -577,6 +602,18 @@ public sealed partial class GhostRoleSystem : EntitySystem
     {
         if (!_ghostRoles.TryGetValue(identifier, out var role))
             return false;
+
+        // Arcane-Start
+        if (!MeetsGhostRoleRequirements(player, role.Comp))
+            return false;
+
+        if (!IsGhostRoleAllowedForPunishmentBans(player, role.Comp))
+            return false;
+
+        TryPrototypes(role, out var antags, out var jobs);
+        if (_ban.IsRoleBanned(player, antags) || _ban.IsRoleBanned(player, jobs))
+            return false;
+        // Arcane-End
 
         var ev = new TakeGhostRoleEvent(player);
         RaiseLocalEvent(role, ref ev);
@@ -593,13 +630,14 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
     public void Follow(ICommonSession player, uint identifier)
     {
-        if (!_ghostRoles.TryGetValue(identifier, out var role))
+        // Arcane-Edit-Start: a stale EUI must not let living players follow or target unavailable roles.
+        if (!CanUseGhostRoleMenu(player, out var attached) ||
+            !_ghostRoles.TryGetValue(identifier, out var role) ||
+            !IsAvailableGhostRole(role))
             return;
 
-        if (player.AttachedEntity == null)
-            return;
-
-        _followerSystem.StartFollowingEntity(player.AttachedEntity.Value, role);
+        _followerSystem.StartFollowingEntity(attached, role);
+        // Arcane-Edit-End
     }
 
     public void GhostRoleInternalCreateMindAndTransfer(ICommonSession player, EntityUid roleUid, EntityUid mob, GhostRoleComponent? role = null)
@@ -635,9 +673,13 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// <summary>
     /// Returns the number of available ghost roles.
     /// </summary>
-    public int GetGhostRoleCount()
+    public int GetGhostRoleCount(ICommonSession? player = null) // Arcane-Edit: global count > optional per-session count
     {
-        return _ghostRoles.Count(pair => MetaData(pair.Value.Owner).EntityPaused == false);
+        // Arcane-Edit-Start
+        bool? dclass = player == null ? null : _ban.IsDClassBanned(player);
+        return _ghostRoles.Count(pair => !MetaData(pair.Value.Owner).EntityPaused &&
+            (dclass == null || dclass == pair.Value.Comp.RestrictedDClassOnly));
+        // Arcane-Edit-End
     }
 
     /// <summary>
@@ -665,8 +707,13 @@ public sealed partial class GhostRoleSystem : EntitySystem
             _ghostRoles.Remove(id);
         }
         // </Trauma>
+        bool? dclass = player == null ? null : _ban.IsDClassBanned(player); // Arcane
         foreach (var (id, (uid, role)) in _ghostRoles)
         {
+            // Arcane-Start
+            if (dclass != null && dclass != role.RestrictedDClassOnly)
+                continue;
+            // Arcane-End
             if (MetaData(uid).EntityPaused)
                 continue;
 
@@ -694,6 +741,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
                 : TimeSpan.MinValue;
 
             TryPrototypes((uid, role), out var antags, out var jobs);
+            var (category, icon) = GetGhostRoleMenuInfo(uid, role, antags); // Arcane
 
             roles.Add(new GhostRoleInfo
             {
@@ -702,6 +750,12 @@ public sealed partial class GhostRoleSystem : EntitySystem
                 Description = role.RoleDescription,
                 Rules = role.RoleRules,
                 RolePrototypes = (jobs, antags),
+                // Arcane-Start
+                Requirements = role.Requirements,
+                IgnoreUpperPlaytimeLimits = role.IgnoreUpperPlaytimeLimits,
+                Category = category,
+                IconPrototype = icon,
+                // Arcane-End
                 Kind = kind,
                 RafflePlayerCount = rafflePlayerCount,
                 RaffleEndTime = raffleEndTime
@@ -808,36 +862,59 @@ public sealed partial class GhostRoleSystem : EntitySystem
             return;
         }
 
-        if (string.IsNullOrEmpty(component.Prototype))
-            throw new NullReferenceException("Prototype string cannot be null or empty!");
-
-        if (!_transform.TryGetMapOrGridCoordinates(uid, out var spawnCoordinates))
-            return;
-
-        var mob = Spawn(component.Prototype, spawnCoordinates.Value);
-
-        var spawnedEvent = new GhostRoleSpawnerUsedEvent(uid, mob);
-        RaiseLocalEvent(mob, ref spawnedEvent, true); // Goob Edit: Broadcast
-
-        if (ghostRole.MakeSentient)
-            _mindSystem.MakeSentient(mob, ghostRole.AllowMovement, ghostRole.AllowSpeech);
-
-        EnsureComp<MindContainerComponent>(mob);
-
-        GhostRoleInternalCreateMindAndTransfer(args.Player, uid, mob, ghostRole);
-
-        if (++component.CurrentTakeovers < component.AvailableTakeovers)
+        // Arcane-Edit-Start: Retire a failed spawner without deleting an already assigned body.
+        EntityUid? spawnedMob = null;
+        try
         {
+            if (string.IsNullOrEmpty(component.Prototype))
+                throw new NullReferenceException("Prototype string cannot be null or empty!");
+
+            if (!_transform.TryGetMapOrGridCoordinates(uid, out var spawnCoordinates))
+                return;
+
+            var mob = Spawn(component.Prototype, spawnCoordinates.Value);
+            spawnedMob = mob;
+
+            var spawnedEvent = new GhostRoleSpawnerUsedEvent(uid, mob);
+            RaiseLocalEvent(mob, ref spawnedEvent, true); // Goob Edit: Broadcast
+
+            if (ghostRole.MakeSentient)
+                _mindSystem.MakeSentient(mob, ghostRole.AllowMovement, ghostRole.AllowSpeech);
+
+            EnsureComp<MindContainerComponent>(mob);
+            GhostRoleInternalCreateMindAndTransfer(args.Player, uid, mob, ghostRole);
+
+            if (++component.CurrentTakeovers < component.AvailableTakeovers)
+            {
+                args.TookRole = true;
+                return;
+            }
+
+            ghostRole.Taken = true;
+
+            if (component.DeleteOnSpawn)
+                QueueDel(uid);
+
             args.TookRole = true;
-            return;
         }
+        catch
+        {
+            ghostRole.Taken = true;
 
-        ghostRole.Taken = true;
+            // A transfer can fail after attaching a mind or a session.
+            if (spawnedMob is { } mob &&
+                !TerminatingOrDeleted(mob) &&
+                args.Player.AttachedEntity != mob &&
+                !HasComp<ActorComponent>(mob) &&
+                (!TryComp(mob, out MindContainerComponent? mind) || !mind.HasMind))
+            {
+                QueueDel(mob);
+            }
 
-        if (component.DeleteOnSpawn)
-            QueueDel(uid);
-
-        args.TookRole = true;
+            UnregisterGhostRole((uid, ghostRole));
+            throw;
+        }
+        // Arcane-Edit-End
     }
 
     public bool CanTakeGhost(EntityUid uid, GhostRoleComponent? component = null) // Trauma - made public
@@ -856,8 +933,6 @@ public sealed partial class GhostRoleSystem : EntitySystem
             return;
         }
 
-        ghostRole.Taken = true;
-
         var mind = EnsureComp<MindContainerComponent>(uid);
 
         if (mind.HasMind && !component.IgnoreMindCheck) // Goobstation edit
@@ -866,6 +941,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
             return;
         }
 
+        ghostRole.Taken = true; // Arcane - reserve the role only after checking for an existing mind.
         if (ghostRole.MakeSentient)
             _mindSystem.MakeSentient(uid, ghostRole.AllowMovement, ghostRole.AllowSpeech);
 

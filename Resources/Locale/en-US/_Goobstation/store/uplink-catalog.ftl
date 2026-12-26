@@ -55,7 +55,7 @@ uplink-pressure-modkit-name = Pressure Modkit
 uplink-pressure-modkit-desc = This illegal modkit takes 30 capacity of your proto-kinetic accelerator and overclocks it to deal full damage even in unsuitable pressure.
 
 uplink-grey-tide-name = Grey Tide
-uplink-grey-tide-desc = An ancient artifact with magical properties. Identical to glass-phoron spear but capable of summoning illusions upon hitting living mob if wielder is an Assistant.
+uplink-grey-tide-desc = An ancient artifact with magical properties. Identical to a plasma glass spear but capable of summoning illusions upon hitting living mob if wielder is an Assistant.
 
 uplink-adv-mimery-name = Guide to Advanced Mimery Series
 uplink-adv-mimery-desc = The classical two part series on how to further hone your mime skills. Upon studying the series, the user should be able to make 3x1 invisible walls, and shoot bullets out of their fingers.
@@ -213,8 +213,10 @@ uplink-smoke-implant-desc = Releases a cloud of smoke when activated.
 uplink-nutriment-implant-name = Nutriment Pump Implant
 uplink-nutriment-implant-desc = Removes the users need to consume food and/or drinks.
 
-uplink-krav-maga-implant-name = Krav Maga Implanter
-uplink-krav-maga-implant-desc = Allows the user to perform various Krav Maga moves.
+# Arcane-Edit-Start: UplinkKravMagaImplanter > UplinkSkillChipKravMaga
+# uplink-krav-maga-implant-name = Krav Maga Implanter
+# uplink-krav-maga-implant-desc = Allows the user to perform various Krav Maga moves.
+# Arcane-Edit-End
 
 uplink-binary-implant-name = Binary Decoder Implanter
 uplink-binary-implant-desc = Lets the user tap into the silicons' binary channel. Talking on it is ill-advised though, at least until the AI goes malf.

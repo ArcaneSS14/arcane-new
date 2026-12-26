@@ -36,9 +36,9 @@ knowledge-path-side-t1-shark-name = Scorching Shark
 knowledge-path-side-t1-shark-desc =
     The cradle of the nebula was cold, but not dead. Light and heat flits even through the deepest darkness, and is hunted by its own predators.
 
-    Allows you to transmute three piles of ash, a liver, and three sheets of phoron into three Fire Sharks.
+    Allows you to transmute three piles of ash, a liver, and three sheets of plasma into three Fire Sharks.
     Fire Sharks are fast and strong in groups, but die quickly. They are also highly resistant against fire attacks.
-    Fire Sharks ignite their victims and drop phoron sheet once they die.
+    Fire Sharks ignite their victims and drop plasma sheet once they die.
     You can only create six at a time.
 
 knowledge-path-side-t1-ether-name = Ether Of The Newborn
@@ -165,7 +165,7 @@ knowledge-path-side-t2-sword-desc =
     The dark power from below pierces like a sharpened sword.
     The veil is torn. The seal is broken.
 
-    Transmute 2 heretic blades, 2 bars of gold and 2 ID cards to create Ragged Sword.
+    Transmute a book, heretic blade, ID card and 5 sheets of steel to create Ragged Sword.
     Ragged Sword deals moderate damage with increased melee attack range.
     More importantly, attacking with the sword will mark the target with combat mark of any Path of Decay.
     The sword cannot trigger the mark by itself - best used in combination with heretic blade.
@@ -234,14 +234,14 @@ knowledge-path-side-t3-maid-desc =
     Allows you to transmute five sheets of glass, any suit with sensors, and a pair of lungs to create a Maid in the Mirror.
     Maid in the Mirrors are decent combatants that can become incorporeal by phasing in and out of the mirror realm, serving as powerful scouts and ambushers.
     Their attacks also apply a stack of void chill.
-    You can only create four at a time.
+    You can only create three at a time.
 
 knowledge-path-side-t3-admonitions-name = Forest Admonitions
 knowledge-path-side-t3-admonitions-desc =
     Where the pale fog covers the woods, we go unnoticed, until we are ready.
 
     Replaces your Cloak of Shadow ability with Forest Admonitions.
-    SImilarly to shadow cloak, it conceals your identity but it lasts longer and gives lower movespeed bonus.
+    Similarly to shadow cloak, it conceals your identity but it lasts longer and gives lower movespeed bonus.
     You are invisible in this form, but you are temporarily revealed by shooting, throwing or casting spells.
     You are also visible to people close to you.
     Forest Admonitions is harder to reveal by damage compared to Cloak Of Shadow, but it has longer cooldown as well.

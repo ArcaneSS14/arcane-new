@@ -8,11 +8,14 @@ using Content.Shared.Trigger.Components.Effects;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Weapons.Melee;
 
+using Content.Shared.Damage.Systems; // Arcane
+
 namespace Content.Goobstation.Shared.Blob;
 
 public sealed partial class BlobFactorySystem : EntitySystem
 {
     [Dependency] private MobStateSystem _mob = default!;
+    [Dependency] private DamageableSystem _damage = default!; // Arcane
     [Dependency] private EntityQuery<BlobCoreComponent> _coreQuery = default!;
     [Dependency] private EntityQuery<BlobTileComponent> _tileQuery = default!;
 
@@ -31,9 +34,12 @@ public sealed partial class BlobFactorySystem : EntitySystem
 
     public bool ProduceBlobbernaut(Entity<BlobFactoryComponent> ent)
     {
-        if (ent.Comp.HasBlobbernaut ||
-            !_tileQuery.TryComp(ent, out var tile) ||
-            !_coreQuery.TryComp(tile.Core, out var core))
+        // Arcane-Edit-Start: Reject pending deletion of the factory or its core.
+        if (ent.Comp.HasBlobbernaut || TerminatingOrDeleted(ent) || EntityManager.IsQueuedForDeletion(ent)
+            || !_tileQuery.TryComp(ent, out var tile) || tile.Core is not { } coreUid
+            || TerminatingOrDeleted(coreUid) || EntityManager.IsQueuedForDeletion(coreUid)
+            || !_coreQuery.TryComp(coreUid, out var core))
+        // Arcane-Edit-End
             return false;
 
         var coords = Transform(ent).Coordinates;
@@ -48,6 +54,10 @@ public sealed partial class BlobFactorySystem : EntitySystem
             comp.Factory = ent;
             comp.CurrentChem = core.CurrentChem;
             Dirty(mob, comp);
+            // Arcane-Start
+            if (chem.BlobbernautDamageModifiers is { } modifiers)
+                _damage.SetDamageModifierSetId(mob, modifiers);
+            // Arcane-End
         }
         if (TryComp<MeleeWeaponComponent>(mob, out var melee))
         {
@@ -56,6 +66,17 @@ public sealed partial class BlobFactorySystem : EntitySystem
         }
         return true;
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Associates a pod with its core and initializes its smoke with the core's chemistry.
+    /// </summary>
+    public void InitializePod(Entity<BlobPodComponent> pod, Entity<BlobCoreComponent> core)
+    {
+        pod.Comp.Core = core;
+        FillSmokeGas(pod, core.Comp.CurrentChem);
+    }
+    // Arcane-End
 
     private void FillSmokeGas(Entity<BlobPodComponent> ent, ProtoId<BlobChemPrototype> id)
     {
@@ -68,7 +89,11 @@ public sealed partial class BlobFactorySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnPulse(Entity<BlobFactoryComponent> ent, ref BlobSpecialPulseEvent args)
     {
-        if (!_tileQuery.TryComp(ent, out var tile))
+        // Arcane-Edit-Start: A dismantled factory or dead core cannot produce another pod this tick.
+        if (!_tileQuery.TryComp(ent, out var tile) || tile.Core != args.Core.Owner
+            || TerminatingOrDeleted(ent) || EntityManager.IsQueuedForDeletion(ent)
+            || TerminatingOrDeleted(args.Core) || EntityManager.IsQueuedForDeletion(args.Core))
+        // Arcane-Edit-End
             return;
 
         // forget dead pods
@@ -77,7 +102,7 @@ public sealed partial class BlobFactorySystem : EntitySystem
         if (oldPodCount != ent.Comp.BlobPods.Count)
             Dirty(ent);
 
-        if (ent.Comp.BlobPods.Count >= ent.Comp.SpawnLimit)
+        if (ent.Comp.BlobPods.Count >= (args.Chem.PodSpawnLimit ?? ent.Comp.SpawnLimit)) // Arcane-Edit: base limit > effective chemistry limit
             return;
 
         if (ent.Comp.Accumulator < ent.Comp.AccumulateToSpawn)
@@ -93,8 +118,7 @@ public sealed partial class BlobFactorySystem : EntitySystem
         ent.Comp.BlobPods.Add(pod);
         Dirty(ent);
         var blobPod = EnsureComp<BlobPodComponent>(pod);
-        blobPod.Core = args.Core;
-        FillSmokeGas((pod, blobPod), args.Core.Comp.CurrentChem);
+        InitializePod((pod, blobPod), args.Core); // Arcane-Edit: inline chemistry initialization > reusable pod initialization
 
         ent.Comp.Accumulator = 0;
     }

@@ -54,6 +54,7 @@
   parent: ClothingBeltBase
   id: ClothingBeltStorageBase
   components:
+  - type: BagRustle # Arcane
   - type: Storage
     maxItemSize: Normal
     defaultStorageOrientation: Vertical

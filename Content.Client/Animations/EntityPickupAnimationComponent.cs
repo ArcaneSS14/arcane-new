@@ -8,4 +8,5 @@ namespace Content.Client.Animations;
 [Access(typeof(EntityPickupAnimationSystem))]
 public sealed partial class EntityPickupAnimationComponent : Component
 {
+    public bool Completed; // Arcane: defer deletion until the animation player releases its entry
 }

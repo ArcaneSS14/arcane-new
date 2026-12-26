@@ -24,6 +24,7 @@ using Content.Shared.Verbs;
 using Content.Shared.Weapons.Melee.Events;
 using JetBrains.Annotations;
 using Robust.Shared.Audio.Systems;
+using Content.Arcane.Common.Medical.Skills; // Arcane
 
 namespace Content.Shared.Chemistry.EntitySystems;
 
@@ -76,6 +77,13 @@ public sealed partial class InjectorSystem : EntitySystem
         if (args.Handled || !args.CanReach || args.Target is not { Valid: true } target)
             return;
 
+        // Arcane-Start
+        if (BlockPunishmentInjector(injector, args.User, target))
+        {
+            args.Handled = true;
+            return;
+        }
+        // Arcane-End
         // Is the target a mob? If yes, use a do-after to give them time to respond.
         if (HasComp<BloodstreamComponent>(target))
         {
@@ -104,10 +112,10 @@ public sealed partial class InjectorSystem : EntitySystem
 
     private void OnAttack(Entity<InjectorComponent> injector, ref MeleeHitEvent args)
     {
-        if (args.HitEntities is [])
+        if (args.HitEntities.Count == 0)
             return;
 
-        TryMobsDoAfter(injector, args.User, args.HitEntities[0]);
+        TryMobsDoAfter(injector, args.User, args.HitEntities.First());
     }
 
     /// <summary>
@@ -197,6 +205,10 @@ public sealed partial class InjectorSystem : EntitySystem
     /// </summary>
     private bool TryMobsDoAfter(Entity<InjectorComponent> injector, EntityUid user, EntityUid target)
     {
+        // Arcane-Start
+        if (user != target && _punishment.BlockAction(user))
+            return false;
+        // Arcane-End
         if (_useDelay.IsDelayed(injector.Owner) // Check for Delay.
             || !GetMobsDoAfterTime(injector, user, target, out var doAfterTime, out var amount)) // Get the DoAfter time.
             return false;
@@ -325,6 +337,10 @@ public sealed partial class InjectorSystem : EntitySystem
     #region Container Interaction
     private bool TryContainerDoAfter(Entity<InjectorComponent> injector, EntityUid user, EntityUid target)
     {
+        // Arcane-Start
+        if (BlockPunishmentInjector(injector, user, target))
+            return false;
+        // Arcane-End
         if (!GetContainerDoAfterTime(injector, user, target, out var doAfterTime))
             return false;
 
@@ -396,6 +412,10 @@ public sealed partial class InjectorSystem : EntitySystem
     /// <exception cref="ArgumentOutOfRangeException">The injector has a different <see cref="InjectorBehavior"/>.</exception>
     private bool TryUseInjector(Entity<InjectorComponent> injector, EntityUid user, EntityUid target)
     {
+        // Arcane-Start
+        if (BlockPunishmentInjector(injector, user, target))
+            return false;
+        // Arcane-End
         if (!ProtoMan.Resolve(injector.Comp.ActiveModeProtoId, out var activeMode))
             return false;
 
@@ -465,6 +485,10 @@ public sealed partial class InjectorSystem : EntitySystem
     /// <returns>True if the injection was successful, false if not.</returns>
     private bool TryInject(Entity<InjectorComponent> injector, EntityUid user, EntityUid target, Entity<SolutionComponent> targetSolution, bool asRefill)
     {
+        // Arcane-Start
+        if (user != target && _punishment.BlockAction(user))
+            return false;
+        // Arcane-End
         if (GetSolutionEnt(injector) is not {} solutionEnt || // Trauma - use GetSolutionEnt
             solutionEnt.Comp.Solution.Volume == 0) // Trauma - use solutionEnt above
         {
@@ -494,13 +518,30 @@ public sealed partial class InjectorSystem : EntitySystem
         if (usedEv.Cancelled)
         {
             if (usedEv.OverrideMessage is {} msg)
-                _popup.PopupPredicted(msg, user, user);
+                _popup.PopupEntity(msg, user, user);
             return true;
         }
         // </Trauma>
 
+        // Arcane-Start: Opt-in containers must not spend a dose when refilling is redirected
+        if (asRefill
+            && selfEv.TargetGettingInjected != target
+            && TryComp<RefillableSolutionComponent>(target, out var refillable)
+            && refillable.RejectRedirectedInjectorRefill)
+        {
+            var message = Loc.GetString("injector-component-cannot-transfer-message",
+                ("target", Identity.Entity(target, EntityManager)));
+            _popup.PopupEntity(message, injector.Owner, user);
+            return true;
+        }
+        // Arcane-End
+
         target = selfEv.TargetGettingInjected;
 
+        // Arcane-Start: Injection redirection must not turn a permitted self-injection into an outgoing one.
+        if (user != target && _punishment.BlockAction(user))
+            return false;
+        // Arcane-End
         var ev = new TargetBeforeInjectEvent(user, injector, target);
         RaiseLocalEvent(target, ref ev);
 
@@ -576,6 +617,14 @@ public sealed partial class InjectorSystem : EntitySystem
         RaiseLocalEvent(injector, ref injectedEv);
         // </Trauma>
 
+        // Arcane-Start: transferring reagents into a container is not First Aid
+        if (!asRefill && removedSolution.Volume > FixedPoint2.Zero && HasComp<BloodstreamComponent>(target))
+        {
+            var practice = new UserAppliedHealingEvent();
+            RaiseLocalEvent(user, ref practice);
+        }
+        // Arcane-End
+
         // Log what happened.
         _adminLogger.Add(LogType.ForceFeed, $"{ToPrettyString(user):user} injected {ToPrettyString(target):target} with a solution {SharedSolutionContainerSystem.ToPrettyString(removedSolution):removedSolution} using a {ToPrettyString(injector):using}");
 
@@ -593,6 +642,10 @@ public sealed partial class InjectorSystem : EntitySystem
     /// <returns>True if the drawing was successful, false if not.</returns>
     private bool TryDraw(Entity<InjectorComponent> injector, EntityUid user, Entity<BloodstreamComponent?> target, Entity<SolutionComponent> targetSolution)
     {
+        // Arcane-Start
+        if (user != target.Owner && HasComp<BloodstreamComponent>(target) && _punishment.BlockAction(user))
+            return false;
+        // Arcane-End
         if (GetSolutionEnt(injector) is not {} solutionEnt || solutionEnt.Comp.Solution.AvailableVolume == 0) // Trauma - use GetSolutionEnt
         {
             _popup.PopupEntity(Loc.GetString("injector-component-cannot-toggle-draw-message"), user, user); // Trauma - added Loc.GetString
@@ -682,7 +735,7 @@ public sealed partial class InjectorSystem : EntitySystem
         if (ProtoMan.Resolve(injector.Comp.ActiveModeProtoId, out var activeMode))
         {
             if (activeMode.DrawPopupTarget != null && target.Owner != user)
-                _popup.PopupClient(Loc.GetString(activeMode.DrawPopupTarget), target, target);
+                _popup.PopupEntity(Loc.GetString(activeMode.DrawPopupTarget), target, target);
 
             _audio.PlayPredicted(activeMode.DrawSound, target, user);
         }

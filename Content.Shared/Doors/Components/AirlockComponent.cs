@@ -35,6 +35,17 @@ public sealed partial class AirlockComponent : Component
     [DataField]
     public SoundSpecifier EmergencyOffSound = new SoundPathSpecifier("/Audio/Machines/airlock_emergencyoff.ogg");
 
+    // Arcane-Start
+    /// <summary>
+    /// Optional sounds used when the airlock is pried instead of operated normally.
+    /// </summary>
+    [DataField]
+    public SoundSpecifier? ForceOpenSound;
+
+    [DataField]
+    public SoundSpecifier? ForceCloseSound;
+    // Arcane-End
+
     /// <summary>
     /// Pry modifier for a powered airlock.
     /// Most anything that can pry powered has a pry speed bonus,
@@ -122,6 +133,14 @@ public sealed partial class AirlockComponent : Component
     /// </summary>
     [DataField]
     public string OpenPanelSpriteState = "panel_open";
+
+    // Arcane-Start
+    /// <summary>
+    /// Optional exposed wire panel state while closed. Null uses <see cref="OpenPanelSpriteState"/>.
+    /// </summary>
+    [DataField]
+    public string? ClosedPanelSpriteState;
+    // Arcane-End
 
     /// <summary>
     /// The sprite state used to animate the airlock frame when the airlock closes.

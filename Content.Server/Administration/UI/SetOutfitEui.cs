@@ -22,30 +22,43 @@ namespace Content.Server.Administration.UI
         {
             base.Opened();
 
+            // Arcane-Start: Validate before sending editor state and track changes to its catalogue.
+            if (!WatchEditorTarget())
+            {
+                QueueCloseMissingTarget();
+                return;
+            }
+
+            _prototypes.PrototypesReloaded += OnEditorPrototypesReloaded;
+            // Arcane-End
+
             StateDirty();
             _adminManager.OnPermsChanged += AdminManagerOnPermsChanged;
         }
 
         public override EuiStateBase GetNewState()
         {
-            return new SetOutfitEuiState
-            {
-                TargetNetEntity = _target,
-            };
+            return BuildEditorState(); // Arcane-Edit: target-only snapshot > inventory editor state
         }
 
         private void AdminManagerOnPermsChanged(AdminPermsChangedEventArgs obj)
         {
-            // Close UI if user loses +FUN.
-            if (obj.Player == Player && !UserAdminFlagCheck(AdminFlags.Fun))
+            // Arcane-Edit-Start: Match the permission used by the verb and command
+            if (obj.Player == Player && !_groups.CanCommand(Player, "setoutfit"))
+            // Arcane-Edit-End
             {
                 Close();
             }
         }
-        private bool UserAdminFlagCheck(AdminFlags flags)
+        // Arcane-Edit-Start: Release the admin permission subscription when the session closes
+        public override void Closed()
         {
-            return _adminManager.HasAdminFlag(Player, flags);
+            _adminManager.OnPermsChanged -= AdminManagerOnPermsChanged;
+            _entities.EntityDeleted -= OnEditorTargetDeleted;
+            _prototypes.PrototypesReloaded -= OnEditorPrototypesReloaded;
+            base.Closed();
         }
+        // Arcane-Edit-End
 
     }
 }

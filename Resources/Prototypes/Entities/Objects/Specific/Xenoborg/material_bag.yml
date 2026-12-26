@@ -1,5 +1,5 @@
 - type: entity
-  parent: [ BaseStorageItem, BaseXenoborgContraband ]
+  parent: [ BaseStorageBag, BaseXenoborgContraband ] # Arcane-Edit: BaseStorageItem > BaseStorageBag
   id: MaterialBag
   name: material bag
   description: A robust bag for Xenoborgs to carry large amounts of materials.

@@ -9,6 +9,12 @@ namespace Content.Shared.Interaction.Events
         public bool Cancelled;
         public readonly EntityUid Uid = uid;
         public readonly EntityUid? Target = target;
+        // Arcane-Start
+        /// <summary>
+        /// Whether this check is for pulling rather than using or activating the target.
+        /// </summary>
+        public bool IsPulling;
+        // Arcane-End
     }
 
     /// <summary>

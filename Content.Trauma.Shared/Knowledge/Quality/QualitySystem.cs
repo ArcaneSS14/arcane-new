@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+/* // Arcane-Edit-Start
 using Content.Shared.Armor;
 using Content.Shared.Blocking.Components;
 using Content.Shared.Clothing.Components;
@@ -87,7 +88,7 @@ public sealed partial class QualitySystem : EntitySystem
     private void OnExplosionResistApplyQuality(Entity<ExplosionResistanceComponent> ent, ref ApplyQualityEvent args)
     {
         var modifier = args.Modifier(args.Proto.ExplosionResist);
-        ent.Comp.DamageCoefficient *= modifier;
+        ent.Comp.DamageCoefficient = Math.Min(ent.Comp.DamageCoefficient * modifier, 1f);
         Dirty(ent);
     }
 
@@ -371,3 +372,4 @@ public record struct ApplyQualityEvent(int Quality, QualityPrototype Proto)
     public float Modifier(float power = 1.1f)
         => QualitySystem.QualityModifier((float) Quality, power);
 }
+*/ // Arcane-Edit-End

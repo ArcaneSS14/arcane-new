@@ -16,6 +16,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Client.UserInterface.Motion; // Arcane
 
 namespace Content.Client.Lathe.UI;
 
@@ -161,6 +162,7 @@ public sealed partial class LatheMenu : FancyWindow
                     RecipeQueueAction?.Invoke(s, amount);
                 };
                 RecipeList.AddChild(control);
+                UserInterfaceManager.GetUIController<UiMotionUIController>().AnimateListItem(control, idx); // Arcane
             }
             else
             {
@@ -179,6 +181,7 @@ public sealed partial class LatheMenu : FancyWindow
                     child.SetRecipe(recipe.Proto, recipe.Name);
                     // NOTE: doesn't nicely handle prototype reloads.
                     child.SetDisplayControl(GetRecipeDisplayControl(recipe.Proto));
+                    UserInterfaceManager.GetUIController<UiMotionUIController>().AnimateListItem(child, idx); // Arcane
                 }
             }
             idx++;
@@ -194,7 +197,18 @@ public sealed partial class LatheMenu : FancyWindow
     private string GenerateTooltipText(LatheRecipePrototype prototype)
     {
         StringBuilder sb = new();
-        var multiplier = _entityManager.GetComponent<LatheComponent>(Entity).MaterialUseMultiplier;
+
+        // Arcane-Start
+        if (prototype.RequiredAlerts is { Count: > 0 } alerts)
+        {
+            var codes = alerts.Select(id => _prototypeManager.Index(id).LocalizedName)
+                .Distinct()
+                .OrderBy(name => name);
+            sb.AppendLine(Loc.GetString("lathe-menu-alert-codes", ("codes", string.Join(", ", codes))));
+        }
+        // Arcane-End
+
+        var multiplier = _entityManager.GetComponent<LatheComponent>(Entity).FinalMaterialMultiplier; // Arcane-Edit: MaterialUseMultiplier > FinalMaterialMultiplier
 
         foreach (var (id, amount) in prototype.Materials)
         {
@@ -305,6 +319,7 @@ public sealed partial class LatheMenu : FancyWindow
                 queuedRecipeBox.OnMoveUpPressed += s => QueueMoveUpAction?.Invoke(s);
                 queuedRecipeBox.OnMoveDownPressed += s => QueueMoveDownAction?.Invoke(s);
                 QueueList.AddChild(queuedRecipeBox);
+                UserInterfaceManager.GetUIController<UiMotionUIController>().AnimateListItem(queuedRecipeBox, idx); // Arcane
             }
             else
             {

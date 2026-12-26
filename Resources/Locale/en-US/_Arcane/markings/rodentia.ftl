@@ -201,3 +201,8 @@ marking-RodentiaFootLeftBasic-l_foot = Foot
 
 marking-RodentiaFootRightBasic = Right Foot - Basic
 marking-RodentiaFootRightBasic-r_foot = Foot
+
+marking-RodentiaTailJerboa = Jerboa tail
+
+marking-RodentiaHeadTopMouseEars2 = Mouse (alt)
+marking-RodentiaTailMouse2 = Mouse (alt)

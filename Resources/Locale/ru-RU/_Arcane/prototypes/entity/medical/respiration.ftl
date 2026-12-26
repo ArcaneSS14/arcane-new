@@ -1,0 +1,1 @@
+ent-StatusEffectOxygenKnockout = кислородное голодание

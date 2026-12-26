@@ -24,6 +24,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
+using Content.Shared.Construction.Conditions; // Arcane
 
 namespace Content.Server.Construction
 {
@@ -109,7 +110,10 @@ namespace Content.Server.Construction
             ConstructionGraphEdge edge,
             ConstructionGraphNode targetNode,
             EntityCoordinates coords,
-            Angle angle = default)
+            // Arcane-Edit-Start: Allow placement conditions to opt in to a final check.
+            Angle angle = default,
+            IReadOnlyList<IConstructionCondition>? placementConditions = null)
+            // Arcane-Edit-End
         {
             // We need a place to hold our construction items!
             var container = _container.EnsureContainer<Container>(user, materialContainer, out var existed);
@@ -179,6 +183,16 @@ namespace Content.Server.Construction
 
             foreach (var step in edge.Steps)
             {
+                // Arcane-Start
+                var attempt = new ConstructionStepAttemptEvent(step, true);
+                RaiseLocalEvent(user, ref attempt);
+                if (attempt.Cancelled)
+                {
+                    failed = true;
+                    break;
+                }
+
+                // Arcane-End
                 doAfterTime += step.DoAfter;
 
                 var handled = false;
@@ -262,7 +276,11 @@ namespace Content.Server.Construction
                 return null;
             }
 
-            var doAfterArgs = new DoAfterArgs(EntityManager, user, doAfterTime, new AwaitedDoAfterEvent(), null)
+            // Arcane-Edit-Start
+            var skillDelay = new GetConstructionDelayEvent(TimeSpan.FromSeconds(doAfterTime));
+            RaiseLocalEvent(user, ref skillDelay);
+            var doAfterArgs = new DoAfterArgs(EntityManager, user, skillDelay.Delay, new AwaitedDoAfterEvent(), null)
+            // Arcane-Edit-End
             {
                 BreakOnDamage = true,
                 BreakOnMove = true,
@@ -276,7 +294,35 @@ namespace Content.Server.Construction
             {
                 FailCleanup();
                 return null;
+            // Arcane-Start
             }
+
+            foreach (var step in steps)
+            {
+                var attempt = new ConstructionStepAttemptEvent(step, true);
+                RaiseLocalEvent(user, ref attempt);
+                if (attempt.Cancelled)
+                {
+                    FailCleanup();
+                    return null;
+                }
+            // Arcane-End
+            }
+
+            // Arcane-Start
+            if (placementConditions != null)
+            {
+                foreach (var condition in placementConditions)
+                {
+                    if (!condition.RecheckOnCompletion || condition.Condition(user, coords, angle.GetCardinalDir()))
+                        continue;
+
+                    _popup.PopupEntity(Loc.GetString("construction-system-cannot-start"), user, user);
+                    FailCleanup();
+                    return null;
+                }
+            }
+            // Arcane-End
 
             var newEntityProto = graph.Nodes[edge.Target].Entity.GetId(null, user, new(EntityManager));
             var newEntity = SpawnAttachedTo(newEntityProto, coords, rotation: angle);
@@ -432,7 +478,7 @@ namespace Content.Server.Construction
                     GetCoordinates(ev.Location),
                     ev.Angle,
                     ev.Ack,
-                    args.SenderSession);
+                    args.SenderSession, ev.With); // Arcane-Edit: Validate the supplied material
         }
 
         /// <summary>
@@ -444,7 +490,10 @@ namespace Content.Server.Construction
             EntityCoordinates location,
             Angle angle,
             int ack = 0,
-            ICommonSession? senderSession = null)
+            // Arcane-Edit-Start: Preserve the existing constructor call and accept player material.
+            ICommonSession? senderSession = null,
+            NetEntity? with = null)
+            // Arcane-Edit-End
         {
             // </Trauma>
             if (!ProtoMan.TryIndex(prototypeName, out ConstructionPrototype? constructionPrototype))
@@ -509,9 +558,10 @@ namespace Content.Server.Construction
             if (senderSession != null && !TryComp(user, out hands))
                 return false;
 
+            var placementAngle = constructionPrototype.CanRotate ? angle : Angle.Zero; // Arcane
             foreach (var condition in constructionPrototype.Conditions)
             {
-                if (!condition.Condition(user, location, angle.GetCardinalDir()))
+                if (!condition.Condition(user, location, placementAngle.GetCardinalDir())) // Arcane-Edit: angle > placementAngle
                 {
                     Cleanup();
                     return false;
@@ -547,46 +597,50 @@ namespace Content.Server.Construction
             if(edge == null)
                 throw new InvalidDataException($"Can't find edge from starting node to the next node in pathfinding! Recipe: {prototypeName}");
 
-            var valid = false;
-            if (_handsSystem.GetActiveItem((user, hands)) is not {Valid: true} holding // Trauma - renamed holding to holdingUid
-                && senderSession != null) // Trauma - don't check this for constructor machine
+            // Arcane-Edit-Start: Validate the material the player actually uses.
+            if (senderSession != null) // Constructor machines collect their own materials.
             {
-                Cleanup();
-                return false;
-            }
-            // <Trauma> - constructor doesn't use it
-            else
-            {
-                holding = EntityUid.Invalid;
-            }
-
-            if (holding.IsValid())
-            {
-            // </Trauma>
-            // No support for conditions here!
-
-            foreach (var step in edge.Steps)
-            {
-                switch (step)
+                var candidate = _handsSystem.GetActiveItem((user, hands));
+                if (with is { } netMaterial)
                 {
-                    case EntityInsertConstructionGraphStep entityInsert:
-                        if (entityInsert.EntityValid(holding, EntityManager, Factory))
-                            valid = true;
-                        break;
-                    case ToolConstructionGraphStep _:
-                        throw new InvalidDataException("Invalid first step for item recipe!");
+                    if (!TryGetEntity(netMaterial, out var material) || material is not { Valid: true } materialUid ||
+                        TerminatingOrDeleted(materialUid) ||
+                        !_container.IsInSameOrParentContainer(user, materialUid) ||
+                        !_interactionSystem.InRangeUnobstructed(user, materialUid, 2f))
+                    {
+                        Cleanup();
+                        return false;
+                    }
+
+                    candidate = materialUid;
                 }
 
-                if (valid)
-                    break;
-            }
+                if (candidate is not { Valid: true } holding)
+                {
+                    Cleanup();
+                    return false;
+                }
 
-            if (!valid)
-            {
-                Cleanup();
-                return false;
+                var valid = false;
+                foreach (var step in edge.Steps)
+                {
+                    if (step is ToolConstructionGraphStep)
+                        throw new InvalidDataException("Invalid first step for item recipe!");
+
+                    if (step is EntityInsertConstructionGraphStep insert && insert.EntityValid(holding, EntityManager, Factory))
+                    {
+                        valid = true;
+                        break;
+                    }
+                }
+
+                if (!valid)
+                {
+                    Cleanup();
+                    return false;
+                }
             }
-            } // Trauma - close IsValid condition above
+            // Arcane-Edit-End
 
             if (await Construct(user,
                     (ack + constructionPrototype.GetHashCode()).ToString(),
@@ -594,7 +648,7 @@ namespace Content.Server.Construction
                     edge,
                     targetNode,
                     location,
-                    constructionPrototype.CanRotate ? angle : Angle.Zero) is not {Valid: true} structure)
+                    placementAngle, constructionPrototype.Conditions) is not {Valid: true} structure) // Arcane-Edit: Pass final facing and placement conditions
             {
                 Cleanup();
                 return false;

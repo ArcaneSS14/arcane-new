@@ -12,46 +12,94 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         VerticalExpand="True"
         HorizontalExpand="True">
 
-    <LineEdit Name="SearchBar" PlaceHolder="{Loc 'wanted-list-search-placeholder'}"/>
+    <LineEdit Name="SearchBar" Margin="0 0 0 4" PlaceHolder="{Loc 'wanted-list-search-placeholder'}"/> <!-- Arcane-Edit: no Margin > Margin="0 0 0 4" -->
 
-    <BoxContainer Name="MainContainer" Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
-        <Label Name="NoRecords" Text="{Loc 'wanted-list-label-no-records'}" Align="Center" VAlign="Center" HorizontalExpand="True" FontColorOverride="DarkGray"/>
+    <!-- Arcane-Edit-Start: CRT split pane layout and stretch fill -->
+    <BoxContainer Name="MainContainer" Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True" SeparationOverride="0">
+        <Label Name="NoRecords" Text="{Loc 'wanted-list-label-no-records'}" Align="Center" VAlign="Center" HorizontalExpand="True" VerticalExpand="True" FontColorOverride="DarkGray"/>
+    <!-- Arcane-Edit-End -->
 
-        <!-- Any attempts to set dimensions for ListContainer breaks the renderer, I have to roughly set sizes and margins in other controllers. -->
+        <!-- Arcane-Edit-Start: Stretch record list inside split pane -->
         <controls:ListContainer
             Name="RecordsList"
-            HorizontalAlignment="Left"
+            HorizontalAlignment="Stretch"
+            HorizontalExpand="True"
             VerticalExpand="True"
+            SizeFlagsStretchRatio="0.8"
             Visible="False"
             Toggle="True"
             Group="True"
-            SetWidth="192" />
+            SeparationOverride="4" />
+        <!-- Arcane-Edit-End -->
 
+        <PanelContainer Name="ListDivider" SetWidth="2" VerticalExpand="True" Margin="0 4" Visible="False" /> <!-- Arcane -->
+
+        <!-- Arcane-Edit-Start: Stretch unselected prompt, person container, and header row -->
         <Label Name="RecordUnselected"
                Text="{Loc 'criminal-records-console-select-record-info'}"
                Align="Center"
+               VAlign="Center"
                FontColorOverride="DarkGray"
                Visible="False"
-               HorizontalExpand="True" />
-        <BoxContainer Name="PersonContainer" Orientation="Vertical" HorizontalExpand="True" SetWidth="334" Margin="5 0 77 0">
-            <BoxContainer Orientation="Horizontal" HorizontalExpand="True">
-                <Label Name="PersonName" StyleClasses="LabelBig" />
-                <RichTextLabel Name="PersonState" HorizontalAlignment="Right" HorizontalExpand="True" />
+               HorizontalExpand="True"
+               VerticalExpand="True"
+               SizeFlagsStretchRatio="1.6" />
+        <BoxContainer Name="PersonContainer" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" SizeFlagsStretchRatio="1.6" Margin="4 4 2 4" Visible="False">
+            <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="0 0 0 4">
+        <!-- Arcane-Edit-End -->
+                <TextureRect Name="PersonStatusIcon" SetSize="36 36" Stretch="KeepAspectCentered" VerticalAlignment="Center" Margin="0 0 6 0" Visible="False" /> <!-- Arcane -->
+                <!-- Arcane-Edit-Start: Stack name and status vertically beside icon -->
+                <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
+                    <Label Name="PersonName" StyleClasses="LabelBig" ClipText="True" />
+                    <RichTextLabel Name="PersonState" />
+                </BoxContainer>
+                <!-- Arcane-Edit-End -->
             </BoxContainer>
-            <controls:Separator StyleClasses="LowDivider" Margin="0 5 0 5"/>
-            <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
-                <BoxContainer Name="DataContainer" Orientation="Vertical">
+            <!-- Arcane-Edit-Start: Compact divider and expandable record scroll -->
+            <controls:Separator StyleClasses="LowDivider" Margin="0 2 0 4"/>
+            <ScrollContainer VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False">
+                <BoxContainer Name="DataContainer" Orientation="Vertical" HorizontalExpand="True">
+            <!-- Arcane-Edit-End -->
                     <RichTextLabel Name="TargetAge" />
-                    <RichTextLabel Name="TargetJob" />
+                    <!-- Arcane-Edit-Start: Inline job icon next to job title -->
+                    <BoxContainer Orientation="Horizontal" VerticalAlignment="Center">
+                        <RichTextLabel Name="TargetJob" />
+                        <TextureRect Name="TargetJobIcon"
+                                     Access="Public"
+                                     SetSize="16 16"
+                                     Stretch="KeepAspectCentered"
+                                     VerticalAlignment="Center"
+                                     Margin="6 0 4 0"
+                                     Visible="False" />
+                        <RichTextLabel Name="TargetJobName" />
+                    </BoxContainer>
+                    <!-- Arcane-Edit-End -->
                     <RichTextLabel Name="TargetSpecies" />
                     <RichTextLabel Name="TargetGender" />
+                    <!-- Arcane-Start -->
+                    <RichTextLabel Name="TargetFingerprint" />
+                    <RichTextLabel Name="TargetDna" />
+                    <!-- Arcane-End -->
                     <controls:Separator StyleClasses="LowDivider" Margin="0 5 0 5"/>
-                    <RichTextLabel Name="InitiatorName" VerticalAlignment="Stretch"/>
-                    <RichTextLabel Name="WantedReason" VerticalAlignment="Stretch"/>
-                    <controls:Separator StyleClasses="LowDivider" Margin="0 5 0 5"/>
-                    <TableContainer Name="HistoryTable" Columns="3" Visible="False" HorizontalAlignment="Stretch" />
+                    <!-- Arcane-Edit-Start: Remove fixed VerticalAlignment on reason fields -->
+                    <RichTextLabel Name="InitiatorName" />
+                    <RichTextLabel Name="WantedReason" />
+                    <!-- Arcane-Edit-End -->
                 </BoxContainer>
             </ScrollContainer>
+            <!-- Arcane-Start: History tab button -->
+            <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="0 4 0 0">
+                <Control HorizontalExpand="True"/>
+                <Button Name="HistoryButton" Text="{Loc 'wanted-list-history-label'}" />
+            </BoxContainer>
+            <!-- Arcane-End -->
         </BoxContainer>
     </BoxContainer>
+    <!-- Arcane-Edit-Start: Relocate HistoryTable into dedicated HistoryPage tab -->
+    <BoxContainer Name="HistoryPage" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Visible="False" Margin="4">
+        <ScrollContainer VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False">
+            <TableContainer Name="HistoryTable" Columns="3" HorizontalAlignment="Stretch" HorizontalExpand="True" VerticalAlignment="Top" />
+        </ScrollContainer>
+    </BoxContainer>
+    <!-- Arcane-Edit-End -->
 </cartridges:WantedListUiFragment>

@@ -6,11 +6,7 @@
   defaultSkinTone: "#385878"
   dollPrototype: AppearanceArachnid
   skinColoration: Hues
-  # Arcane-Start
-  averageWeight: 80
-  defaultScale: 1.1
-  maxScale: 1.3
-  # Arcane-End
+  averageWeight: 80 # Arcane
   maleFirstNames: NamesArachnidFirst
   femaleFirstNames: NamesArachnidFirst
   lastNames: NamesArachnidLast

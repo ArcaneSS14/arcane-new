@@ -105,10 +105,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                       HorizontalExpand="True"
                       Margin="0 5 0 0">
             <!-- Left panel: Chat list -->
-            <PanelContainer StyleClasses="AngleRect"
+            <!-- Arcane-Edit: Add Name="ChatSidebar" on PanelContainer below -->
+            <PanelContainer Name="ChatSidebar" StyleClasses="AngleRect"
                             VerticalExpand="True"
                             MaxWidth="150">
-                <ScrollContainer VerticalExpand="True"
+                <!-- Arcane-Edit: Add Name="ChatSidebarScroll" on ScrollContainer below -->
+                <ScrollContainer Name="ChatSidebarScroll" VerticalExpand="True"
                                  MinWidth="145"
                                  HorizontalExpand="True"
                                  HScrollEnabled="False">
@@ -127,7 +129,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 </ScrollContainer>
             </PanelContainer>
 
-            <controls:Separator Margin="3 0" Orientation="Vertical"/>
+            <controls:Separator Name="ChatDivider" Margin="3 0" Orientation="Vertical"/> <!-- Arcane-Edit: add Name="ChatDivider" -->
 
             <!-- Right panel: Current chat -->
             <PanelContainer StyleClasses="AngleRect"

@@ -14,3 +14,8 @@ cryostorage-ui-filler-hand = inhand
 cryostorage-ui-label-no-bodies = No bodies in cryostorage
 
 cryostorage-popup-access-denied = Access denied!
+
+# Arcane-Start
+cryostorage-ui-slot-undershirt = Undershirt
+cryostorage-ui-slot-underwear = Underwear
+# Arcane-End

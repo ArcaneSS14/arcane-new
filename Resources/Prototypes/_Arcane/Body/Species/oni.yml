@@ -12,6 +12,9 @@
       limit: 1
       required: true
       default: [ OniHornDoubleCurved ]
+    enum.HumanoidVisualLayers.Tail:
+      limit: 1
+      required: false
     enum.HumanoidVisualLayers.HeadSide:
       limit: 3
       required: true
@@ -59,6 +62,7 @@
     organs:
       Torso: OrganOniTorso
       Head: OrganOniHead
+      Tail: OrganOniTail
       ArmLeft: OrganOniArmLeft
       ArmRight: OrganOniArmRight
       HandLeft: OrganOniHandLeft
@@ -68,7 +72,7 @@
       FootLeft: OrganOniFootLeft
       FootRight: OrganOniFootRight
       Brain: OrganHumanBrain
-      Eyes: OrganHumanEyes
+      Eyes: OrganOniEyes
       Tongue: OrganHumanTongue
       Appendix: OrganHumanAppendix
       Ears: OrganHumanEars
@@ -135,17 +139,28 @@
   abstract: true
   components:
   - type: Sprite
-    sprite: Mobs/Species/Human/parts.rsi
+    sprite: _Arcane/Mobs/Species/Oni/parts.rsi
   - type: VisualOrgan
     data:
-      sprite: Mobs/Species/Human/parts.rsi
+      sprite: _Arcane/Mobs/Species/Oni/parts.rsi
   - type: VisualOrganMarkings
     markingData:
       group: Oni
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganOniExternal ]
+  parent: [ OrganBaseTorsoSexed, OrganBaseTorsoTailed, OrganOniExternal ]
   id: OrganOniTorso
+
+- type: entity
+  parent: [ OrganBaseTail, OrganOniExternal ]
+  id: OrganOniTail
+  components:
+  - type: Sprite
+    sprite: _Trauma/Mobs/Species/Vulpkanin/parts.rsi
+  - type: VisualOrgan
+    data:
+      sprite: _Trauma/empty.rsi
+      state: empty # the tail marking draws it
 
 - type: entity
   parent: [ OrganBaseHeadSexed, OrganBaseHeadBald, OrganOniExternal ] # Trauma - bald
@@ -158,6 +173,16 @@
     - enum.HumanoidVisualLayers.FacialHair
     - enum.HumanoidVisualLayers.HeadTop
     - enum.HumanoidVisualLayers.HeadSide
+    markingData:
+      layers:
+      - Head
+      - Face
+      - Snout
+      - SnoutCover
+      - HeadSide
+      - HeadTop
+      - Hair
+      - FacialHair
 
 - type: entity
   parent: [ OrganBaseArmLeft, OrganOniExternal ]
@@ -190,3 +215,12 @@
 - type: entity
   parent: [ OrganBaseFootRight, OrganOniExternal ]
   id: OrganOniFootRight
+
+- type: entity
+  parent: OrganHumanEyes
+  id: OrganOniEyes
+  suffix: oni
+  components:
+  - type: VisualOrganMarkings
+    markingData:
+      group: Oni

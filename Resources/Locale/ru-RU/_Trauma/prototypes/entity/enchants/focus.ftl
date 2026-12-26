@@ -1,0 +1,1 @@
+ent-EnchantFocus = Концентрация

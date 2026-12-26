@@ -351,3 +351,15 @@ public enum DoorVisualLayers : byte
     BaseEmergencyAccess,
     BaseEmagging,
 }
+
+// Arcane-Start
+/// <summary>
+/// Doors retaining a collision exception for this crushed entity.
+/// </summary>
+[RegisterComponent]
+public sealed partial class DoorCrushedCleanupComponent : Component
+{
+    [ViewVariables]
+    public HashSet<EntityUid> Doors = new();
+}
+// Arcane-End

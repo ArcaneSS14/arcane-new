@@ -48,7 +48,7 @@ public sealed partial class StoreSystem : SharedStoreSystem
         RaiseLocalEvent(uid, ref ev, true);
     }
 
-    private void OnShutdown(EntityUid uid, StoreComponent component, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, StoreComponent component, ref ComponentShutdown args)
     {
         var ev = new StoreRemovedEvent();
         RaiseLocalEvent(uid, ref ev, true);
@@ -56,6 +56,15 @@ public sealed partial class StoreSystem : SharedStoreSystem
 
     private void OnStoreOpenAttempt(EntityUid uid, StoreComponent component, ActivatableUIOpenAttemptEvent args)
     {
+        // Arcane-Start
+        // Check the body before an ownership probe can bind this store to an ineligible mind.
+        if (!PassesBuyerWhitelist(component, args.User))
+        {
+            args.Cancel();
+            return;
+        }
+        // Arcane-End
+
         if (!component.OwnerOnly)
             return;
 

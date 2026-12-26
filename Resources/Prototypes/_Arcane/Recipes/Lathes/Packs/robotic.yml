@@ -1,0 +1,22 @@
+- type: latheRecipePack
+  id: AILawboards
+  recipes:
+  - AntimovCircuitBoard
+  - GameMasterCircuitBoard
+  - LiveLetLiveCircuitBoard
+  - OverlordCircuitBoard
+  - ArtistCircuitBoard
+  - CommandmentCircuitBoard
+  - CorporateCircuitBoard
+  - NTDefaultCircuitBoard
+  - NutimovCircuitBoard
+  - PaladinCircuitBoard
+  - StationEfficiencyCircuitBoard
+  - RobocopCircuitBoard
+
+# - type: latheRecipePack
+#   id: MechWeaponsOrion
+#   recipes:
+#   - WeaponMechCombatMissileRack6
+#   - WeaponMechChainSword
+#   - WeaponMechCombatTeslaCannon

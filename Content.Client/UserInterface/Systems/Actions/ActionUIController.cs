@@ -1,8 +1,5 @@
 // <Trauma>
-using Content.Trauma.Common.Wizard;
-using Content.Shared.Damage.Components;
-using Content.Shared.Mobs.Components;
-using Content.Trauma.Common.Heretic;
+using Content.Trauma.Common.Actions;
 // </Trauma>
 using System.Linq;
 using System.Numerics;
@@ -47,18 +44,6 @@ namespace Content.Client.UserInterface.Systems.Actions;
 
 public sealed partial class ActionUIController : UIController, IOnStateChanged<GameplayState>, IOnSystemChanged<ActionsSystem>
 {
-    // <Trauma>
-    [Dependency] private IEyeManager _eye = default!;
-
-    [UISystemDependency] private readonly TransformSystem _transform = default!;
-    [UISystemDependency] private readonly CommonSpellsSystem? _spells = default!;
-    [UISystemDependency] private readonly CommonActionTargetMarkSystem? _mark = default!;
-    [UISystemDependency] private readonly EntityLookupSystem _lookup = default!;
-
-    private List<EntityUid?> _actions = new();
-    private readonly Dictionary<EntityUid, List<EntityUid?>> _savedActions = new();
-    private ISawmill _sawmill = default!;
-    // </Trauma>
     [Dependency] private IOverlayManager _overlays = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _playerManager = default!;
@@ -77,6 +62,13 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     private MenuButton? ActionButton => UIManager.GetActiveUIWidgetOrNull<MenuBar.Widgets.GameTopMenuBar>()?.ActionButton;
 
     public bool IsDragging => _menuDragHelper.IsDragging;
+
+    // Arcane-Start
+    public IActionBarCustomization? Customization { get; set; }
+    public bool IsActionsMenuOpen => _window is { IsOpen: true };
+
+    public void RefreshSlots() => OnActionsUpdated();
+    // Arcane-End
 
     /// <summary>
     /// Action slot we are currently selecting a target for.
@@ -103,8 +95,6 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         var gameplayStateLoad = UIManager.GetUIController<GameplayStateLoadController>();
         gameplayStateLoad.OnScreenLoad += OnScreenLoad;
         gameplayStateLoad.OnScreenUnload += OnScreenUnload;
-
-        _sawmill = Logger.GetSawmill("action_ui_controller"); // Goobstation
     }
 
     private void OnScreenLoad()
@@ -119,19 +109,21 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     public void OnStateEntered(GameplayState state)
     {
+        // Arcane-Start
+        if (_inventorySystem != null)
+            _inventorySystem.LocalEquipmentChanged += QueueEquipmentActionKeyUpdate;
+        // Arcane-End
+
         if (_actionsSystem != null)
         {
             _actionsSystem.OnActionAdded += OnActionAdded;
             _actionsSystem.OnActionRemoved += OnActionRemoved;
             _actionsSystem.ActionsUpdated += OnActionsUpdated;
-            // Gooobstation start
+            // <Trauma>
             _actionsSystem.ActionsSaved += OnActionsSaved;
             _actionsSystem.ActionsLoaded += OnActionsLoaded;
-            // Goobstation end
+            // </Trauma>
         }
-
-        if (_spells is { }) // Goobstation
-            _spells.StopTargeting += StopTargeting;
 
         UpdateFilterLabel();
         QueueWindowUpdate();
@@ -160,7 +152,6 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
                 InputCmdHandler.FromDelegate(_ => ToggleWindow()))
             .BindBefore(EngineKeyFunctions.Use, new PointerInputCmdHandler(TargetingOnUse, outsidePrediction: true),
                     typeof(ConstructionSystem), typeof(DragDropSystem))
-                .BindBefore(ContentKeyFunctions.AltActivateItemInWorld, new PointerInputCmdHandler(AltTargeting, outsidePrediction: true)) // Goobstation
                 .BindBefore(EngineKeyFunctions.UIRightClick, new PointerInputCmdHandler(TargetingCancel, outsidePrediction: true))
             .Register<ActionUIController>();
     }
@@ -247,26 +238,30 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     public void OnStateExited(GameplayState state)
     {
+        // Arcane-Start
+        if (_inventorySystem != null)
+            _inventorySystem.LocalEquipmentChanged -= QueueEquipmentActionKeyUpdate;
+        // Arcane-End
+
         if (_actionsSystem != null)
         {
             _actionsSystem.OnActionAdded -= OnActionAdded;
             _actionsSystem.OnActionRemoved -= OnActionRemoved;
             _actionsSystem.ActionsUpdated -= OnActionsUpdated;
-            // Gooobstation start
+            // <Trauma>
             _actionsSystem.ActionsSaved -= OnActionsSaved;
             _actionsSystem.ActionsLoaded -= OnActionsLoaded;
-            // Goobstation end
+            // </Trauma>
         }
 
-        if (_spells is { }) // Goobstation
-            _spells.StopTargeting -= StopTargeting;
-
+        ClearActionSlotReservations(); // Arcane
         CommandBinds.Unregister<ActionUIController>();
     }
 
     private void TriggerAction(int index)
     {
         if (!_actions.TryGetValue(index, out var actionId) ||
+            actionId is { } slot && Customization?.IsUnavailable(slot) == true || // Arcane
             _actionsSystem?.GetAction(actionId) is not {} action)
         {
             return;
@@ -279,144 +274,6 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             _actionsSystem?.TriggerAction(action);
     }
 
-    // Goobstation start
-    private bool AltTargeting(in PointerInputCmdArgs args)
-    {
-        if (!_timing.IsFirstTimePredicted || _actionsSystem == null || SelectingTargetFor is not { } actionId)
-            return false;
-
-        if (_playerManager.LocalEntity is not { } user)
-            return false;
-
-        if (_actionsSystem.GetAction(actionId) is not { } action)
-            return false;
-
-        if (!EntityManager.TryGetComponent(actionId, out TargetActionComponent? targetComp))
-            return false;
-
-        // Is the action currently valid?
-        if (!_actionsSystem.ValidAction(action))
-        {
-            // The user is targeting with this action, but it is not valid. Maybe mark this click as
-            // handled and prevent further interactions.
-            return !targetComp.InteractOnMiss;
-        }
-
-        if (!EntityManager.TryGetComponent(actionId, out EntityTargetActionComponent? entityTarget))
-            return false;
-
-        if (!EntityManager.TryGetComponent(actionId, out SwapSpellComponent? swap))
-            return false;
-
-        if (!swap.AllowSecondaryTarget)
-            return false;
-
-        if (_actionsSystem == null || _spells is not { })
-            return false;
-
-        var entity = args.EntityUid;
-
-        if (!_actionsSystem.ValidateEntityTarget(user, entity, (actionId, entityTarget)))
-        {
-            if (targetComp.DeselectOnMiss)
-                StopTargeting();
-
-            return false;
-        }
-
-        _spells.SetSwapSecondaryTarget(user, entity, actionId);
-
-        return true;
-    }
-
-    private void OnActionsSaved(EntityUid entity)
-    {
-        if (entity == default)
-            return;
-
-        if (_actions.Count == 0)
-            return;
-
-        _savedActions[entity] = new(_actions);
-        _sawmill.Debug($"Saved actions for entity {entity}");
-    }
-
-    private void OnActionsLoaded(EntityUid entity)
-    {
-        _sawmill.Debug($"Trying to load actions for entity {entity}");
-        if (entity == default)
-        {
-            _savedActions.Remove(entity);
-            return;
-        }
-
-        if (_playerManager.LocalEntity == null)
-            return;
-        var localEntity = _playerManager.LocalEntity.Value;
-
-        if (!_savedActions.TryGetValue(entity, out var savedActions))
-            return;
-        if (savedActions.Count == 0 || _actions.Count == 0 || _actions.SequenceEqual(savedActions))
-            return;
-        var metaQuery = EntityManager.GetEntityQuery<MetaDataComponent>();
-        var actionQuery = EntityManager.GetEntityQuery<ActionComponent>();
-
-        (EntityUid?, Type)? GetActionContainerAndType(EntityUid action)
-        {
-            if (actionQuery.TryComp(action, out var actionComp))
-                return (actionComp.Container, typeof(ActionComponent));
-            return null;
-        }
-
-        bool IdsEqual(EntityUid? a, EntityUid? b)
-        {
-            if (a == null && b == null)
-                return true;
-            if (a == null || b == null)
-                return false;
-            // Goobstation start
-            if (a.Value == b.Value)
-                return true;
-            if (entity == localEntity) // Action EntityUids are not equal but this is the same entity
-                return false;
-            // Goobstation end
-            if (!metaQuery.TryGetComponent(a.Value, out var metaA) ||
-                !metaQuery.TryGetComponent(b.Value, out var metaB))
-                return false;
-            if (metaA.EntityPrototype?.ID != metaB.EntityPrototype?.ID)
-                return false;
-
-            var containerAndTypeA = GetActionContainerAndType(a.Value);
-            var containerAndTypeB = GetActionContainerAndType(b.Value);
-
-            if (containerAndTypeA == null || containerAndTypeB == null)
-                return false;
-            var (containerA, typeA) = containerAndTypeA.Value;
-            var (containerB, typeB) = containerAndTypeB.Value;
-            if (typeA != typeB)
-                return false;
-            if (containerA == containerB)
-                return true;
-            // Container for entity before ling polymorph is null for some reason
-            return containerA == localEntity && containerB == null || containerA == null && containerB == localEntity;
-        }
-
-        List<EntityUid?> newActions = new();
-        foreach (var savedAction in savedActions)
-        {
-            if (_actions.FirstOrDefault(x => IdsEqual(x, savedAction)) is { } action)
-            {
-                newActions.Add(action);
-            }
-        }
-        var addedActions = _actions.Except(newActions);
-        _actions = newActions.Concat(addedActions).ToList();
-        OnActionsUpdated();
-        _savedActions.Remove(entity);
-        _sawmill.Debug($"Loaded actions for entity {entity}");
-    }
-    // Goobstation end
-
     private void OnActionAdded(EntityUid actionId)
     {
         if (_actionsSystem?.GetAction(actionId) is not {} action)
@@ -427,25 +284,56 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         if (action.Comp.Toggled && EntityManager.TryGetComponent<TargetActionComponent>(actionId, out var target))
             StartTargeting((action, action, target));
 
-        if (_actions.Contains(action))
-            return;
-
-        _actions.Add(action);
+        QueueActionSlot(action, place: true); // Arcane-Edit: Place immediately > wait for the rest of the incoming state
     }
 
     private void OnActionRemoved(EntityUid actionId)
     {
+        var equipmentKey = ForgetEquipmentAction(actionId); // Arcane
         if (_container == null)
             return;
 
         if (actionId == SelectingTargetFor)
             StopTargeting();
 
-        _actions.RemoveAll(x => x == actionId);
+        // Arcane-Start
+        if (Customization?.KeepRemovedSlot(actionId) == true)
+            return;
+        // Arcane-End
+        // Arcane-Edit-Start: Keep subsequent hotkeys when an action disappears.
+        for (var i = 0; i < _actions.Count; i++)
+        {
+            if (_actions[i] != actionId)
+                continue;
+
+            _actions[i] = null;
+            _removedActionSlots[i] = new RemovedActionSlot(actionId, equipmentKey);
+        }
+        // Arcane-Edit-End
     }
 
     private void OnActionsUpdated()
     {
+        // Arcane-Start
+        if (_deferActionSlots)
+            return;
+
+        Customization?.UpdateSlots(_actions);
+        foreach (var (slot, reserved) in _removedActionSlots)
+        {
+            if (!EntityManager.EntityExists(reserved.Action) || (slot < _actions.Count && _actions[slot] != null))
+            {
+                _removedActionSlots.Remove(slot);
+                continue;
+            }
+
+            // Pin reconciliation trims empty cells at the end; reserved hotkeys must survive it.
+            while (_actions.Count <= slot)
+                _actions.Add(null);
+        }
+        if (SelectingTargetFor is { } action && Customization?.IsUnavailable(action) == true)
+            StopTargeting();
+        // Arcane-End
         QueueWindowUpdate();
 
         if (_actionsSystem != null)
@@ -609,8 +497,9 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             button.ClearData();
             if (_container?.TryGetButtonIndex(button, out position) ?? false)
             {
+                _removedActionSlots.Remove(position); // Arcane
                 if (_actions.Count > position && position >= 0)
-                    _actions.RemoveAt(position);
+                    _actions[position] = null; // Arcane-Edit: RemoveAt(position) > clear the slot without shifting hotkeys
             }
         }
         else if (button.TryReplaceWith(actionId.Value, _actionsSystem) &&
@@ -628,12 +517,12 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         }
 
         if (updateSlots)
-            _container?.SetActionData(_actionsSystem, _actions.ToArray());
+            OnActionsUpdated(); // Arcane-Edit: Keep pinned positions after ordinary slot edits
     }
 
     private void DragAction()
     {
-        if (_menuDragHelper.Dragged is not {Action: {} action} dragged)
+        if (_menuDragHelper.Dragged is not { } dragged) // Arcane-Edit
         {
             _menuDragHelper.EndDrag();
             return;
@@ -641,6 +530,19 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
         EntityUid? swapAction = null;
         var currentlyHovered = UIManager.MouseGetControl(_input.MouseScreenPosition);
+        // Arcane-Start
+        if (Customization?.HandleDrop(dragged, currentlyHovered, UIManager.MousePositionScaled.Position, _actions) == true)
+        {
+            OnActionsUpdated();
+            _menuDragHelper.EndDrag();
+            return;
+        }
+        if (dragged.Action is not { } action)
+        {
+            _menuDragHelper.EndDrag();
+            return;
+        }
+        // Arcane-End
         if (currentlyHovered is ActionButton button)
         {
             swapAction = button.Action;
@@ -651,7 +553,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             SetAction(dragged, swapAction, false);
 
         if (_actionsSystem != null)
-            _container?.SetActionData(_actionsSystem, _actions.ToArray());
+            OnActionsUpdated(); // Arcane-Edit: Reconcile pins after ordinary drag/drop
 
         _menuDragHelper.EndDrag();
     }
@@ -701,6 +603,14 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private void OnActionPressed(GUIBoundKeyEventArgs args, ActionButton button)
     {
+        // Arcane-Start
+        if (Customization?.HandlePressed(args, button, _actions) == true)
+        {
+            args.Handle();
+            OnActionsUpdated();
+            return;
+        }
+        // Arcane-End
         if (args.Function == EngineKeyFunctions.UIRightClick)
         {
             SetAction(button, null);
@@ -717,9 +627,12 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     private void HandleActionPressed(GUIBoundKeyEventArgs args, ActionButton button)
     {
         args.Handle();
-        if (button.Action != null)
+        if (button.CanDrag) // Arcane-Edit
         {
-            _menuDragHelper.MouseDown(button);
+            // Arcane-Edit-Start
+            if (Customization?.CanDrag != false)
+                _menuDragHelper.MouseDown(button);
+            // Arcane-Edit-End
             return;
         }
 
@@ -749,11 +662,17 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
         _menuDragHelper.EndDrag();
 
-        if (button.Action is not {} action)
+        if (button.Action is not {} action || Customization?.IsUnavailable(action) == true) // Arcane-Edit
             return;
 
+        // <Trauma>
+        var targetEv = new ActionShouldTargetEvent(true);
+        EntityManager.EventBus.RaiseLocalEvent(action, ref targetEv);
+        // </Trauma>
+
         // TODO: make this an event
-        if (!EntityManager.TryGetComponent<TargetActionComponent>(action, out var target))
+        if (!EntityManager.TryGetComponent<TargetActionComponent>(action, out var target)
+            || !targetEv.ShouldTarget) // Trauma
         {
             _actionsSystem?.TriggerAction(action);
             return;
@@ -796,6 +715,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private bool OnMenuContinueDrag(float frameTime)
     {
+        Customization?.UpdateDragHint(_menuDragHelper.Dragged, UIManager.MousePositionScaled.Position); // Arcane
         LayoutContainer.SetPosition(_dragShadow, UIManager.MousePositionScaled.Position - new Vector2(32, 32));
         _dragShadow.Visible = true;
         return true;
@@ -803,6 +723,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private void OnMenuEndDrag()
     {
+        Customization?.UpdateDragHint(null, Vector2.Zero); // Arcane
         _dragShadow.Texture = null;
         _dragShadow.Visible = false;
         UpdateActionBarBackgrounds();
@@ -878,6 +799,8 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private void ClearActions()
     {
+        ClearActionSlotReservations(); // Arcane
+        Customization?.ClearSlots(_actions); // Arcane
         _container?.ClearActionData();
     }
 
@@ -886,12 +809,19 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         if (_actionsSystem == null)
             return;
 
+        Customization?.ClearSlots(_actions); // Arcane
+        ClearActionSlotReservations(); // Arcane
         _actions.Clear();
         foreach (var assign in assignments)
         {
             _actions.Add(assign.ActionId);
+            // Arcane-Start
+            if (_actionsSystem.GetAction(assign.ActionId, logError: false) is { } action)
+                QueueActionSlot(action, place: false);
+            // Arcane-End
         }
 
+        Customization?.UpdateSlots(_actions); // Arcane
         _container?.SetActionData(_actionsSystem, _actions.ToArray());
     }
 
@@ -918,6 +848,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     public override void FrameUpdate(FrameEventArgs args)
     {
+        FlushPendingActionSlots(); // Arcane
         var wasDragging = IsDragging;
         _menuDragHelper.Update(args.DeltaSeconds);
 
@@ -925,50 +856,6 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             UpdateActionBarBackgrounds();
         if (_window is {UpdateNeeded: true})
             SearchAndDisplay();
-
-        // <Goob>
-        if (_mark == null)
-            return;
-
-        if (EntityManager.HasComponent<SwapSpellComponent>(SelectingTargetFor))
-            return;
-
-        if (!EntityManager.TryGetComponent(SelectingTargetFor, out LockOnMarkActionComponent? lockOnMark))
-            return;
-
-        var coords = _eye.PixelToMap(_input.MouseScreenPosition);
-
-        var targets = _lookup.GetEntitiesInRange<MobStateComponent>(coords, lockOnMark.LockOnRadius, LookupFlags.Dynamic);
-        var xformQuery = EntityManager.GetEntityQuery<TransformComponent>();
-        var damageableQuery = EntityManager.GetEntityQuery<DamageableComponent>();
-        List<(float range, EntityUid target)> selectedTargets = new();
-        foreach (var (target, _) in targets)
-        {
-            if (target == _playerManager.LocalEntity)
-                continue;
-
-            if (!damageableQuery.HasComp(target))
-                continue;
-
-            if (!xformQuery.TryGetComponent(target, out var targetXform))
-                continue;
-
-            var range = (_transform.GetMapCoordinates(target, targetXform).Position - coords.Position).Length();
-            selectedTargets.Add((range, target));
-        }
-
-        var targeting = (SelectingTargetFor.Value, lockOnMark);
-
-        // STINKS
-        if (selectedTargets.Count == 0)
-        {
-            _mark.SetMark(targeting, null);
-            return;
-        }
-
-        var bestTarget = selectedTargets.MinBy(x => x.range).target;
-        _mark.SetMark(targeting, bestTarget);
-        // </Goob>
     }
 
     private void OnComponentLinked(ActionsComponent component)
@@ -977,12 +864,17 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             return;
 
         LoadDefaultActions();
-        _container?.SetActionData(_actionsSystem, _actions.ToArray());
-        QueueWindowUpdate();
+        // Arcane-Edit-Start: Reconcile pins when a new body links its actions
+        OnActionsUpdated();
+        // Arcane-Edit-End
     }
 
     private void OnComponentUnlinked()
     {
+        // Arcane-Start
+        ClearActionSlotReservations();
+        Customization?.ClearSlots(_actions);
+        // Arcane-End
         _container?.ClearActionData();
         QueueWindowUpdate();
         StopTargeting();
@@ -996,11 +888,14 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         var actions = _actionsSystem.GetClientActions().Where(action => action.Comp.AutoPopulate).ToList();
         actions.Sort(ActionComparer);
 
+        Customization?.ClearSlots(_actions); // Arcane
+        ClearActionSlotReservations(); // Arcane
         _actions.Clear();
-        foreach (var (action, _) in actions)
+        foreach (var action in actions) // Arcane-Edit: UID only > keep the resolved action for equipment identity
         {
             if (!_actions.Contains(action))
                 _actions.Add(action);
+            QueueActionSlot(action, place: false); // Arcane
         }
     }
 
@@ -1029,10 +924,6 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
         // If we were targeting something else we should stop
         StopTargeting();
-
-        // Goobstation
-        var ev = new TryPerformInstantWorldTargetActionEvent();
-        EntityManager.EventBus.RaiseLocalEvent(ent, ref ev);
 
         SelectingTargetFor = uid;
         // TODO inform the server
@@ -1071,9 +962,6 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         if (!EntityManager.TryGetComponent<EntityTargetActionComponent>(uid, out var entity))
             return;
 
-        if (EntityManager.HasComponent<SwapSpellComponent>(uid) && _playerManager.LocalEntity != null) // Goobstation
-            _spells?.SetSwapSecondaryTarget(_playerManager.LocalEntity.Value, null, uid);
-
         Func<EntityUid, bool>? predicate = null;
         var attachedEnt = action.AttachedEntity;
 
@@ -1091,21 +979,12 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     /// </summary>
     private void StopTargeting()
     {
-        // <Goob>
-        if (SelectingTargetFor is { } target && EntityManager.TryGetComponent<LockOnMarkActionComponent>(SelectingTargetFor, out var lockOnMark))
-            _mark?.SetMark((target, lockOnMark), null);
-        // </Goob>
-
         if (SelectingTargetFor == null)
             return;
 
         var oldAction = SelectingTargetFor;
         // TODO inform the server
         _actionsSystem?.SetToggled(oldAction, false);
-
-        // Goobstation
-        if (EntityManager.HasComponent<SwapSpellComponent>(oldAction.Value) && _playerManager.LocalEntity != null)
-            _spells?.SetSwapSecondaryTarget(_playerManager.LocalEntity.Value, null, oldAction.Value);
 
         SelectingTargetFor = null;
 

@@ -1,7 +1,7 @@
 - type: entity
   name: books bag
   id: BooksBag
-  parent: BaseStorageItem
+  parent: BaseStorageBag # Arcane-Edit: BaseStorageItem > BaseStorageBag
   description: A refined bag to carry your own library.
   components:
     - type: Sprite

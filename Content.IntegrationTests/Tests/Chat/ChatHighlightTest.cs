@@ -12,6 +12,10 @@ using NUnit.Framework;
 using Robust.Client.UserInterface;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
+// Arcane-Start
+using System.Text.RegularExpressions;
+using Content.Arcane.Common.Chat;
+// Arcane-End
 
 namespace Content.IntegrationTests.Tests.Chat;
 
@@ -19,6 +23,7 @@ public sealed class ChatHighlightTest : GameTest
 {
     [SidedDependency(Side.Client)] private readonly IConfigurationManager _configManager = null!;
     [SidedDependency(Side.Client)] private readonly IUserInterfaceManager _uiManager = null!;
+    [SidedDependency(Side.Client)] private readonly ILocalizationManager _localization = null!; // Arcane
     private static readonly ProtoId<JobPrototype> Captain = "Captain";
 
     [Test]
@@ -26,6 +31,7 @@ public sealed class ChatHighlightTest : GameTest
     public async Task TestCustomHighlightsPreserved()
     {
         var chatController = _uiManager.GetUIController<ChatUIController>();
+        var (role, abbreviation) = GetCaptainHighlightPatterns(); // Arcane
 
         // 1. Enable auto-fill highlights
         _configManager.SetCVar(CCVars.ChatAutoFillHighlights, true);
@@ -81,8 +87,10 @@ public sealed class ChatHighlightTest : GameTest
         Assert.That(activeHighlights, Contains.Item("ling"));
         Assert.That(activeHighlights, Contains.Item("rev"));
         // Auto:
-        Assert.That(activeHighlights, Contains.Item("Captain"));
-        Assert.That(activeHighlights, Contains.Item("(?<!\\w)Cap(?!\\w)")); // "Cap" becomes regex-escaped and word-bounded
+        // Arcane-Edit-Start: the full job name and abbreviation are localized.
+        Assert.That(activeHighlights, Contains.Item(role));
+        Assert.That(activeHighlights, Contains.Item(abbreviation));
+        // Arcane-Edit-End
 
         // 5. Disable auto-fill highlights and verify auto-filled highlights are removed
         _configManager.SetCVar(CCVars.ChatAutoFillHighlights, false);
@@ -90,7 +98,7 @@ public sealed class ChatHighlightTest : GameTest
         activeHighlights = (List<string>)highlightsField.GetValue(chatController)!;
         Assert.That(activeHighlights, Contains.Item("ling"));
         Assert.That(activeHighlights, Contains.Item("rev"));
-        Assert.That(activeHighlights, Is.Not.Contains("Captain"));
+        Assert.That(activeHighlights, Does.Not.Contain(role)); // Arcane-Edit: use the localized highlight
     }
 
     [Test]
@@ -98,6 +106,7 @@ public sealed class ChatHighlightTest : GameTest
     public async Task TestEnablingAutoFillPreservesCustomHighlights()
     {
         var chatController = _uiManager.GetUIController<ChatUIController>();
+        var (role, abbreviation) = GetCaptainHighlightPatterns(); // Arcane
 
         // 1. Start with auto-fill disabled
         _configManager.SetCVar(CCVars.ChatAutoFillHighlights, false);
@@ -155,7 +164,21 @@ public sealed class ChatHighlightTest : GameTest
         activeHighlights = (List<string>)highlightsField.GetValue(chatController)!;
         Assert.That(activeHighlights, Contains.Item("ling"));
         Assert.That(activeHighlights, Contains.Item("rev"));
-        Assert.That(activeHighlights, Contains.Item("Captain"));
-        Assert.That(activeHighlights, Contains.Item("(?<!\\w)Cap(?!\\w)"));
+        // Arcane-Edit-Start: the full job name and abbreviation are localized.
+        Assert.That(activeHighlights, Contains.Item(role));
+        Assert.That(activeHighlights, Contains.Item(abbreviation));
+        // Arcane-Edit-End
     }
+
+    // Arcane-Start: compare against the expected localized patterns, not the English words.
+    private (string Role, string Abbreviation) GetCaptainHighlightPatterns()
+    {
+        var defaults = _localization.GetString(RoleHighlightDefaults.GetKey(Captain.Id));
+        var entries = defaults.Split(',',
+            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        Assert.That(entries.Length, Is.GreaterThanOrEqualTo(2));
+        Assert.That(entries[1], Does.StartWith("\"").And.EndWith("\""));
+        return (Regex.Escape(entries[0]), $"(?<!\\w){Regex.Escape(entries[1][1..^1])}(?!\\w)");
+    }
+    // Arcane-End
 }

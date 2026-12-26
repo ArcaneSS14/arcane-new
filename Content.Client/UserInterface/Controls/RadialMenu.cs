@@ -6,6 +6,11 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Input;
+// Arcane-Start
+using Content.Client.UserInterface.Motion;
+using Robust.Shared.Configuration;
+using Robust.Shared.Timing;
+// Arcane-End
 
 namespace Content.Client.UserInterface.Controls;
 
@@ -63,6 +68,31 @@ public class RadialMenu : BaseWindow
     private readonly List<Control> _path = new();
     private string? _backButtonStyleClass;
     private string? _closeButtonStyleClass;
+
+    // Arcane-Start: Keep the emote wheel navigation indicator visible across HUD themes.
+    private bool _explicitNavigation;
+
+    /// <summary>
+    /// Keeps the center control above wheel layers and supplies an icon if the theme omits one.
+    /// </summary>
+    public void ShowExplicitNavigation()
+    {
+        if (ContextualButton is not { Parent: not null } button)
+            return;
+
+        _explicitNavigation = true;
+        button.SetPositionLast();
+        UpdateNavigationGraphic();
+    }
+
+    private void UpdateNavigationGraphic()
+    {
+        if (!_explicitNavigation || ContextualButton is not { } button)
+            return;
+
+        button.SetNavigationFallback(back: _path.Count > 0);
+    }
+    // Arcane-End
 
     /// <summary>
     /// A free floating menu which enables the quick display of one or more radial containers
@@ -179,6 +209,7 @@ public class RadialMenu : BaseWindow
         // Set the style class of the button
         if (_path.Count > 0 && ContextualButton != null && BackButtonStyleClass != null)
             ContextualButton.SetOnlyStyleClass(BackButtonStyleClass);
+        UpdateNavigationGraphic(); // Arcane
 
         return result;
     }
@@ -221,6 +252,7 @@ public class RadialMenu : BaseWindow
         // Set the style class of the button
         if (_path.Count == 0 && ContextualButton != null && CloseButtonStyleClass != null)
             ContextualButton.SetOnlyStyleClass(CloseButtonStyleClass);
+        UpdateNavigationGraphic(); // Arcane
     }
 }
 
@@ -269,6 +301,48 @@ public sealed class RadialMenuContextualCentralTextureButton : TextureButton
     public float InnerRadius { get; set; }
 
     public Vector2? ParentCenter { get; set; }
+
+    // Arcane-Start: A fallback may fill an absent style rule, but must not override themed interaction states.
+    private string? _navigationFallbackPath;
+    private Texture? _navigationFallback;
+
+    internal void SetNavigationFallback(bool back)
+    {
+        var path = back ? "Radial/back_normal.png" : "Radial/close_normal.png";
+        if (_navigationFallbackPath == path)
+            return;
+
+        _navigationFallbackPath = path;
+        RefreshNavigationFallback();
+    }
+
+    protected override void OnThemeUpdated()
+    {
+        base.OnThemeUpdated();
+        RefreshNavigationFallback();
+    }
+
+    private void RefreshNavigationFallback()
+    {
+        if (_navigationFallbackPath is { } path)
+        {
+            _navigationFallback = (Theme.ResolveTextureOrNull(path) ??
+                Theme.ResolveTextureOrNull("/Textures/Interface/" + path))?.Texture;
+        }
+    }
+
+    protected override void Draw(DrawingHandleScreen handle)
+    {
+        if (_navigationFallback is { } fallback && TextureNormal == null &&
+            (!TryGetStyleProperty<Texture>(StylePropertyTexture, out var styled) || styled == null))
+        {
+            handle.DrawTextureRectRegion(fallback, PixelSizeBox);
+            return;
+        }
+
+        base.Draw(handle);
+    }
+    // Arcane-End
 
     /// <inheritdoc />
     protected override bool HasPoint(Vector2 point)
@@ -420,6 +494,32 @@ public interface IRadialMenuItemWithSector
 [Virtual]
 public class RadialMenuButtonWithSector : RadialMenuButton, IRadialMenuItemWithSector
 {
+    // Arcane-Start
+    private float _motionHover;
+    private readonly UiMotionSpring _motionHoverSpring = new();
+    private readonly IConfigurationManager _motionConfiguration = IoCManager.Resolve<IConfigurationManager>();
+
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        var target = DrawMode == DrawModeEnum.Hover ? 1f : 0f;
+        var enabled = UiMotionSettings.IsEnabled(_motionConfiguration, UiMotionSettings.Radial)
+            && _motionConfiguration.GetCVar(UiMotionSettings.RadialHover) && !_motionConfiguration.GetCVar(UiMotionSettings.Reduce);
+        _motionHover = enabled
+            ? _motionHoverSpring.Advance(target, args.DeltaSeconds * UiMotionSettings.PlaybackSpeed(_motionConfiguration))
+            : _motionHoverSpring.Snap(target);
+    }
+
+    private Color MotionHoverColor(Color normal, Color hover) => new(
+        normal.R + (hover.R - normal.R) * _motionHover,
+        normal.G + (hover.G - normal.G) * _motionHover,
+        normal.B + (hover.B - normal.B) * _motionHover,
+        normal.A + (hover.A - normal.A) * _motionHover);
+
+    private float MotionHoverScale => UiMotionSettings.IsEnabled(_motionConfiguration, UiMotionSettings.Radial)
+        && _motionConfiguration.GetCVar(UiMotionSettings.RadialHover) && !_motionConfiguration.GetCVar(UiMotionSettings.Reduce)
+        ? 1 + _motionHover * UiMotionSettings.Read(_motionConfiguration, UiMotionSettings.RadialHoverScale, 0, 0.15f) : 1;
+    // Arcane-End
     private Vector2[]? _sectorPointsForDrawing;
 
     private float _angleSectorFrom;
@@ -548,24 +648,24 @@ public class RadialMenuButtonWithSector : RadialMenuButton, IRadialMenuItemWithS
         var angleTo = _angleSectorTo + _angleOffset;
         if (DrawBackground)
         {
-            var segmentColor = DrawMode == DrawModeEnum.Hover
-                ? _hoverBackgroundColorSrgb
-                : _backgroundColorSrgb;
+            // Arcane-Edit-Start
+            var segmentColor = MotionHoverColor(_backgroundColorSrgb, _hoverBackgroundColorSrgb);
+            // Arcane-Edit-End
 
-            DrawAnnulusSector(handle, containerCenter, _innerRadius * UIScale, _outerRadius * UIScale, angleFrom, angleTo, segmentColor);
+            DrawAnnulusSector(handle, containerCenter, _innerRadius * UIScale, _outerRadius * UIScale * MotionHoverScale, angleFrom, angleTo, segmentColor); // Arcane-Edit: fixed outer radius > visual hover radius
         }
 
         if (DrawBorder)
         {
-            var borderColor = DrawMode == DrawModeEnum.Hover
-                ? _hoverBorderColorSrgb
-                : _borderColorSrgb;
-            DrawAnnulusSector(handle, containerCenter, _innerRadius * UIScale, _outerRadius * UIScale, angleFrom, angleTo, borderColor, false);
+            // Arcane-Edit-Start
+            var borderColor = MotionHoverColor(_borderColorSrgb, _hoverBorderColorSrgb);
+            // Arcane-Edit-End
+            DrawAnnulusSector(handle, containerCenter, _innerRadius * UIScale, _outerRadius * UIScale * MotionHoverScale, angleFrom, angleTo, borderColor, false); // Arcane-Edit: fixed outer radius > visual hover radius
         }
 
         if (!_isWholeCircle && DrawBorder)
         {
-            DrawSeparatorLines(handle, containerCenter, _innerRadius * UIScale, _outerRadius * UIScale, angleFrom, angleTo, SeparatorColor);
+            DrawSeparatorLines(handle, containerCenter, _innerRadius * UIScale, _outerRadius * UIScale * MotionHoverScale, angleFrom, angleTo, SeparatorColor); // Arcane-Edit: fixed outer radius > visual hover radius
         }
     }
 

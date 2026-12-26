@@ -5,7 +5,7 @@ using Robust.Client.UserInterface;
 namespace Content.Client.CartridgeLoader;
 
 
-public abstract class CartridgeLoaderBoundUserInterface : BoundUserInterface
+public abstract partial class CartridgeLoaderBoundUserInterface : BoundUserInterface // Arcane-Edit: class > partial class
 {
     [ViewVariables]
     private EntityUid? _activeProgram;
@@ -62,6 +62,14 @@ public abstract class CartridgeLoaderBoundUserInterface : BoundUserInterface
         _activeUiFragment?.Dispose();
         _activeUiFragment = control;
     }
+
+    // Arcane-Start
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+        _activeCartridgeUI?.ReceiveMessage(message);
+    }
+    // Arcane-End
 
     protected void ActivateCartridge(EntityUid cartridgeUid)
     {

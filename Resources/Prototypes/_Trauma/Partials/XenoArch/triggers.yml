@@ -2,7 +2,7 @@
 
 - type: entity
   id: TriggerPlasma
-  name: Non-solid phoron
+  name: non-solid plasma # Arcane-Edit: phoron > plasma
 
 - type: entity
   id: TriggerBlood

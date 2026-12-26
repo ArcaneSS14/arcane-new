@@ -85,4 +85,9 @@ public sealed partial class StepTriggerCleanupComponent : Component
 {
     [DataField]
     public EntityUid StepTrigger;
+
+    // Arcane-Start
+    [ViewVariables]
+    public HashSet<EntityUid> StepTriggers = new();
+    // Arcane-End
 }

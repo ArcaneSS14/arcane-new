@@ -29,6 +29,8 @@ using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.Administration; // Arcane
+using Content.Arcane.Common.Sponsors;
 
 namespace Content.Server.Administration.Systems
 {
@@ -50,6 +52,10 @@ namespace Content.Server.Administration.Systems
         [Dependency] private IAfkManager _afkManager = default!;
         [Dependency] private IServerDbManager _dbManager = default!;
         [Dependency] private PlayerRateLimitManager _rateLimit = default!;
+        // Arcane-Start
+        [Dependency] private INetConfigurationManager _netConfig = default!;
+        private ISharedSponsorsManager? _sponsors;
+        // Arcane-End
 
         [GeneratedRegex(@"^https://(?:(?:canary|ptb)\.)?discord\.com/api/webhooks/(\d+)/((?!.*/).*)$")]
         private static partial Regex DiscordRegex();
@@ -96,6 +102,7 @@ namespace Content.Server.Administration.Systems
         public override void Initialize()
         {
             base.Initialize();
+            IoCManager.Instance!.TryResolveType(out _sponsors); // Arcane
 
             Subs.CVar(_config, CCVars.DiscordOnCallWebhook, OnCallChanged, true);
 
@@ -120,7 +127,13 @@ namespace Content.Server.Administration.Systems
 
             SubscribeLocalEvent<GameRunLevelChangedEvent>(OnGameRunLevelChanged);
             SubscribeNetworkEvent<BwoinkClientTypingUpdated>(OnClientTypingUpdated);
-            SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _activeConversations.Clear());
+            // Arcane-Edit-Start: also clear AHelp anti-spam state on round restart
+            SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
+            {
+                _activeConversations.Clear();
+                ResetAHelpAntiSpam();
+            });
+            // Arcane-Edit-End
 
         	_rateLimit.Register(
                 RateLimitKey,
@@ -706,6 +719,22 @@ namespace Content.Server.Administration.Systems
                 adminPrefix,
                 forAdmin || _overrideClientName == string.Empty ? senderName : _overrideClientName);
 
+            // Arcane-Start
+            if (!fromWebhook && senderAdmin == null && _sponsors != null &&
+                _playerManager.TryGetSessionById(senderId, out var sponsorSession) &&
+                _sponsors.TryGetServerOocColor(senderId, out var sponsorColor))
+            {
+                var name = FormattedMessage.EscapeText(
+                    forAdmin || _overrideClientName == string.Empty ? senderName : _overrideClientName);
+                if (_netConfig.GetClientCVar(sponsorSession.Channel, CCVars.ShowOocPatronColor))
+                    name = $"[color={sponsorColor.Value.ToHex()}]{name}[/color]";
+
+                bwoinkText = Loc.GetString("arcane-chat-ranked-name",
+                    ("rank", _sponsors.GetServerChatPrefix(senderId)),
+                    ("playerName", name));
+            }
+            // Arcane-End
+
             var statusPrefix = "";
             if (input.AdminOnly)
                 statusPrefix = Loc.GetString("bwoink-message-admin-only");
@@ -725,7 +754,10 @@ namespace Content.Server.Administration.Systems
                 senderId, // Trauma - use senderId not session
                 bwoinkText,
                 playSound: playSound,
-                adminOnly: input.AdminOnly);
+                // Arcane-Edit-Start
+                adminOnly: input.AdminOnly,
+                roundId: _gameTicker.RoundId);
+                // Arcane-Edit-End
         }
 
         // Frontier: webhook text messages
@@ -767,6 +799,30 @@ namespace Content.Server.Administration.Systems
                 return;
             }
 
+            // Arcane-Start: AHelp length guard and anti-spam, players only
+            if (string.IsNullOrWhiteSpace(message.Text))
+                return;
+
+            if (!senderAHelpAdmin && message.Text.Length > PlayerMessageLengthCap)
+            {
+                if (_rateLimit.CountAction(eventArgs.SenderSession, RateLimitKey) == RateLimitStatus.Allowed)
+                {
+                    RaiseNetworkEvent(
+                        new BwoinkTextMessage(
+                            senderSession.UserId,
+                            default,
+                            Loc.GetString("bwoink-system-message-too-long", ("limit", PlayerMessageLengthCap)),
+                            playSound: false),
+                        senderSession.Channel);
+                }
+
+                return;
+            }
+
+            if (!senderAHelpAdmin && CheckAHelpSpam(senderSession, message.Text))
+                return;
+            // Arcane-End
+
             if (_rateLimit.CountAction(eventArgs.SenderSession, RateLimitKey) != RateLimitStatus.Allowed)
                 return;
 
@@ -795,6 +851,19 @@ namespace Content.Server.Administration.Systems
             var adminMsg = await FormatFullMessageForRecipient(forAdmin: true, bwoinkParams.SenderAdmin, bwoinkParams.SenderId, bwoinkParams.Message,
                 bwoinkParams.SenderName, bwoinkParams.FromWebhook, bwoinkParams.RoleName, bwoinkParams.RoleColor); // Trauma
 
+            // Arcane-Start
+            var historyMessage = adminMsg;
+            if (!bwoinkParams.Message.AdminOnly)
+            {
+                historyMessage = await FormatFullMessageForRecipient(forAdmin: false,
+                    bwoinkParams.SenderAdmin, bwoinkParams.SenderId, bwoinkParams.Message,
+                    bwoinkParams.SenderName, bwoinkParams.FromWebhook, bwoinkParams.RoleName, bwoinkParams.RoleColor);
+            }
+            adminMsg.HistoryText = historyMessage.Text;
+            RaiseLocalEvent(new BwoinkHistoryEntryEvent(bwoinkParams.Message.UserId,
+                historyMessage.Text, bwoinkParams.Message.AdminOnly));
+            // Arcane-End
+
             // Notify all admins
             foreach (var channel in admins)
             {
@@ -806,9 +875,7 @@ namespace Content.Server.Administration.Systems
             {
                 if (!admins.Contains(session.Channel))
                 {
-                    var playerMsg = await FormatFullMessageForRecipient(forAdmin: false, bwoinkParams.SenderAdmin, bwoinkParams.SenderId, bwoinkParams.Message,
-                        bwoinkParams.SenderName, bwoinkParams.FromWebhook, bwoinkParams.RoleName, bwoinkParams.RoleColor); // Trauma
-                    RaiseNetworkEvent(playerMsg, session.Channel);
+                    RaiseNetworkEvent(historyMessage, session.Channel); // Arcane-Edit: playerMsg > historyMessage
                 }
             }
 

@@ -17,6 +17,7 @@ public sealed partial class GhostRoleEntryButtons : BoxContainer
     public GhostRoleEntryButtons(GhostRoleInfo ghostRoleInfo)
     {
         RobustXamlLoader.Load(this);
+        RequestButton.SetCategory(ghostRoleInfo.Category); // Arcane
         IoCManager.InjectDependencies(this);
 
         _ghostRoleKind = ghostRoleInfo.Kind;

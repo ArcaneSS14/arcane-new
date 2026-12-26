@@ -31,11 +31,10 @@
     walkModifier: 0.90
     sprintModifier: 0.90
   - type: ToggleableClothing
-    clothingPrototypes:
-      head: GoobClothingHeadHelmetHardsuitSpirate
+    clothingPrototype: GoobClothingHeadHelmetHardsuitSpirate
 
 - type: entity
-  parent: ClothingHeadHelmetBase
+  parent: ClothingHeadHardsuitBase # Arcane-Edit: ClothingHeadHelmetBase > ClothingHeadHardsuitBase
   id: GoobClothingHeadHelmetHardsuitSpirate
   name: modified EVA helmet
   description: A modified helmet to allow space pirates to intimidate their customers whilst staying safe from the void. Comes with some additional protection.

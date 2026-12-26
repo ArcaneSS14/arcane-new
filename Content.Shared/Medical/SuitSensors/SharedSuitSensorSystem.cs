@@ -137,18 +137,27 @@ public abstract partial class SharedSuitSensorSystem : EntitySystem
         args.Affected = true;
         args.Disabled = true;
 
-        ent.Comp.PreviousMode = ent.Comp.Mode;
+        // Arcane-Start: A repeat pulse must not replace the original settings.
+        if (!HasComp<EmpDisabledComponent>(ent))
+        {
+            ent.Comp.PreviousControlsLocked = ent.Comp.ControlsLocked;
+            ent.Comp.PreviousMode = ent.Comp.Mode;
+        }
+        // Arcane-End
         SetSensor(ent.AsNullable(), SuitSensorMode.SensorOff, null);
 
-        ent.Comp.PreviousControlsLocked = ent.Comp.ControlsLocked;
         ent.Comp.ControlsLocked = true;
-        // SetSensor already calls Dirty
+        Dirty(ent); // Arcane: SetSensor can return early if the mode is already Off.
     }
 
     private void OnEmpFinished(Entity<SuitSensorComponent> ent, ref EmpDisabledRemovedEvent args)
     {
+        if (TerminatingOrDeleted(ent)) // Arcane
+            return;
+
         SetSensor(ent.AsNullable(), ent.Comp.PreviousMode, null);
         ent.Comp.ControlsLocked = ent.Comp.PreviousControlsLocked;
+        Dirty(ent); // Arcane
     }
 
     /// <summary>
@@ -307,7 +316,7 @@ public abstract partial class SharedSuitSensorSystem : EntitySystem
 
     private void OnSuitSensorDoAfter(Entity<SuitSensorComponent> sensors, ref SuitSensorChangeDoAfterEvent args)
     {
-        if (args.Handled || args.Cancelled)
+        if (args.Handled || args.Cancelled || HasComp<EmpDisabledComponent>(sensors)) // Arcane
             return;
 
         SetSensor(sensors.AsNullable(), args.Mode, args.User);
@@ -392,10 +401,17 @@ public abstract partial class SharedSuitSensorSystem : EntitySystem
         // get mob total damage
         var totalDamage = _mobThresholdSystem.CheckVitalDamage(sensor.User.Value).Int(); // Trauma - use vital damage
 
-        // Get mob total damage crit threshold
+        // Get the threshold used for the vital damage percentage. // Arcane-Edit: critical > incapacitation
         int? totalDamageThreshold = null;
-        if (_mobThresholdSystem.TryGetThresholdForState(sensor.User.Value, MobState.Critical, out var critThreshold))
-            totalDamageThreshold = critThreshold.Value.Int();
+        // Arcane-Edit-Start: Bodies without a Critical state use their death threshold for vitals.
+        if (TryComp<MobThresholdsComponent>(sensor.User.Value, out var thresholds) &&
+            _mobThresholdSystem.TryGetIncapThreshold(sensor.User.Value, out var threshold, thresholds))
+        {
+            var value = threshold.Value.Int();
+            if (value > 0)
+                totalDamageThreshold = value;
+        }
+        // Arcane-Edit-End
 
         // finally, form suit sensor status
         var status = new SuitSensorStatus(GetNetEntity(sensor.User.Value), GetNetEntity(ent.Owner), userName, userJob, userJobIcon, userJobDepartments);

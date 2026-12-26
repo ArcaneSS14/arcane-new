@@ -91,9 +91,9 @@ public sealed class RMCPatron
 
     public Player Player { get; set; } = default!;
 
-    public int TierId { get; set; }
+    public int? TierId { get; set; } // Arcane-Edit: int TierId > int? TierId
 
-    public RMCPatronTier Tier { get; set; } = default!;
+    public RMCPatronTier? Tier { get; set; } // Arcane-Edit
     public int? GhostColor { get; set; } = default!;
     public RMCPatronLobbyMessage? LobbyMessage { get; set; } = default!;
     public RMCPatronRoundEndNTShoutout? RoundEndNTShoutout { get; set; } = default!;

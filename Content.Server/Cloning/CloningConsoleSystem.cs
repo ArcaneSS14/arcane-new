@@ -75,12 +75,13 @@ namespace Content.Server.Cloning
 
             foreach (var port in receiver.Outputs.Values.SelectMany(ports => ports))
             {
+                /* // Arcane-Edit-Start: Restore scanner links through scanner connection events
                 if (TryComp<MedicalScannerComponent>(port, out var scanner))
                 {
                     component.GeneticScanner = port;
                     scanner.ConnectedConsole = uid;
                 }
-
+                */ // Arcane-Edit-End
                 if (TryComp<CloningPodComponent>(port, out var pod))
                 {
                     component.CloningPod = port;
@@ -91,12 +92,13 @@ namespace Content.Server.Cloning
 
         private void OnNewLink(EntityUid uid, CloningConsoleComponent component, NewLinkEvent args)
         {
+            /* // Arcane-Edit-Start: Let the scanner notify its previous console before adopting this one
             if (TryComp<MedicalScannerComponent>(args.Sink, out var scanner) && args.SourcePort == CloningConsoleComponent.ScannerPort)
             {
                 component.GeneticScanner = args.Sink;
                 scanner.ConnectedConsole = uid;
             }
-
+            */ // Arcane-Edit-End
             if (TryComp<CloningPodComponent>(args.Sink, out var pod) && args.SourcePort == CloningConsoleComponent.PodPort)
             {
                 component.CloningPod = args.Sink;
@@ -107,12 +109,12 @@ namespace Content.Server.Cloning
 
         private void OnPortDisconnected(EntityUid uid, CloningConsoleComponent component, PortDisconnectedEvent args)
         {
-            if (args.Port == CloningConsoleComponent.ScannerPort)
-                component.GeneticScanner = null;
+            // Arcane-Edit-Start: handle scanner disconnection through ScannerDisconnectedEvent
+            if (args.Port != CloningConsoleComponent.PodPort)
+                return;
 
-            if (args.Port == CloningConsoleComponent.PodPort)
-                component.CloningPod = null;
-
+            component.CloningPod = null;
+            // Arcane-Edit-End
             UpdateUserInterface(uid, component);
         }
 

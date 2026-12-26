@@ -6,7 +6,7 @@
   description: uplink-gondola-desc
   productEntity: CrateNPCGondola
   cost:
-    Telecrystal: 30
+    Telecrystal: 15 # Arcane-Edit: 30 > 15
   categories:
     -  UplinkDisruption
 
@@ -220,7 +220,7 @@
   name: uplink-contractor-baton-name
   description: uplink-contractor-baton-desc
   icon: { sprite: /Textures/_Goobstation/Objects/Weapons/Melee/contractor_baton.rsi, state: uplink }
-  productEntity: BriefcaseWeaponContractorBatonFilled
+  productEntity: ContractorBaton # Arcane-Edit: productEntity: BriefcaseWeaponContractorBatonFilled > productEntity: ContractorBaton
   cost:
     Telecrystal: 35
   categories:
@@ -262,7 +262,7 @@
   name: uplink-fire-axe-flaming-name
   description: uplink-fire-axe-flaming-desc
   icon: { sprite: /Textures/Objects/Weapons/Melee/fireaxeflaming.rsi, state: icon }
-  productEntity: BriefcaseWeaponFireaxeFilled
+  productEntity: FireAxeFlaming # Arcane-Edit: productEntity: BriefcaseWeaponFireaxeFilled > productEntity: FireAxeFlaming
   cost:
     Telecrystal: 65
   categories:
@@ -331,7 +331,7 @@
   name: uplink-anaconda-name
   description: uplink-anaconda-desc
   icon: { sprite:  /Textures/_Goobstation/Objects/Weapons/Guns/Pistols/anaconda.rsi, state: icon }
-  productEntity: BriefcaseWeaponAnacondaFilled
+  productEntity: WeaponPistolAnaconda # Arcane-Edit: productEntity: BriefcaseWeaponAnacondaFilled > productEntity: WeaponPistolAnaconda
   cost:
     Telecrystal: 40
   categories:
@@ -687,7 +687,7 @@
   description: uplink-lollypop-bundle-desc
   productEntity: SyndicateLollypopBundle
   cost:
-    Telecrystal: 15
+    Telecrystal: 10 # Arcane-Edit: 15 > 10
   categories:
   - UplinkChemicals
 
@@ -707,7 +707,7 @@
   description: uplink-lollypop-bundle-big-desc
   productEntity: ClothingBackpackDuffelSyndicateFilledCandy
   cost:
-    Telecrystal: 100
+    Telecrystal: 30 # Arcane-Edit: 100 > 30
   categories:
   - UplinkChemicals
 
@@ -789,18 +789,18 @@
   categories:
   - UplinkImplants
 
-# Arcane-Start
-- type: listing
-  id: UplinkKravMagaImplanter
-  name: uplink-krav-maga-implant-name
-  description: uplink-krav-maga-implant-desc
-  icon: { sprite: /Textures/_Goobstation/Clothing/Hands/Gloves/kravgloves.rsi, state: icon }
-  productEntity: KravMagaImplanter
-  cost:
-    Telecrystal: 40
-  categories:
-    - UplinkImplants
-# Arcane-End
+# Arcane-Edit-Start: UplinkKravMagaImplanter > UplinkSkillChipKravMaga
+#- type: listing
+#  id: UplinkKravMagaImplanter
+#  name: uplink-krav-maga-implant-name
+#  description: uplink-krav-maga-implant-desc
+#  icon: { sprite: /Textures/_Goobstation/Clothing/Hands/Gloves/kravgloves.rsi, state: icon }
+#  productEntity: KravMagaImplanter
+#  cost:
+#    Telecrystal: 40
+#  categories:
+#    - UplinkImplants
+# Arcane-Edit-End
 
 - type: listing
   id: UplinkBinaryImplant
@@ -928,7 +928,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Guns/Ammunition/Explosives/explosives.rsi, state: blast }
   productEntity: GrenadeBlast
   cost:
-    Telecrystal: 12 # Buying grenades this way is ~14% cheaper than getting them from china-lake bundles
+    Telecrystal: 10 # Buying grenades this way is ~14% cheaper than getting them from china-lake bundles # Arcane-Edit: 12 > 10
   categories:
   - UplinkAmmo
   conditions:
@@ -944,7 +944,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Guns/Ammunition/Explosives/explosives.rsi, state: frag }
   productEntity: GrenadeFrag
   cost:
-    Telecrystal: 12 # Buying grenades this way is ~14% cheaper than getting them from china-lake bundles
+    Telecrystal: 10 # Buying grenades this way is ~14% cheaper than getting them from china-lake bundles # Arcane-Edit: 12 > 10
   categories:
   - UplinkAmmo
   conditions:
@@ -1242,13 +1242,41 @@
   description: uplink-holo-cigar-desc
   productEntity: HoloCigar
   cost:
-    Telecrystal: 5 # was 35, if you ever make it a non meme item raise it back and remove from emagged cig vendor
+    Telecrystal: 35 # Arcane-Edit: 5 > 35
   categories:
   - UplinkWearables
   conditions:
   - !type:BuyerSpeciesCondition
     whitelist:
     - Human
+  # Arcane-Start
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+      - ContravendUplink
+  # Arcane-End
+
+# Arcane-Start
+- type: listing
+  id: NukeOpsUplinkHoloCigar
+  name: uplink-holo-cigar-name
+  description: uplink-holo-cigar-desc
+  productEntity: HoloCigar
+  cost:
+    Telecrystal: 70
+  categories:
+  - UplinkWearables
+  conditions:
+  - !type:BuyerSpeciesCondition
+    whitelist:
+    - Human
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
+      - ContravendUplink
+# Arcane-End
 
 # Arcane-Start
 - type: listing
@@ -1272,7 +1300,7 @@
   name: uplink-energy-pickaxe-name
   description: uplink-energy-pickaxe-desc
   icon: { sprite: /Textures/_NF/Objects/Weapons/Melee/energy_pickaxe.rsi, state: icon }
-  productEntity: BriefcaseWeaponEnergyPickaxeFilled
+  productEntity: NFEnergyPickaxe # Arcane-Edit: productEntity: BriefcaseWeaponEnergyPickaxeFilled > productEntity: NFEnergyPickaxe
   cost:
     Telecrystal: 32 # Worse than esword for combat, better for breaching
   categories:

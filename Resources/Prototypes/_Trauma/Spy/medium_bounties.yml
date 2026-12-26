@@ -14,6 +14,7 @@
     protos: [EnergyChemDispenser]
     queryComp: EnergyReagentDispenser
     areas: [AreaChem]
+    allowReplacements: true # Arcane
 
 - type: spyBounty
   parent: MediumBountyBase
@@ -255,13 +256,6 @@
   selector: !type:SpySpecificEntityBountySelectorEvent
     protos: [CargoTelepad]
     queryComp: CargoTelepad
-
-- type: spyBounty
-  parent: MediumBountyBase
-  id: Teg
-  departmentBlacklist: [Engineering]
-  selector: !type:SpyStealTargetBountySelectorEvent
-    stealTarget: Teg
 
 - type: spyBounty
   parent: MediumBountyBase

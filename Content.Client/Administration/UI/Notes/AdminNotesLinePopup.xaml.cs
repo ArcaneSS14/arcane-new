@@ -30,7 +30,15 @@ public sealed partial class AdminNotesLinePopup : Popup
 
         PlayerNameLabel.Text = Loc.GetString("admin-notes-for", ("player", playerName));
         IdLabel.Text = Loc.GetString("admin-notes-id", ("id", note.Id));
-        TypeLabel.Text = Loc.GetString("admin-notes-type", ("type", note.NoteType));
+        // Arcane-Edit-Start
+        TypeLabel.Text = note.NoteType switch
+        {
+            NoteType.DClassBan => Loc.GetString("admin-notes-type", ("type", Loc.GetString("admin-notes-type-dclass-ban"))),
+            NoteType.PacifismBan => Loc.GetString("admin-notes-type", ("type", Loc.GetString("admin-notes-type-pacifism-ban"))),
+            NoteType.HardPacifismBan => Loc.GetString("admin-notes-type", ("type", Loc.GetString("admin-notes-type-hard-pacifism-ban"))),
+            _ => Loc.GetString("admin-notes-type", ("type", note.NoteType)),
+        };
+        // Arcane-Edit-End
         SeverityLabel.Text = Loc.GetString("admin-notes-severity", ("severity", note.NoteSeverity ?? NoteSeverity.None));
         RoundIdLabel.Text = note.Rounds.Length == 0
             ? Loc.GetString("admin-notes-round-id-unknown")
@@ -44,7 +52,7 @@ public sealed partial class AdminNotesLinePopup : Popup
             : Loc.GetString("admin-notes-expires", ("expires", note.ExpiryTime.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")));
         NoteTextEdit.InsertAtCursor(note.Message);
 
-        if (note.NoteType is NoteType.ServerBan or NoteType.RoleBan)
+        if (note.NoteType is NoteType.ServerBan or NoteType.RoleBan or NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan) // Arcane-Edit: ServerBan/RoleBan > All ban types
         {
             DeleteButton.Text = Loc.GetString("admin-notes-hide");
         }
@@ -91,7 +99,11 @@ public sealed partial class AdminNotesLinePopup : Popup
 
     private void ResetDeleteButton()
     {
-        DeleteButton.Text = Loc.GetString("admin-notes-delete");
+        // Arcane-Edit-Start
+        DeleteButton.Text = Loc.GetString(NoteType is NoteType.ServerBan or NoteType.RoleBan or NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan
+            ? "admin-notes-hide"
+            : "admin-notes-delete");
+        // Arcane-Edit-End
         DeleteButton.ModulateSelfOverride = null;
     }
 

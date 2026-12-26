@@ -134,18 +134,32 @@ public abstract partial class SharedStaminaSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnRejuvenate(Entity<StaminaComponent> entity, ref RejuvenateEvent args)
     {
-        if (entity.Comp.StaminaDamage >= entity.Comp.CritThreshold)
+        // Arcane-Edit-Start: share full stamina reset with callers like CnsRebooterSystem.
+        ResetStamina(entity.AsNullable());
+        // Arcane-Edit-End
+    }
+
+    // Arcane-Start
+    public void ResetStamina(Entity<StaminaComponent?> entity)
+    {
+        if (!Resolve(entity, ref entity.Comp, false))
+            return;
+
+        if (entity.Comp.Critical || entity.Comp.StaminaDamage >= entity.Comp.CritThreshold)
         {
             ExitStamCrit(entity, entity.Comp);
         }
 
         entity.Comp.StaminaDamage = 0;
+        entity.Comp.AfterCritical = false;
         AdjustStatus(entity.Owner);
-        RemComp<ActiveStaminaComponent>(entity);
+        if (entity.Comp.ActiveDrains.Count == 0)
+            RemComp<ActiveStaminaComponent>(entity);
         _status.TryRemoveStatusEffect(entity, StaminaLow);
-        UpdateStaminaVisuals(entity);
+        UpdateStaminaVisuals((entity.Owner, entity.Comp));
         Dirty(entity);
     }
+    // Arcane-End
 
     [SubscribeLocalEvent]
     private void OnIncapCuffCheck(Entity<StaminaComponent> ent, ref CheckIncapacitatedCuffEvent args)
@@ -198,6 +212,7 @@ public abstract partial class SharedStaminaSystem : EntitySystem
 
         var hitEvent = new StaminaMeleeHitEvent(toHit);
         hitEvent.WideSwing = args.Direction != null; // Trauma
+        hitEvent.LightAttack = args.Direction == null; // Arcane
         RaiseLocalEvent(uid, hitEvent);
 
         if (hitEvent.Handled)
@@ -250,7 +265,12 @@ public abstract partial class SharedStaminaSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnHitTakeCharge(Entity<StaminaDamageOnHitRequiresChargeComponent> ent, ref StaminaMeleeHitEvent args)
     {
-        _battery.TryUseCharge(ent.Owner, ent.Comp.RequiredCharge);
+        // Arcane-Edit-Start: support separate light-attack charge cost
+        var charge = args.LightAttack
+            ? ent.Comp.LightAttackRequiredCharge ?? ent.Comp.RequiredCharge
+            : ent.Comp.RequiredCharge;
+        _battery.TryUseCharge(ent.Owner, charge);
+        // Arcane-Edit-End
     }
 
     [SubscribeLocalEvent]
@@ -259,8 +279,13 @@ public abstract partial class SharedStaminaSystem : EntitySystem
         if (args.Cancelled)
             return;
 
-        if (_battery.GetCharge(ent.Owner).Charge >= ent.Comp.RequiredCharge)
+        // Arcane-Edit-Start: support separate light-attack charge cost
+        var charge = args.LightAttack
+            ? ent.Comp.LightAttackRequiredCharge ?? ent.Comp.RequiredCharge
+            : ent.Comp.RequiredCharge;
+        if (_battery.GetCharge(ent.Owner).Charge >= charge)
             return;
+        // Arcane-Edit-End
 
         args.Cancelled = true;
     }
@@ -502,7 +527,7 @@ public abstract partial class SharedStaminaSystem : EntitySystem
 
         // <Trauma>
         var modifierEv = new GetClothingStunModifierEvent(uid);
-        RaiseLocalEvent(modifierEv);
+        RaiseLocalEvent(uid, modifierEv, true); // Arcane-Edit: Relay the body and its worn stun modifiers.
         // </Trauma>
 
         // Give them buffer before being able to be re-stunned

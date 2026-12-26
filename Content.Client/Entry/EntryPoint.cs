@@ -39,6 +39,11 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Replays;
 using Robust.Shared.Timing;
 
+// Arcane-Start
+using Content.Client.Localizations;
+using Robust.Client.UserInterface.Controllers.Implementations;
+// Arcane-End
+
 namespace Content.Client.Entry
 {
     public sealed partial class EntryPoint : GameClient
@@ -77,6 +82,7 @@ namespace Content.Client.Entry
         [Dependency] private IEntitySystemManager _entitySystemManager = default!;
         [Dependency] private ClientsidePlaytimeTrackingManager _clientsidePlaytimeManager = default!;
         [Dependency] private ClientFeedbackManager _feedbackManager = null!;
+        [Dependency] private DynamicLocalizationManager _dynamicLocalization = default!; // Arcane
 
         public override void PreInit()
         {
@@ -95,6 +101,7 @@ namespace Content.Client.Entry
             Dependencies.InjectDependencies(this);
 
             _contentLoc.Initialize();
+            _dynamicLocalization.Initialize(); // Arcane
             _componentFactory.DoAutoRegistrations();
             _componentFactory.IgnoreMissingComponents();
 
@@ -168,6 +175,14 @@ namespace Content.Client.Entry
             _documentParsingManager.Initialize();
             _titleWindowManager.Initialize();
             _feedbackManager.Initialize();
+
+            // Arcane-Start: Close placement windows while the input system is still loaded
+            _baseClient.PlayerLeaveServer += (_, _) =>
+            {
+                _userInterfaceManager.GetUIController<EntitySpawningUIController>().CloseWindow();
+                _userInterfaceManager.GetUIController<TileSpawningUIController>().CloseWindow();
+            };
+            // Arcane-End
 
             _baseClient.RunLevelChanged += (_, args) =>
             {

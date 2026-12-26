@@ -191,6 +191,7 @@
   components:
   - type: SurgeryPartRemovedCondition
     category: Head
+    part: Head # Arcane
 
 - type: entity
   parent: SurgeryAttachBase
@@ -199,6 +200,10 @@
   components:
   - type: SurgeryPartRemovedCondition
     category: ArmLeft
+    # Arcane-Start
+    part: Arm
+    symmetry: Left
+    # Arcane-End
 
 - type: entity
   parent: SurgeryAttachBase
@@ -207,6 +212,10 @@
   components:
   - type: SurgeryPartRemovedCondition
     category: ArmRight
+    # Arcane-Start
+    part: Arm
+    symmetry: Right
+    # Arcane-End
 
 - type: entity
   parent: SurgeryAttachBase
@@ -215,6 +224,10 @@
   components:
   - type: SurgeryPartRemovedCondition
     category: LegLeft
+    # Arcane-Start
+    part: Leg
+    symmetry: Left
+    # Arcane-End
 
 - type: entity
   parent: SurgeryAttachBase
@@ -223,6 +236,10 @@
   components:
   - type: SurgeryPartRemovedCondition
     category: LegRight
+    # Arcane-Start
+    part: Leg
+    symmetry: Right
+    # Arcane-End
 
 
 - type: entity
@@ -235,6 +252,10 @@
     symmetry: Left
   - type: SurgeryPartRemovedCondition
     category: HandLeft
+    # Arcane-Start
+    part: Hand
+    symmetry: Left
+    # Arcane-End
 
 - type: entity
   parent: SurgeryAttachBase
@@ -246,6 +267,10 @@
     symmetry: Right
   - type: SurgeryPartRemovedCondition
     category: HandRight
+    # Arcane-Start
+    part: Hand
+    symmetry: Right
+    # Arcane-End
 
 - type: entity
   parent: SurgeryAttachBase
@@ -257,6 +282,10 @@
     symmetry: Left
   - type: SurgeryPartRemovedCondition
     category: FootLeft
+    # Arcane-Start
+    part: Foot
+    symmetry: Left
+    # Arcane-End
 
 - type: entity
   parent: SurgeryAttachBase
@@ -268,6 +297,10 @@
     symmetry: Right
   - type: SurgeryPartRemovedCondition
     category: FootRight
+    # Arcane-Start
+    part: Foot
+    symmetry: Right
+    # Arcane-End
 
 - type: entity
   parent: SurgeryAttachBase
@@ -276,6 +309,7 @@
   components:
   - type: SurgeryPartRemovedCondition
     category: Tail
+    part: Tail # Arcane
 
 ## Tending
 

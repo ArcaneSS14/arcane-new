@@ -17,7 +17,7 @@ using Robust.Shared.Random;
 namespace Content.IntegrationTests.Tests;
 
 [TestFixture]
-public sealed class StoreTests : GameTest
+public sealed partial class StoreTests : GameTest // Arcane-Edit: allow alert-level regression coverage in a partial
 {
 
     [TestPrototypes]

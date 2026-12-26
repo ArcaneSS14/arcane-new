@@ -88,3 +88,6 @@ ent-CrateInteQ = InteQ crate
 
 ent-CrateInteQSecure = secure InteQ crate
     .desc = A brown steel crate with the signature orange shield of the InteQ PMC.
+
+ent-CratePaperworkImplants = paperwork implant crate
+    .desc = Contains two stocked arm panels with tools for paperwork.

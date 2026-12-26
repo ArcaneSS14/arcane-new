@@ -6,6 +6,7 @@ using Content.Shared.Roles;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
+using Content.Shared.GameTicking; // Arcane
 
 namespace Content.Server.Chat.Systems;
 
@@ -36,9 +37,56 @@ public sealed partial class ChatNotificationSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<ActorComponent, ChatNotificationEvent>(OnChatNotification);
+        // Arcane-Start
+        SubscribeLocalEvent<ActorComponent, EntityTerminatingEvent>(OnActorTerminating);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        // Arcane-End
 
         _sawmill = LogManager.GetSawmill("chatnotification");
     }
+
+    // Arcane-Start
+    private void OnActorTerminating(Entity<ActorComponent> ent, ref EntityTerminatingEvent args)
+    {
+        List<(EntityUid, ProtoId<ChatNotificationPrototype>)>? sourceKeys = null;
+        foreach (var key in _chatNotificationsBySource.Keys)
+        {
+            if (key.Item1 == ent.Owner)
+            {
+                sourceKeys ??= [];
+                sourceKeys.Add(key);
+            }
+        }
+
+        if (sourceKeys is not null)
+        {
+            foreach (var key in sourceKeys)
+                _chatNotificationsBySource.Remove(key);
+        }
+
+        List<(EntityUid, ProtoId<ChatNotificationPrototype>)>? typeKeys = null;
+        foreach (var key in _chatNotificationsByType.Keys)
+        {
+            if (key.Item1 == ent.Owner)
+            {
+                typeKeys ??= [];
+                typeKeys.Add(key);
+            }
+        }
+
+        if (typeKeys is not null)
+        {
+            foreach (var key in typeKeys)
+                _chatNotificationsByType.Remove(key);
+        }
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent args)
+    {
+        _chatNotificationsBySource.Clear();
+        _chatNotificationsByType.Clear();
+    }
+    // Arcane-End
 
     /// <summary>
     /// Triggered when the specified player recieves a chat notification event.
