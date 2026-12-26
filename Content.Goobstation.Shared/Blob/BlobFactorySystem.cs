@@ -34,9 +34,12 @@ public sealed partial class BlobFactorySystem : EntitySystem
 
     public bool ProduceBlobbernaut(Entity<BlobFactoryComponent> ent)
     {
-        if (ent.Comp.HasBlobbernaut ||
-            !_tileQuery.TryComp(ent, out var tile) ||
-            !_coreQuery.TryComp(tile.Core, out var core))
+        // Arcane-Edit-Start: Reject pending deletion of the factory or its core.
+        if (ent.Comp.HasBlobbernaut || TerminatingOrDeleted(ent) || EntityManager.IsQueuedForDeletion(ent)
+            || !_tileQuery.TryComp(ent, out var tile) || tile.Core is not { } coreUid
+            || TerminatingOrDeleted(coreUid) || EntityManager.IsQueuedForDeletion(coreUid)
+            || !_coreQuery.TryComp(coreUid, out var core))
+        // Arcane-Edit-End
             return false;
 
         var coords = Transform(ent).Coordinates;
@@ -86,7 +89,11 @@ public sealed partial class BlobFactorySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnPulse(Entity<BlobFactoryComponent> ent, ref BlobSpecialPulseEvent args)
     {
-        if (!_tileQuery.TryComp(ent, out var tile))
+        // Arcane-Edit-Start: A dismantled factory or dead core cannot produce another pod this tick.
+        if (!_tileQuery.TryComp(ent, out var tile) || tile.Core != args.Core.Owner
+            || TerminatingOrDeleted(ent) || EntityManager.IsQueuedForDeletion(ent)
+            || TerminatingOrDeleted(args.Core) || EntityManager.IsQueuedForDeletion(args.Core))
+        // Arcane-Edit-End
             return;
 
         // forget dead pods

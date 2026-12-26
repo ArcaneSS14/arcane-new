@@ -3,6 +3,7 @@
 using System.Linq;
 using Content.Arcane.Common.Blob;
 using Content.Arcane.Server.Blob;
+using Content.Arcane.Shared.Blob;
 using Content.Goobstation.Server.Blob;
 using Content.Goobstation.Shared.Blob;
 using Content.Goobstation.Shared.Blob.Components;
@@ -10,6 +11,8 @@ using Content.Goobstation.Shared.GameTicking.Rules;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Medical.Common.Targeting;
 using Content.Server.Station.Systems;
+using Content.Shared.Actions;
+using Content.Shared.Actions.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
@@ -20,10 +23,14 @@ using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Systems;
+using Content.Shared.Shuttles.Components;
 using Content.Shared.Station;
+using Content.Shared.Station.Components;
 using Content.Shared.Trigger.Components.Effects;
+using Content.Shared.Verbs;
 using Content.Trauma.Common.Interaction;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -34,6 +41,16 @@ public sealed class P15BlobRuntimeTest : InteractionTest
     private static readonly EntProtoId Observer = "MobObserverBlob";
     private static readonly EntProtoId HallwayArea = "AreaHallway";
     private static readonly EntProtoId TestStationPrototype = "TestStation";
+    private static readonly EntProtoId SwapAction = "ActionSwapBlobCore";
+    private static readonly EntProtoId SplitAction = "ActionSplitBlobCore";
+    private static readonly EntProtoId BlobbernautAction = "ActionCreateBlobbernaut";
+    private static readonly EntProtoId RemoveAction = "ActionRemoveBlob";
+    private static readonly EntProtoId DowngradeAction = "ActionDowngradeBlob";
+    private static readonly EntProtoId CreateNodeAction = "ActionCreateBlobNode";
+    private static readonly ProtoId<BlobTilePrototype> Normal = "Normal";
+    private static readonly ProtoId<BlobTilePrototype> Strong = "Strong";
+    private static readonly ProtoId<BlobTilePrototype> Reflective = "Reflective";
+    private static readonly ProtoId<BlobTilePrototype> ResourceTile = "Resource";
     private static readonly ProtoId<BlobTilePrototype> FactoryTile = "Factory";
     private static readonly ProtoId<BlobTilePrototype> Node = "Node";
     private static readonly ProtoId<BlobChemPrototype> Chain = "ChainCoating";
@@ -315,6 +332,248 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             Assert.That(rules.TryGetCaptureTarget(second, out _, out _), Is.False);
             Assert.That(rules.GetCaptureProgress(second, out var deletedGridTarget), Is.Zero);
             Assert.That(deletedGridTarget, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task RelocationAndSplitRequireOwnedLiveAnchoredNodes()
+    {
+        var east = Center.Offset(Vector2.UnitX);
+        var west = Center.Offset(-Vector2.UnitX);
+        var north = Center.Offset(Vector2.UnitY);
+        var south = Center.Offset(-Vector2.UnitY);
+        var farEast = Center.Offset(Vector2.UnitX * 2);
+        var northEast = Center.Offset(Vector2.One);
+        foreach (var position in new[] { east, west, north, south, farEast, northEast })
+            await SetTile(Plating, SEntMan.GetNetCoordinates(position), MapData.Grid);
+
+        await Server.WaitAssertion(() =>
+        {
+            var system = SEntMan.System<BlobCoreSystem>();
+            var damage = SEntMan.System<DamageableSystem>();
+            var core = CreateCore();
+            var foreign = CreateCore(west);
+            var coreNode = SComp<BlobNodeComponent>(core.Owner);
+            var foreignCoreNode = SComp<BlobNodeComponent>(foreign.Owner);
+            var own = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, coreNode), Node, east, false)!.Value;
+            var foreignNode = system.TransformBlobTile(null, foreign.AsNullable(), (foreign.Owner, foreignCoreNode), Node, north, false)!.Value;
+            var queued = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, coreNode), Node, south, false)!.Value;
+            var ownNode = SComp<BlobNodeComponent>(own);
+            var attachedResource = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, coreNode), ResourceTile, farEast, false)!.Value;
+            var attachedFactory = system.TransformBlobTile(null, core.AsNullable(), (own, ownNode), FactoryTile, northEast, false)!.Value;
+            core.Comp.CurrentPoints = 1000;
+            var points = core.Comp.CurrentPoints;
+
+            // A valid own node on an unregistered grid must not consume resources or relocate the core.
+            RaiseCoreAction(core, SwapAction, new BlobSwapCoreActionEvent { Target = east });
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points));
+            Assert.That(SComp<TransformComponent>(core.Owner).Coordinates, Is.EqualTo(Center));
+
+            var station = SSpawnAtPosition(null, Center);
+            SEntMan.EnsureComponent<StationDataComponent>(station);
+            var stations = SEntMan.System<ServerStationSystem>();
+            stations.AddGridToStation(station, MapData.Grid, owned: true);
+
+            var maps = SEntMan.System<SharedMapSystem>();
+            var transforms = SEntMan.System<SharedTransformSystem>();
+            var plating = new Tile(Server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId);
+            foreach (var owned in new[] { false, true })
+            {
+                var otherGrid = maps.CreateGridEntity(MapData.MapId);
+                transforms.SetCoordinates(otherGrid, new EntityCoordinates(MapData.MapUid, new Vector2(owned ? 40f : 20f, 0f)));
+                maps.SetTile(otherGrid, Vector2i.Zero, plating);
+                stations.AddGridToStation(station, otherGrid, owned: owned);
+                var otherTile = new EntityCoordinates(otherGrid, new Vector2(0.5f, 0.5f));
+                var otherNode = system.TransformBlobTile(null, core.AsNullable(), null, Node, otherTile, false)!.Value;
+                RaiseCoreAction(core, SwapAction, new BlobSwapCoreActionEvent { Target = otherTile });
+                RaiseCoreAction(core, SplitAction, new BlobSplitCoreActionEvent { Target = otherTile });
+                Assert.That(SEntMan.IsQueuedForDeletion(otherNode), Is.False);
+                Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points));
+            }
+
+            SEntMan.EnsureComponent<FTLMapComponent>(MapData.MapUid);
+            RaiseCoreAction(core, SwapAction, new BlobSwapCoreActionEvent { Target = east });
+            RaiseCoreAction(core, SplitAction, new BlobSplitCoreActionEvent { Target = east });
+            SEntMan.RemoveComponent<FTLMapComponent>(MapData.MapUid);
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points));
+            Assert.That(SComp<TransformComponent>(core.Owner).Coordinates, Is.EqualTo(Center));
+
+            SEntMan.QueueDeleteEntity(queued);
+            foreach (var target in new[] { Center, west, north, south })
+            {
+                RaiseCoreAction(core, SwapAction, new BlobSwapCoreActionEvent { Target = target });
+                RaiseCoreAction(core, SplitAction, new BlobSplitCoreActionEvent { Target = target });
+            }
+            // Another network must not be able to trigger a factory's one-time ability.
+            foreign.Comp.CurrentPoints = 1000;
+            RaiseCoreAction(foreign, BlobbernautAction, new BlobCreateBlobbernautActionEvent { Target = northEast });
+            Assert.That(SComp<BlobFactoryComponent>(attachedFactory).HasBlobbernaut, Is.False);
+            Assert.That(foreign.Comp.CurrentPoints, Is.EqualTo(1000));
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points));
+            Assert.That(core.Comp.CanSplit, Is.True);
+            Assert.That(SEntMan.IsQueuedForDeletion(foreignNode), Is.False);
+
+            core.Comp.CurrentPoints = core.Comp.SwapCoreCost - 1;
+            RaiseCoreAction(core, SwapAction, new BlobSwapCoreActionEvent { Target = east });
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(core.Comp.SwapCoreCost - 1));
+            Assert.That(SComp<TransformComponent>(core.Owner).Coordinates, Is.EqualTo(Center));
+            Assert.That(SComp<TransformComponent>(own).Coordinates, Is.EqualTo(east));
+            core.Comp.CurrentPoints = points;
+
+            var observer = core.Comp.Observer;
+            var chemistry = core.Comp.CurrentChem;
+            damage.ChangeDamage(core.Owner, new DamageSpecifier { DamageDict = new() { [Blunt] = 5 } },
+                ignoreResistances: true, ignoreGlobalModifiers: true);
+            var damageBefore = damage.GetTotalDamage(core.Owner);
+            RaiseCoreAction(core, SwapAction, new BlobSwapCoreActionEvent { Target = east });
+            Assert.That(SComp<TransformComponent>(core.Owner).Coordinates, Is.EqualTo(east));
+            Assert.That(SComp<TransformComponent>(own).Coordinates, Is.EqualTo(Center));
+            Assert.That(SComp<TransformComponent>(core.Owner).Anchored, Is.True);
+            Assert.That(SComp<TransformComponent>(own).Anchored, Is.True);
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - core.Comp.SwapCoreCost));
+            Assert.That(core.Comp.Observer, Is.EqualTo(observer));
+            Assert.That(core.Comp.CurrentChem, Is.EqualTo(chemistry));
+            Assert.That(damage.GetTotalDamage(core.Owner), Is.EqualTo(damageBefore));
+            Assert.That(coreNode.BlobFactory, Is.EqualTo(attachedFactory));
+            Assert.That(ownNode.BlobResource, Is.EqualTo(attachedResource));
+            Assert.That(core.Comp.BlobTiles, Does.Contain(own));
+
+            RaiseCoreAction(core, SplitAction, new BlobSplitCoreActionEvent { Target = Center.Offset(new Vector2(0.1f, 0.1f)) });
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - core.Comp.SwapCoreCost - core.Comp.SplitCoreCost));
+            Assert.That(core.Comp.CanSplit, Is.False);
+            Assert.That(SEntMan.IsQueuedForDeletion(own), Is.True);
+            Assert.That(SEntMan.IsQueuedForDeletion(attachedResource), Is.False);
+            SEntMan.System<BlobNodeSystem>().PulseNode((own, ownNode), core, SProtoMan.Index(chemistry));
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - core.Comp.SwapCoreCost - core.Comp.SplitCoreCost));
+            var map = SEntMan.System<SharedMapSystem>();
+            var replacement = map.GetAnchoredEntities((MapData.Grid, SComp<MapGridComponent>(MapData.Grid)), Center)
+                .Single(uid => SEntMan.HasComponent<BlobCoreComponent>(uid));
+            Assert.That(replacement, Is.Not.EqualTo(core.Owner));
+            Assert.That(SComp<BlobCoreComponent>(replacement).CanSplit, Is.False);
+            Assert.That(SComp<BlobTileComponent>(replacement).Core, Is.EqualTo(replacement));
+            Assert.That(SComp<TransformComponent>(replacement).Coordinates, Is.EqualTo(Center));
+        });
+    }
+
+    private void RaiseCoreAction<T>(Entity<BlobCoreComponent> core, EntProtoId prototype, T args) where T : WorldTargetActionEvent
+    {
+        var action = core.Comp.Actions.Single(uid => SComp<MetaDataComponent>(uid).EntityPrototype?.ID == prototype);
+        args.Action = (action, SComp<ActionComponent>(action));
+        args.Performer = core.Comp.Observer!.Value;
+        SEntMan.EventBus.RaiseLocalEvent(core.Owner, args);
+    }
+
+    [Test]
+    public async Task RemovalRefundsOnlyProvablyPaidStructuresAndNeverTwice()
+    {
+        var east = Center.Offset(Vector2.UnitX);
+        var north = Center.Offset(Vector2.UnitY);
+        var west = Center.Offset(-Vector2.UnitX);
+        var south = Center.Offset(-Vector2.UnitY);
+        var farWest = Center.Offset(-Vector2.UnitX * 2);
+        foreach (var position in new[] { east, north, west, south, farWest })
+            await SetTile(Plating, SEntMan.GetNetCoordinates(position), MapData.Grid);
+
+        await Server.WaitAssertion(() =>
+        {
+            var system = SEntMan.System<BlobCoreSystem>();
+            var dismantle = SEntMan.System<BlobDismantleSystem>();
+            Assert.That(dismantle.GetRemovalRefund(Normal), Is.Zero);
+            Assert.That(dismantle.GetRemovalRefund(Node), Is.Zero);
+            Assert.That(dismantle.GetRemovalRefund(FactoryTile), Is.Zero);
+            Assert.That(dismantle.GetRemovalRefund(ResourceTile), Is.Zero);
+            Assert.That(dismantle.GetRemovalRefund(Strong), Is.EqualTo(5));
+            Assert.That(dismantle.GetRemovalRefund(Reflective), Is.EqualTo(5));
+
+            var core = CreateCore();
+            var foreign = CreateCore(farWest);
+            var ownNode = SComp<BlobNodeComponent>(core.Owner);
+            var foreignNode = SComp<BlobNodeComponent>(foreign.Owner);
+            var foreignTile = system.TransformBlobTile(null, foreign.AsNullable(), (foreign.Owner, foreignNode), Normal, west, false)!.Value;
+            core.Comp.CurrentPoints = 1000;
+            var points = core.Comp.CurrentPoints;
+
+            RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = Center });
+            RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = west });
+            Assert.That(SEntMan.IsQueuedForDeletion(core.Owner), Is.False);
+            Assert.That(SEntMan.IsQueuedForDeletion(foreignTile), Is.False);
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points));
+
+            // The default chemistry makes nodes free. Switching chemistry must not turn them into money.
+            var normal = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, ownNode), Normal, east, false)!.Value;
+            RaiseCoreAction(core, CreateNodeAction, new BlobTransformTileActionEvent { Target = east, TileType = Node, TransformFrom = Normal, RequireNode = false });
+            var freeNode = system.GetTargetTile(east, core.Owner)!.Value;
+            Assert.That(freeNode.Comp.Tile, Is.EqualTo(Node));
+            Assert.That(SEntMan.IsQueuedForDeletion(normal), Is.True);
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points));
+            system.ChangeChem(core.AsNullable(), Corrosive);
+            RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = east });
+            Assert.That(SEntMan.IsQueuedForDeletion(freeNode.Owner), Is.True);
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points));
+
+            // Upgrade through its actual purchase verb at the cheapest configured rate.
+            system.ChangeChem(core.AsNullable(), Chain);
+            normal = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, ownNode), Normal, north, false)!.Value;
+            var verbs = SEntMan.System<SharedVerbSystem>();
+            var observer = core.Comp.Observer!.Value;
+            var upgrade = verbs.GetLocalVerbs(normal, observer, typeof(AlternativeVerb), force: true)
+                .Single(verb => verb.Text == $"Upgrade to {SProtoMan.Index(Strong).Name}");
+            verbs.ExecuteVerb(upgrade, observer, normal);
+            var strong = system.GetTargetTile(north, core.Owner)!.Value;
+            Assert.That(strong.Comp.Tile, Is.EqualTo(Strong));
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - 10));
+            RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = north });
+            RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = north });
+            Assert.That(SEntMan.IsQueuedForDeletion(strong.Owner), Is.True);
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - 5));
+
+            // Downgrading is not removal and never pays a refund.
+            normal = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, ownNode), Normal, south, false)!.Value;
+            upgrade = verbs.GetLocalVerbs(normal, observer, typeof(AlternativeVerb), force: true)
+                .Single(verb => verb.Text == $"Upgrade to {SProtoMan.Index(Strong).Name}");
+            verbs.ExecuteVerb(upgrade, observer, normal);
+            RaiseCoreAction(core, DowngradeAction, new BlobDismantleTileActionEvent { Target = south, Downgrade = true });
+            Assert.That(system.GetTargetTile(south, core.Owner)!.Value.Comp.Tile, Is.EqualTo(Normal));
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - 15));
+
+            // A node with a live factory cannot be removed, and an active factory cannot be farmed.
+            var factoryNode = system.TransformBlobTile(null, core.AsNullable(), null, Node, east, false)!.Value;
+            var factoryNodeComp = SComp<BlobNodeComponent>(factoryNode);
+            var factory = system.TransformBlobTile(null, core.AsNullable(), (factoryNode, factoryNodeComp), FactoryTile, north, false)!.Value;
+            var factoryComp = SComp<BlobFactoryComponent>(factory);
+            Assert.That(SEntMan.System<BlobFactorySystem>().ProduceBlobbernaut((factory, factoryComp)), Is.True);
+            RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = east });
+            RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = north });
+            RaiseCoreAction(core, DowngradeAction, new BlobDismantleTileActionEvent { Target = north, Downgrade = true });
+            Assert.That(SEntMan.IsQueuedForDeletion(factoryNode), Is.False);
+            Assert.That(SEntMan.IsQueuedForDeletion(factory), Is.False);
+
+            SEntMan.DeleteEntity(factoryComp.Blobbernaut!.Value);
+            RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = north });
+            Assert.That(SEntMan.IsQueuedForDeletion(factory), Is.True);
+            var chem = SProtoMan.Index(Chain);
+            var pulse = new BlobSpecialPulseEvent(core, chem);
+            var accumulator = factoryComp.Accumulator;
+            SEntMan.EventBus.RaiseLocalEvent(factory, ref pulse);
+            Assert.That(factoryComp.Accumulator, Is.EqualTo(accumulator));
+
+            // The queued factory no longer blocks dismantling its node; neither may act again.
+            RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = east });
+            Assert.That(SEntMan.IsQueuedForDeletion(factoryNode), Is.True);
+            SEntMan.System<BlobNodeSystem>().PulseNode((factoryNode, factoryNodeComp), core, chem);
+            Assert.That(factoryComp.Accumulator, Is.EqualTo(accumulator));
+
+            var emptyFactory = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, ownNode), FactoryTile, north, false)!.Value;
+            var emptyFactoryComp = SComp<BlobFactoryComponent>(emptyFactory);
+            RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = north });
+            Assert.That(SEntMan.IsQueuedForDeletion(emptyFactory), Is.True);
+            Assert.That(SEntMan.System<BlobFactorySystem>().ProduceBlobbernaut((emptyFactory, emptyFactoryComp)), Is.False);
+
+            var resource = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, ownNode), ResourceTile, north, false)!.Value;
+            RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = north });
+            Assert.That(SEntMan.IsQueuedForDeletion(resource), Is.True);
+            SEntMan.EventBus.RaiseLocalEvent(resource, ref pulse);
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - 15));
         });
     }
 
