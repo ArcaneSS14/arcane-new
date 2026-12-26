@@ -21,6 +21,11 @@ public sealed class SealableClothingTest : InteractionTest
     // Use these to test overslotting and preserving suitstorage clothing when toggling modsuit piece
     private static readonly EntProtoId TankHarness = "ClothingOuterVestTank";
     private static readonly EntProtoId OxygenTank = "OxygenTank";
+    // Arcane-Start
+    private static readonly EntProtoId Beret = "ClothingHeadHatBeret";
+    private static readonly EntProtoId BlackGloves = "ClothingHandsGlovesColorBlack";
+    private static readonly EntProtoId BlackShoes = "ClothingShoesColorBlack";
+    // Arcane-End
     private static readonly ProtoId<InventorySlotPrototype> Back = "back";
     private static readonly ProtoId<InventorySlotPrototype> OuterClothing = "outerClothing";
     private static readonly ProtoId<InventorySlotPrototype> SuitStorage = "suitstorage";
@@ -68,9 +73,9 @@ public sealed class SealableClothingTest : InteractionTest
             Assert.That(_inventory.TryEquip(mob, tank, SuitStorage, silent: true), "Failed to equip oxygen tank.");
 
             // Arcane-Start
-            hat = SSpawn("ClothingHeadHatBeret", coords);
-            gloves = SSpawn("ClothingHandsGlovesColorBlack", coords);
-            shoes = SSpawn("ClothingShoesColorBlack", coords);
+            hat = SSpawn(Beret, coords);
+            gloves = SSpawn(BlackGloves, coords);
+            shoes = SSpawn(BlackShoes, coords);
             Assert.That(_inventory.TryEquip(mob, hat, Head, silent: true), Is.True);
             Assert.That(_inventory.TryEquip(mob, gloves, "gloves", silent: true), Is.True);
             Assert.That(_inventory.TryEquip(mob, shoes, "shoes", silent: true), Is.True);
