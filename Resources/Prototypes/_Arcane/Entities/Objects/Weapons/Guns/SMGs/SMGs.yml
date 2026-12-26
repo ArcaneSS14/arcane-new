@@ -14,7 +14,7 @@
     steps: 6
     zeroVisible: true
   - type: Gun
-    soundGunshot: /Audio/_Arcane/Weapons/Guns/SMGs/mp7.ogg
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/SMGs/smg.ogg
   - type: ItemSlots
     slots:
       gun_magazine:
@@ -114,7 +114,7 @@
     maxAngle: 16
     fireRate: 5.5
     soundGunshot:
-      path: /Audio/_Arcane/Weapons/Guns/SMGs/mp7.ogg
+      path: /Audio/_Arcane/Weapons/Guns/SMGs/smg.ogg
   - type: ItemSlots
     slots:
       gun_magazine:
@@ -167,7 +167,7 @@
     maxAngle: 27
     fireRate: 7
     soundGunshot:
-      path: /Audio/_Arcane/Weapons/Guns/SMGs/mp7.ogg
+      path: /Audio/_Arcane/Weapons/Guns/SMGs/smg.ogg
   - type: ItemSlots
     slots:
       gun_magazine:

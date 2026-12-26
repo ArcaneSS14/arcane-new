@@ -41,4 +41,4 @@ Restored files:
 
 ## Replaced sounds
 
-- `SMGs/mp7.ogg`: copied byte-for-byte from [Impstation’s pistolfree.ogg](https://github.com/Impstation/imp-station-14/blob/c869b8989fa946399d7486e975b7fc792e498f1f/Resources/Audio/_Impstation/Weapons/Guns/Gunshots/pistolfree.ogg). License and original sound credits: [SMGs/attributions.yml](SMGs/attributions.yml).
+- `SMGs/smg.ogg`: copied byte-for-byte from [Impstation’s pistolfree.ogg](https://github.com/Impstation/imp-station-14/blob/c869b8989fa946399d7486e975b7fc792e498f1f/Resources/Audio/_Impstation/Weapons/Guns/Gunshots/pistolfree.ogg). License and original sound credits: [SMGs/attributions.yml](SMGs/attributions.yml).
