@@ -1,0 +1,5 @@
+- type: latheRecipe
+  id: ArcaneMechChargingDockCircuitboard
+  parent: [BaseElectronicsRecipe, BaseGeneralMachineRecipeCategory]
+  icon: { sprite: _Arcane/Structures/Power/mech_charging_dock.rsi, state: dock }
+  result: ArcaneMechChargingDockCircuitboard

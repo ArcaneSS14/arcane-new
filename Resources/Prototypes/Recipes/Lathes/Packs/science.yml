@@ -133,6 +133,7 @@
   recipes:
   - RipleyCentralElectronics
   - RipleyPeripheralsElectronics
+  - ArcaneMechChargingDockCircuitboard # Arcane
   - HonkerCentralElectronics
   - HonkerPeripheralsElectronics
   - HonkerTargetingElectronics
