@@ -7,3 +7,11 @@ uplink-combat-standard-medkit-name = Стандартная боевая апт�
 uplink-combat-standard-medkit-desc = Улучшенная аптечка для быстрого и эффективного лечения. Поможет вам вернуться в бой.
 uplink-combat-advanced-medkit-name = Продвинутая боевая аптечка
 uplink-combat-advanced-medkit-desc = Элитная аптечка с новейшими медикаментами, которые быстро устраняют повреждения. Мечта любого бойца.
+
+uplink-high-caliber-ap-magazine-name = Магазин (12.7 мм бронебойный)
+uplink-high-caliber-ap-magazine-desc = Тяжёлый магазин на 15 бронебойных патронов. Совместим с «Горелкой».
+
+uplink-WSPR-name = WSPR
+uplink-WSPR-desc = Винтовка Cybersun со встроенным глушителем и снаряжённым магазином на 30 безгильзовых патронов калибра 9,5 мм.
+uplink-rifle-caseless-mag-name = магазин WSPR (9,5 мм, экспансивные)
+uplink-rifle-caseless-mag-desc = Запасной магазин WSPR на 30 безгильзовых экспансивных патронов.

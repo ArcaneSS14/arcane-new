@@ -101677,9 +101677,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 63.5,-26.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - Armory
 - proto: GunSafeMelee
   entities:
   - uid: 15032
@@ -101687,9 +101684,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 65.5,-22.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - Armory
 - proto: GunSafeRiotLauncher
   entities:
   - uid: 15033
@@ -101697,9 +101691,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 66.5,-22.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - Armory
 - proto: GunSafeShotgunKammerer
   entities:
   - uid: 15034
@@ -101707,9 +101698,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 67.5,-22.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - Armory
 - proto: GunSafeSurplusBallistics
   entities:
   - uid: 15031
@@ -101717,9 +101705,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 64.5,-26.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - Armory
 - proto: Gyroscope
   entities:
   - uid: 23536

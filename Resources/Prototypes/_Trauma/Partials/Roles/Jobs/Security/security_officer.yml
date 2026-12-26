@@ -24,7 +24,7 @@
   id: SecurityOfficerGear
   equipment:
     ears: ClothingHeadsetAltSecurityRegular
-    pocket1: WeaponLaserSidearm
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
   storage:
     back:
     - !Remove MagazinePistol
