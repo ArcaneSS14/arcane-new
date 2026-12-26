@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "Base taken from tgstation at https://github.com/tgstation/tgstation/blob/f64e687250f028359d811b2c7e9d4974b2e7ffeb/icons/effects/clockwork.dmi and heavily modified by MattFright | State names and corner frame order adapted to Arcane smoothing.",
+  "copyright": "Base taken from tgstation at https://github.com/tgstation/tgstation/blob/f64e687250f028359d811b2c7e9d4974b2e7ffeb/icons/effects/clockwork.dmi and heavily modified by MattFright | State names and corner frame order adapted to Arcane smoothing. | Palette matched to the Arcane brass grille recolored by UmbiMax.",
   "size": {
     "x": 32,
     "y": 32
