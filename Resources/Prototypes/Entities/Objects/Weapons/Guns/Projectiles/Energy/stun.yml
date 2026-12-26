@@ -140,7 +140,7 @@
       types:
         Heat: 0
     soundHit:
-      collection: WeakHit
+      path: /Audio/Weapons/egloves.ogg # Arcane-Edit
     forceSound: true
   - type: StaminaDamageOnCollide
     damage: 8
@@ -190,7 +190,7 @@
       types:
         Heat: 0
     soundHit:
-      collection: WeakHit
+      path: /Audio/Weapons/egloves.ogg # Arcane-Edit
     forceSound: true
 
 - type: entity
@@ -239,7 +239,7 @@
       types:
         Heat: 0
     soundHit:
-      collection: WeakHit
+      path: /Audio/Weapons/egloves.ogg # Arcane-Edit
     forceSound: true
 
 - type: entity

@@ -83,7 +83,7 @@
       types:
         Heat: 0
     soundHit:
-      collection: WeakHit
+      path: /Audio/Weapons/egloves.ogg # Arcane-Edit
     forceSound: true
 
 - type: entity

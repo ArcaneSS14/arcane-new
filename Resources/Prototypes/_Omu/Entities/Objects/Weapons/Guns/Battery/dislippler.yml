@@ -47,7 +47,7 @@
         types:
           Ion: 0 # only slip
       soundHit:
-        collection: WeakHit
+        path: /Audio/Weapons/egloves.ogg # Arcane-Edit
       forceSound: true
     - type: Sprite
       sprite: _Omu/Objects/Weapons/Guns/Projectiles/dislippler_laser.rsi

@@ -338,7 +338,7 @@
       types:
         Ion: 20
     soundHit:
-      collection: WeakHit
+      path: /Audio/Weapons/egloves.ogg # Arcane-Edit
     forceSound: true
 
 - type: entity
@@ -355,7 +355,7 @@
       types:
         Ion: 5
     soundHit:
-      collection: WeakHit
+      path: /Audio/Weapons/egloves.ogg # Arcane-Edit
     forceSound: true
 
 - type: entity
