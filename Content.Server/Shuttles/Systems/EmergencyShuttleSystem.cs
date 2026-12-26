@@ -426,7 +426,7 @@ public sealed partial class EmergencyShuttleSystem : SharedEmergencyShuttleSyste
     /// </remarks>
     public void DockEmergencyShuttle()
     {
-        if (_ticker.RunLevel != GameRunLevel.InRound || EmergencyShuttleArrived) // Arcane-Edit: InRound only
+        if (_ticker.RunLevel != GameRunLevel.InRound || EmergencyShuttleArrived) // Arcane-Edit: EmergencyShuttleArrived > _ticker.RunLevel != InRound || EmergencyShuttleArrived
             return;
 
         if (!_emergencyShuttleEnabled)

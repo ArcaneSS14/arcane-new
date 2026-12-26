@@ -28,7 +28,7 @@ public sealed partial class MaterialDisplay : PanelContainer
     public readonly string Material;
     private readonly bool _canEject;
 
-    public MaterialDisplay(EntityUid ent, Enum uiKey, string material, int volume, bool canEject) // Arcane-Edit: Include the originating interface
+    public MaterialDisplay(EntityUid ent, Enum uiKey, string material, int volume, bool canEject) // Arcane-Edit: No interface key > Enum uiKey
     {
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
@@ -96,7 +96,7 @@ public sealed partial class MaterialDisplay : PanelContainer
 
             button.OnPressed += _ =>
             {
-                _materialUIController.SendLatheEjectMessage(_ent, _uiKey, Material, sheetsToEject); // Arcane-Edit: Forward the interface key
+                _materialUIController.SendLatheEjectMessage(_ent, _uiKey, Material, sheetsToEject); // Arcane-Edit: No interface key > _uiKey
             };
 
             button.Disabled = maxEjectableSheets < sheetsToEject;

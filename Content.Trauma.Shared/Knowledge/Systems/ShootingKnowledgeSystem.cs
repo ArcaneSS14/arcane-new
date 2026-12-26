@@ -73,7 +73,7 @@ public sealed partial class ShootingKnowledgeSystem : EntitySystem
 
     private void OnHitShootingExperience(Entity<ProjectileComponent> ent, ref ProjectileHitEvent args)
     {
-        if (HasComp<GrapplingProjectileComponent>(ent) || args.Shooter is not { } shooter || _knowledge.GetContainer(shooter) is not { } brain || !_mobState.IsAlive(args.Target)) // Arcane-Edit: Exclude grappling projectiles from shooting practice.
+        if (HasComp<GrapplingProjectileComponent>(ent) || args.Shooter is not { } shooter || _knowledge.GetContainer(shooter) is not { } brain || !_mobState.IsAlive(args.Target)) // Arcane-Edit: Shooter and target checks > also exclude GrapplingProjectileComponent
             return;
 
         // TODO: higher caliber has higher limit

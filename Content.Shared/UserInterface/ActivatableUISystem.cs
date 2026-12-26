@@ -9,8 +9,8 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Content.Shared.Whitelist;
-using Robust.Shared.Timing; // Arcane
 using Robust.Shared.Utility;
+using Robust.Shared.Timing; // Arcane
 
 namespace Content.Shared.UserInterface;
 

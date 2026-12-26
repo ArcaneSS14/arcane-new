@@ -32,7 +32,7 @@ public sealed partial class MaterialStorageControl : ScrollContainer
         _materialStorage = _entityManager.System<MaterialStorageSystem>();
     }
 
-    public void SetOwner(EntityUid owner, Enum uiKey) // Arcane-Edit: Include the originating interface
+    public void SetOwner(EntityUid owner, Enum uiKey) // Arcane-Edit: SetOwner(owner) > SetOwner(owner, uiKey)
     {
         _owner = owner;
         _uiKey = uiKey; // Arcane
@@ -42,7 +42,7 @@ public sealed partial class MaterialStorageControl : ScrollContainer
     {
         base.FrameUpdate(args);
 
-        if (_owner == null || _uiKey == null) // Arcane-Edit: Require an originating interface
+        if (_owner == null || _uiKey == null) // Arcane-Edit: _owner == null > _owner == null || _uiKey == null
             return;
 
         if (_entityManager.Deleted(_owner) || !_entityManager.TryGetComponent<MaterialStorageComponent>(_owner, out var materialStorage))
@@ -92,7 +92,7 @@ public sealed partial class MaterialStorageControl : ScrollContainer
         foreach (var mat in missing)
         {
             var volume = mats[mat];
-            MaterialList.AddChild(new MaterialDisplay(_owner.Value, _uiKey, mat, volume, canEject)); // Arcane-Edit: Forward the interface key
+            MaterialList.AddChild(new MaterialDisplay(_owner.Value, _uiKey, mat, volume, canEject)); // Arcane-Edit: No interface key > _uiKey
         }
 
         _currentMaterials = mats;

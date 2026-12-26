@@ -5,12 +5,12 @@ using Content.Server.Power.EntitySystems;
 using Content.Shared.Popups;
 using Content.Shared.Power.Components;
 using Content.Shared.Electrocution;
+using Robust.Shared.Random;
 // Arcane-Start
 using Content.Shared.Mobs.Systems;
 using Content.Shared.PowerCell;
 using Content.Trauma.Shared.Silicon.Components;
 // Arcane-End
-using Robust.Shared.Random;
 
 namespace Content.Trauma.Server.Power.Systems;
 
@@ -50,7 +50,7 @@ public sealed partial class BatteryElectrocuteChargeSystem : EntitySystem
     }
     // Arcane-End
 
-    private void ChargeFromShock(EntityUid target, Entity<BatteryComponent> ent, ElectrocutedEvent args) // Arcane-Edit: Reuse the same charging calculation for an inserted cell.
+    private void ChargeFromShock(EntityUid target, Entity<BatteryComponent> ent, ElectrocutedEvent args) // Arcane-Edit: OnElectrocuted > ChargeFromShock (shared calculation for both battery sources)
     {
         if (args.ShockDamage == null || args.ShockDamage <= 0)
             return;

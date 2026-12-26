@@ -39,7 +39,7 @@ public sealed partial class LatheMenu
         MiningPointsContainer.Visible = _entityManager.TryGetComponent<MiningPointsComponent>(Entity, out var points);
         MiningPointsClaimButton.OnPressed += _ => OnClaimMiningPoints?.Invoke();
 
-        MaterialsList.SetOwner(Entity, LatheUiKey.Key); // Arcane-Edit: Include the originating interface
+        MaterialsList.SetOwner(Entity, LatheUiKey.Key); // Arcane-Edit: SetOwner(Entity) > SetOwner(Entity, LatheUiKey.Key)
 
         if (points is null)
             return;

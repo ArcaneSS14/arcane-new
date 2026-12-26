@@ -1,12 +1,12 @@
 using System.Linq;
 using Content.Client.Eye;
 using Content.Client.Humanoid;
-using Content.Client.Sprites;
 using Content.Client.Hands.Systems;
 using Content.Client.Inventory;
 using Content.Client.Body;
 using Content.Client.DisplacementMap;
 using Content.Client.Lobby.UI.ProfileEditorControls;
+using Content.Client.Sprites;
 using Content.Shared.Body;
 using Content.Shared.Clothing;
 using Content.Shared.Hands;

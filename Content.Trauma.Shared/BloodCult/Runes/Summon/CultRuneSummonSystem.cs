@@ -49,9 +49,7 @@ public sealed partial class CultRuneSummonSystem : EntitySystem
             return;
         }
 
-        // Arcane-Edit-Start
-        args.Handled = _rune.TryOpenRuneSelection(runeUid, user, warps);
-        // Arcane-Edit-End
+        args.Handled = _rune.TryOpenRuneSelection(runeUid, user, warps); // Arcane-Edit: Direct UI setup and toggle > TryOpenRuneSelection
     }
 
     [SubscribeLocalEvent]

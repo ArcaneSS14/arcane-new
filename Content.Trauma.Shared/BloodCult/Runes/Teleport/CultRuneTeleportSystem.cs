@@ -42,10 +42,8 @@ public sealed partial class CultRuneTeleportSystem : EntitySystem
             return;
         }
 
-        // Arcane-Edit-Start
-        if (_rune.HasActiveRuneSelection(uid))
+        if (_rune.HasActiveRuneSelection(uid)) // Arcane-Edit: _ui.IsUiOpen > _rune.HasActiveRuneSelection
             return;
-        // Arcane-Edit-End
 
         var user = args.User;
         if (!TryGetTeleportRunes(out var runes, uid)) // Arcane-Edit: user > uid
@@ -54,9 +52,7 @@ public sealed partial class CultRuneTeleportSystem : EntitySystem
             return;
         }
 
-        // Arcane-Edit-Start
-        args.Handled = _rune.TryOpenRuneSelection(uid, user, runes);
-        // Arcane-Edit-End
+        args.Handled = _rune.TryOpenRuneSelection(uid, user, runes); // Arcane-Edit: Direct UI setup and toggle > TryOpenRuneSelection
     }
 
     [SubscribeLocalEvent]

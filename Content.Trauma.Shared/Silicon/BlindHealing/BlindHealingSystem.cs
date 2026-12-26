@@ -21,9 +21,9 @@ using Content.Medical.Shared.Body;
 using Content.Medical.Shared.Traumas;
 using Content.Shared.Body;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Tiles;
 using Content.Trauma.Shared.EntityEffectOnUse;
 using Content.Trauma.Shared.ReduceStackSizeOnUse;
-using Content.Shared.Tiles;
 // Arcane-End
 
 namespace Content.Trauma.Shared.Silicon.BlindHealing;
@@ -79,7 +79,7 @@ public sealed partial class BlindHealingSystem : EntitySystem
 
     private bool TryHealBlindness(Entity<BlindHealingComponent> ent, EntityUid user, EntityUid target)
     {
-        if (!CanAttemptRepair(ent, user, target)) // Arcane-Edit: Reuse the same repair eligibility check
+        if (!CanAttemptRepair(ent, user, target)) // Arcane-Edit: Inline repair eligibility > CanAttemptRepair
             return false;
 
         // Arcane-Start: The organ's damage sources are authoritative server state.
@@ -96,7 +96,7 @@ public sealed partial class BlindHealingSystem : EntitySystem
             EntityManager,
             user,
             delay,
-            new HealingDoAfterEvent(GetNetEntity(eyes.Owner)), // Arcane-Edit: Capture the original optics
+            new HealingDoAfterEvent(GetNetEntity(eyes.Owner)), // Arcane-Edit: HealingDoAfterEvent() > HealingDoAfterEvent(GetNetEntity(eyes.Owner))
             ent,
             target: target,
             used: ent)

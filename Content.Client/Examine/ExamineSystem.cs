@@ -245,7 +245,7 @@ namespace Content.Client.Examine
 
             vBox.AddChild(hBox);
 
-            if (TryComp<SpriteComponent>(target, out var sprite)) // Arcane-Edit: Obtain the source sprite for the portrait
+            if (TryComp<SpriteComponent>(target, out var sprite)) // Arcane-Edit: HasComp<SpriteComponent> > TryComp<SpriteComponent>
             {
                 var spriteView = new SpriteView
                 {

@@ -10,7 +10,7 @@ public sealed partial class EntityEffectOnUseSystem : EntitySystem
 {
     [Dependency] private SharedEntityEffectsSystem _effects = default!;
 
-    [SubscribeLocalEvent(before: new[] { typeof(ReduceStackSizeOnUseSystem) })] // Arcane-Edit: Run the effect before stack consumption
+    [SubscribeLocalEvent(before: new[] { typeof(ReduceStackSizeOnUseSystem) })] // Arcane-Edit: SubscribeLocalEvent > before ReduceStackSizeOnUseSystem
     private void EffectsOnUse(Entity<EntityEffectOnUseComponent> ent, ref UseInHandEvent args)
     {
         // Arcane-Start: Do not run effects when another interaction has consumed the use.

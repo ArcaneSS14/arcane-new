@@ -157,9 +157,7 @@ public sealed partial class SiliconDeathSystem : EntitySystem
         if (ent.Comp.Dead)
             return;
 
-        // Arcane-Edit-Start: Compose power and pacification restrictions.
-        _combat.SetCombatToggleBlocked<SiliconDownOnDeadComponent>(ent.Owner, true);
-        // Arcane-Edit-End
+        _combat.SetCombatToggleBlocked<SiliconDownOnDeadComponent>(ent.Owner, true); // Arcane-Edit: Direct action disable > compose power and pacification restrictions
 
         // Arcane-Edit-Start: A chair or bed controls the pose until unbuckling.
         ent.Comp.RecoverOnUnbuckle = false;

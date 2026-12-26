@@ -286,7 +286,7 @@ public sealed partial class XenomorphsRuleSystem : GameRuleSystem<XenomorphsRule
             return;
         // Arcane-End
 
-        if (GetHumans(stationGrids, true).Count == 0) // Arcane-Edit: With living xenomorphs, victory requires no remaining crew.
+        if (GetHumans(stationGrids, true).Count == 0) // Arcane-Edit: Xeno ratio >= 1 > no remaining humans after living-xeno check
         {
             component.WinType = XenoWinType.XenoMajor;
             component.WinConditions.Add(XenoWinCondition.AllCrewDead);

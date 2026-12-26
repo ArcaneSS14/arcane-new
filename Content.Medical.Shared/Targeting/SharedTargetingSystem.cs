@@ -58,7 +58,7 @@ public abstract partial class SharedTargetingSystem : EntitySystem
             return;
         // Arcane-End
 
-        if (TerminatingOrDeleted(user) || !_query.TryComp(user, out var comp) || comp.Target == target) // Arcane-Edit: Ignore terminating entities
+        if (TerminatingOrDeleted(user) || !_query.TryComp(user, out var comp) || comp.Target == target) // Arcane-Edit: Component and target checks > also TerminatingOrDeleted(user)
             return;
 
         comp.Target = target;

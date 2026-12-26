@@ -43,7 +43,7 @@ reagent-name-synthcells = synthcells
 reagent-desc-synthcells = Artificially produced "cells" that quickly destroy and replace any dysfunctional cells. Works both through external and internal application. Works on dead.
 
 reagent-name-salicylic-acid = salicylic acid
-# Arcane-Edit: Clarify treatment of living patients and bleeding wounds.
+# Arcane-Edit: Corpse restoration > living patients; exclude actively bleeding wounds
 reagent-desc-salicylic-acid = A powerful treatment for brute damage in living patients. It does not stop bleeding or heal actively bleeding wounds. Difficult to overdose.
 
 reagent-name-oxandrolone = oxandrolone

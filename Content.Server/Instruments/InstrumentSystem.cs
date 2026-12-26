@@ -266,6 +266,12 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnBoundUIClosed(EntityUid uid, InstrumentComponent component, BoundUIClosedEvent args)
     {
+        // Arcane-Start: Dismissing a viewer must not reset an idle or self-played instrument.
+        if (_bui.IsUiOpen(uid, args.UiKey, uid) ||
+            (!HasComp<ActiveInstrumentComponent>(uid) && !component.Playing && component.Master == null))
+            return;
+        // Arcane-End
+
         if (HasComp<ActiveInstrumentComponent>(uid)
             && !_bui.IsUiOpen(uid, args.UiKey))
         {
@@ -277,6 +283,11 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnBoundUIOpened(EntityUid uid, InstrumentComponent component, BoundUIOpenedEvent args)
     {
+        // Arcane-Start: The instrument owner can close this viewer during the open event.
+        if (!_bui.IsUiOpen(uid, args.UiKey, args.Actor))
+            return;
+        // Arcane-End
+
         EnsureComp<ActiveInstrumentComponent>(uid);
         Clean(uid, component);
     }

@@ -334,7 +334,7 @@ namespace Content.Server.RoundEnd
             }
         }
 
-        public void EndRound(TimeSpan? countdownTime = null, string roundEndText = "", string? restartAnnouncement = null) // Arcane-Edit: Timed rules retain their reason and restart message.
+        public void EndRound(TimeSpan? countdownTime = null, string roundEndText = "", string? restartAnnouncement = null) // Arcane-Edit: countdownTime > countdownTime, roundEndText, restartAnnouncement
         {
             if (_gameTicker.RunLevel != GameRunLevel.InRound) return;
             LastCountdownStart = null;
@@ -358,7 +358,7 @@ namespace Content.Server.RoundEnd
                 unitsLocString = "eta-units-minutes";
             }
             _chatManager.DispatchServerAnnouncement(
-                restartAnnouncement ?? Loc.GetString( // Arcane-Edit: Preserve a timed rule's restart message.
+                restartAnnouncement ?? Loc.GetString( // Arcane-Edit: Loc.GetString > restartAnnouncement ?? Loc.GetString
                     "round-end-system-round-restart-eta-announcement",
                     ("time", time),
                     ("units", Loc.GetString(unitsLocString, ("amount", time)))));

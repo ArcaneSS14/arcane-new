@@ -4,9 +4,11 @@ using Content.Arcane.Shared.Harpy;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Silicons.StationAi;
 using Content.Server.Station.Systems;
+using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
 using Content.Shared.Body;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Cuffs;
 using Content.Shared.Ghost.Components;
 using Content.Shared.Instruments;
 using Content.Shared.Mind;
@@ -18,6 +20,7 @@ using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station.Components;
 using Content.Shared.StationAi;
+using Content.Shared.StatusEffectNew;
 using Content.Trauma.Shared.Silicon.Charge;
 using Content.Trauma.Shared.Silicon.Components;
 using Robust.Shared.Containers;
@@ -226,6 +229,12 @@ public sealed class P10SiliconRuntimeTest : InteractionTest
                 var action = SComp<HarpySingerComponent>(ipc).MidiAction;
                 Assert.That(action, Is.Not.Null);
                 actionNet = SEntMan.GetNetEntity(action!.Value);
+                // Restraining the hands does not silence the singer.
+                var cuffs = SSpawnAtPosition("Handcuffs", Center);
+                Assert.That(SEntMan.System<SharedCuffableSystem>().TryAddNewCuffs(ipc, SPlayer, cuffs), Is.True);
+                var blocker = SEntMan.System<ActionBlockerSystem>();
+                Assert.That(blocker.CanInteract(ipc, ipc), Is.False);
+                Assert.That(blocker.CanSpeak(ipc), Is.True);
                 Assert.That(OpenInstrument(), Is.True);
                 Assert.That(IsOpen(), Is.True);
                 Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.True);
@@ -240,6 +249,7 @@ public sealed class P10SiliconRuntimeTest : InteractionTest
             {
                 SetCharge(0);
                 Assert.That(IsOpen(), Is.False);
+                Assert.That(SUiSys.TryOpenUi(ipc, InstrumentUiKey.Key, ipc), Is.False);
                 Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.False);
                 Assert.That(SComp<ServerInstrumentComponent>(ipc).Playing, Is.False);
                 OpenInstrument();
@@ -285,6 +295,11 @@ public sealed class P10SiliconRuntimeTest : InteractionTest
                 Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.True);
                 Assert.That(SComp<ServerInstrumentComponent>(ipc).Playing, Is.True);
 
+                // A second viewer cannot interrupt the current singer.
+                Assert.That(SUiSys.TryOpenUi(ipc, InstrumentUiKey.Key, SPlayer), Is.False);
+                Assert.That(IsOpen(), Is.True);
+                Assert.That(SComp<ServerInstrumentComponent>(ipc).Playing, Is.True);
+
                 SetCharge(0);
                 Assert.That(IsOpen(), Is.False);
                 Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.False);
@@ -293,6 +308,14 @@ public sealed class P10SiliconRuntimeTest : InteractionTest
                 Assert.That(session.AttachedEntity, Is.EqualTo(ipc));
                 OpenInstrument();
                 Assert.That(IsOpen(), Is.False);
+
+                SetCharge(0.5f);
+                Assert.That(OpenInstrument(), Is.True);
+                Assert.That(IsOpen(), Is.True);
+                Assert.That(SEntMan.System<StatusEffectsSystem>().TryAddStatusEffect(ipc, "StatusEffectMuted", out _), Is.True);
+                Assert.That(IsOpen(), Is.False);
+                Assert.That(SEntMan.HasComponent<ActiveInstrumentComponent>(ipc), Is.False);
+                Assert.That(SComp<ServerInstrumentComponent>(ipc).Playing, Is.False);
             });
         }
         finally

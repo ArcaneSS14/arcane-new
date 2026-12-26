@@ -91,7 +91,7 @@ public sealed partial class ChemiCompilerWindow : FancyWindow
     /// </summary>
     public void SetOwner(EntityUid owner)
     {
-        MaterialsList.SetOwner(owner, ChemiCompilerUiKey.Key); // Arcane-Edit: Include the originating interface
+        MaterialsList.SetOwner(owner, ChemiCompilerUiKey.Key); // Arcane-Edit: SetOwner(owner) > SetOwner(owner, ChemiCompilerUiKey.Key)
     }
 
     public void UpdateState(ChemiCompilerState state)

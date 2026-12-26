@@ -81,14 +81,14 @@ public sealed partial class EnergyReagentDispenserWindow : FancyWindow
     {
         ReagentList.Children.Clear();
 
-        foreach (var (id, cost) in _comp.Reagents.OrderBy(pair => _proto.Index(pair.Key).LocalizedName, StringComparer.Ordinal)) // Arcane-Edit: Restore localized sorting
+        foreach (var (id, cost) in _comp.Reagents.OrderBy(pair => _proto.Index(pair.Key).LocalizedName, StringComparer.Ordinal)) // Arcane-Edit: Prototype order > localized name order
         {
             var card = new EnergyReagentCardControl(_proto.Index(id), cost);
             card.OnPressed += id => OnDispenseReagent?.Invoke(id);
             ReagentList.Children.Add(card);
         }
 
-        _cardAmount = -1; // Arcane-Edit: Invalidate the card preview until Update reads current state
+        _cardAmount = -1; // Arcane-Edit: UpdateCardStates() > invalidate _cardAmount
     }
 
     private void UpdateBatteryPercent()
@@ -130,10 +130,10 @@ public sealed partial class EnergyReagentDispenserWindow : FancyWindow
             ContainerInfoName.Text = meta.EntityName;
     }
 
-    private FixedPoint2? UpdateContents(EntityUid beaker) // Arcane-Edit: Return the current free volume
+    private FixedPoint2? UpdateContents(EntityUid beaker) // Arcane-Edit: void > FixedPoint2?
     {
         if (!_solution.TryGetFitsInDispenser(beaker, out _, out var sol))
-            return null; // Arcane-Edit: Return no volume for an unresolved solution
+            return null; // Arcane-Edit: return > return null
 
         OnChanged(ref _lastVolume, sol.Volume, () => VolumeChanged(sol));
 
@@ -248,7 +248,7 @@ public sealed partial class EnergyReagentDispenserWindow : FancyWindow
         // Arcane-End
     }
 
-    private void UpdateCardStates(FixedPoint2 amount) // Arcane-Edit: Use the effective dispense amount
+    private void UpdateCardStates(FixedPoint2 amount) // Arcane-Edit: UpdateCardStates() > UpdateCardStates(FixedPoint2 amount)
     {
         // Arcane-Start
         var costChanged = _cardAmount != amount || _cardEnergyMultiplier != _comp.EnergyCostMultiplier;

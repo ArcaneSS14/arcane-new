@@ -1,6 +1,7 @@
-# Arcane-Edit: Unsealed preparation stage.
+# Arcane-Edit-Start: Unsealed preparation stage.
 ent-BloodVial = незапечатанная пробирка для крови
     .desc = Пробирка для сбора крови. Чтобы получить зачарованную пробирку, её нужно наполнить кровью и запечатать.
+# Arcane-Edit-End
 
 ent-BloodVialFull = наполненная пробирка с кровью
     .desc = Флакон с кровью, пропитанной чёрной магией. Может пригодиться для разных целей.

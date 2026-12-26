@@ -467,11 +467,11 @@ public sealed partial class BodySystem
             return TargetBodyPart.Chest;
         // Arcane-End
 
-        var totalWeight = odds.Values.Sum(); // Arcane-Edit: Use resolved odds
+        var totalWeight = odds.Values.Sum(); // Arcane-Edit: targetComp.TargetOdds[targetPart] > odds
         var rand = SharedRandomExtensions.PredictedRandom(_timing, GetNetEntity(target));
         var randomValue = rand.NextFloat() * totalWeight;
 
-        foreach (var (part, weight) in odds) // Arcane-Edit: Use resolved odds
+        foreach (var (part, weight) in odds) // Arcane-Edit: targetComp.TargetOdds[targetPart] > odds
         {
             if (randomValue <= weight)
                 return part;

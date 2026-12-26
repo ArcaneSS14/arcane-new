@@ -92,9 +92,7 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
 
         RefreshCrawlSubfloorState(uid, component, false);
 
-        // Arcane-Edit-Start
-        SetStealth(uid, component, IsUnderFloor(uid, component));
-        // Arcane-Edit-End
+        SetStealth(uid, component, IsUnderFloor(uid, component)); // Arcane-Edit: Inline subfloor and enabled checks > IsUnderFloor
 
         if (!wasOnSubfloor)
             PryTileIfUnder(uid, component);
@@ -207,9 +205,7 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
             foreach (var (key, originalMask) in component.ChangedFixtures)
                 if (fixtureComponent.Fixtures.TryGetValue(key, out var fixture))
                     _physics.SetCollisionMask(uid, key, fixture, originalMask, fixtureComponent);
-            // Arcane-Edit-Start
-            RestoreCoverHitLayers(uid, component, fixtureComponent);
-            // Arcane-Edit-End
+            RestoreCoverHitLayers(uid, component, fixtureComponent); // Arcane-Edit: Restore full collision layers > restore owned cover layers
         }
         component.ChangedFixtures.Clear();
         component.ChangedFixtureLayers.Clear();

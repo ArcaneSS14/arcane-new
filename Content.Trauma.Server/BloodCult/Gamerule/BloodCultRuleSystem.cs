@@ -86,10 +86,10 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
         var now = _timing.CurTime;
         foreach (var ent in EntityQueryEnumerator<BloodCultTargetComponent>())
         {
-            if (ent.Comp.NextExiled is not { } exiled || now < exiled) // Arcane-Edit: Wait until the configured exile deadline.
+            if (ent.Comp.NextExiled is not { } exiled || now < exiled) // Arcane-Edit: exiled < now > now < exiled
                 continue;
 
-            ReplaceLostTarget(ent); // Arcane-Edit: Release the exact target before its deferred component removal.
+            ReplaceLostTarget(ent); // Arcane-Edit: Inline target release > ReplaceLostTarget
             RemCompDeferred(ent, ent.Comp);
         }
     }
@@ -130,7 +130,15 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
         var comp = ent.Comp1;
         comp.Station = station.Value;
 
-        PickTarget((ent, comp)); // Arcane-Edit: Missing-target handling is shared by initial selection and replacement.
+        PickTarget((ent, comp));
+        /* // Arcane-Edit-Start: PickTarget now handles missing targets during selection and replacement.
+        if (comp.OfferingTarget == null)
+        {
+            Log.Warning($"Couldn't find an offering target, cult won't need it");
+            comp.TargetSacrificed = true;
+            DirtyField(ent, comp, nameof(BloodCultRuleComponent.TargetSacrificed));
+        }
+        */ // Arcane-Edit-End
 
         while (comp.RitualAreas.Count < comp.AreaCount)
         {
@@ -268,7 +276,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     [SubscribeLocalEvent]
     private void OnCultistRemove(Entity<BloodCultistComponent> cultist, ref ComponentShutdown args)
     {
-        CheckCultDefeat(cultist, removed: true); // Arcane-Edit: Check only a roster that actually lost this member.
+        CheckCultDefeat(cultist, removed: true); // Arcane-Edit: Remove member; CheckRoundShouldEnd > CheckCultDefeat(cultist, removed: true)
 
         if (TerminatingOrDeleted(cultist.Owner))
             return;
@@ -314,7 +322,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     private void OnCultistsStateChanged(Entity<BloodCultistComponent> ent, ref MobStateChangedEvent args)
     {
         if (args.NewMobState == MobState.Dead)
-            CheckCultDefeat(ent); // Arcane-Edit: Check only the dead member's cult.
+            CheckCultDefeat(ent); // Arcane-Edit: CheckRoundShouldEnd() > CheckCultDefeat(ent)
     }
 
     // Arcane-Start: Grid change notifications must be enabled while this target exists.
@@ -340,7 +348,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     [SubscribeLocalEvent]
     private void OnTargetShutdown(Entity<BloodCultTargetComponent> ent, ref ComponentShutdown args)
     {
-        ReplaceLostTarget(ent); // Arcane-Edit: Handle only the rule that still owns this target.
+        ReplaceLostTarget(ent); // Arcane-Edit: Inline target reassignment > ReplaceLostTarget
     }
 
     // Arcane-Start
@@ -363,7 +371,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     private void OnTargetGridChanged(Entity<BloodCultTargetComponent> ent, ref GridUidChangedEvent args)
     {
         var rule = ent.Comp.Rule;
-        if (TerminatingOrDeleted(ent) || !_query.TryComp(rule, out var comp) || comp.OfferingTarget != ent.Owner) // Arcane-Edit: Ignore a released or reassigned target.
+        if (TerminatingOrDeleted(ent) || !_query.TryComp(rule, out var comp) || comp.OfferingTarget != ent.Owner) // Arcane-Edit: Target and rule checks > also verify OfferingTarget ownership
             return; // shutdown will handle it when detaching
 
         var station = _station.GetOwningStation(args.NewGrid);
@@ -457,7 +465,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     }
     // Arcane-Edit-End
 
-    private void PickTarget(Entity<BloodCultRuleComponent> rule, EntityUid? excluded = null) // Arcane-Edit: Exclude the lost target even while its component is shutting down.
+    private void PickTarget(Entity<BloodCultRuleComponent> rule, EntityUid? excluded = null) // Arcane-Edit: PickTarget(rule) > PickTarget(rule, excluded)
     {
         var comp = rule.Comp;
         // Arcane-Edit-Start
@@ -507,7 +515,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     }
     // Arcane-End
 
-    private EntityUid? PickTarget(EntityUid station, EntityUid? excluded) // Arcane-Edit: Do not immediately select a lost target again.
+    private EntityUid? PickTarget(EntityUid station, EntityUid? excluded) // Arcane-Edit: PickTarget(station) > PickTarget(station, excluded)
     {
         _targets.Clear();
         // TODO: use mind pools, prioritize command and sec before literally everyone

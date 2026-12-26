@@ -130,7 +130,7 @@ public sealed partial class MeleeDashSystem : EntitySystem
             // Arcane-Edit-End
             !_hands.IsHolding(user, weapon) && user != weapon ||
             !TryComp(weapon, out MeleeDashComponent? dash) ||
-            !TryComp(weapon, out UseDelayComponent? delay) || _useDelay.IsDelayed((weapon, delay)) || // Arcane-Edit: Check attack permission before dashing
+            !TryComp(weapon, out UseDelayComponent? delay) || _useDelay.IsDelayed((weapon, delay)) || // Arcane-Edit: Use-delay gate > also require CanAttack
             !_blocker.CanAttack(user, weapon: (weapon, melee))) // Arcane
             return;
 

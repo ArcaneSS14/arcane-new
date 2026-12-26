@@ -501,9 +501,7 @@ public abstract partial class SharedAutodocSystem : EntitySystem
                     return false;
 
                 // done with the surgery onto next step!!!
-                // Arcane-Edit-Start: The next surgery must not inherit the previous final-step flag.
-                AdvanceProgramStep(ent.Comp2);
-                // Arcane-Edit-End
+                AdvanceProgramStep(ent.Comp2); // Arcane-Edit: Inline step advance > reset final-step flag when advancing
             }
 
             var program = ent.Comp1.Programs[ent.Comp2.CurrentProgram];

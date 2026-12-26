@@ -65,9 +65,7 @@ public sealed partial class ServerZombieRuleSystem : ZombieRuleSystem
             _roundEnd.DoRoundEndBehavior(zombieRuleComponent.ZombieRoundEndBehavior, zombieRuleComponent.ZombieEvacShuttleTime);
         }
 
-        // Arcane-Edit-Start: Evacuated survivors still count toward the instant victory condition.
-        if (GetInfectedFraction(includeOffStation: true, includeDead: true) >= 1)
-        // Arcane-Edit-End
+        if (GetInfectedFraction(includeOffStation: true, includeDead: true) >= 1) // Arcane-Edit: GetInfectedFraction() > include off-station and dead crew
             _roundEnd.EndRound();
     }
 

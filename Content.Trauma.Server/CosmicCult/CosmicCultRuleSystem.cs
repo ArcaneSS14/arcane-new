@@ -115,7 +115,7 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
 
     protected override void ActiveTick(EntityUid uid, CosmicCultRuleComponent component, GameRuleComponent gameRule, float frameTime)
     {
-        if (GameTicker.RunLevel == GameRunLevel.InRound && component.ExtraRiftTimer is { } riftTimer && _timing.CurTime >= riftTimer && !component.RiftStop) // Arcane-Edit: InRound only
+        if (GameTicker.RunLevel == GameRunLevel.InRound && component.ExtraRiftTimer is { } riftTimer && _timing.CurTime >= riftTimer && !component.RiftStop) // Arcane-Edit: Any run level > InRound only
         {
             component.ExtraRiftTimer = _timing.CurTime + _rand.Next(TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(6));
             SpawnRift();

@@ -95,9 +95,8 @@ public sealed partial class ServerRevolutionaryRuleSystem : RevolutionaryRuleSys
             component.CommandCheck = Timing.CurTime + component.TimerWait;
 
             // <Trauma> - replaced immediately ending the round with all this
-            // Arcane-Start: Both sides losing is a stalemate, not a revolutionary victory.
-            var revsLost = CheckRevsLose();
-            // Arcane-End
+            // Arcane: Both sides losing is a stalemate, not a revolutionary victory.
+            var revsLost = CheckRevsLose(); // Arcane
             if (!revsLost && CheckCommandLose()) // Arcane-Edit: CheckCommandLose() > !revsLost && CheckCommandLose()
             {
                 if (!component.HasRevAnnouncementPlayed)

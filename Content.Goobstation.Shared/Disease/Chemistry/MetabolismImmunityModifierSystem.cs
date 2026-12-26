@@ -20,7 +20,7 @@ namespace Content.Goobstation.Shared.Disease.Chemistry
             SubscribeLocalEvent<ImmunityModifierMetabolismComponent, GetImmunityEvent>(OnGetImmunity);
         }
 
-        private void OnGetImmunity(EntityUid uid, ImmunityModifierMetabolismComponent component, ref GetImmunityEvent args) // Arcane-Edit: Apply the modifiers to the original event
+        private void OnGetImmunity(EntityUid uid, ImmunityModifierMetabolismComponent component, ref GetImmunityEvent args) // Arcane-Edit: GetImmunityEvent > ref GetImmunityEvent
         {
             args.ImmunityGainRate += component.GainRateModifier;
             args.ImmunityStrength += component.StrengthModifier;

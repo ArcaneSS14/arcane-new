@@ -7,10 +7,6 @@ using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
-// Arcane-Start
-using Content.Shared.Power;
-using Content.Shared.Power.Components;
-// Arcane-End
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.PowerCell;
 using Content.Shared.PowerCell.Components;
@@ -19,6 +15,10 @@ using Content.Trauma.Shared.Silicon.Components;
 using Robust.Shared.Configuration;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
+// Arcane-Start
+using Content.Shared.Power;
+using Content.Shared.Power.Components;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Silicon.Charge;
 
@@ -73,7 +73,7 @@ public sealed partial class SiliconChargeSystem : EntitySystem
             // If you can't find a battery, set the indicator and skip it.
             if (!_powerCell.TryGetBatteryFromEntityOrSlot(ent.Owner, out var battery))
             {
-                SetMissingBatteryState(ent); // Arcane-Edit: Keep missing-cell indicators consistent after removal.
+                SetMissingBatteryState(ent); // Arcane-Edit: Inline missing-cell state > SetMissingBatteryState
                 continue;
             }
 
@@ -98,7 +98,7 @@ public sealed partial class SiliconChargeSystem : EntitySystem
             _battery.UseCharge(batt, frameTime * drainRate); // Arcane-Edit: TryUseCharge > UseCharge (Drain the last fractional charge)
 
             // Figure out the current state of the Silicon.
-            UpdateChargeFromBattery(ent, battery.Value); // Arcane-Edit: Share the charge-state calculation with battery changes.
+            UpdateChargeFromBattery(ent, battery.Value); // Arcane-Edit: Inline charge calculation > UpdateChargeFromBattery
         }
     }
 
@@ -161,6 +161,13 @@ public sealed partial class SiliconChargeSystem : EntitySystem
 
         _moveMod.RefreshMovementSpeedModifiers(ent.Owner);
 
-        // Arcane-Edit: The charge-state event already updates the shared battery alert category.
+        /* // Arcane-Edit-Start: Charge-state events update the shared battery alert category.
+        // If the battery was replaced and the no battery indicator is showing, replace the indicator
+        if (_alerts.IsShowingAlert(ent.Owner, ent.Comp.NoBatteryAlert) && !depleted) // Arcane-Edit: chargePercent != 0 > !depleted
+        {
+            _alerts.ClearAlert(ent.Owner, ent.Comp.NoBatteryAlert);
+            _alerts.ShowAlert(ent.Owner, ent.Comp.BatteryAlert, chargePercent);
+        }
+        */ // Arcane-Edit-End
     }
 }

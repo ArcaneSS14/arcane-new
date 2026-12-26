@@ -22,7 +22,7 @@ public sealed partial class MaxTimeRestartRuleSystem : GameRuleSystem<MaxTimeRes
         base.Started(ent, ref args);
 
         if (GameTicker.RunLevel == GameRunLevel.InRound)
-            RestartTimer(ent, ent.Comp1); // Arcane-Edit: Capture the owning rule.
+            RestartTimer(ent, ent.Comp1); // Arcane-Edit: RestartTimer(ent.Comp1) > RestartTimer(ent, ent.Comp1)
     }
 
     protected override void Ended(Entity<MaxTimeRestartRuleComponent> rule, ref GameRuleEndedEvent args)
@@ -32,7 +32,7 @@ public sealed partial class MaxTimeRestartRuleSystem : GameRuleSystem<MaxTimeRes
         StopTimer(rule);
     }
 
-    public void RestartTimer(EntityUid uid, MaxTimeRestartRuleComponent component) // Arcane-Edit: Capture the owning rule.
+    public void RestartTimer(EntityUid uid, MaxTimeRestartRuleComponent component) // Arcane-Edit: RestartTimer(component) > RestartTimer(uid, component)
     {
         // TODO FULL GAME SAVE
         component.TimerCancel.Cancel();
@@ -71,7 +71,7 @@ public sealed partial class MaxTimeRestartRuleSystem : GameRuleSystem<MaxTimeRes
             switch (args.New)
             {
                 case GameRunLevel.InRound:
-                    RestartTimer(uid, timer); // Arcane-Edit: Capture the owning rule.
+                    RestartTimer(uid, timer); // Arcane-Edit: RestartTimer(timer) > RestartTimer(uid, timer)
                     break;
                 case GameRunLevel.PreRoundLobby:
                 case GameRunLevel.PostRound:
