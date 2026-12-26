@@ -457,7 +457,8 @@ public sealed class P15BlobRuntimeTest : InteractionTest
 
     private void RaiseCoreAction<T>(Entity<BlobCoreComponent> core, EntProtoId prototype, T args) where T : WorldTargetActionEvent
     {
-        var action = core.Comp.Actions.Single(uid => SComp<MetaDataComponent>(uid).EntityPrototype?.ID == prototype);
+        var action = core.Comp.Actions.Single(uid =>
+            SComp<MetaDataComponent>(uid).EntityPrototype is { } entityProto && entityProto.ID == prototype.Id);
         args.Action = (action, SComp<ActionComponent>(action));
         args.Performer = core.Comp.Observer!.Value;
         SEntMan.EventBus.RaiseLocalEvent(core.Owner, args);
