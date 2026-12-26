@@ -225,7 +225,7 @@ public sealed class CorticalBorerLifecycleTest : GameTest
         var previousAttachment = session.AttachedEntity;
         EntityUid worm = default, host = default;
         Entity<MindComponent>? hostMind = null;
-        CorticalBorerWillingHostEui? first = null, beforeEject = null;
+        CorticalBorerWillingHostEui first = null, beforeEject = null;
         try
         {
             await Server.WaitAssertion(() =>
