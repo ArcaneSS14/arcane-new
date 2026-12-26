@@ -23,6 +23,7 @@ using Content.Shared.Body;
 using Content.Shared.Hands.EntitySystems;
 using Content.Trauma.Shared.EntityEffectOnUse;
 using Content.Trauma.Shared.ReduceStackSizeOnUse;
+using Content.Shared.Tiles;
 // Arcane-End
 
 namespace Content.Trauma.Shared.Silicon.BlindHealing;
@@ -52,7 +53,7 @@ public sealed partial class BlindHealingSystem : EntitySystem
         SubscribeLocalEvent<BlindHealingComponent, UseInHandEvent>(OnUse,
             before: [typeof(EntityEffectOnUseSystem), typeof(ReduceStackSizeOnUseSystem)]);
         // Arcane-Edit-End
-        SubscribeLocalEvent<BlindHealingComponent, AfterInteractEvent>(OnInteract);
+        SubscribeLocalEvent<BlindHealingComponent, AfterInteractEvent>(OnInteract, before: [typeof(FloorTileSystem)]); // Arcane-Edit: Unordered > repair first
         SubscribeLocalEvent<BlindHealingComponent, HealingDoAfterEvent>(OnHealingFinished);
     }
 

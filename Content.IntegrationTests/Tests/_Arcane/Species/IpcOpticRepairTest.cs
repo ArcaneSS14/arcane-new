@@ -7,12 +7,34 @@ using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Stacks;
 using Content.Trauma.Shared.Silicon.BlindHealing;
+using NUnit.Framework.Interfaces;
 
 namespace Content.IntegrationTests.Tests._Arcane.Species;
 
 public sealed class IpcOpticRepairTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobIPC";
+
+    public override async Task DoTeardown()
+    {
+        // Preserve the original failure before the pool reports its secondary dirty-dispose warning.
+        var result = TestContext.CurrentContext.Result;
+        if (result.Outcome.Status == TestStatus.Failed)
+        {
+            TestContext.Out.WriteLine(result.Message);
+            TestContext.Out.WriteLine(result.StackTrace);
+        }
+
+        try
+        {
+            await base.DoTeardown();
+        }
+        catch (Exception exception)
+        {
+            TestContext.Out.WriteLine(exception);
+            throw;
+        }
+    }
 
     [Test]
     public async Task GlassRepairsOnlyOpticalDamageWithoutShattering()
@@ -82,6 +104,7 @@ public sealed class IpcOpticRepairTest : InteractionTest
             blindable.AdjustEyeDamage(patient, 2);
             SComp<BlindHealingComponent>(glass).DoAfterDelay = TimeSpan.FromSeconds(0.2);
         });
+        await AssertTile(Plating);
         await Interact(awaitDoAfters: false);
         await Server.WaitAssertion(() =>
         {
@@ -93,6 +116,16 @@ public sealed class IpcOpticRepairTest : InteractionTest
         {
             Assert.That(body.GetOrgan(patient, EyesSystem.EyesCategory), Is.Null);
             Assert.That(stacks.GetCount(glass), Is.EqualTo(initialCount - 3));
+            Assert.That(CountShards(), Is.EqualTo(initialShards + 1));
+        });
+        await AssertTile(Plating);
+
+        // Deliberately clicking the floor still places a glass tile, even near a damaged IPC.
+        await Interact(null, TargetCoords);
+        await AssertTile("FloorGlass");
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(stacks.GetCount(glass), Is.EqualTo(initialCount - 4));
             Assert.That(CountShards(), Is.EqualTo(initialShards + 1));
         });
     }
