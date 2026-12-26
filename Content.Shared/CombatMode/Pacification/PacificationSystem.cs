@@ -71,7 +71,10 @@ public sealed partial class PacificationSystem : EntitySystem
                 return;
 
         // Disallow firing guns in all cases.
-        ShowPopup(ent, args.Used, "pacified-cannot-fire-gun");
+        // Arcane-Edit-Start: Both hands share one attempted input and its popup cooldown.
+        if (!args.Quiet)
+            ShowPopup(ent, args.Used, "pacified-cannot-fire-gun");
+        // Arcane-Edit-End
         args.Cancel();
     }
 
