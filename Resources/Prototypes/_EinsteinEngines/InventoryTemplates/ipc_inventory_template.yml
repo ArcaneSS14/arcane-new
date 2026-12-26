@@ -114,7 +114,7 @@
       uiWindowPos: 3,0
       strippingWindowPos: 0,5
       displayName: Back
-    # Arcane-Start: underwear slots (Orion #208, #215)
+    # Arcane-Start: Right ear slot
     - name: earsright
       slotTexture: ears_right
       fullTextureName: template_small
@@ -124,6 +124,8 @@
       strippingWindowPos: 3,0
       displayName: Right Ear
       stripTime: 3
+    # Arcane-End
+    # Arcane-Start: underwear slots (Orion #208, #215)
     - name: undershirt
       slotTexture: undershirt
       fullTextureName: template_small

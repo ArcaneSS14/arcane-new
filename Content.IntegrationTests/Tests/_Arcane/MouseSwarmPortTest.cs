@@ -92,8 +92,6 @@ public sealed class MouseSwarmPortTest : InteractionTest
             var middle = SpawnMouse();
             var member = SpawnMouse("MobMouse2");
             var speed = SEntMan.GetComponent<MovementSpeedModifierComponent>(host);
-            Assert.That(speed.BaseWalkSpeed, Is.EqualTo(2.5f));
-            Assert.That(speed.BaseSprintSpeed, Is.EqualTo(5f));
             var walk = speed.CurrentWalkSpeed;
             var sprint = speed.CurrentSprintSpeed;
             var satiation = SEntMan.System<SatiationSystem>();

@@ -312,7 +312,7 @@ public sealed class BloodCultTest : InteractionTest
             SEntMan.EventBus.RaiseEvent(EventSource.Local, ref summon);
             Assert.That(rule.NarSieSummoned, Is.True);
             Assert.That(rule.WinCondition, Is.EqualTo(CultWinCondition.Win));
-            Assert.That(rule.NarSieRoundEndAt, Is.EqualTo(now + TimeSpan.FromSeconds(132)));
+            Assert.That(rule.NarSieRoundEndAt, Is.EqualTo(now + rule.NarSieRoundEndDelay));
             var spawned = SEntMan.AllEntities<MetaDataComponent>().Single(e => e.Comp.EntityPrototype?.ID == NarSieSpawn.Id);
             Assert.That(mind.Comp.CurrentEntity, Is.Not.Null.And.Not.EqualTo(mob));
             var harvester = mind.Comp.CurrentEntity!.Value;
@@ -323,7 +323,7 @@ public sealed class BloodCultTest : InteractionTest
             Assert.That(_cult.GetRule(observerHarvester)?.Owner, Is.EqualTo(rule.Owner));
 
             // Simulate elapsed time; a repeated summon must not shift the deadline or spawn again.
-            var deadline = now + TimeSpan.FromSeconds(131);
+            var deadline = now + rule.NarSieRoundEndDelay - TimeSpan.FromSeconds(1);
             rule.NarSieRoundEndAt = deadline;
             summon = new BloodCultNarsieSummonedEvent(harvester, rending);
             SEntMan.EventBus.RaiseEvent(EventSource.Local, ref summon);

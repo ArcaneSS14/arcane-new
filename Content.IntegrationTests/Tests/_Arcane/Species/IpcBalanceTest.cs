@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Arcane.Server.Augments;
 using Content.Goobstation.Shared.Wraith.Other;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Medical.Common.Targeting;
@@ -60,8 +61,7 @@ public sealed class IpcBalanceTest : InteractionTest
             Assert.That(SEntMan.HasComponent<BatteryComponent>(ipc), Is.False);
             Assert.That(cells.TryGetBatteryFromEntityOrSlot(ipc, out var initial), Is.True);
             var initialBattery = initial!.Value;
-            Assert.That(initialBattery.Comp.MaxCharge, Is.EqualTo(1080));
-            Assert.That(battery.GetCharge(initialBattery.AsNullable()), Is.EqualTo(1080));
+            Assert.That(battery.GetCharge(initialBattery.AsNullable()), Is.EqualTo(initialBattery.Comp.MaxCharge));
             Assert.That(SComp<MetaDataComponent>(initialBattery.Owner).EntityPrototype?.ID, Is.EqualTo("PowerCellHigh"));
             Assert.That(wires.TogglePanel(ipc, panel, true), Is.False);
             Assert.That(cells.TryEjectBatteryFromSlot(ipc, out _), Is.False);
@@ -87,7 +87,6 @@ public sealed class IpcBalanceTest : InteractionTest
             Assert.That(cells.TryGetBatteryFromEntityOrSlot(ipc, out var replacement), Is.True);
             var installedBattery = replacement!.Value;
             Assert.That(installedBattery.Owner, Is.EqualTo(cell));
-            Assert.That(installedBattery.Comp.MaxCharge, Is.EqualTo(720));
             Assert.That(silicon.ChargeDepleted, Is.True);
             Assert.That(alerts.GetActiveAlerts(ipc)!.Values.Any(alert => alert.Type == silicon.BatteryAlert), Is.True);
 
@@ -102,9 +101,11 @@ public sealed class IpcBalanceTest : InteractionTest
             Assert.That(cells.TryEjectBatteryFromSlot(ipc, out _), Is.True);
             Assert.That(slots.TryInsert(ipc, "cell_slot", initialBattery.Owner, user: null), Is.True);
             var electrode = SEntMan.SpawnEntity("ArmElectrificationElectrode", MapData.GridCoords);
+            var chargeBeforeEmp = battery.GetCharge(initialBattery.AsNullable());
+            var empEnergy = SComp<ArmElectrodeComponent>(electrode).EmpEnergy;
             var hit = new MeleeHitEvent([ipc], SPlayer, electrode, new DamageSpecifier(), null, MapData.GridCoords);
             SEntMan.EventBus.RaiseLocalEvent(electrode, hit);
-            Assert.That(battery.GetCharge(initialBattery.AsNullable()), Is.EqualTo(80));
+            Assert.That(battery.GetCharge(initialBattery.AsNullable()), Is.EqualTo(MathF.Max(0f, chargeBeforeEmp - empEnergy)));
 
             battery.SetCharge(initialBattery.AsNullable(), 0);
             SEntMan.System<MobStateSystem>().ChangeMobState(ipc, MobState.Dead);

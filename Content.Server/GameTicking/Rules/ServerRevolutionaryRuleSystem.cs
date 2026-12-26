@@ -94,11 +94,11 @@ public sealed partial class ServerRevolutionaryRuleSystem : RevolutionaryRuleSys
         {
             component.CommandCheck = Timing.CurTime + component.TimerWait;
 
-            // <Trauma> - replaced immediately ending the round with all this
             // Arcane: Both sides losing is a stalemate, not a revolutionary victory.
             var revsLost = CheckRevsLose(); // Arcane
             if (!revsLost && CheckCommandLose()) // Arcane-Edit: CheckCommandLose() > !revsLost && CheckCommandLose()
             {
+                // <Trauma> - replaced immediately ending the round with all this
                 if (!component.HasRevAnnouncementPlayed)
                 {
                     _chat.DispatchGlobalAnnouncement(
@@ -124,6 +124,7 @@ public sealed partial class ServerRevolutionaryRuleSystem : RevolutionaryRuleSys
                     var revenemy = EnsureComp<RevolutionEnemyComponent>(ms);
                     _antag.SendBriefing(ms.Owner, Loc.GetString("rev-eotr-gain"), Color.Red, revenemy.RevStartSound);
                 }
+                // </Trauma>
             }
 
             if (revsLost && !component.HasAnnouncementPlayed) // Arcane-Edit: CheckRevsLose() > revsLost
@@ -132,14 +133,15 @@ public sealed partial class ServerRevolutionaryRuleSystem : RevolutionaryRuleSys
                 _antagEvac.SpawnNewAntagIfBelowPercent(uid, TimeSpan.FromMinutes(10), false);
                 */ // Arcane-Edit-End
 
+                // <Trauma>
                 _chat.DispatchGlobalAnnouncement(
                     Loc.GetString("revolutionaries-lose-announcement"),
                     Loc.GetString("revolutionaries-sender-cc"),
                     colorOverride: Color.Gold);
 
                 component.HasAnnouncementPlayed = true;
+                // </Trauma>
             }
-            // </Trauma>
         }
     }
 

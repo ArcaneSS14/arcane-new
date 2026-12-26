@@ -203,7 +203,6 @@ public sealed partial class ServerNukeopsRuleSystem : NukeopsRuleSystem
                 nukeops.WinConditions.Add(WinCondition.NukeExplodedOnIncorrectLocation);
             }
 
-            // <Trauma> - replace gamerule-specific shitcode, nuke exploding means round ended
             // Arcane-Edit-Start: One delayed round end for this round, cancelled on any round transition.
             if (_incorrectLocationRoundEnd == null && GameTicker.RunLevel == GameRunLevel.InRound)
             {
@@ -211,7 +210,6 @@ public sealed partial class ServerNukeopsRuleSystem : NukeopsRuleSystem
                 Timer.Spawn(TimeSpan.FromSeconds(10), () => _roundEndSystem.EndRound(), _incorrectLocationRoundEnd.Token);
             }
             // Arcane-Edit-End
-            // </Trauma>
         }
     }
 
