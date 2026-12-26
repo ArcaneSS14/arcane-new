@@ -101,6 +101,8 @@ public sealed class AdminDropPodSpawnTest : InteractionTest
             Assert.That(window.ReplaceButton.Disabled || window.OverrideMenu.Disabled, Is.False);
             UiMan.GetUIController<EntitySpawningUIController>().CloseWindow();
             Assert.That(placement.IsActive, Is.False);
+            // The pooled UI manager drops its window registry during recycling, but the native controller retains its instance.
+            window.Dispose();
         });
         await RunTicks(5);
         await Server.WaitAssertion(() =>
