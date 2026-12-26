@@ -34,10 +34,10 @@ ent-BookInfrastructure = чертёж
 ent-BookJanitor = ПОЧЕМУ Я ЛЮБЛЮ МЫЛО И ПОЧЕМУ ВАМ ТОЖЕ СТОИТ
     .desc = Говорят, воксы её обожают. В основном там бесполезная болтовня.
 
-ent-BookMeleePrintedRev = ГОЙДА! Д
+ent-BookMeleePrintedRev = Кулак народа
     .desc = Внутри инструкции на кириллице по ближнему бою и описания некоторых видов оружия.
 
-ent-BookShootingPrintedRev = ГОЙДА! Б
+ent-BookShootingPrintedRev = Красный арсенал
     .desc = Внутри инструкции на кириллице об огнестрельном оружии и его изготовлении.
 
 ent-BookSmokeables = чертёж

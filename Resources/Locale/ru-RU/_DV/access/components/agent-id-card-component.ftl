@@ -1,1 +1,2 @@
-agent-id-card-current-number = Номер НаноМакс
+# Arcane-edit
+agent-id-card-current-number = Номер НаноЧат

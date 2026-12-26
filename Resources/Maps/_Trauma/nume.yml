@@ -118479,13 +118479,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 50.5,-50.5
-- proto: SpawnMobGoidaBot
-  entities:
-  - uid: 17841
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.5,55.5
 - proto: SpawnMobMcGriff
   entities:
   - uid: 17842
