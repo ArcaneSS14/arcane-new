@@ -15,34 +15,6 @@ namespace Content.IntegrationTests.Tests._Arcane;
 public sealed class FloorGoblinCoverTest : GameTest
 {
     [Test]
-    public async Task MeleeProtectionFollowsFloorCover()
-    {
-        var map = await Pair.CreateTestMap();
-        var definitions = Server.ResolveDependency<ITileDefinitionManager>();
-        var covered = new Tile(definitions["FloorSteel"].TileId);
-        var exposed = new Tile(definitions["Plating"].TileId);
-
-        await Server.WaitAssertion(() =>
-        {
-            var maps = Server.System<SharedMapSystem>();
-            maps.SetTile(map.Grid, Vector2i.Zero, covered);
-            var position = map.GridCoords.Offset(new Vector2(0.5f, 0.5f));
-            var goblin = SSpawnAtPosition("MobFloorGoblin", position);
-            var attacker = SSpawnAtPosition("MobHuman", position);
-            var blocker = Server.System<ActionBlockerSystem>();
-
-            Assert.That(SEntMan.GetComponent<CrawlUnderFloorComponent>(goblin).Enabled, Is.True);
-            Assert.That(blocker.CanAttack(attacker, goblin), Is.False);
-
-            maps.SetTile(map.Grid, Vector2i.Zero, exposed);
-            Assert.That(blocker.CanAttack(attacker, goblin), Is.True);
-
-            maps.SetTile(map.Grid, Vector2i.Zero, covered);
-            Assert.That(blocker.CanAttack(attacker, goblin), Is.False);
-        });
-    }
-
-    [Test]
     public async Task CoverRestoresOnlyRemovedHitLayers()
     {
         var map = await Pair.CreateTestMap();
@@ -60,6 +32,8 @@ public sealed class FloorGoblinCoverTest : GameTest
             var physics = Server.System<SharedPhysicsSystem>();
             var position = map.GridCoords.Offset(new Vector2(0.5f, 0.5f));
             var goblin = SSpawnAtPosition("MobFloorGoblin", position);
+            var attacker = SSpawnAtPosition("MobHuman", position);
+            var blocker = Server.System<ActionBlockerSystem>();
             var fixtures = SEntMan.GetComponent<FixturesComponent>(goblin);
             var fixture = fixtures.Fixtures[hitFixtureId];
             var otherLayers = fixtures.Fixtures
@@ -83,6 +57,7 @@ public sealed class FloorGoblinCoverTest : GameTest
             // An independent layer change while hidden must survive restoration.
             physics.SetCollisionLayer(goblin, hitFixtureId, fixture, (fixture.CollisionLayer & ~firstExtra) | secondExtra, fixtures);
             maps.SetTile(map.Grid, Vector2i.Zero, exposed);
+            Assert.That(blocker.CanAttack(attacker, goblin), Is.True);
             Assert.That(fixture.CollisionLayer, Is.EqualTo(original | secondExtra));
             AssertOtherLayers(fixtures, hidden: false);
 
@@ -90,6 +65,7 @@ public sealed class FloorGoblinCoverTest : GameTest
             var withoutOpaque = (original | secondExtra) & ~(int) CollisionGroup.Opaque;
             physics.SetCollisionLayer(goblin, hitFixtureId, fixture, withoutOpaque, fixtures);
             maps.SetTile(map.Grid, Vector2i.Zero, covered);
+            Assert.That(blocker.CanAttack(attacker, goblin), Is.False);
             Assert.That(fixture.CollisionLayer & hitLayers, Is.Zero);
             AssertOtherLayers(fixtures, hidden: true);
             SEntMan.RemoveComponent<CrawlUnderFloorComponent>(goblin);
@@ -98,6 +74,8 @@ public sealed class FloorGoblinCoverTest : GameTest
 
             // Space is not floor cover, even if the last tile was covered.
             var fleeing = SSpawnAtPosition("MobFloorGoblin", position);
+            Assert.That(SEntMan.GetComponent<CrawlUnderFloorComponent>(fleeing).Enabled, Is.True);
+            Assert.That(blocker.CanAttack(attacker, fleeing), Is.False);
             var fleeingFixtures = SEntMan.GetComponent<FixturesComponent>(fleeing);
             var fleeingFixture = fleeingFixtures.Fixtures[hitFixtureId];
             Assert.That(fleeingFixture.CollisionLayer & hitLayers, Is.Zero);
