@@ -140,7 +140,7 @@ internal sealed partial class PowerMonitoringConsoleSystem : SharedPowerMonitori
     private bool IsValidFocus(EntityUid? gridUid, EntityUid focus)
     {
         return gridUid != null && !TerminatingOrDeleted(focus) &&
-               TryComp<TransformComponent>(focus, out var xform) && xform.Anchored && xform.GridUid == gridUid &&
+               TryComp(focus, out TransformComponent? xform) && xform.Anchored && xform.GridUid == gridUid &&
                TryComp<PowerMonitoringDeviceComponent>(focus, out var device) &&
                (!device.IsCollectionMasterOrChild || device.IsCollectionMaster);
     }

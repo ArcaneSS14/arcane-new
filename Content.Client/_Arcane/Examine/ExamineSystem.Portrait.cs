@@ -33,6 +33,6 @@ public sealed partial class ExamineSystem
 
         _examinePortrait = null;
         if (!TerminatingOrDeleted(portrait))
-            EntityManager.DeleteEntity(portrait);
+            Del(portrait);
     }
 }

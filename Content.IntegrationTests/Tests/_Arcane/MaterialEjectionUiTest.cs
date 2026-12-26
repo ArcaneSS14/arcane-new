@@ -30,16 +30,24 @@ public sealed class MaterialEjectionUiTest : InteractionTest
         await ClickEject();
         await AssertAmount(sheetVolume);
 
-        await CloseBui(LatheUiKey.Key);
+        await Server.WaitAssertion(() =>
+        {
+            SUiSys.CloseUi(STarget!.Value, LatheUiKey.Key, SPlayer);
+            Assert.That(SUiSys.IsUiOpen(STarget.Value, LatheUiKey.Key, SPlayer), Is.False);
+        });
 
-        // A stale button callback after closing the interface must not eject more material.
+        // The client has not received the server's closure yet; the stale click reaches server validation.
         await ClickEject();
         await AssertAmount(sheetVolume);
 
         async Task ClickEject()
         {
-            await Client.WaitPost(() => UiMan.GetUIController<MaterialStorageUIController>()
-                .SendLatheEjectMessage(CTarget!.Value, LatheUiKey.Key, "Steel", 1));
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(CUiSys.IsUiOpen(CTarget!.Value, LatheUiKey.Key, CPlayer), Is.True);
+                UiMan.GetUIController<MaterialStorageUIController>()
+                    .SendLatheEjectMessage(CTarget.Value, LatheUiKey.Key, "Steel", 1);
+            });
             await RunTicks(15);
         }
 
