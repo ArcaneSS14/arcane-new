@@ -285,4 +285,7 @@
   id: ArcanePitbikeTrim
 
 - type: Tag
+  id: FoodTinMRE
+
+- type: Tag
   id: WeaponLaserHellfireUpgradeKit

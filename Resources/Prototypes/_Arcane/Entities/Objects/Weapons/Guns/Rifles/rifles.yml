@@ -394,14 +394,14 @@
   - type: AmmoCounter
   - type: GunRequiresWield
   - type: GunWieldBonus
-    minAngle: -22
-    maxAngle: -31
+    minAngle: -24.5
+    maxAngle: -30
     angleIncrease: -4
   - type: Gun
-    minAngle: 24
-    maxAngle: 40
-    angleIncrease: 6
-    angleDecay: 20
+    minAngle: 27
+    maxAngle: 50
+    angleIncrease: 7
+    angleDecay: 30
     fireRate: 4
     selectedMode: FullAuto
     availableModes:
