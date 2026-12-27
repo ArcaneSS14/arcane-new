@@ -112,6 +112,7 @@
     useChargePitch: true
     soundGunshot: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
     fireRate: 1.5
+    projectileSpeed: 26
     useKey: false
   - type: Battery
     maxCharge: 1500

@@ -11,7 +11,7 @@ ent-WeaponLightMachineGunL6CInfinite = { ent-WeaponLightMachineGunL6C }
 ent-WeaponMinigun100 = MG-100 Vindicator
     .desc = Роторный пулемёт с питанием от отдельного ранца с боеприпасами.
 
-ent-WeaponMinigun100Low = МГ-20
+ent-WeaponMinigun100Low = MG-20
     .desc = { ent-WeaponMinigun100.desc }
 
 ent-WeaponMinigunPulse = тяжёлый энергетический пулемёт NT «Опустошитель»

@@ -162,6 +162,7 @@
     minAngle: -20
     maxAngle: -18
   - type: Gun
+    fireRate: 5.5 # Arcane
     angleIncrease: 3 # Arcane-Edit: 1 > 3
     angleDecay: 9.5
     soundGunshot:
@@ -214,6 +215,7 @@
   - type: StaticPrice
     price: 1500 #3x lecter
   - type: Gun
+    fireRate: 5 # Arcane
     shotsPerBurst: 3
     selectedMode: Burst
     availableModes:

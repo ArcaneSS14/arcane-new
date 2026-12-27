@@ -59,7 +59,7 @@
   - type: Projectile
     damage:
       types:
-        Heat: 14
+        Heat: 13
   - type: IgniteOnCollide
     fireStacks: 1
 

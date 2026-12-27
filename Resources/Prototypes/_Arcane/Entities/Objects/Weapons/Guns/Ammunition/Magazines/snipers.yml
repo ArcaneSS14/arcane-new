@@ -43,6 +43,7 @@
     sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Magazines/Snipers/svd_mag.rsi
   - type: MagazineVisuals
     steps: 2
+    zeroNoAmmo: true
 
 - type: entity
   parent: [BaseMagazineHighCaliber]
