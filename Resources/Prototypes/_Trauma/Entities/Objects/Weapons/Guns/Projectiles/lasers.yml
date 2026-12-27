@@ -154,8 +154,10 @@
   - type: Projectile
     penetrationThreshold: 300
     damage:
+      armorPenetration: 0.4 # Arcane
       types:
-        Heat: 16
+        Heat: 12 # Arcane-Edit: Heat: 16 > Heat: 12
+        Radiation: 4 # Arcane
   # Arcane-Start
   - type: Tracer
     color: "#00ff33"

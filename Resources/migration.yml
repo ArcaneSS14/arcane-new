@@ -1680,3 +1680,5 @@ CartridgeHeavyMinigun: CartridgeLowCaliber
 BulletHeavyMinigun: BulletLowCaliber
 BulletTurret: BulletLowCaliber
 # Arcane-End
+
+WeaponBillyClub: PolymerBaton # Arcane
