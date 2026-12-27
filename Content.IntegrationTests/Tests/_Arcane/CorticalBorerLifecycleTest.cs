@@ -92,6 +92,37 @@ public sealed class CorticalBorerLifecycleTest : GameTest
             system.UpdateChemicals((worm, borer), -1);
             Assert.That(ui.TryGetUiState<CorticalBorerDispenserBoundUserInterfaceState>(worm, key, out var spentState), Is.True);
             Assert.That(spentState, Is.Not.SameAs(cappedState));
+
+            var chemical = SProtoMan.Index(new ProtoId<CorticalBorerChemicalPrototype>("borerBicaridine"));
+            var inject = new CorticalBorerDispenserInjectMessage(chemical.Reagent) { Actor = worm };
+            var points = borer.ChemicalPoints;
+            ui.RaiseUiMessage(worm, key, inject);
+            Assert.That(borer.ChemicalPoints, Is.EqualTo(points - chemical.Cost * changedAmount));
+
+            var minds = Server.System<SharedMindSystem>();
+            var wormMind = minds.CreateMind(null);
+            minds.TransferTo(wormMind, worm, mind: wormMind.Comp);
+            var infestation = SComp<CorticalBorerInfestedComponent>(host);
+            system.TakeControlHost((worm, borer), infestation);
+            Assert.That(borer.ControllingHost, Is.True);
+            Assert.That(ui.IsUiOpen(worm, key, worm), Is.False);
+            system.EndControl((host, infestation));
+            Assert.That(ui.IsUiOpen(worm, key, worm), Is.False);
+
+            ui.OpenUi(worm, key, worm);
+            Assert.That(ui.IsUiOpen(worm, key, worm), Is.True);
+            var statusEffects = Server.System<StatusEffectsSystem>();
+            Assert.That(statusEffects.TrySetStatusEffectDuration(host, "CorticalBorerProtection", out var protection), Is.True);
+            points = borer.ChemicalPoints;
+            ui.RaiseUiMessage(worm, key, new CorticalBorerDispenserInjectMessage(chemical.Reagent) { Actor = worm });
+            Assert.That(borer.ChemicalPoints, Is.EqualTo(points));
+            ui.CloseUi(worm, key, worm);
+            ui.OpenUi(worm, key, worm);
+            Assert.That(ui.IsUiOpen(worm, key, worm), Is.False);
+
+            SEntMan.DeleteEntity(protection!.Value);
+            ui.OpenUi(worm, key, worm);
+            Assert.That(ui.IsUiOpen(worm, key, worm), Is.True);
             Assert.That(system.TryEjectBorer((worm, borer)), Is.True);
             Assert.That(ui.IsUiOpen(worm, key), Is.False);
         });
@@ -291,10 +322,17 @@ public sealed class CorticalBorerLifecycleTest : GameTest
                 var borer = SComp<CorticalBorerComponent>(worm);
                 var system = Server.System<CorticalBorerSystem>();
                 var minds = Server.System<SharedMindSystem>();
+                Assert.That(system.InfestTarget((worm, borer), host), Is.True);
+                var actions = Server.System<SharedActionsSystem>();
+                Assert.That(actions.TryGetActionById(worm, "ActionBorerWillingHost", out var willingAction), Is.True);
+                Assert.That(actions.PerformAction(worm, willingAction!.Value), Is.False);
+                Assert.That(willingAction.Value.Comp.Cooldown, Is.Null);
+
                 hostMind = minds.CreateMind(session.UserId);
                 minds.TransferTo(hostMind.Value, host, mind: hostMind.Value.Comp);
                 Assert.That(session.AttachedEntity, Is.EqualTo(host));
-                system.InfestTarget((worm, borer), host);
+                Assert.That(actions.PerformAction(worm, willingAction.Value), Is.True);
+                Assert.That(willingAction.Value.Comp.Cooldown, Is.Not.Null);
 
                 first = system.AskForWillingHost((worm, borer));
                 var beforeMindChange = system.AskForWillingHost((worm, borer));

@@ -212,8 +212,7 @@ public sealed partial class CorticalBorerSystem
         if (!CanUseAbility(ent, host.Value))
             return;
 
-        AskForWillingHost(ent);
-        args.Handled = true;
+        args.Handled = AskForWillingHost(ent) is not null;
     }
 
     private void OnParalyzeHost(Entity<CorticalBorerComponent> ent, ref CorticalParalyzeHostEvent args)

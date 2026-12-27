@@ -470,6 +470,7 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         CancelWillingHostRequest(worm);
         CloseCheckBlood(worm);
         comp.ControllingHost = true;
+        UI.CloseUi(worm, CorticalBorerDispenserUiKey.Key, worm);
         UI.CloseUi(worm, CorticalBorerForceSpeakUiKey.Key, worm);
         _mind.TransferTo(wormMind, host);
 
@@ -559,16 +560,17 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         }
     }
 
-    private bool CanUseDispenser(Entity<CorticalBorerComponent> ent, EntityUid actor)
+    private bool CanUseDispenser(Entity<CorticalBorerComponent> ent, EntityUid actor, bool opening = false)
         => actor == ent.Owner && !TerminatingOrDeleted(ent.Owner) &&
            ent.Comp.Host is { } host && !TerminatingOrDeleted(host) && !ent.Comp.ControllingHost &&
-           TryComp<CorticalBorerInfestedComponent>(host, out var infested) && infested.Borer == ent;
+           TryComp<CorticalBorerInfestedComponent>(host, out var infested) && infested.Borer == ent &&
+           (!opening || !HasBorerProtection(host));
 
     private void OnBorerUiAttempt(Entity<CorticalBorerComponent> ent, ref BoundUserInterfaceMessageAttempt args)
     {
         if (args.UiKey is CorticalBorerDispenserUiKey.Key)
         {
-            if (!CanUseDispenser(ent, args.Actor))
+            if (!CanUseDispenser(ent, args.Actor, opening: args.Message is OpenBoundInterfaceMessage))
                 args.Cancel();
 
             return;
@@ -597,7 +599,7 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         if (args.UiKey is not CorticalBorerDispenserUiKey.Key)
             return;
 
-        if (!CanUseDispenser((uid, comp), args.Actor))
+        if (!CanUseDispenser((uid, comp), args.Actor, opening: true))
         {
             UI.CloseUi(uid, args.UiKey, args.Actor);
             return;
@@ -635,6 +637,12 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
             message = message[..ent.Comp.MaxForceSpeakLength];
 
         UI.CloseUi(ent.Owner, CorticalBorerForceSpeakUiKey.Key, ent.Owner);
+
+        // The text belongs to the borer's player, but the speaker remains the host.
+        if (!_actor.TryGetSession(ent.Owner, out var author) || author is null ||
+            !_chatSystem.CanSendInGame(message, player: author))
+            return;
+
         _chatSystem.TrySendInGameICMessage(host.Value,
             message,
             InGameICChatType.Speak,

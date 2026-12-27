@@ -28,12 +28,7 @@ public sealed partial class CorticalBorerComponent : Component
     ///     Objectives assigned to the cortical borer role.
     /// </summary>
     [DataField]
-    public List<EntProtoId> Objectives = new()
-    {
-        "CorticalBorerSurviveObjective",
-        "CorticalBorerWillingHostsObjective",
-        "CorticalBorerEggsObjective",
-    };
+    public List<EntProtoId> Objectives = new();
 
     /// <summary>
     ///     Current number of chemical points

@@ -108,7 +108,7 @@ public sealed partial class ChatSystem
     /// <summary>
     ///     Returns true if the given player is 'allowed' to send the given message, false otherwise.
     /// </summary>
-    private bool CanSendInGame(string message, IConsoleShell? shell = null, ICommonSession? player = null)
+    public bool CanSendInGame(string message, IConsoleShell? shell = null, ICommonSession? player = null) // Arcane-Edit: private > public
     {
         // Non-players don't have to worry about these restrictions.
         if (player == null)

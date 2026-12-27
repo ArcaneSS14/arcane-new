@@ -88,6 +88,10 @@
     deactivateSound: null
   - type: CorticalBorer
     eggProto: CorticalBorerEgg
+    objectives:
+    - CorticalBorerSurviveObjective
+    - CorticalBorerWillingHostsObjective
+    - CorticalBorerEggsObjective
     removeOnInfest:
     - type: CanEscapeInventory
   - type: UserInterface
@@ -115,11 +119,6 @@
   - type: Body
     thermalVisibility: false
   - type: UniversalLanguageSpeaker
-  - type: AntagObjectives
-    objectives:
-    - CorticalBorerSurviveObjective
-    - CorticalBorerWillingHostsObjective
-    - CorticalBorerEggsObjective
 
 - type: entity
   parent: BaseItem
