@@ -41,3 +41,11 @@
   components:
   - type: StaticPrice
     price: 5
+
+- type: entity
+  id: ClothingHatBeretSecurityComouflage
+  components:
+  - type: Armor
+    priceMultiplier: 0
+  - type: StaticPrice
+    price: 5

@@ -21,3 +21,8 @@
   parent: BaseCommandHatRecipe
   id: ClothingHeadHatBeretSecurityMedic
   result: ClothingHeadHatBeretSecurityMedic
+
+- type: latheRecipe
+  parent: BaseCommandHatRecipe
+  id: ClothingHatBeretSecurityComouflage
+  result: ClothingHatBeretSecurityComouflage

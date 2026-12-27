@@ -142,3 +142,6 @@ ent-ClothingHeadHatCapcapSenior = фуражка старшего капитан
 
 ent-ClothingHeadHatOuterCommandcap = фуражка офицера ОПЗ
     .desc = Пурпурная позолоченная фуражка с эмблемой ОПЗ.
+
+ent-ClothingHatBeretSecurityComouflage = камуфляжный берет охраны
+    .desc = Камуфляжный берет, разработанный для сотрудников «службы безопасности».

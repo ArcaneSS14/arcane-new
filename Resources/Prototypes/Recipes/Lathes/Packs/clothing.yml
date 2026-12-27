@@ -115,7 +115,10 @@
   - ClothingUniformJumpsuitSec
   - ClothingUniformJumpskirtSec
   - ClothingHeadHatBeretBrigmedic
-  - ClothingHeadHatBeretSecurityMedic # Arcane
+  # Arcane-Start
+  - ClothingHeadHatBeretSecurityMedic
+  - ClothingHatBeretSecurityComouflage
+  # Arcane-End
   - ClothingUniformJumpsuitBrigmedic
   - ClothingUniformJumpskirtBrigmedic
   - ClothingHeadHatBeretWarden
