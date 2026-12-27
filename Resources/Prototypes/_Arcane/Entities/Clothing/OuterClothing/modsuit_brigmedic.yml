@@ -1,5 +1,5 @@
 - type: entity
-  parent: [ClothingOuterModsuitBase, BaseModsuitPieceSecurity]
+  parent: ClothingModsuitChestplateSecurity
   id: ClothingModsuitChestplateBrigMed
   name: brigmedic modsuit chestplate
   description: A reinforced modular chestplate for field medical work.
@@ -20,12 +20,6 @@
         Blunt: 0.6
         Slash: 0.6
         Piercing: 0.6
+        Ballistic: 0.6
         Heat: 0.6
         Radiation: 0.6
-  - type: ComponentToggler
-    components:
-    - type: PressureProtection
-      highPressureMultiplier: 0.3
-      lowPressureMultiplier: 1000
-    - type: TemperatureProtection
-      coefficient: 0.01

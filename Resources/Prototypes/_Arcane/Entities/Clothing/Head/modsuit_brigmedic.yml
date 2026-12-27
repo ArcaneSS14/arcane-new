@@ -1,5 +1,5 @@
 - type: entity
-  parent: [BaseClothingModsuitHelmetHideIdentity, BaseModsuitPieceSecurity]
+  parent: [ClothingModsuitHelmetSecurity, ShowMedicalIcons]
   id: ClothingModsuitHelmetBrigMed
   name: brigmedic modsuit helmet
   description: A sealed brigmedic helmet with medical vision systems.
@@ -17,13 +17,6 @@
         Blunt: 0.65
         Slash: 0.65
         Piercing: 0.65
+        Ballistic: 0.65
         Heat: 0.65
         Radiation: 0.6
-  - type: ComponentToggler
-    components:
-    - type: BreathMask
-    - type: PressureProtection
-      highPressureMultiplier: 0.3
-      lowPressureMultiplier: 1000
-    - type: TemperatureProtection
-      coefficient: 0.01
