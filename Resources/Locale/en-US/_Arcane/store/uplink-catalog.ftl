@@ -6,3 +6,11 @@ uplink-combat-standard-medkit-name = Standard Combat Medkit
 uplink-combat-standard-medkit-desc = An improved kit for fast, effective treatment that gets you back in the fight.
 uplink-combat-advanced-medkit-name = Advanced Combat Medkit
 uplink-combat-advanced-medkit-desc = An elite kit that erases damage with the most advanced medicine. Every fighter's dream.
+
+uplink-high-caliber-ap-magazine-name = Rifle Magazine (12.7 mm AP)
+uplink-high-caliber-ap-magazine-desc = Heavy rifle magazine with 15 armor-piercing cartridges. Compatible with the Burner.
+
+uplink-WSPR-name = WSPR
+uplink-WSPR-desc = A suppressed Cybersun rifle with a loaded 30-round magazine of 9.5 mm caseless ammunition.
+uplink-rifle-caseless-mag-name = WSPR magazine (9.5 mm HP)
+uplink-rifle-caseless-mag-desc = A spare WSPR rifle magazine with 30 caseless hollow-point cartridges.

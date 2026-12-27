@@ -230,7 +230,7 @@
     mask: ClothingMaskGasSecurity # Goobstation
     eyes: ClothingEyesGlassesSecurity
     outerClothing: ClothingOuterArmorBasic
-    pocket1: WeaponLaserSidearm # Trauma
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
 #    pocket2: MagazinePistol - Truama
   inhand:
   - FlashlightSeclite
@@ -249,7 +249,7 @@
     mask: ClothingMaskGasSecurity # Goobstation
     eyes: ClothingEyesGlassesSecurity
     outerClothing: ClothingOuterArmorBasicSlim
-    pocket1: WeaponLaserSidearm # Trauma
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
 #    pocket2: MagazinePistol - Trauma
   inhand:
   - FlashlightSeclite
@@ -267,7 +267,7 @@
     mask: ClothingMaskGasSecurity # Goobstation
     eyes: ClothingEyesGlassesSecurity
     outerClothing: ClothingOuterArmorBasic
-    pocket1: WeaponLaserSidearm # Trauma
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
 #    pocket2: MagazinePistol - Trauma
   inhand:
   - FlashlightSeclite
@@ -286,7 +286,7 @@
     mask: ClothingMaskGasSecurity # Goobstation
     eyes: ClothingEyesGlassesSecurity
     outerClothing: ClothingOuterArmorBasicSlim
-    pocket1: WeaponLaserSidearm # Trauma
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
 #    pocket2: MagazinePistol - Trauma
   inhand:
   - FlashlightSeclite
