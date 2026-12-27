@@ -217,6 +217,7 @@
   - type: Speech
     speechVerb: Felinid
     speechSounds: Alto
+    allowedEmotes: [ Trill ]
   - type: Vocal
     emoteSounds: MaleFelinid
   - type: Tag
@@ -226,6 +227,8 @@
     - DoorBumpOpener
     - AnomalyHost
     - FelinidEmotes
+    - TajaranEmotes
+    - Vocal
   - type: NoShoesSilentFootsteps
 
 - type: entity

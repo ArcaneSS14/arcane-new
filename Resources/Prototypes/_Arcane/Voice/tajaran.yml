@@ -41,6 +41,8 @@
       collection: TajaranSigh
     DefaultDeathgasp:
       collection: TajaranGasp
+    Trill:
+      collection: TajaranTrill
 
 - type: emoteSounds
   parent: FemaleHuman
@@ -74,3 +76,5 @@
       collection: TajaranSigh
     DefaultDeathgasp:
       collection: TajaranGasp
+    Trill:
+      collection: TajaranTrill
