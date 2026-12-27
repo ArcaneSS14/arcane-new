@@ -1,0 +1,23 @@
+- type: entity
+  parent: [ CrateWeaponSecure, BaseSecurityContraband ]
+  id: CrateArmoryHoshi
+  name: Hoshi crate
+  description: Contains one Hoshi modular energy carbine. Requires Armory access to open.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage:
+        id: WeaponEnergyHoshi
+        amount: 1
+
+- type: entity
+  parent: [ CrateWeaponSecure, BaseSecurityContraband ]
+  id: CrateArmoryHyeseong
+  name: Hyeseong crate
+  description: Contains one Hyeseong modular energy rifle. Requires Armory access to open.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage:
+        id: WeaponEnergyHyeseong
+        amount: 1
