@@ -1,0 +1,6 @@
+- type: entity
+  id: WeaponLaserSidearm
+  components:
+  - !Remove type: AmmoSelector
+  - !Remove type: UserInterface
+  - !Remove type: ActivatableUI

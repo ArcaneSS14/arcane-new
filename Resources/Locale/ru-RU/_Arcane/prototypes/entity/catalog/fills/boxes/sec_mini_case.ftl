@@ -1,3 +1,11 @@
+ent-CaseSecurityMiniVP78 = охранный мини-кейс с VP-78
+    .suffix = СБ, Заполненный
+    .desc = { ent-CaseSecurityMini.desc }
+
+ent-CaseSecurityMiniDesertEagle = охранный мини-кейс с Desert Eagle
+    .suffix = СБ, Заполненный
+    .desc = { ent-CaseSecurityMini.desc }
+
 ent-CaseSecurityMiniInspector = охранный мини-кейс с Inspector
     .suffix = СБ, Заполненный
     .desc = { ent-CaseSecurityMini.desc }
