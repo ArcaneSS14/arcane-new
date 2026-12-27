@@ -162,3 +162,33 @@
   - ChangeWeaponFireSound
   soundGunshot:
     path: /Audio/_Arcane/Weapons/Guns/Energy/saibasan-melt.ogg
+
+- type: selectableAmmo
+  id: EnergyGunDisable
+  modeName: ammo-selector-energy-gun-disable
+  desc: A disabling energy bolt.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/energy_gun.rsi
+    state: disable-icon
+  protoId: BulletDisablerArcane
+  fireCost: 25
+  flags:
+  - ChangeWeaponFireCost
+  - ChangeWeaponFireSound
+  soundGunshot:
+    path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
+
+- type: selectableAmmo
+  id: EnergyGunKill
+  modeName: ammo-selector-energy-gun-kill
+  desc: A lethal thermal bolt.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/energy_gun.rsi
+    state: kill-icon
+  protoId: LaserType5Bolt
+  fireCost: 50
+  flags:
+  - ChangeWeaponFireCost
+  - ChangeWeaponFireSound
+  soundGunshot:
+    path: /Audio/Weapons/Guns/Gunshots/laser.ogg

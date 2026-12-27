@@ -27,3 +27,9 @@ ammo-selector-hyeseong-launcher = Плазменный гранатомёт
 
 ammo-selector-hyeseong-shotgun = Дробовик
     .desc = Пять плазменных зарядов с широким разбросом.
+
+ammo-selector-energy-gun-disable = Оглушение
+    .desc = Дезориентирующий энергетический заряд.
+
+ammo-selector-energy-gun-kill = Поражение
+    .desc = Летальный термический заряд.

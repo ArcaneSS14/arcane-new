@@ -27,3 +27,9 @@ ammo-selector-hyeseong-launcher = Launcher
 
 ammo-selector-hyeseong-shotgun = Shotgun
     .desc = Five plasma bolts in a broad spread.
+
+ammo-selector-energy-gun-disable = Disable
+    .desc = A disabling energy bolt.
+
+ammo-selector-energy-gun-kill = Kill
+    .desc = A lethal thermal bolt.
