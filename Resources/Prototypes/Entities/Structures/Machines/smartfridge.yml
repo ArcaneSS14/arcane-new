@@ -13,7 +13,7 @@
   - type: Speech
   - type: Appearance
   - type: Sprite
-    sprite: _Arcane/Structures/Machines/smartfridge.rsi # Arcane-Edit: Structures/Machines/smartfridge.rsi > _Arcane/Structures/Machines/smartfridge.rsi
+    sprite: Structures/Machines/smartfridge.rsi
     snapCardinals: true
     layers:
     # Arcane-Edit-Start
