@@ -162,7 +162,7 @@
 - type: entity
   parent: WeaponMinigun100
   id: WeaponMinigun100Low
-  localizationId: ent-WeaponMinigun100
+  name: MG-20
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/LMGs/minigun/legacy.rsi
