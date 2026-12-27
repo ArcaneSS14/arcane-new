@@ -756,6 +756,7 @@
       EnergyGunKill: kill
     magSteps: 5
     zeroVisible: true
+  - type: ContainerContainer
   - type: ItemMapper
     containerWhitelist: [flashlight]
     mapLayers:
