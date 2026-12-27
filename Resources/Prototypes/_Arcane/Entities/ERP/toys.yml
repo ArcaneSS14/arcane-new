@@ -768,3 +768,34 @@
         - id: ClothingPlugKitsune
         - id: ClothingPlugPinkCrystal
         - id: ClothingPlugShark
+
+- type: entity
+  parent: BoxCardboard
+  id: BoxCardboardThreads
+  name: box of plugs
+  description: A box containing a set of various plugs.
+  components:
+  - type: Sprite
+    sprite: _Arcane/ERP/other/threads_box.rsi
+    state: icon
+  - type: Storage
+    grid:
+    - 0,0,6,0
+    maxItemSize: Tiny
+  - type: Item
+    sprite: _Arcane/ERP/other/threads_box.rsi
+    size: Small
+    shape:
+    - 0,0,1,1
+    heldPrefix: box
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingThreads
+        - id: ClothingThreads
+        - id: ClothingThreads
+        - id: ClothingThreads
+        - id: ClothingThreads
+        - id: ClothingThreads
+        - id: ClothingThreads
