@@ -228,7 +228,6 @@
     - AnomalyHost
     - FelinidEmotes
     - TajaranEmotes
-    - Vocal
   - type: NoShoesSilentFootsteps
 
 - type: entity
