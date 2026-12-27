@@ -173,7 +173,7 @@ async function collectPullRequests(repository, branch, options) {
     const result = [];
     for (let page = 1; ; page++) {
         // Editing an old PR must not move it across pages while we scan.
-        const query = new URLSearchParams({ state: "closed", base: branch, sort: "created", direction: "asc", per_page: "100", page: String(page) });
+        const query = new URLSearchParams({ state: "closed", sort: "created", direction: "asc", per_page: "100", page: String(page) });
         const pulls = await github("/repos/" + repository + "/pulls?" + query, options);
         if (!Array.isArray(pulls)) throw new Error("GitHub returned an invalid PR page");
         result.push(...pulls);
@@ -196,7 +196,8 @@ async function main(options = {}) {
     const invalid = [];
     const skipped = [];
     for (const pr of prs) {
-        if (!pr.merged_at || (pr.base?.ref && pr.base.ref !== branch)) continue;
+        const target = pr.stack?.base?.ref ?? pr.base?.ref;
+        if (!pr.merged_at || (target && target !== branch)) continue;
         if (excluded.has(pr.number)) {
             skipped.push({ number: pr.number, reason: "Явно исключён из журнала" });
             continue;

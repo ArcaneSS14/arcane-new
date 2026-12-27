@@ -138,6 +138,32 @@ test("release reconciliation excludes PRs outside the packaged revision", async 
     }
 });
 
+test("reconciliation includes stacked PRs on the packaged trunk and rejects other branches", async () => {
+    const directory = fixture();
+    const env = { ...process.env };
+    process.env.GITHUB_REPOSITORY = "ArcaneSS14/arcane-new";
+    process.env.CHANGELOG_BRANCH = "master";
+    const stack = (number, base, trunk) => ({ ...pull(number), base: { ref: base }, stack: { base: { ref: trunk } } });
+    const prs = [pull(175), stack(337, "feature", "master"), { ...pull(357), base: { ref: "feature" } },
+        stack(440, "other", "release"), stack(441, "feature", "master")];
+    const request = async uri => {
+        const url = new URL(uri);
+        if (url.pathname.includes("/compare/"))
+            return { ok: true, json: async () => ({ status: uri.includes("merge441...") ? "behind" : "ahead" }) };
+        const base = url.searchParams.get("base");
+        return { ok: true, json: async () => base ? prs.filter(pr => pr.base.ref === base) : prs };
+    };
+    try {
+        const options = { directory, reconcile: true, snapshot: "release", request };
+        assert.equal((await main(options)).added, 2);
+        assert.deepEqual(yaml.load(fs.readFileSync(path.join(directory, "ArcaneChangelog.yml"), "utf8")).Entries.map(e => e.prNumber), [175, 337]);
+        assert.equal((await main(options)).writes, 0);
+    } finally {
+        process.env = env;
+        fs.rmSync(directory, { recursive: true });
+    }
+});
+
 test("GET retries are bounded and recover transient GitHub failures", async () => {
     let calls = 0;
     const result = await github("/test", { sleep: async () => {}, request: async () => ++calls < 3

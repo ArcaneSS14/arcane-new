@@ -279,25 +279,77 @@ class DiscordChangelogTest(unittest.TestCase):
              patch.object(publisher, "get_last_changelog_by_sha", return_value="Entries: [{id: 1}]"):
             self.assertEqual(publisher.get_last_changelog(), "Entries: []")
 
+    @patch.dict(os.environ, {"GITHUB_REPOSITORY": "ArcaneSS14/arcane-new", "GITHUB_RUN_ID": "3", "GITHUB_TOKEN": "test", "CHANGELOG_BASE_RUN_ID": "1"}, clear=True)
+    def test_manual_baseline_skips_unreadable_baseline_receipt_but_checks_newer_runs(self):
+        current = {"id": 3, "created_at": "2026-12-27", "head_branch": "master", "workflow_url": "wf", "status": "in_progress"}
+        newer = {"id": 2, "created_at": "2026-12-26", "head_branch": "master", "workflow_url": "wf", "status": "completed"}
+        baseline = {"id": 1, "created_at": "2026-12-25", "head_branch": "master", "workflow_url": "wf", "status": "completed"}
+        saved = [{"name": "changelog-delivery-1", "expired": True}, {"name": "published-changelog-1"}]
+        state = DeliveryState("unused.json")
+        def read(session, artifact, name):
+            if name == "delivery.json":
+                raise RuntimeError("Expired receipt")
+            return "Entries: []"
+        with patch.object(publisher, "get_current_run", side_effect=[current, baseline]), \
+             patch.object(publisher, "get_past_runs", return_value=[newer, baseline]), \
+             patch.object(publisher, "artifacts", return_value=saved), \
+             patch.object(publisher, "read_artifact", side_effect=read), \
+             patch.object(publisher, "has_published_version", return_value=True) as deployed, \
+             patch.object(publisher, "restore_receipts") as restore:
+            self.assertEqual(publisher.get_last_changelog(state), "Entries: []")
+            deployed.assert_called_once()
+            self.assertEqual(restore.call_args.args[3], [newer])
+
+    @patch.dict(os.environ, {"GITHUB_REPOSITORY": "ArcaneSS14/arcane-new", "GITHUB_RUN_ID": "2", "GITHUB_TOKEN": "test", "CHANGELOG_BASE_RUN_ID": "1"}, clear=True)
+    def test_manual_baseline_requires_successful_publish_version(self):
+        current = {"id": 2, "created_at": "2026-12-27", "head_branch": "master", "workflow_url": "wf", "status": "in_progress"}
+        baseline = {"id": 1, "created_at": "2026-12-26", "head_branch": "master", "workflow_url": "wf", "status": "completed"}
+        with patch.object(publisher, "get_current_run", side_effect=[current, baseline]), \
+             patch.object(publisher, "get_past_runs", return_value=[baseline]), \
+             patch.object(publisher, "has_published_version", return_value=False), \
+             patch.object(publisher, "read_artifact") as artifact:
+            with self.assertRaisesRegex(RuntimeError, "did not publish"):
+                publisher.get_last_changelog()
+            artifact.assert_not_called()
+
+    def test_rate_limit_outside_retry_budget_is_rejected_not_uncertain(self):
+        payload = next(render_entry(entry()))
+        for data in ({"retry_after": 65}, {}):
+            with self.subTest(data=data), tempfile.TemporaryDirectory() as directory:
+                state = DeliveryState(Path(directory) / "delivery.json")
+                session = Mock()
+                session.post.return_value = response(429, data)
+                with patch.object(publisher, "DISCORD_WEBHOOK_URL", "https://discord.com/api/webhooks/1/test"):
+                    with self.assertRaises(RejectedDelivery):
+                        state.deliver(payload, lambda card: publisher.send_card(session, card))
+                self.assertEqual(state.pending, set())
+                session.post.assert_called_once()
+
     def test_no_new_entries_does_not_send_messages(self):
         self.assertEqual(list(publisher.diff_changelog({"Entries": [entry()]}, {"Entries": [entry()]})), [])
 
     @patch.dict(os.environ, {"GITHUB_SHA": "current"}, clear=True)
     def test_migration_excludes_only_changes_already_in_verified_published_revision(self):
         session = Mock()
-        session.get.return_value = response(data=[
-            {"number": 42, "merged_at": "2026-11-04", "merge_commit_sha": "old"},
-            {"number": 43, "merged_at": "2026-11-05", "merge_commit_sha": "new"}])
+        prs = [
+            {"number": 42, "merged_at": "2026-11-04", "merge_commit_sha": "old", "base": {"ref": "master"}},
+            {"number": 43, "merged_at": "2026-11-05", "merge_commit_sha": "new", "base": {"ref": "feature"}, "stack": {"base": {"ref": "master"}}},
+            {"number": 44, "merged_at": "2026-11-04", "merge_commit_sha": "old-stacked", "base": {"ref": "feature"}, "stack": {"base": {"ref": "master"}}}]
+        def list_pulls(url, params, timeout):
+            base = params.get("base")
+            return response(data=[pr for pr in prs if base is None or pr["base"]["ref"] == base])
+        session.get.side_effect = list_pulls
         with tempfile.TemporaryDirectory() as directory:
             journal = Path(directory) / "ArcaneChangelog.yml"
             import yaml
             old = entry(prNumber=42)
             new = entry(prNumber=43, url="https://github.com/ArcaneSS14/arcane-new/pull/43")
-            journal.write_text(yaml.safe_dump({"Entries": [old, new]}))
+            old_stacked = entry(prNumber=44, url="https://github.com/ArcaneSS14/arcane-new/pull/44")
+            journal.write_text(yaml.safe_dump({"Entries": [old, new, old_stacked]}))
             with patch.object(publisher, "CHANGELOG_FILE", str(journal)), \
-                 patch.object(publisher, "is_ancestor", side_effect=[True, True, False]):
+                 patch.object(publisher, "is_ancestor", side_effect=[True, True, False, True]):
                 result = publisher.migration_baseline(session, "ArcaneSS14/arcane-new", {"head_sha": "published", "head_branch": "master"})
-            self.assertEqual(yaml.safe_load(result)["Entries"], [old])
+            self.assertEqual(yaml.safe_load(result)["Entries"], [old, old_stacked])
 
     def test_older_receipt_cannot_hide_a_missing_later_attempt(self):
         run = {"id": 5, "run_attempt": 2, "status": "completed"}

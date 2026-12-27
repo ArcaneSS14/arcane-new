@@ -153,7 +153,8 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
     legacy_run = None
     # Successful workflow is not proof of delivery: publish_changelog can be disabled.
     newer_runs = []
-    for run in sorted(runs, key=completed_at, reverse=True):
+    base_run = os.environ.get("CHANGELOG_BASE_RUN_ID")
+    for run in ([] if base_run else sorted(runs, key=completed_at, reverse=True)):
         saved = artifacts(session, GITHUB_API_URL, github_repository, run["id"])
         attempt = run.get("run_attempt", 1)
         receipt = next((a for a in saved if a["name"] == f"changelog-delivery-{attempt}"), None)
@@ -171,7 +172,6 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
                 continue
         # A build without complete delivery must be reconciled, not become the baseline.
         newer_runs.append(run)
-    base_run = os.environ.get("CHANGELOG_BASE_RUN_ID")
     if base_run:
         if not base_run.isdecimal():
             raise ValueError("CHANGELOG_BASE_RUN_ID must be a run ID")
@@ -179,6 +179,8 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
         if (most_recent.get("head_branch") != current.get("head_branch") or most_recent["status"] != "completed"
             or most_recent.get("workflow_url") != current.get("workflow_url")):
             raise ValueError("The recovery baseline must be a completed publication of this branch")
+        if not has_published_version(session, github_repository, most_recent):
+            raise RuntimeError("The recovery baseline did not publish a version")
     if state is not None:
         failed = newer_runs if not base_run else [run for run in runs if completed_at(run) > completed_at(most_recent)]
         if current.get("run_attempt", 1) > 1:
@@ -242,7 +244,7 @@ def migration_baseline(session, repository, run):
     page = 1
     while True:
         response = session.get(f"{GITHUB_API_URL}/repos/{repository}/pulls",
-            params={"state": "closed", "base": run["head_branch"], "sort": "created",
+            params={"state": "closed", "sort": "created",
                     "direction": "asc", "per_page": 100, "page": page}, timeout=30)
         response.raise_for_status()
         batch = response.json()
@@ -383,9 +385,9 @@ def send_payload(session, payload, allow_gallery_fallback):
             try:
                 delay = float(response.json()["retry_after"])
             except (ValueError, TypeError, KeyError):
-                raise RuntimeError("Discord returned an invalid rate-limit response") from None
+                raise RejectedDelivery("Discord returned an invalid rate-limit response") from None
             if not 0 <= delay <= 60:
-                raise RuntimeError("Discord rate-limit delay exceeds the retry budget")
+                raise RejectedDelivery("Discord rate-limit delay exceeds the retry budget")
             time.sleep(max(delay, 0.05))
             continue
         if response.status_code == 400 and allow_gallery_fallback:

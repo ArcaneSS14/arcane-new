@@ -27,7 +27,7 @@ env:
 jobs:
   changelog:
     runs-on: ubuntu-latest
-    if: (github.event_name != 'push' || github.ref_name == github.event.repository.default_branch) && (github.event_name != 'pull_request_target' || (github.event.pull_request.merged == true && github.event.pull_request.base.ref == github.event.repository.default_branch)) # Arcane-Edit: default-branch merges and reconciliation
+    if: (github.event_name != 'push' || github.ref_name == github.event.repository.default_branch) && (github.event_name != 'pull_request_target' || (github.event.pull_request.merged == true && (github.event.pull_request.base.ref == github.event.repository.default_branch || github.event.pull_request.stack.base.ref == github.event.repository.default_branch))) # Arcane-Edit: default-branch merges and reconciliation
     permissions:
       contents: write
       pull-requests: read # Arcane
