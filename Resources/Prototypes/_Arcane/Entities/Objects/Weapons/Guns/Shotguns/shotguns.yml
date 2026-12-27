@@ -65,10 +65,9 @@
   - type: Clothing
     sprite: _Arcane/Objects/Weapons/Guns/Shotguns/sh-39/tiny.rsi
   - type: BallisticAmmoProvider
-    capacity: 6
+    capacity: 5
   - type: GunRequiresWield
   - type: Gun
-    fireRate: 1.7
     cameraRecoilScalar: 2
     projectileSpeed: 30
     soundGunshot:

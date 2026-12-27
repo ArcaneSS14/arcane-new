@@ -31,4 +31,5 @@
     magState: mag
     steps: 2
     zeroVisible: false
+    zeroNoAmmo: true # Arcane
   - type: Appearance
