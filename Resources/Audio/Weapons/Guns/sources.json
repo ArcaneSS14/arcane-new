@@ -35,6 +35,7 @@
         "silenced.ogg": "https://github.com/discordia-space/CEV-Eris/blob/01f7518e0f8177734a6579aba2bbf76024aa96c4/sound/weapons/Gunshot_silenced.wav",
         "smg.ogg": "https://github.com/discordia-space/CEV-Eris/blob/01f7518e0f8177734a6579aba2bbf76024aa96c4/sound/weapons/guns/fire/smg_fire.ogg",
         "sniper.ogg": "https://github.com/discordia-space/CEV-Eris/blob/01f7518e0f8177734a6579aba2bbf76024aa96c4/sound/weapons/guns/fire/sniper_fire.ogg",
+        "taser2.ogg": "https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/sound/items/weapons/taser2.ogg",
         "energy_crossbowshoot.ogg": "Made on request by Nosrepp (Discord)"
     },
     "MagIn": {

@@ -9,6 +9,7 @@
       types:
         Ballistic: 17 # Arcane-Edit: 13 > 17
       armorPenetration: 0.15 # Arcane
+  - type: BulletHoleGenerator # Arcane
 
 - type: entity
   parent: BaseBulletPractice
@@ -40,6 +41,7 @@
   - type: IgniteOnCollide
     fireStacks: 0.75
   # Arcane-End
+  - type: BulletHoleGenerator # Arcane
 
 - type: entity
   parent: BaseBulletUranium
@@ -53,3 +55,4 @@
       types:
         Ballistic: 10 # Trauma - was 7 Radiation + 8 Piercing
         Radiation: 2 # Arcane
+  - type: BulletHoleGenerator # Arcane

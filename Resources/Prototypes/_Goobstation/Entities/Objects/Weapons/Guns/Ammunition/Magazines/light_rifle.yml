@@ -17,6 +17,12 @@
     capacity: 96
   - type: Sprite
     sprite: Objects/Weapons/Guns/Ammunition/Magazine/LightRifle/maxim.rsi
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - MagazineLightRifle
+    - MagazineLightRiflePan
+  # Arcane-End
 
 - type: entity
   parent: BaseMagazineLightRifle

@@ -9,6 +9,7 @@
       soundGunshot:
         path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
       clumsyProof: true
+      projectileSpeed: 40 # Arcane
     - type: Item
       size: Small
       shape:

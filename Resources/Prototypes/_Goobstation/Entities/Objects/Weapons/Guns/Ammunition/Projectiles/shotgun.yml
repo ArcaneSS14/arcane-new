@@ -20,6 +20,7 @@
         Ballistic: 6
         Structural: 6
         # Arcane-Edit-End
+  - type: BulletHoleGenerator # Arcane
 
 - type: entity
   id: HighCaliberPelletShotgunSpread
@@ -57,6 +58,7 @@
     - type: IgniteOnCollide
       fireStacks: 0.75
     # Arcane-End
+    - type: BulletHoleGenerator # Arcane
 
 - type: entity
   id: HighCaliberPelletShotgunIncendiarySpread
@@ -119,6 +121,7 @@
           Ballistic: 4
           # Arcane-Edit-End
         armorPenetration: 0.4 # Arcane
+    - type: BulletHoleGenerator # Arcane
 
 - type: entity
   id: HighCaliberPelletShotgunUraniumSpread
@@ -130,7 +133,7 @@
       # Arcane-Edit-Start: Match the 12-gauge uranium spread
       count: 10
       scaleImpactVolume: true # Arcane
-      spread: 10
+      spread: 6
       # Arcane-Edit-End
 
 ## Slugs
@@ -149,6 +152,7 @@
       types:
         Ballistic: 70 # Arcane-Edit: 65 > 70
         Structural: 25 # Arcane
+  - type: BulletHoleGenerator # Arcane
 
 - type: entity
   id: BulletSlugEnsnaring
@@ -307,8 +311,17 @@
     intensitySlope: 5
     maxIntensity: 5
   - type: ExplodeOnTrigger
+    # Arcane-Start
+    keysIn:
+    - timer
+    # Arcane-End
   - type: TimedDespawn
     lifetime: 6
+  # Arcane-Start
+  - type: TimerTrigger
+    popup: null
+    examinable: false
+  # Arcane-End
 
 - type: entity
   id: HeavyPelletShotgunSpread
@@ -319,6 +332,7 @@
     proto: BulletPelletHeavyHighExplosive
     count: 6
     spread: 45
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   id: BulletSlugHeavyHighExplosive
@@ -349,6 +363,10 @@
     randomThrowDistanceMin: 4
     randomThrowDistanceMax: 8
     velocity: 6
+  # Arcane-Start: Collision starts the loaded scatter payload; the child timer triggers its effect.
+  - type: TriggerOnCollide
+    keyOut: timer
+  # Arcane-End
 
 
 # MP-APERS
@@ -375,3 +393,4 @@
     proto: HighCaliberPelletGrenade
     count: 20
     spread: 15
+    scaleImpactVolume: true # Arcane

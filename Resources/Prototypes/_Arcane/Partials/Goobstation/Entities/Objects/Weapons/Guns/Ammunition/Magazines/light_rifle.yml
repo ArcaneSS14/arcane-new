@@ -1,7 +1,0 @@
-- type: entity
-  id: MagazineLightRifleMaxim
-  components:
-  - type: Tag
-    tags: !Clear
-    - MagazineLightRifle
-    - MagazineLightRiflePan

@@ -491,7 +491,7 @@
     graph: Girder
     node: reinforcedWall
   - type: Damageable
-    damageModifierSet: PlasteelStaticMod
+    damageModifierSet: ArcanePlasteelWallMod # Arcane-Edit: PlasteelStaticMod > ArcanePlasteelWallMod
   - type: Destructible
     thresholds:
     - trigger: *DamageWallStrong
@@ -614,7 +614,7 @@
     sprite: Structures/Walls/reinforced-diagonal.rsi
     state: state0
   - type: Damageable
-    damageModifierSet: PlasteelStaticMod
+    damageModifierSet: ArcanePlasteelWallMod # Arcane-Edit: PlasteelStaticMod > ArcanePlasteelWallMod
   - type: Destructible
     thresholds:
     - trigger: *DamageWallStrong
@@ -756,7 +756,7 @@
         - WallLayer
         density: 2000
   - type: Damageable
-    damageModifierSet: PlasteelStaticMod
+    damageModifierSet: ArcanePlasteelShuttleDiagonalMod # Arcane-Edit: PlasteelStaticMod > ArcanePlasteelShuttleDiagonalMod
   - type: Destructible
     thresholds:
     - trigger: *DamageWallStrong
@@ -778,7 +778,7 @@
   name: shuttle wall
   components:
   - type: Damageable
-    damageModifierSet: PlasteelStaticMod
+    damageModifierSet: ArcanePlasteelWallMod # Arcane-Edit: PlasteelStaticMod > ArcanePlasteelWallMod
   - type: Destructible
     thresholds:
     - trigger: *DamageWallStrong
@@ -869,7 +869,7 @@
     delay: 8
     fx: EffectRCDDeconstruct8
   - type: Damageable
-    damageModifierSet: SteelStaticMod
+    damageModifierSet: ArcaneSteelWallMod # Arcane-Edit: SteelStaticMod > ArcaneSteelWallMod
   - type: Destructible
     thresholds:
     - trigger: &DamageWallNormal
@@ -928,6 +928,10 @@
       - *ChangeNodeGirder
       - *SoundMetalSlam
       - *SpawnSteel
+  # Arcane-Start
+  - type: Damageable
+    damageModifierSet: ArcaneSteelWallMod
+  # Arcane-End
 
 - type: entity
   parent: WallSolid

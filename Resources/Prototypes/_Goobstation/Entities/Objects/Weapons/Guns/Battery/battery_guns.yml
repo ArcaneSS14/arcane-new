@@ -191,11 +191,18 @@
     - suitStorage
     - Belt
   - type: BatteryAmmoProvider
-    proto: BulletDisabler
-    fireCost: 50
+    # Arcane-Edit-Start
+    proto: BulletDisablerArcane
+    fireCost: 25
+    # Arcane-Edit-End
   - type: PacifismAllowedGun
   - type: BatterySelfRecharger
-    autoRechargeRate: 40
+    autoRechargeRate: 20 # Arcane-Edit: 40 > 20
+  # Arcane-Start
+  - type: Battery
+    maxCharge: 500
+    startingCharge: 500
+  # Arcane-End
 
 - type: entity
   name: syndicate disabler
@@ -228,7 +235,7 @@
         - Belt
     - type: BatteryAmmoProvider
       proto: BulletSyndicateDisabler
-      fireCost: 100
+      fireCost: 62.5 # Arcane-Edit: 100 > 62.5
     - type: BatterySelfRecharger
       autoRechargeRate: 50
 

@@ -74,7 +74,8 @@ public abstract partial class SharedGunSystem
 
     private void OnBatteryTakeAmmo(Entity<BatteryAmmoProviderComponent> ent, ref TakeAmmoEvent args)
     {
-        var shots = Math.Min(args.Shots, ent.Comp.ShotsFloat / args.FireCostMultiplier); // Trauma - use ShotsFloat and FireCostMultiplier
+        var availableShots = ent.Comp.ShotsFloat / args.FireCostMultiplier; // Arcane
+        var shots = Math.Min(args.Shots, availableShots); // Arcane-Edit: ent.Comp.ShotsFloat / args.FireCostMultiplier > availableShots
 
         if (shots < 1f) // Trauma - "== 0" -> "< 1f"
             return;
@@ -82,6 +83,12 @@ public abstract partial class SharedGunSystem
         // <Trauma> - wrap loop in if statement
         if (args.SpawnProjectiles)
         {
+            // Arcane-Start: Preserve the pre-shot charge for audio; skip single-shot and oversized cells (<1% per shot).
+            var capacity = ent.Comp.CapacityFloat / args.FireCostMultiplier;
+            if (capacity is >= 2f and <= 100f && availableShots >= 1f)
+                args.ChargeAmmoBeforeShot = ((int) Math.Min(availableShots, capacity), (int) capacity);
+            // Arcane-End
+
             for (var i = 0; i < shots; i++)
             {
                 args.Ammo.Add(GetShootable(ent, args.Coordinates));

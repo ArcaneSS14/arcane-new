@@ -9,3 +9,4 @@
     damage:
       types:
         Ballistic: 11
+  - type: BulletHoleGenerator # Arcane

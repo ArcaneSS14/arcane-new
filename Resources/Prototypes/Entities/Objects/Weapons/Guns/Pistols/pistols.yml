@@ -27,6 +27,7 @@
     - suitStorage
     - Belt
   - type: Gun
+    gunshotPitchVariation: 0.1 # Arcane
     fireRate: 6
     selectedMode: SemiAuto
     availableModes:

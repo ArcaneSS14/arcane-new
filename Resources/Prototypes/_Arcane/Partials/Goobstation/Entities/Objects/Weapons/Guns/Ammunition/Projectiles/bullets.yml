@@ -1,9 +1,0 @@
-- type: entity
-  id: BulletLowCaliber
-  components:
-  - type: BulletHoleGenerator
-
-- type: entity
-  id: BulletSmart
-  components:
-  - type: BulletHoleGenerator

@@ -234,6 +234,7 @@
       - FullAuto
     soundGunshot:
       path: /Audio/_Goobstation/Weapons/Guns/Gunshots/laser_lmg.ogg
+    projectileSpeed: 30 # Arcane
   - type: AmmoCounter
   - type: StaticPrice
     price: 500

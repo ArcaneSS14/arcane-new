@@ -43,11 +43,13 @@
       path: /Audio/Weapons/Guns/Gunshots/laser.ogg
   - type: AlwaysHot
 
-- type: entity
-  id: WeaponEnergyShotgun
-  components:
-  - type: Gun
-    fireRate: 1
+# Arcane-Edit-Start: Fire rate is defined in the original WeaponEnergyShotgun prototype.
+# - type: entity
+#   id: WeaponEnergyShotgun
+#   components:
+#   - type: Gun
+#     fireRate: 1
+# Arcane-Edit-End
 
 - type: entity
   id: WeaponBurstFireLaserXenoborg

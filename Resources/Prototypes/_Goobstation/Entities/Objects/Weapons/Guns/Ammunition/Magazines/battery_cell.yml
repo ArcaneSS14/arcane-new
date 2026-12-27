@@ -151,7 +151,7 @@
     sprite: _Goobstation/Objects/Weapons/Guns/Ammunition/Magazine/energy_cell_rifle_lethal.rsi
   - type: BatteryAmmoProvider
     proto: SniperLaser
-    fireCost: 300
+    fireCost: 240 # Arcane-Edit: 300 > 240
 
 - type: entity
   name: x-ray sniper power cell
@@ -164,7 +164,7 @@
     sprite: _Goobstation/Objects/Weapons/Guns/Ammunition/Magazine/energy_cell_rifle_xray.rsi
   - type: BatteryAmmoProvider
     proto: SniperLaserXray
-    fireCost: 300
+    fireCost: 240 # Arcane-Edit: 300 > 240
 
 - type: entity
   name: overclocked sniper power cell
@@ -177,7 +177,7 @@
     sprite: _Goobstation/Objects/Weapons/Guns/Ammunition/Magazine/energy_cell_rifle_overcharge.rsi
   - type: BatteryAmmoProvider
     proto: SniperLaserOvercharge
-    fireCost: 300
+    fireCost: 240 # Arcane-Edit: 300 > 240
 
 - type: entity
   name: pulse sniper power cell
@@ -203,7 +203,7 @@
     sprite: _Goobstation/Objects/Weapons/Guns/Ammunition/Magazine/energy_cell_rifle_ion.rsi
   - type: BatteryAmmoProvider
     proto: SniperLaserIon
-    fireCost: 300
+    fireCost: 240 # Arcane-Edit: 300 > 240
 
 # Revolver
 
@@ -303,6 +303,11 @@
   - type: BatteryAmmoProvider
     proto: RevolverLaserOverclocked
     fireCost: 40
+  # Arcane-Start
+  - type: Battery
+    maxCharge: 240
+    startingCharge: 240
+  # Arcane-End
 
 - type: entity
   name: pulse revolver power cell

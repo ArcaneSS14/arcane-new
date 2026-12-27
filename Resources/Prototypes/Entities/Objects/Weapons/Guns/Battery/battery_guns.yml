@@ -261,6 +261,10 @@
     tags:
     - Sidearm
     - LaserWeapon
+  # Arcane-Start
+  - type: Gun
+    projectileSpeed: 30
+  # Arcane-End
 
 - type: entity
   name: tesla gun
@@ -618,6 +622,7 @@
     fireRate: 2
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser3.ogg
+    projectileSpeed: 30 # Arcane
   - type: BatteryAmmoProvider
     proto: XrayCannonBullet # Trauma
     fireCost: 62.5 # Trauma, Was 100
@@ -840,7 +845,7 @@
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
   - type: BatteryAmmoProvider
-    proto: LaserSidearmBullet # Trauma
+    proto: LaserSidearmBulletAmplified # Arcane-Edit: LaserSidearmBullet > LaserSidearmBulletAmplified
     fireCost: 100
   - type: BatterySelfRecharger
     autoRechargeRate: 40
@@ -1029,9 +1034,10 @@
     fireRate: 2
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+    projectileSpeed: 26 # Arcane
   - type: BatteryAmmoProvider
     proto: BulletLaserSpreadNarrow
-    fireCost: 80
+    fireCost: 100 # Arcane-Edit: 80 > 100
   # Goob edit start
   # - type: BatteryWeaponFireModes
   #   fireModes:
@@ -1063,8 +1069,10 @@
     heldPrefix: energy
   - type: GunRequiresWield #remove when inaccuracy on spreads is fixed
   - type: Battery
-    maxCharge: 480
-    startingCharge: 480
+    # Arcane-Edit-Start
+    maxCharge: 1200
+    startingCharge: 1200
+    # Arcane-Edit-End
 
 - type: entity
   name: energy magnum

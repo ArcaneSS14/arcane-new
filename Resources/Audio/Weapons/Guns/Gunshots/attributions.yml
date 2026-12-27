@@ -36,7 +36,7 @@
   copyright: "Taken from CM-SS13"
   source: "https://gitlab.com/cmdevs/colonial-warfare/-/tree/32cb5892413243cc74bb2d11df8e3085f8ef1164/sound/weapons"
 
-- files: ["rocket-launcher.ogg", "taser2.ogg"]
+- files: ["rocket-launcher.ogg"]
   license: "CC-BY-SA-3.0"
   copyright: "Taken from tgstation"
   source: "https://github.com/tgstation/tgstation/tree/88d7dbfc105fbf40284d7b7c4587f8d23c0ac3ac"
@@ -96,4 +96,9 @@
   license: "CC-BY-SA-3.0"
   copyright: "Taken from NovaSector; introduced in Skyrat-SS13/Skyrat-tg PR #1245 by contributor Gandalf2k15 (individual sound creator not separately credited). Converted to mono and reduced gain to prevent clipping for Arcane."
   source: "https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/modular_nova/modules/aesthetics/guns/sound/laser.ogg"
+
+- files: ["taser2.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Created by DrDiasyl for tgstation (https://github.com/tgstation/tgstation/pull/74900). Taken from NovaSector and converted to mono OGG for Arcane."
+  source: "https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/sound/items/weapons/taser2.ogg"
 # Arcane-End

@@ -24,6 +24,7 @@
     proto: PelletShotgunBirdshot
     count: 18
     spread: 15
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   id: PelletShotgun00Buckshot
@@ -49,6 +50,7 @@
     proto: PelletShotgun00Buckshot
     count: 4
     spread: 15
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   id: PelletShotgun0000Buckshot
@@ -74,3 +76,4 @@
     proto: PelletShotgun0000Buckshot
     count: 3
     spread: 15
+    scaleImpactVolume: true # Arcane
