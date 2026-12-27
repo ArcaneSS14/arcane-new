@@ -1,0 +1,6 @@
+- type: entity
+  id: Justice
+  components:
+  - type: TTS
+    voice: Dazzle_dota_2
+    effect: robotic
