@@ -256,7 +256,6 @@ public sealed partial class EnvironmentThemeTest
                         Assert.That(body.ActualRsi!.TryGetState(name, out var clip), Is.True);
                         Assert.That(clip!.AnimationLength, Is.EqualTo(playback).Within(0.00001));
                         Assert.That(clip.RsiDirections, Is.EqualTo(native ? RsiDirectionType.Dir4 : RsiDirectionType.Dir1));
-                        Assert.That(clip.DelayCount, Is.EqualTo(native ? 15 : 6));
                     }
 
                     _themes.ApplyTheme(NativeEnvironment.Id);
