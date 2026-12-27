@@ -10,6 +10,18 @@ class RejectedDelivery(RuntimeError):
     """Discord explicitly rejected a request; retrying cannot duplicate it."""
 
 
+def entry_identity(entry):
+    return entry.get("url") or "id:" + str(entry["id"])
+
+
+def payload_key(payload):
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def artifact_order(artifact):
+    return artifact["created_at"], artifact.get("id", 0)
+
+
 class DeliveryState:
     def __init__(self, filename):
         self.filename = Path(filename)
@@ -38,7 +50,7 @@ class DeliveryState:
 
     def deliver_entry(self, entry, render, send):
         """Freeze the first published representation, including all parts, for retries."""
-        identity = entry.get("url") or "id:" + str(entry["id"])
+        identity = entry_identity(entry)
         if identity not in self.planned:
             self.planned[identity] = list(render(entry))
             self.prepared = True
@@ -46,8 +58,19 @@ class DeliveryState:
         for payload in self.planned[identity]:
             self.deliver(payload, send)
 
+    def validate_snapshot(self, entries):
+        if not self.planned.keys() <= {entry_identity(entry) for entry in entries}:
+            raise RuntimeError("The journal omits a previously started delivery plan; publish a complete snapshot")
+
+    def finish(self):
+        if self.pending or any(payload_key(payload) not in self.confirmed
+                               for plan in self.planned.values() for payload in plan):
+            raise RuntimeError("Restored changelog delivery plans are incomplete")
+        self.complete = True
+        self.save()
+
     def deliver(self, payload, send):
-        key = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        key = payload_key(payload)
         if key in self.confirmed:
             return
         if self.pending:
@@ -115,7 +138,7 @@ def read_artifact(session, artifact, filename):
         return archive.read(member).decode("utf-8-sig")
 
 
-def restore_receipts(session, api, repository, runs, state, predates_journal=None):
+def restore_receipts(session, api, repository, runs, state, predates_journal=None, after=None):
     receipts = []
     for run in runs:
         run_artifacts = artifacts(session, api, repository, run["id"])
@@ -124,7 +147,7 @@ def restore_receipts(session, api, repository, runs, state, predates_journal=Non
                 and predates_journal is not None and predates_journal(run)):
             # Legacy runs could send the upstream journal, never the not-yet-existing Arcane CL.
             continue
-        receipts.extend(saved)
+        receipts.extend(a for a in saved if after is None or artifact_order(a) > after)
         latest_attempt = run.get("run_attempt", 1) - (run.get("status") != "completed")
         for attempt in range(1, latest_attempt + 1):
             if any(a["name"] == f"changelog-delivery-{attempt}" for a in saved):
@@ -132,12 +155,13 @@ def restore_receipts(session, api, repository, runs, state, predates_journal=Non
             response = session.get(f"{api}/repos/{repository}/actions/runs/{run['id']}/attempts/{attempt}/jobs", params={"per_page": 100}, timeout=30)
             response.raise_for_status()
             attempted = any(step["name"] == "Publish changelog (Discord)" and step.get("conclusion") not in (None, "skipped")
+                            and (after is None or not step.get("completed_at") or step["completed_at"] >= after[0])
                             for job in response.json()["jobs"] for step in job.get("steps", []))
             if attempted:
                 raise RuntimeError(f"Run {run['id']} attempt {attempt} attempted Discord delivery but has no receipt; inspect the channel before recovery")
     # Rerunning an old workflow changes run.updated_at, not its old artifact's creation
     # time. Only the latest prepared receipt is authoritative and contains inherited state.
-    for artifact in sorted(receipts, key=lambda a: (a["created_at"], a.get("id", 0)), reverse=True):
+    for artifact in sorted(receipts, key=artifact_order, reverse=True):
         data = json.loads(read_artifact(session, artifact, "delivery.json"))
         if data.get("prepared", True):
             state.absorb(data)

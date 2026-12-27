@@ -16,7 +16,7 @@ on:
   # Arcane-Start: recover missed events and failed pushes from the actual merged-PR list.
   workflow_dispatch:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '37 7,19 * * *'
   # Arcane-End
 
 env:

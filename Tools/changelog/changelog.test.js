@@ -323,3 +323,35 @@ test("media ignores balanced inline code but keeps real Markdown links and image
         "Unmatched delimiter: ` https://example.org/visible.png"].join("\n");
     assert.deepEqual(getMedia(body), ["https://example.org/image.png", "https://example.org/video.mp4", "https://example.org/visible.png"]);
 });
+
+test("indented media examples are excluded", () => {
+    assert.deepEqual(getMedia("## Media\n\n    https://example.org/indented.png\n\thttps://example.org/tab-indented.png\n\nhttps://example.org/image.png"),
+                    ["https://example.org/image.png"]);
+    for (const intro of ["Сравнение:", "- Видео:", "- Видео:\n"]) {
+        const body = "## Медиа\n\n" + intro + "\n    ![до](https://example.org/before.gif)";
+        assert.deepEqual(getMedia(body), ["https://example.org/before.gif"]);
+    }
+    const example = "## Медиа\n\n    <!--\n\n:cl: A\n- fix: Настоящая запись";
+    const parsed = parsePullRequest(pull(701, example), "ArcaneSS14/arcane-new");
+    assert.equal(parsed[0].entry.changes[0].message, "Настоящая запись");
+});
+
+test("inline comment examples cannot hide the real CL or enter galleries", () => {
+    const body = [
+        "## Media",
+        "    https://example.org/indented.png",
+        "\thttps://example.org/tab-indented.png",
+        "Example: \x60<!-- https://example.org/code.png\x60",
+        "Example: \x60multiline",
+        "<!-- https://example.org/multiline.png\x60",
+        "![Real](https://example.org/image.png)",
+        "",
+        ":cl: Author",
+        "- fix: Текст с \x60<!--\x60 в коде",
+        "<!-- actual comment to EOF",
+        "- add: Hidden"
+    ].join("\n");
+    const parsed = parsePullRequest(pull(700, body), "ArcaneSS14/arcane-new");
+    assert.deepEqual(parsed[0].entry.media, ["https://example.org/image.png"]);
+    assert.deepEqual(parsed[0].entry.changes, [{ type: "Fix", message: "Текст с \x60<!--\x60 в коде" }]);
+});

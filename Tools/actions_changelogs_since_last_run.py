@@ -21,7 +21,7 @@ import time
 import re
 import subprocess
 from changelog.discord import render_entry, link_fallback
-from changelog.delivery import DeliveryState, RejectedDelivery, artifacts, read_artifact, restore_receipts
+from changelog.delivery import DeliveryState, RejectedDelivery, artifact_order, artifacts, read_artifact, restore_receipts
 # Arcane-End
 
 DEBUG = os.environ.get("SS14_CHANGELOG_DEBUG", "").lower() in {"1", "true", "yes"}
@@ -82,11 +82,11 @@ def main():
         print(f"Wrote {len(payloads)} Discord messages to {output}")
         return
 
+    state.validate_snapshot(cur_changelog["Entries"])
     with requests.Session() as session:
         for entry in diff:
             state.deliver_entry(entry, render_entry, lambda message: send_card(session, message))
-    state.complete = True
-    state.save()
+    state.finish()
     # Arcane-Edit-End
 
 
@@ -150,28 +150,43 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
     completed_at = lambda run: run.get("updated_at", run["created_at"])
     most_recent = None
     latest_artifact = None
+    baseline_order = None
+    expired_order = None
     legacy_run = None
     # Successful workflow is not proof of delivery: publish_changelog can be disabled.
-    newer_runs = []
+    checked_runs = []
     base_run = os.environ.get("CHANGELOG_BASE_RUN_ID")
     for run in ([] if base_run else sorted(runs, key=completed_at, reverse=True)):
-        saved = artifacts(session, GITHUB_API_URL, github_repository, run["id"])
-        attempt = run.get("run_attempt", 1)
-        receipt = next((a for a in saved if a["name"] == f"changelog-delivery-{attempt}"), None)
-        snapshot = next((a for a in saved if a["name"] == f"published-changelog-{attempt}"), None)
-        if receipt and snapshot and json.loads(read_artifact(session, receipt, "delivery.json")).get("complete"):
-            most_recent, latest_artifact = run, snapshot
+        if baseline_order and completed_at(run) < baseline_order[0]:
             break
-        if not receipt and not snapshot:
-            prior = get_last_changelog_by_sha(session, run["head_sha"], github_repository)
-            if not yaml.safe_load(prior).get("Entries"):
-                # Only a completed deployment step proves the pre-migration version was published.
-                if has_published_version(session, github_repository, run):
-                    legacy_run = run
-                    break
+        if not baseline_order and legacy_run and completed_at(run) < legacy_run["created_at"]:
+            break
+        checked_runs.append(run)
+        saved = {a["name"]: a for a in artifacts(session, GITHUB_API_URL, github_repository, run["id"])}
+        receipts = sorted((a for name, a in saved.items() if name.startswith("changelog-delivery-")),
+                          key=artifact_order, reverse=True)
+        for receipt in receipts:
+            if baseline_order and artifact_order(receipt) <= baseline_order:
+                break
+            attempt = receipt["name"].removeprefix("changelog-delivery-")
+            snapshot = saved.get(f"published-changelog-{attempt}")
+            if not snapshot:
                 continue
-        # A build without complete delivery must be reconciled, not become the baseline.
-        newer_runs.append(run)
+            if receipt.get("expired") or snapshot.get("expired"):
+                if expired_order is None or artifact_order(receipt) > expired_order:
+                    expired_order = artifact_order(receipt)
+                continue
+            if json.loads(read_artifact(session, receipt, "delivery.json")).get("complete"):
+                most_recent, latest_artifact = run, snapshot
+                baseline_order = artifact_order(receipt)
+                break
+        if not saved and legacy_run is None and most_recent is None:
+            prior = get_last_changelog_by_sha(session, run["head_sha"], github_repository)
+            if not yaml.safe_load(prior).get("Entries") and has_published_version(session, github_repository, run):
+                # Reruns can update a legacy run's timestamp after an Arcane delivery.
+                legacy_run = run
+    if expired_order and (baseline_order is None or expired_order > baseline_order):
+        raise RuntimeError("The changelog recovery artifact has expired; a verified baseline is required")
     if base_run:
         if not base_run.isdecimal():
             raise ValueError("CHANGELOG_BASE_RUN_ID must be a run ID")
@@ -181,8 +196,10 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
             raise ValueError("The recovery baseline must be a completed publication of this branch")
         if not has_published_version(session, github_repository, most_recent):
             raise RuntimeError("The recovery baseline did not publish a version")
+        baseline_order = completed_at(most_recent), 0
     if state is not None:
-        failed = newer_runs if not base_run else [run for run in runs if completed_at(run) > completed_at(most_recent)]
+        failed = ([run for run in checked_runs if baseline_order is None or completed_at(run) >= baseline_order[0]]
+                  if not base_run else [run for run in runs if completed_at(run) > completed_at(most_recent)])
         if current.get("run_attempt", 1) > 1:
             failed.append(current)
         def predates_journal(run):
@@ -193,7 +210,7 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
                 return True
             response.raise_for_status()
             return False
-        restore_receipts(session, GITHUB_API_URL, github_repository, failed, state, predates_journal)
+        restore_receipts(session, GITHUB_API_URL, github_repository, failed, state, predates_journal, after=baseline_order)
     if most_recent is None:
         if legacy_run is None:
             raise RuntimeError("No verified publication baseline; inspect the deployment history before sending historical CL")

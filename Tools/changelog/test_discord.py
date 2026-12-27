@@ -261,7 +261,7 @@ class DiscordChangelogTest(unittest.TestCase):
         previous = {"id": 1, "created_at": "2026-11-03", "conclusion": "success"}
         with patch.object(publisher, "get_current_run", return_value=current), \
              patch.object(publisher, "get_past_runs", return_value=iter([previous])), \
-             patch.object(publisher, "artifacts", return_value=[{"name": "published-changelog-1"}, {"name": "changelog-delivery-1"}]), \
+             patch.object(publisher, "artifacts", return_value=[{"name": "published-changelog-1", "created_at": "2026-11-03"}, {"name": "changelog-delivery-1", "created_at": "2026-11-03"}]), \
              patch.object(publisher, "read_artifact", side_effect=['{"complete": true}', "Entries: []"]), \
              patch.object(publisher, "get_last_changelog_by_sha") as git_yaml:
             self.assertEqual(publisher.get_last_changelog(), "Entries: []")
@@ -274,7 +274,7 @@ class DiscordChangelogTest(unittest.TestCase):
         delivered = {"id": 1, "created_at": "2026-11-03", "conclusion": "failure"}
         with patch.object(publisher, "get_current_run", return_value=current), \
              patch.object(publisher, "get_past_runs", return_value=iter([skipped, delivered])), \
-             patch.object(publisher, "artifacts", side_effect=[[], [{"name": "published-changelog-1"}, {"name": "changelog-delivery-1"}]]), \
+             patch.object(publisher, "artifacts", side_effect=[[], [{"name": "published-changelog-1", "created_at": "2026-11-03"}, {"name": "changelog-delivery-1", "created_at": "2026-11-03"}]]), \
              patch.object(publisher, "read_artifact", side_effect=['{"complete": true}', "Entries: []"]), \
              patch.object(publisher, "get_last_changelog_by_sha", return_value="Entries: [{id: 1}]"):
             self.assertEqual(publisher.get_last_changelog(), "Entries: []")
@@ -311,6 +311,82 @@ class DiscordChangelogTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "did not publish"):
                 publisher.get_last_changelog()
             artifact.assert_not_called()
+
+    @patch.dict(os.environ, {"GITHUB_REPOSITORY": "ArcaneSS14/arcane-new", "GITHUB_RUN_ID": "4", "GITHUB_TOKEN": "test"}, clear=True)
+    def test_recovery_uses_completed_attempt_not_rerun_timestamp(self):
+        def run(id, created, updated, attempt=1):
+            return {"id": id, "created_at": created, "updated_at": updated, "status": "completed",
+                    "head_sha": str(id), "run_attempt": attempt, "head_branch": "master"}
+        old = run(1, "2026-11-01", "2026-11-06", 2)
+        delivered = run(2, "2026-11-03", "2026-11-04")
+        legacy = run(3, "2026-10-01", "2026-11-07", 2)
+        current = run(4, "2026-11-08", "2026-11-08")
+        def artifact(kind, date, run_id):
+            return {"name": f"{kind}-1", "created_at": date, "run": run_id}
+        saved = {
+            1: [artifact("changelog-delivery", "2026-11-02", 1), artifact("published-changelog", "2026-11-02", 1)],
+            2: [artifact("changelog-delivery", "2026-11-03", 2), artifact("published-changelog", "2026-11-03", 2)],
+            3: [],
+        }
+        def read(session, artifact, name):
+            if name == "ArcaneChangelog.yml":
+                self.assertEqual(artifact["run"], 2)
+                return "Entries: [{id: 42}]"
+            return json.dumps({"prepared": True, "complete": artifact["run"] == 2,
+                               "pending": ["X"] if artifact["run"] == 1 else [], "confirmed": []})
+        session = Mock()
+        session.headers = {}
+        def get(url, **kwargs):
+            if "/contents/" in url:
+                return response(404)
+            return response(data={"jobs": [{"steps": [{"name": "Publish changelog (Discord)", "conclusion": "skipped"}]}]})
+        session.get.side_effect = get
+        def list_artifacts(session, api, repo, id):
+            return saved[id]
+        for old_complete, runs in ((False, [old, delivered]), (True, [old, delivered]), (False, [old, delivered, legacy])):
+            with self.subTest(old_complete=old_complete, legacy=legacy in runs), \
+                 patch.object(publisher.requests, "Session", return_value=session), \
+                 patch.object(publisher, "get_current_run", return_value=current), \
+                 patch.object(publisher, "get_past_runs", return_value=runs), \
+                 patch.object(publisher, "artifacts", side_effect=list_artifacts), \
+                 patch.object(delivery, "artifacts", side_effect=list_artifacts), \
+                 patch.object(publisher, "read_artifact", side_effect=lambda s, a, n:
+                              '{"complete": true}' if old_complete and a["run"] == 1 and n == "delivery.json" else read(s, a, n)), \
+                 patch.object(delivery, "read_artifact", side_effect=read), \
+                 patch.object(publisher, "get_last_changelog_by_sha", side_effect=lambda s, sha, repo:
+                              "Entries: []" if sha == "3" else "Entries: [{id: 42}]"), \
+                 patch.object(publisher, "has_published_version", return_value=True), \
+                 patch.object(publisher, "migration_baseline", side_effect=AssertionError("Legacy must not override delivery")):
+                state = DeliveryState("unused.json")
+                self.assertEqual(publisher.get_last_changelog(state), "Entries: [{id: 42}]")
+                self.assertFalse(state.pending)
+
+    def test_older_snapshot_cannot_discard_started_delivery_plan(self):
+        original = entry()
+        with tempfile.TemporaryDirectory() as directory:
+            journal = Path(directory) / "snapshot.yml"
+            journal.write_text("Entries: []")
+            state = DeliveryState(Path(directory) / "delivery.json")
+            cards = list(render_entry(original))
+            state.planned = {original["url"]: cards}
+            state.prepared = True
+            send = Mock()
+            with patch.dict(os.environ, {"CHANGELOG_SNAPSHOT": str(journal),
+                                       "CHANGELOG_DELIVERY_STATE": str(state.filename)}, clear=True), \
+                 patch.object(publisher, "DISCORD_WEBHOOK_URL", "test"), \
+                 patch.object(publisher, "DeliveryState", return_value=state), \
+                 patch.object(publisher, "get_last_changelog", return_value="Entries: []"), \
+                 patch.object(publisher, "send_card", send):
+                with self.assertRaisesRegex(RuntimeError, "omits.*delivery plan"):
+                    publisher.main()
+                self.assertFalse(state.complete)
+                send.assert_not_called()
+            # Even a plan absent from diff (e.g. operator-selected baseline) must not be discarded.
+            with self.assertRaisesRegex(RuntimeError, "plans are incomplete"):
+                state.finish()
+            state.confirmed.add(delivery.payload_key(cards[0]))
+            state.finish()
+            self.assertTrue(state.complete)
 
     def test_rate_limit_outside_retry_budget_is_rejected_not_uncertain(self):
         payload = next(render_entry(entry()))
@@ -362,6 +438,16 @@ class DiscordChangelogTest(unittest.TestCase):
             state = DeliveryState(Path(directory) / "delivery.json")
             with self.assertRaisesRegex(RuntimeError, "no receipt"):
                 delivery.restore_receipts(session, "https://api.github.com", "ArcaneSS14/arcane-new", [run], state)
+
+    def test_baseline_cutoff_preserves_later_uncertainty(self):
+        run = {"id": 5, "run_attempt": 2, "status": "completed"}
+        saved = [{"name": f"changelog-delivery-{i}", "created_at": f"2026-11-0{i*2}"} for i in (1, 2)]
+        with patch.object(delivery, "artifacts", return_value=saved), \
+             patch.object(delivery, "read_artifact", return_value='{"prepared": true, "pending": ["later"]}'):
+            state = DeliveryState("unused.json")
+            delivery.restore_receipts(Mock(), "https://api.github.com", "ArcaneSS14/arcane-new", [run], state,
+                                      after=("2026-11-03", 0))
+            self.assertEqual(state.pending, {"later"})
 
     def test_preflight_failure_preserves_the_previous_attempts_confirmations(self):
         run = {"id": 5, "run_attempt": 2, "status": "completed"}

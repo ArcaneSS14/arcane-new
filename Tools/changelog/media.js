@@ -1,16 +1,77 @@
-function visibleMarkdown(body) {
+function inlineCodeEnds(lines) {
+    const ends = new Map();
+    const lengths = new Map();
+    // Code spans cannot cross blank lines or fenced blocks.
+    let offset = lines.reduce((sum, line) => sum + line.length + 1, 0);
+    for (let i = lines.length - 1; i >= 0; i--) {
+        const line = lines[i];
+        offset -= line.length + 1;
+        const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+        if (!line.trim() || (marker && (marker[1][0] !== "`" || !marker[2].includes("`")))) {
+            lengths.clear();
+            continue;
+        }
+        const runs = [...line.matchAll(/`+/g)];
+        for (let j = runs.length - 1; j >= 0; j--) {
+            const run = runs[j];
+            const index = offset + run.index;
+            const length = run[0].length;
+            if (lengths.has(length)) ends.set(index, lengths.get(length) + length);
+            lengths.set(length, index);
+        }
+    }
+    return ends;
+}
+
+function indentation(chars, column = 0) {
+    for (const char of chars) column += char === "\t" ? 4 - column % 4 : 1;
+    return column;
+}
+
+function visibleMarkdown(body, hideCode = false) {
     let fence = null;
     let comment = false;
-    return (body || "").split(/\r?\n/).map(line => {
+    let codeEnd = -1;
+    let paragraph = false;
+    const listIndents = [0];
+    let offset = 0;
+    const lines = (body || "").split(/\r?\n/);
+    const ends = inlineCodeEnds(lines);
+    return lines.map(line => {
+        const start = offset;
+        offset += line.length + 1;
         const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
         if (fence !== null) {
             if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = null;
             return "";
         }
-        // Fences in comments and comment examples in fences cannot change the other state.
         if (!comment && marker && (marker[1][0] !== "`" || !marker[2].includes("`"))) {
             fence = marker[1];
+            codeEnd = -1;
+            paragraph = false;
             return "";
+        }
+        // Four spaces can start code only outside a paragraph, relative to its list item.
+        if (!comment && start >= codeEnd) {
+            const margin = /^[ \t]*/.exec(line)[0];
+            const content = line.slice(margin.length);
+            if (!content) {
+                paragraph = false;
+            } else {
+                const indent = indentation(margin);
+                const item = /^(?:[-+*]|\d{1,9}[.)])([ \t]+)/.exec(content);
+                const boundary = /^#{1,6}(?:[ \t]|$)|^<!--/.test(content);
+                if (!paragraph || item || boundary) {
+                    while (listIndents.length > 1 && indent < listIndents.at(-1)) listIndents.pop();
+                }
+                if (!paragraph && indent >= listIndents.at(-1) + 4) return "";
+                if (item && indent < listIndents.at(-1) + 4) {
+                    const markerEnd = indent + item[0].length - item[1].length;
+                    const end = indentation(item[1], markerEnd);
+                    listIndents.push(end - markerEnd <= 4 ? end : markerEnd + 1);
+                }
+                paragraph = !boundary;
+            }
         }
         let visible = "";
         let cursor = 0;
@@ -20,47 +81,44 @@ function visibleMarkdown(body) {
                 if (end < 0) break;
                 comment = false;
                 cursor = end + 3;
-            } else {
-                const start = line.indexOf("<!--", cursor);
-                if (start < 0) {
-                    visible += line.slice(cursor);
-                    break;
-                }
-                visible += line.slice(cursor, start);
-                comment = true;
-                cursor = start + 4;
+                continue;
             }
+            if (start + cursor < codeEnd) {
+                const end = Math.min(line.length, codeEnd - start);
+                visible += hideCode ? " ".repeat(end - cursor) : line.slice(cursor, end);
+                cursor = end;
+                continue;
+            }
+            const token = /<!--|`+/g;
+            token.lastIndex = cursor;
+            const match = token.exec(line);
+            if (!match) {
+                visible += line.slice(cursor);
+                break;
+            }
+            visible += line.slice(cursor, match.index);
+            cursor = match.index;
+            if (match[0] === "<!--") {
+                comment = true;
+                cursor += 4;
+                continue;
+            }
+            let slashes = 0;
+            for (let j = cursor - 1; j >= 0 && line[j] === "\\"; j--) slashes++;
+            const end = ends.get(start + cursor);
+            if (!(slashes % 2) && end !== undefined) {
+                codeEnd = end;
+                continue;
+            }
+            visible += match[0];
+            cursor += match[0].length;
         }
         return visible;
     }).join("\n");
 }
 
-function withoutInlineCode(body) {
-    const runs = [...body.matchAll(/`+/g)];
-    const next = new Array(runs.length);
-    const lengths = new Map();
-    // Index matching delimiters once, including multiline spans, instead of rescanning suffixes.
-    for (let i = runs.length - 1; i >= 0; i--) {
-        next[i] = lengths.get(runs[i][0].length);
-        lengths.set(runs[i][0].length, i);
-    }
-    const visible = [];
-    let cursor = 0;
-    for (let i = 0; i < runs.length; i++) {
-        let slashes = 0;
-        for (let j = runs[i].index - 1; j >= 0 && body[j] === "\\"; j--) slashes++;
-        if (slashes % 2 || next[i] === undefined) continue;
-        const end = runs[next[i]].index + runs[next[i]][0].length;
-        visible.push(body.slice(cursor, runs[i].index), body.slice(runs[i].index, end).replace(/[^\n]/g, " "));
-        cursor = end;
-        i = next[i];
-    }
-    visible.push(body.slice(cursor));
-    return visible.join("");
-}
-
 function getMedia(body) {
-    const lines = withoutInlineCode(visibleMarkdown(body)).split("\n");
+    const lines = visibleMarkdown(body, true).split("\n");
     const urls = new Set();
     let section = 0;
     for (const line of lines) {
