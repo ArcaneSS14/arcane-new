@@ -36,10 +36,10 @@
     damage:
       types:
         Heat: 0
-    soundHit: /Audio/Effects/snap.ogg
+    soundHit: null
     forceSound: true
   - type: Tracer
-    color: "#3de4e4"
+    color: "#00CCFF"
     length: 1
   - type: TimedDespawn
     lifetime: 0.2 # Approximately five tiles at the projector's speed.

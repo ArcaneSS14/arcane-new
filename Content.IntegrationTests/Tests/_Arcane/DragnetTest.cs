@@ -16,6 +16,7 @@ using Content.Shared.StepTrigger.Systems;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Throwing;
 using Content.Trauma.Shared.Projectiles;
+using Robust.Shared.Audio.Components;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
@@ -43,8 +44,10 @@ public sealed class DragnetTest : InteractionTest
         EntityUid missed = default;
         EntityUid stepVictim = default;
         HashSet<EntityUid> existing = [];
+        HashSet<EntityUid> directSounds = [];
         await Server.WaitAssertion(() =>
         {
+            var before = GetSnapSounds();
             var projectiles = SEntMan.System<PredictedProjectileSystem>();
             var ensnare = SEntMan.System<SharedEnsnareableSystem>();
             var bolt = SEntMan.SpawnAttachedTo("BulletDragnetSnare", Position(victim));
@@ -55,6 +58,9 @@ public sealed class DragnetTest : InteractionTest
             Assert.That(ensnare.IsEnsnared(victim), Is.True);
             Assert.That(SEntMan.GetComponent<EnsnareableComponent>(victim).WalkSpeed, Is.EqualTo(0.5f));
             Assert.That(GetNets().Count, Is.EqualTo(1));
+            directSounds = GetSnapSounds();
+            Assert.That(directSounds.Except(before).Count(), Is.EqualTo(1),
+                "A repeated direct hit must announce a capture only once.");
 
             missed = SEntMan.SpawnAttachedTo("BulletDragnetSnare", missCoords);
 
@@ -76,6 +82,8 @@ public sealed class DragnetTest : InteractionTest
             var incoming = transform.ToMapCoordinates(blockCoords).Position;
             Assert.That(existing.Count(uid =>
                 Vector2.DistanceSquared(transform.GetMapCoordinates(uid).Position, incoming) < 0.01f), Is.EqualTo(2));
+            Assert.That(GetSnapSounds().Except(directSounds), Is.Empty,
+                "A wall or blocked hit must not announce a capture.");
         });
 
         await RunSeconds(0.6f);
@@ -84,13 +92,20 @@ public sealed class DragnetTest : InteractionTest
             Assert.That(SEntMan.Deleted(missed), Is.True);
             Assert.That(GetNets().Count, Is.EqualTo(4));
 
+            Assert.That(GetSnapSounds().Except(directSounds), Is.Empty,
+                "Deploying a net without catching anyone must be silent.");
+
             // Exercise the existing step-trigger event with the newly deployed floor net.
             var net = GetNets().Single(uid => !existing.Contains(uid));
             stepVictim = SEntMan.SpawnAttachedTo("MobHuman", missCoords);
+            var before = GetSnapSounds();
             var step = new StepTriggeredOffEvent(net, stepVictim);
+            SEntMan.EventBus.RaiseLocalEvent(net, ref step);
             SEntMan.EventBus.RaiseLocalEvent(net, ref step);
             Assert.That(SEntMan.System<SharedEnsnareableSystem>().IsEnsnared(stepVictim), Is.True);
             Assert.That(SEntMan.GetComponent<StepTriggerComponent>(net).Active, Is.False);
+            Assert.That(GetSnapSounds().Except(before).Count(), Is.EqualTo(1),
+                "Stepping on a net must announce one successful capture.");
         });
 
         await RunSeconds(10.2f);
@@ -154,8 +169,10 @@ public sealed class DragnetTest : InteractionTest
         EntityUid victim = default;
         Vector2 start = default;
         FixedPoint2 originalDamage = default;
+        HashSet<EntityUid> before = [];
         await Server.WaitAssertion(() =>
         {
+            before = GetSnapSounds();
             var turf = SEntMan.System<TurfSystem>();
             var transform = SEntMan.System<SharedTransformSystem>();
             var physics = SEntMan.System<SharedPhysicsSystem>();
@@ -182,6 +199,7 @@ public sealed class DragnetTest : InteractionTest
             Assert.That(physics.GetMapLinearVelocity(net).X, Is.LessThan(0f));
             Assert.That(Vector2.DistanceSquared(transform.GetMapCoordinates(net).Position, start), Is.LessThan(0.0001f));
             Assert.That(SEntMan.System<FixtureSystem>().GetFixtureCount(net), Is.EqualTo(2));
+            Assert.That(GetSnapSounds().Except(before), Is.Empty);
         });
 
         await RunSeconds(0.1f);
@@ -192,6 +210,8 @@ public sealed class DragnetTest : InteractionTest
             Assert.That(SEntMan.GetComponent<StepTriggerComponent>(net).Active, Is.False);
             Assert.That(SEntMan.System<SharedEnsnareableSystem>().IsEnsnared(victim), Is.False);
             Assert.That(SEntMan.System<DamageableSystem>().GetTotalDamage((victim, SEntMan.GetComponent<DamageableComponent>(victim))), Is.EqualTo(originalDamage));
+            Assert.That(GetSnapSounds().Except(before), Is.Empty,
+                "Rebounding past a character must not announce a capture.");
         });
 
         await RunSeconds(0.4f);
@@ -209,6 +229,8 @@ public sealed class DragnetTest : InteractionTest
             Assert.That(SEntMan.System<FixtureSystem>().GetFixtureCount(net), Is.EqualTo(1));
             Assert.That(SEntMan.HasComponent<ItemComponent>(net), Is.False);
             Assert.That(GetNets().Count, Is.EqualTo(1));
+            Assert.That(GetSnapSounds().Except(before), Is.Empty,
+                "Landing and arming the net must not announce a capture.");
         });
     }
 
@@ -251,6 +273,12 @@ public sealed class DragnetTest : InteractionTest
             Assert.That(SEntMan.HasComponent<ItemComponent>(net), Is.False);
         });
     }
+
+    private HashSet<EntityUid> GetSnapSounds()
+        => SEntMan.EntityQuery<AudioComponent>()
+            .Where(audio => audio.FileName == "/Audio/Effects/snap.ogg")
+            .Select(audio => audio.Owner)
+            .ToHashSet();
 
     private HashSet<EntityUid> GetNets()
     {

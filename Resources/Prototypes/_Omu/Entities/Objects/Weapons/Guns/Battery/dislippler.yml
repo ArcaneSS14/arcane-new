@@ -54,3 +54,7 @@
       layers:
         - state: dislipplerlaser
           shader: unshaded
+    # Arcane-Start
+    - type: Tracer
+      color: "#E600D7"
+    # Arcane-End

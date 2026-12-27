@@ -717,7 +717,7 @@ public abstract partial class SharedGunSystem : EntitySystem
                     firedHitscan = true; // Arcane
                     PredictedDel(ent);
 
-                    audibleShot |= Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user) != null; // Arcane-Edit: play sound > track playback
+                    PlayGunshot(); // Arcane-Edit: play sound > track playback
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -799,7 +799,15 @@ public abstract partial class SharedGunSystem : EntitySystem
         void PlayShotFeedback(AmmoComponent ammo)
         {
             MuzzleFlash(gun, ammo, mapDirection.ToAngle(), user);
-            audibleShot |= Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user) != null; // Arcane-Edit: play sound > track playback
+            PlayGunshot();
+        }
+
+        void PlayGunshot()
+        {
+            if (gun.Comp.SoundGunshotModified is not { } sound)
+                return;
+
+            audibleShot |= Audio.PlayPredicted(sound, gun, user, sound.Params.WithVariation(0.1f)) != null;
         }
         // Arcane-End
     }
