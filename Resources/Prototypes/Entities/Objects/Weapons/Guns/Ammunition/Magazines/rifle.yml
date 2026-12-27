@@ -106,7 +106,7 @@
   parent: BaseMagazineRifle
   id: MagazineRiflePractice
   name: "magazine (5.56 mm rifle practice)" # Arcane-Edit: .20 > 5.56 mm
-  description: 30-round double stack magazine for combat rifles. Intended to hold harmless practice ammunition. # Arcane-Edit: 25 > 30
+  description: 30-round double stack magazine for combat rifles. Intended to hold practice ammunition. # Arcane-Edit: 25 > 30; harmless practice > practice
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRiflePractice

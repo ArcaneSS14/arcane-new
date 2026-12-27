@@ -163,7 +163,7 @@
   id: BoxShotgunPractice
   # Arcane-Edit-Start: Gauge naming
   name: ammunition box (12G practice)
-  description: A cardboard box of 12G shotgun shells. Intended to hold harmless practice ammunition.
+  description: A cardboard box of 12G shotgun shells. Intended to hold practice ammunition.
   # Arcane-Edit-End
   components:
     - type: BallisticAmmoProvider

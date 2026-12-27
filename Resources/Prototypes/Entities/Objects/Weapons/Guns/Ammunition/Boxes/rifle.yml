@@ -77,7 +77,7 @@
   id: MagazineBoxRiflePractice
   # Arcane-Edit-Start: .20 > 5.56 mm
   name: ammunition box (5.56 mm rifle practice)
-  description: A cardboard box of 5.56 mm rifle rounds. Intended to hold harmless practice ammunition.
+  description: A cardboard box of 5.56 mm rifle rounds. Intended to hold practice ammunition.
   # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider

@@ -58,7 +58,7 @@
   id: MagazineBoxPistolPractice
   # Arcane-Edit-Start: .35 > 9 mm
   name: ammunition box (9 mm practice) # Arcane-Edit: 9 mm auto > 9 mm
-  description: A cardboard box of 9 mm rounds. Intended to hold harmless practice ammunition. # Arcane-Edit: 9 mm auto > 9 mm
+  description: A cardboard box of 9 mm rounds. Intended to hold practice ammunition. # Arcane-Edit: 9 mm auto > 9 mm; harmless practice > practice
   # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
