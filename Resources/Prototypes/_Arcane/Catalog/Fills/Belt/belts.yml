@@ -19,3 +19,21 @@
     containers:
       item:
       - NavyOfficerSabre
+
+- type: entity
+  parent: ClothingBeltSecurityRigGrenadier
+  id: ClothingBeltSecurityRigGrenadierFilled
+  suffix: Filled
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      item:
+        id: WeaponLauncherNonLethal
+      storagebase: !type:AllSelector
+        children:
+        - id: GrenadeBaton
+          amount: 8
+        - id: GrenadeFlash
+          amount: 8
+        - id: GrenadeTeargas
+          amount: 8

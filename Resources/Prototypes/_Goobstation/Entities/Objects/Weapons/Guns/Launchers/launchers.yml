@@ -33,6 +33,11 @@
         whitelist:
           tags:
             - NonLethalGrenade
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - RiotLauncher
+  # Arcane-End
 
 - type: entity
   name: M172 LAW

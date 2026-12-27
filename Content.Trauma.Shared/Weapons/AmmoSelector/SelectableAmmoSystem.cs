@@ -10,6 +10,10 @@ using Content.Shared.Weapons.Ranged.Systems;
 using Content.Trauma.Common.Weapons.AmmoSelector;
 using Content.Trauma.Shared.Wizard.UserInterface;
 using Robust.Shared.Audio.Systems;
+// Arcane-Start
+using Content.Shared.Interaction.Events;
+using Content.Shared.Wieldable;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Weapons.AmmoSelector;
 
@@ -27,6 +31,7 @@ public sealed partial class SelectableAmmoSystem : CommonSelectableAmmoSystem
 
         SubscribeLocalEvent<AmmoSelectorComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<AmmoSelectorComponent, AmmoSelectedMessage>(OnMessage);
+        SubscribeLocalEvent<AmmoSelectorComponent, UseInHandEvent>(OnUseInHand, after: [typeof(SharedWieldableSystem)]); // Arcane
         SubscribeLocalEvent<AmmoSelectorComponent, ExaminedEvent>(OnExamine);
     }
 
@@ -47,17 +52,35 @@ public sealed partial class SelectableAmmoSystem : CommonSelectableAmmoSystem
 
     private void OnMessage(Entity<AmmoSelectorComponent> ent, ref AmmoSelectedMessage args)
     {
-        if (!_activatableUiWhitelist.CheckWhitelist(ent, args.Actor))
+        SelectForUser(ent, args.ProtoId, args.Actor); // Arcane-Edit: Share mode selection with the in-hand action.
+    }
+
+    // Arcane-Start
+    private void OnUseInHand(Entity<AmmoSelectorComponent> ent, ref UseInHandEvent args)
+    {
+        if (args.Handled || !ent.Comp.CycleOnUse || ent.Comp.Prototypes.Count < 2)
             return;
 
-        if (!ent.Comp.Prototypes.Contains(args.ProtoId) || !TrySetProto(ent, args.ProtoId))
+        args.Handled = true;
+        var index = ent.Comp.CurrentlySelected is { } current ? ent.Comp.Prototypes.IndexOf(current) : -1;
+        var next = ent.Comp.Prototypes[(index + 1) % ent.Comp.Prototypes.Count];
+        SelectForUser(ent, next, args.User);
+    }
+
+    private void SelectForUser(Entity<AmmoSelectorComponent> ent, ProtoId<SelectableAmmoPrototype> proto, EntityUid user)
+    {
+        if (!_activatableUiWhitelist.CheckWhitelist(ent, user))
+            return;
+
+        if (!ent.Comp.Prototypes.Contains(proto) || !TrySetProto(ent, proto))
             return;
 
         var name = GetProviderProtoName(ent);
         if (name != null)
-            _popup.PopupEntity(Loc.GetString("mode-selected", ("mode", name)), ent, args.Actor);
-        _audio.PlayPredicted(ent.Comp.SoundSelect, ent, args.Actor);
+            _popup.PopupEntity(Loc.GetString("mode-selected", ("mode", name)), ent, user);
+        _audio.PlayPredicted(ent.Comp.SoundSelect, ent, user);
     }
+    // Arcane-End
 
     public override bool TrySetProto(Entity<AmmoSelectorComponent> ent, ProtoId<SelectableAmmoPrototype> proto)
     {
@@ -148,15 +171,11 @@ public sealed partial class SelectableAmmoSystem : CommonSelectableAmmoSystem
             if (!ShouldSetFireCost(proto))
                 return true;
 
-            var oldFireCost = battery.FireCost;
+            // Arcane-Edit-Start: Refresh cached shots and charge visuals from the battery when changing fire cost.
             battery.FireCost = proto.FireCost;
-            var fireCostRatio = oldFireCost / proto.FireCost;
-            // this will never have a rounding error TRUST
-            battery.Shots = (int) Math.Round(battery.Shots * fireCostRatio);
-            battery.Capacity = (int) Math.Round(battery.Capacity * fireCostRatio);
-            battery.ShotsFloat *= fireCostRatio;
-            battery.CapacityFloat *= fireCostRatio;
             Dirty(uid, battery);
+            _gun.UpdateShots((uid, battery));
+            // Arcane-Edit-End
             return true;
         }
 

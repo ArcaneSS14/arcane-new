@@ -255,13 +255,13 @@
   - type: Projectile
     damage:
       types:
-        Cold: 3
+        Cold: 5 # Arcane-Edit: 3 > 5
     impactEffect: BulletImpactEffectBlueDisabler
   - type: Reflective
     reflective:
     - None
   - type: ChangeTemperatureOnCollide
-    heat: -50000
+    heat: -100000 # Arcane-Edit: -50000 > -100000
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
@@ -278,13 +278,13 @@
   - type: Projectile
     damage:
       types:
-        Heat: 3
+        Heat: 5 # Arcane-Edit: 3 > 5
     impactEffect: BulletImpactEffectRedDisabler
   - type: Reflective
     reflective:
     - None
   - type: ChangeTemperatureOnCollide # This will probably be tweaked.
-    heat: 50000
+    heat: 150000 # Arcane-Edit: 50000 > 150000
   - type: Sprite
     sprite: _Trauma/Objects/Weapons/Guns/Projectiles/laser.rsi
     layers:

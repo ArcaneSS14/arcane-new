@@ -28,6 +28,25 @@ public sealed partial class AmmoSelectorMagazineVisualsComponent : Component
     /// <summary>Optional number of charge states per mode, including the empty state.</summary>
     [DataField]
     public Dictionary<ProtoId<SelectableAmmoPrototype>, int> ModeSteps = new();
+
+    /// <summary>Highest charge step with a held overlay, or null to leave these visuals unchanged.</summary>
+    [DataField]
+    public int? ChargeVisualMaxStep;
+
+    /// <summary>Worn slots sharing the same charge overlay geometry.</summary>
+    [DataField]
+    public HashSet<string> EquippedChargeSlots = new();
+
+    /// <summary>Cover the normal indicator with shaded housing before showing a blinking empty overlay.</summary>
+    [DataField]
+    public bool ChargeZeroUnderlay;
+
+    /// <summary>Tint nonempty charge indicators with the selected ammo color.</summary>
+    [DataField]
+    public bool TintChargeFromAmmoSelection;
+
+    public string? ChargeVisualState;
+    public Color ChargeVisualColor = Color.White;
     // Arcane-End
 
     // Arcane-Start: Optional cosmetic transition driven by the existing mode switch delay.

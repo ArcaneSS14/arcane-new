@@ -229,3 +229,6 @@ research-technology-modular-suit-desc = A configurable modular hardsuit platform
 research-technology-heavy-weaponry = Heavy Weaponry
 research-technology-heavy-weaponry-desc = Heavy-class weapon systems and supporting equipment.
 research-technology-energy-barriers-desc = Portable and mounted systems for projected energy barriers.
+
+research-technology-laser-weapon-modification-name = Laser Weapon Modification
+research-technology-laser-weapon-modification-desc = Conversion kits for adapting standard Type 5 laser rifles into different laser weapon variants.

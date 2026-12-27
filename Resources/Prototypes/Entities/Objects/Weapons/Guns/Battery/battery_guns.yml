@@ -1163,14 +1163,20 @@
   - type: Item
     size: Large
     sprite: _Goobstation/Objects/Weapons/Guns/Battery/tempgun.rsi # Arcane
+    heldPrefix: cooling # Arcane
     shape:
     - 0,0,3,1
+  # Arcane-Start: Native wielded sprite for the default cooling mode.
+  - type: Wieldable
+    wieldedInhandPrefix: cooling-wielded
+  # Arcane-End
   - type: MagazineVisuals
     magState: mag
     steps: 5
     zeroVisible: false
   - type: Clothing
     sprite: _Goobstation/Objects/Weapons/Guns/Battery/tempgun.rsi # Goobstation
+    equippedPrefix: cooling # Arcane
   - type: Gun
     fireRate: 1
     soundGunshot:
@@ -1179,11 +1185,22 @@
     proto: BulletTemperatureCold # Goob - was BoltTempgunCold
     fireCost: 100
   - type: BatteryWeaponFireModes
+    cycleOnAltClick: true # Arcane
     fireModes:
     - proto: BulletTemperatureCold # Goobstation
       fireCost: 100
+      # Arcane-Start: Held visuals for this mode.
+      heldPrefix: cooling
+      wieldedInhandPrefix: cooling-wielded
+      equippedPrefix: cooling
+      # Arcane-End
     - proto: BulletTemperatureHot # Goobstation - im lazy to port shit from wizden so i just use goob prototypes that are already balanced
       fireCost: 100
+      # Arcane-Start: Held visuals for this mode.
+      heldPrefix: heating
+      wieldedInhandPrefix: heating-wielded
+      equippedPrefix: heating
+      # Arcane-End
   - type: Battery
     maxCharge: 2500 # Goob - 1000 -> 2500
     startingCharge: 2500 # Goob - 1000 -> 2500
@@ -1191,10 +1208,17 @@
     price: 100
   - type: GenericVisualizer # Goobstation
     visuals:
-      enum.EnergyGunFireModeVisuals.State:
+      enum.BatteryWeaponFireModeVisuals.State: # Arcane-Edit: enum.EnergyGunFireModeVisuals.State > enum.BatteryWeaponFireModeVisuals.State
         Firemode:
-          Cooling: { state: mode-cooling }
-          Heating: { state: mode-heating }
+          # Arcane-Edit-Start: Fire modes publish projectile prototype IDs.
+          BulletTemperatureCold: { state: mode-cooling }
+          BulletTemperatureHot: { state: mode-heating }
+          # Arcane-Edit-End
+        # Arcane-Start: Preserve the native charge step; switch only its RSI by fire mode.
+        enum.GunVisualLayers.MagUnshaded:
+          BulletTemperatureCold: { sprite: _Goobstation/Objects/Weapons/Guns/Battery/tempgun.rsi }
+          BulletTemperatureHot: { sprite: _Arcane/Objects/Weapons/Guns/Battery/tempgun_hot_charge.rsi }
+        # Arcane-End
 
 - type: entity
   parent: [BaseXenoborgContraband, WeaponAdvancedLaser]

@@ -2,10 +2,12 @@ using Content.Client.Clothing;
 using Content.Client.Items.Systems;
 using Content.Client.Weapons.Ranged.Components;
 using Content.Shared.Clothing;
+using Content.Shared.Clothing.Components;
 using Content.Shared.Hands;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Item;
 using Content.Shared.Timing.Systems;
+using Content.Shared.Toggleable;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Wieldable.Components;
 using Content.Trauma.Shared.Weapons.AmmoSelector;
@@ -152,9 +154,114 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
             SpriteSystem.LayerSetVisible(uid, GunVisualLayers.MagUnshaded, false);
     }
 
+    private Color GetChargeColor(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, int step)
+        => component.TintChargeFromAmmoSelection && step > 0 &&
+           _appearance.TryGetData<Color>(uid, ToggleableVisuals.Color, out var color)
+            ? color
+            : Color.White;
+
+    private static bool ShouldShowCharge(AmmoSelectorMagazineVisualsComponent component, int step)
+        => component.ChargeVisualMaxStep is { } maxStep && step <= maxStep &&
+           (step != 0 || component.ZeroVisible);
+
+    private void UpdateChargeVisuals(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, string state, int step)
+    {
+        if (!component.TintChargeFromAmmoSelection && component.ChargeVisualMaxStep == null)
+            return;
+
+        var color = GetChargeColor(uid, component, step);
+        if (component.TintChargeFromAmmoSelection &&
+            SpriteSystem.LayerMapTryGet(uid, GunVisualLayers.MagUnshaded, out _, false))
+            SpriteSystem.LayerSetColor(uid, GunVisualLayers.MagUnshaded, color);
+
+        if (component.ChargeVisualMaxStep == null)
+            return;
+
+        var overlay = ShouldShowCharge(component, step) ? $"{state}-{step}" : null;
+        if (overlay == component.ChargeVisualState && color == component.ChargeVisualColor)
+            return;
+
+        component.ChargeVisualState = overlay;
+        component.ChargeVisualColor = color;
+        _items.VisualsChanged(uid);
+    }
+
+    private (string State, int Step, Color Color)? GetChargeVisual(EntityUid uid, AmmoSelectorMagazineVisualsComponent component)
+    {
+        if (component.ChargeVisualMaxStep == null ||
+            !_appearance.TryGetData<string>(uid, AmmoSelectorVisuals.Selected, out var selection) ||
+            !component.MagStates.TryGetValue(selection, out var state))
+            return null;
+
+        var count = _appearance.TryGetData<int>(uid, AmmoVisuals.AmmoCount, out var current) ? current : 0;
+        var capacity = _appearance.TryGetData<int>(uid, AmmoVisuals.AmmoMax, out var max) ? max : int.MaxValue;
+        var step = GetChargeStep(component, selection, count, capacity);
+        return ShouldShowCharge(component, step) ? (state, step, GetChargeColor(uid, component, step)) : null;
+    }
+
+    private static void AddChargeLayers(
+        AmmoSelectorMagazineVisualsComponent component,
+        List<(string, PrototypeLayerData)> layers,
+        string key, string suffix, (string State, int Step, Color Color) visual,
+        string? rsi = null, Vector2? scale = null)
+    {
+        if (visual.Step == 0 && component.ChargeZeroUnderlay)
+        {
+            layers.Add(($"{key}-housing", new PrototypeLayerData
+            {
+                RsiPath = rsi,
+                State = $"{visual.State}-dark-0-{suffix}",
+                Shader = string.Empty,
+                Scale = scale,
+            }));
+        }
+
+        layers.Add((key, new PrototypeLayerData
+        {
+            RsiPath = rsi,
+            State = $"{visual.State}-unshaded-{visual.Step}-{suffix}",
+            Shader = "unshaded",
+            Color = visual.Color,
+            Scale = scale,
+        }));
+    }
+
+    private void AddInhandChargeVisual(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, GetInhandVisualsEvent args)
+    {
+        if (args.Layers.Count == 0 || GetChargeVisual(uid, component) is not { } visual)
+            return;
+
+        var side = args.Location.ToString().ToLowerInvariant();
+        if (side is not ("left" or "right"))
+            return;
+
+        var suffix = $"inhand-{side}";
+        if (TryComp<WieldableComponent>(uid, out var wieldable) && wieldable.Wielded)
+            suffix = $"wielded-{suffix}";
+
+        AddChargeLayers(component, args.Layers, $"inhand-{side}-arcane-charge", suffix, visual);
+    }
+
+    private void AddEquippedChargeVisual(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, GetEquipmentVisualsEvent args)
+    {
+        if (args.Layers.Count == 0 || !component.EquippedChargeSlots.Contains(args.Slot) ||
+            !TryComp<ClothingComponent>(uid, out var clothing) || clothing.RsiPath == null ||
+            GetChargeVisual(uid, component) is not { } visual)
+            return;
+
+        AddChargeLayers(component, args.Layers, $"{args.Slot}-arcane-charge", "equipped", visual,
+            clothing.RsiPath, clothing.Scale);
+    }
+
     private void OnSwitchInhand(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, GetInhandVisualsEvent args)
     {
-        if (!component.SwitchAnimating || component.SwitchAnimationPrefix is not { } prefix || !TryComp<ItemComponent>(uid, out var item))
+        if (!component.SwitchAnimating)
+        {
+            AddInhandChargeVisual(uid, component, args);
+            return;
+        }
+
+        if (component.SwitchAnimationPrefix is not { } prefix || !TryComp<ItemComponent>(uid, out var item))
             return;
         if (TryComp<WieldableComponent>(uid, out var wieldable) && wieldable.Wielded)
             prefix += "-wielded";
@@ -164,8 +271,14 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
 
     private void OnSwitchEquipped(Entity<AmmoSelectorMagazineVisualsComponent> ent, ref GetEquipmentVisualsEvent args)
     {
-        if (!ent.Comp.SwitchAnimating || ent.Comp.SwitchAnimationPrefix is not { } prefix ||
-            !TryComp<Content.Shared.Clothing.Components.ClothingComponent>(ent, out var clothing) ||
+        if (!ent.Comp.SwitchAnimating)
+        {
+            AddEquippedChargeVisual(ent.Owner, ent.Comp, args);
+            return;
+        }
+
+        if (ent.Comp.SwitchAnimationPrefix is not { } prefix ||
+            !TryComp<ClothingComponent>(ent, out var clothing) ||
             !ClientClothingSystem.TemporarySlotMap.TryGetValue(args.Slot, out var slot))
             return;
         var suffix = $"equipped-{slot}";

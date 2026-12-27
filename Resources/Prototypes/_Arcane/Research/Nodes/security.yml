@@ -282,9 +282,30 @@
   - PowerCellIonSniper
   - PowerCellIonSMG
   - WeaponDisablerSMG
-  - WeaponEnergyDragnet
   - WeaponEnergyTurretSecurityControlPanelElectronics
   position: 2,-3
+
+- type: technology
+  id: LaserWeaponModification
+  name: research-technology-laser-weapon-modification-name
+  description: research-technology-laser-weapon-modification-desc
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_upgrade_kit.rsi
+    state: icon
+  discipline: Security
+  tier: 4
+  announceChannels:
+  - Security
+  pointCosts:
+  - type: General
+    amount: 10000
+  technologyPrerequisites:
+  - ElectricWeapons
+  recipeUnlocks:
+  - WeaponLaserHellfireUpgradeKit
+  - WeaponLaserGunCarbineUpgradeKit
+  - WeaponLaserGunAssaultUpgradeKit
+  position: 3,-3
 
 - type: technology
   id: BeamWeapons
@@ -331,7 +352,6 @@
   recipeUnlocks:
   - WeaponLaserCarbine
   - WeaponLaserCannon
-  - WeaponLaserHellfireUpgradeKit
   - WeaponLaserCellSMG
   - PowerCellIRSMG
   - PortableRecharger

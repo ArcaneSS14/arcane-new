@@ -288,15 +288,15 @@
   - type: Gun
     minAngle: 21
     maxAngle: 32
-    fireRate: 2.5
+    fireRate: 4
     projectileSpeed: 40
     soundGunshot: /Audio/_Arcane/Weapons/Guns/Energy/nova-laser.ogg
   - type: GunWieldBonus
-    minAngle: -18
-    maxAngle: -20
+    minAngle: -19
+    maxAngle: -25
   - type: Battery
-    maxCharge: 1800
-    startingCharge: 1800
+    maxCharge: 3000
+    startingCharge: 3000
   - type: BatteryAmmoProvider
     proto: LaserHellfireBolt
     fireCost: 60
@@ -305,7 +305,7 @@
   parent: BaseWeaponLaserHellfire
   id: WeaponLaserHellfire
   name: Hellfire laser rifle
-  description: A heavy laser rifle that fires powerful incendiary bolts at the expense of battery capacity.
+  description: A heavy laser rifle modified to fire incendiary bolts at a higher rate.
   components:
   - type: Construction
     graph: UpgradeWeaponLaserHellfire
@@ -315,7 +315,7 @@
   parent: [BaseWeaponLaserHellfire]
   id: WeaponLaserHellfireStreamlined
   name: streamlined Hellfire laser rifle
-  description: A refined Hellfire variant with improved charge capacity and handling, reserved for Central Command.
+  description: A refined Hellfire variant with increased charge capacity and EMP resistance, reserved for Central Command.
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_streamlined.rsi
@@ -323,29 +323,55 @@
     sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_streamlined.rsi
   - type: Clothing
     sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_streamlined.rsi
-  - type: GunWieldBonus
-    minAngle: -19
-    maxAngle: -22
   - type: Battery
-    maxCharge: 2400
-    startingCharge: 2400
+    maxCharge: 6000
+    startingCharge: 6000
+  - type: EmpResistance
+    strengthMultiplier: 0.5
+    durationMultiplier: 0.5
   - type: Contraband
     allowedDepartments: [CentralCommand]
 
 - type: entity
   parent: [BaseItem, BaseSecurityContraband]
+  id: BaseLaserWeaponUpgradeKit
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_upgrade_kit.rsi
+    state: icon
+  - type: Item
+    size: Small
+
+- type: entity
+  parent: BaseLaserWeaponUpgradeKit
   id: WeaponLaserHellfireUpgradeKit
   name: Hellfire conversion kit
   description: A replacement energy module designed to convert a standard Type 5 laser rifle into a Hellfire.
   components:
-  - type: Sprite
-    sprite: Objects/Misc/module.rsi
-    state: power_mod
-  - type: Item
-    size: Small
   - type: Tag
     tags:
     - WeaponLaserHellfireUpgradeKit
+
+- type: entity
+  parent: BaseLaserWeaponUpgradeKit
+  id: WeaponLaserGunCarbineUpgradeKit
+  name: laser carbine conversion kit
+  description: A replacement energy module designed to convert a standard Type 5 laser rifle into a Type 5/R laser carbine.
+  components:
+  - type: Tag
+    tags:
+    - WeaponLaserGunCarbineUpgradeKit
+
+- type: entity
+  parent: BaseLaserWeaponUpgradeKit
+  id: WeaponLaserGunAssaultUpgradeKit
+  name: assault laser rifle conversion kit
+  description: A replacement energy module designed to convert a standard Type 5 laser rifle into an assault laser rifle.
+  components:
+  - type: Tag
+    tags:
+    - WeaponLaserGunAssaultUpgradeKit
 
 - type: entity
   parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband]
@@ -452,6 +478,9 @@
     switchEndSound: /Audio/_Arcane/Weapons/Guns/Energy/nova-switch-off.ogg
     magSteps: 6
     zeroVisible: true
+    chargeVisualMaxStep: 0
+    chargeZeroUnderlay: true
+    equippedChargeSlots: [back, suitstorage]
     magStates:
       HyeseongKill: kill
       HyeseongMarksman: sniper
@@ -602,6 +631,9 @@
           volume: -9.5
     magSteps: 4
     zeroVisible: true
+    chargeVisualMaxStep: 0
+    chargeZeroUnderlay: true
+    equippedChargeSlots: [belt, back, suitstorage]
     magStates:
       HoshiIncinerate: kill
       HoshiBlade: blade
@@ -637,8 +669,6 @@
         type: AmmoSelectorMenuBoundUserInterface
   - type: ActivatableUI
     inHandsOnly: true
-    altVerb: true
-    verbOnly: true
     verbText: mode-select-verb-text
     key: enum.AmmoSelectorUiKey.Key
   - type: UseDelay
@@ -716,16 +746,10 @@
     proto: BulletDisablerArcane
     fireCost: 25
   - type: AmmoSelector
+    cycleOnUse: true
     prototypes:
     - EnergyGunDisable
     - EnergyGunKill
-  - type: UserInterface
-    interfaces:
-      enum.AmmoSelectorUiKey.Key:
-        type: AmmoSelectorMenuBoundUserInterface
-  - type: ActivatableUI
-    inHandsOnly: true
-    key: enum.AmmoSelectorUiKey.Key
   - type: Appearance
 
 - type: entity

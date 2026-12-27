@@ -30,11 +30,9 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem : VisualizerSys
             return;
         }
 
-        // Arcane-Start: Preserve the original charge segment count for each mode.
-        var levels = component.ModeSteps.TryGetValue((string)selection, out var modeSteps)
-            ? modeSteps
-            : component.MagSteps;
-        var step = ContentHelpers.RoundToLevels((int)count, (int)capacity, levels);
+        // Arcane-Start: Preserve the original charge segment count for each mode and refresh opt-in held overlays.
+        var step = GetChargeStep(component, (string)selection, (int)count, (int)capacity);
+        UpdateChargeVisuals(uid, component, state, step);
         // Arcane-End
 
         // have to check if the layers exist because otherwise it will throw error logs
@@ -65,4 +63,14 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem : VisualizerSys
             SpriteSystem.LayerSetRsiState(uid, GunVisualLayers.MagUnshaded, fullStateMagUnshaded);
         }
     }
+
+    // Arcane-Start
+    private static int GetChargeStep(AmmoSelectorMagazineVisualsComponent component, string selection, int count, int capacity)
+    {
+        var levels = component.ModeSteps.TryGetValue(selection, out var modeSteps)
+            ? modeSteps
+            : component.MagSteps;
+        return ContentHelpers.RoundToLevels(count, capacity, levels);
+    }
+    // Arcane-End
 }

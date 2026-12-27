@@ -37,7 +37,7 @@ SpawnPointBlueshieldOfficer: null
 DVSmartFridgeMedical: SmartFridgeMedical
 
 # 2025-11-12
-Terminus: null
+# Terminus: null # Arcane-Edit: Terminus: null > restored entity
 
 # 2025-11-23
 MiniatureEnergyCrossbow: WeaponEnergyCrossbow
