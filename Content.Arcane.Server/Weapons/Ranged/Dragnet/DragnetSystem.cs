@@ -7,7 +7,6 @@ using Content.Shared.Physics;
 using Content.Shared.Projectiles;
 using Content.Shared.StepTrigger.Systems;
 using Content.Shared.Throwing;
-using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
@@ -23,7 +22,6 @@ public sealed partial class DragnetSystem : EntitySystem
     private const string ReboundFixture = "rebound";
     private const CollisionGroup FloorBlockers = CollisionGroup.MobMask | CollisionGroup.InteractImpassable;
 
-    [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private FixtureSystem _fixtures = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private SharedEnsnareableSystem _ensnare = default!;
@@ -62,11 +60,7 @@ public sealed partial class DragnetSystem : EntitySystem
     }
 
     private void OnEnsnared(Entity<DragnetTrapComponent> ent, ref EnsnaredEvent args)
-    {
-        _stepTrigger.SetActive(ent, false);
-        if (TryComp<EnsnaringComponent>(ent, out var ensnaring))
-            _audio.PlayPvs(ensnaring.EnsnareSound, args.Target);
-    }
+        => _stepTrigger.SetActive(ent, false);
 
     private void OnTrapExpire(Entity<DragnetTrapComponent> ent, ref TimedDespawnEvent args)
     {

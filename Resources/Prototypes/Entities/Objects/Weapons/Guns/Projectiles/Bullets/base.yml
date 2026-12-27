@@ -93,7 +93,6 @@
   # Arcane-Start
   - type: Tracer
     color: "#CCCCCCFF"
-    length: 2
   # Arcane-End
 
 - type: entity
@@ -117,7 +116,6 @@
   # Arcane-Start
   - type: Tracer
     color: "#ff7349" # Arcane-Edit: #D1B479FF > #ff7349
-    length: 2
   # Arcane-End
 
 - type: entity
@@ -138,7 +136,6 @@
   # Arcane-Start
   - type: Tracer
     color: "#256400" # Arcane-Edit: #71C978FF > #256400
-    length: 2
   # Arcane-End
 
 - type: entity
@@ -163,5 +160,4 @@
   # Arcane-Start
   - type: Tracer
     color: "#71C978FF"
-    length: 2
   # Arcane-End

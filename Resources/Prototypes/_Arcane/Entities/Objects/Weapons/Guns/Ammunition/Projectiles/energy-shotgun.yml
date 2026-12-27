@@ -86,6 +86,11 @@
     maxEnsnares: 1
     canMoveBreakout: true
     destroyOnRemove: true
+  - type: TriggerOnGotInsertedIntoContainer
+    containerId: ensnare
+  - type: EmitSoundOnTrigger
+    sound: /Audio/Effects/snap.ogg
+    targetUser: true
   - type: TimedDespawn
     lifetime: 10
   - type: DragnetTrap

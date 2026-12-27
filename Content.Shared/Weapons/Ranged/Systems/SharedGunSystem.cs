@@ -717,7 +717,7 @@ public abstract partial class SharedGunSystem : EntitySystem
                     firedHitscan = true; // Arcane
                     PredictedDel(ent);
 
-                    PlayGunshot(); // Arcane-Edit: play sound > track playback
+                    audibleShot |= PlayGunshot(gun.Comp.SoundGunshotModified, gun, user); // Arcane-Edit: play sound > track playback
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -799,18 +799,18 @@ public abstract partial class SharedGunSystem : EntitySystem
         void PlayShotFeedback(AmmoComponent ammo)
         {
             MuzzleFlash(gun, ammo, mapDirection.ToAngle(), user);
-            PlayGunshot();
-        }
-
-        void PlayGunshot()
-        {
-            if (gun.Comp.SoundGunshotModified is not { } sound)
-                return;
-
-            audibleShot |= Audio.PlayPredicted(sound, gun, user, sound.Params.WithVariation(0.1f)) != null;
+            audibleShot |= PlayGunshot(gun.Comp.SoundGunshotModified, gun, user);
         }
         // Arcane-End
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Plays gunshot feedback and reports whether a predicted audio entity was created.
+    /// </summary>
+    public bool PlayGunshot(SoundSpecifier? sound, EntityUid gun, EntityUid? user)
+        => sound != null && Audio.PlayPredicted(sound, gun, user, sound.Params.WithVariation(0.1f)) != null;
+    // Arcane-End
 
     public void ShootProjectile(EntityUid uid, Vector2 direction, Vector2 gunVelocity, EntityUid? gunUid, EntityUid? user = null, float speed = ProjectileSpeed,
         Vector2? targetCoordinates = null) // Trauma

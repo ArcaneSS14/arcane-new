@@ -91,4 +91,9 @@
   license: "CC0-1.0"
   copyright: "Made by SuperPhat on Freesound"
   source: "https://freesound.org/people/SuperPhat/sounds/514228/"
+
+- files: ["laser.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from NovaSector; introduced in Skyrat-SS13/Skyrat-tg PR #1245 by contributor Gandalf2k15 (individual sound creator not separately credited). Converted to mono and reduced gain to prevent clipping for Arcane."
+  source: "https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/modular_nova/modules/aesthetics/guns/sound/laser.ogg"
 # Arcane-End

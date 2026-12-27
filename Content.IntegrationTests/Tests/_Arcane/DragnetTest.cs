@@ -275,10 +275,17 @@ public sealed class DragnetTest : InteractionTest
     }
 
     private HashSet<EntityUid> GetSnapSounds()
-        => SEntMan.EntityQuery<AudioComponent>()
-            .Where(audio => audio.FileName == "/Audio/Effects/snap.ogg")
-            .Select(audio => audio.Owner)
-            .ToHashSet();
+    {
+        HashSet<EntityUid> sounds = [];
+        var query = SEntMan.EntityQueryEnumerator<AudioComponent>();
+        while (query.MoveNext(out var uid, out var audio))
+        {
+            if (audio.FileName == "/Audio/Effects/snap.ogg")
+                sounds.Add(uid);
+        }
+
+        return sounds;
+    }
 
     private HashSet<EntityUid> GetNets()
     {

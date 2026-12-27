@@ -415,7 +415,7 @@ public sealed partial class GunExecutionSystem : EntitySystem
         var ev = new GunShotEvent(attacker, ammo);
         RaiseLocalEvent(gun, ref ev);
 
-        _audio.PlayPredicted(gun.Comp.SoundGunshot, gun, attacker);
+        _gun.PlayGunshot(gun.Comp.SoundGunshot, gun, attacker); // Arcane-Edit: _audio.PlayPredicted > _gun.PlayGunshot
         var direction = GetDirection(target: victim, shooter: attacker);
         // do muzzle flash for bullets and stuff
         if (ammo[0].Shootable is AmmoComponent ammoComp)
