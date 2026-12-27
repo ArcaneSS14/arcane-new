@@ -16,36 +16,33 @@
     variation: 0.125
   sounds:
     Scream:
-      collection: TajaranScreams
+     collection: TajaranScreams
     Hiss:
-      collection: TajaranHisses
+     collection: TajaranHisses
     Meow:
-      collection: TajaranMeows
+     collection: TajaranMeows
     Mew:
-      collection: TajaranMews
+     collection: TajaranMews
     Growl:
-      collection: TajaranGrowls
+     collection: TajaranGrowls
     Purr:
-      collection: TajaranPurrs
+     collection: TajaranPurrs
     CatMeow:
-      collection: CatMeows
+     collection: CatMeows
     Laugh:
-      collection: TajaranLaugh
+     collection: TajaranLaugh
     Sneeze:
-      collection: TajaranSneeze
+     collection: TajaranSneeze
     Gasp:
-      collection: TajaranGasp
+     collection: TajaranGasp
     Crying:
-      collection: TajaranCry
+     collection: TajaranCry
     Sigh:
-      collection: TajaranSigh
+     collection: TajaranSigh
     DefaultDeathgasp:
-      collection: TajaranGasp
-<<<<<<< HEAD
+     collection: TajaranGasp
     Trill:
-      collection: TajaranTrill
-=======
->>>>>>> 8efb0c8840f4295d4d2a4929154e16c08d7ba45c
+     collection: TajaranTrill
 
 - type: emoteSounds
   parent: FemaleHuman
@@ -54,33 +51,30 @@
     variation: 0.125
   sounds:
     Scream:
-      collection: TajaranScreams
+     collection: TajaranScreams
     Hiss:
-      collection: TajaranHisses
+     collection: TajaranHisses
     Meow:
-      collection: TajaranMeows
+     collection: TajaranMeows
     Mew:
-      collection: TajaranMews
+     collection: TajaranMews
     Growl:
-      collection: TajaranGrowls
+     collection: TajaranGrowls
     Purr:
-      collection: TajaranPurrs
+     collection: TajaranPurrs
     CatMeow:
-      collection: CatMeows
+     collection: CatMeows
     Laugh:
-      collection: TajaranLaugh
+     collection: TajaranLaugh
     Sneeze:
-      collection: TajaranSneeze
+     collection: TajaranSneeze
     Gasp:
-      collection: TajaranGasp
+     collection: TajaranGasp
     Crying:
-      collection: TajaranCry
+     collection: TajaranCry
     Sigh:
-      collection: TajaranSigh
+     collection: TajaranSigh
     DefaultDeathgasp:
-      collection: TajaranGasp
-<<<<<<< HEAD
+     collection: TajaranGasp
     Trill:
-      collection: TajaranTrill
-=======
->>>>>>> 8efb0c8840f4295d4d2a4929154e16c08d7ba45c
+     collection: TajaranTrill
