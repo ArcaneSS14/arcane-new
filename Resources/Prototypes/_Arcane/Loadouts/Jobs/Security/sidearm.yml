@@ -6,6 +6,7 @@
   storage:
     back:
     - MagazinePistol
+    - MagazinePistol
 
 - type: loadout
   id: SecurityGunPhaserArcane
@@ -20,6 +21,12 @@
   storage:
     back:
     - MagazinePistol
+    - MagazinePistol
+
+- type: loadout
+  id: SecurityGunMiniEnergyArcane
+  equipment:
+    pocket2: WeaponEnergyGunMini
 
 - type: loadout
   id: SecurityGunMk58Gold
@@ -35,11 +42,12 @@
   storage:
     back:
     - MagazinePistolGold
+    - MagazinePistolGold
 
 - type: loadout
   id: SecurityGunVP78Arcane
+  dummyEntity: WeaponPistolVP78
   equipment:
-    pocket1: WeaponDisabler
     pocket2: WeaponPistolVP78
   storage:
     back:

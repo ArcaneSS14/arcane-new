@@ -25,7 +25,9 @@
     eyes: ClothingEyesGlassesSecurity
     outerClothing: !Remove
     ears: ClothingHeadsetAltSecurityRegular
-    pocket1: !Remove # no gun for cadet + its ballistic
-  storage:
-    back:
-    - !Remove MagazinePistol
+  # Arcane-Edit-Start: Starting gear now supplies the ordinary Disabler without ballistic ammunition.
+  #   pocket1: !Remove # no gun for cadet + its ballistic
+  # storage:
+  #   back:
+  #   - !Remove MagazinePistol
+  # Arcane-Edit-End

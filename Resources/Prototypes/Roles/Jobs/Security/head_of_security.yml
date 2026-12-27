@@ -46,6 +46,7 @@
     id: HoSPDA
     gloves: ClothingHandsGlovesCombat
     ears: ClothingHeadsetAltSecurity
+    pocket1: WeaponDisabler # Arcane
   storage:
     back:
     - Flash
