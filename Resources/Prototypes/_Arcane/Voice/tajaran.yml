@@ -41,8 +41,11 @@
       collection: TajaranSigh
     DefaultDeathgasp:
       collection: TajaranGasp
+<<<<<<< HEAD
     Trill:
       collection: TajaranTrill
+=======
+>>>>>>> 8efb0c8840f4295d4d2a4929154e16c08d7ba45c
 
 - type: emoteSounds
   parent: FemaleHuman
@@ -76,5 +79,8 @@
       collection: TajaranSigh
     DefaultDeathgasp:
       collection: TajaranGasp
+<<<<<<< HEAD
     Trill:
       collection: TajaranTrill
+=======
+>>>>>>> 8efb0c8840f4295d4d2a4929154e16c08d7ba45c
