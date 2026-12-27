@@ -13,6 +13,7 @@
     size: Huge
   - type: AmmoCounter
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 2
     selectedMode: SemiAuto
     availableModes:
@@ -308,6 +309,7 @@
     - belt
     sprite: _Goobstation/Objects/Weapons/Guns/Battery/lawbringer.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     soundGunshot:
       path: /Audio/_DV/Weapons/Guns/Gunshots/laser.ogg
     soundEmpty:
@@ -419,6 +421,7 @@
     steps: 5
     zeroVisible: false
   - type: Gun
+    useChargePitch: true # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
     soundEmpty:

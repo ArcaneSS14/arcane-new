@@ -10,6 +10,7 @@
     size: Normal
     shape:
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 5 #high firerate innately bottlenecked by ammo regeneration speed.
     selectedMode: SemiAuto
     minAngle: 0

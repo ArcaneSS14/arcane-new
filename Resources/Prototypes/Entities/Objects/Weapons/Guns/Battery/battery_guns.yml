@@ -56,6 +56,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/laser_gun.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto
@@ -227,6 +228,10 @@
     tags:
     - Sidearm
     - LaserWeapon
+  # Arcane-Start
+  - type: Gun
+    useChargePitch: true
+  # Arcane-End
 
 - type: entity
   name: makeshift laser pistol
@@ -263,6 +268,7 @@
     - LaserWeapon
   # Arcane-Start
   - type: Gun
+    useChargePitch: true
     projectileSpeed: 30
   # Arcane-End
 
@@ -285,6 +291,7 @@
         map: ["enum.GunVisualLayers.MagUnshaded"]
         shader: unshaded
   - type: Gun
+    useChargePitch: true # Arcane
     projectileSpeed: 10
     soundGunshot:
       path: /Audio/Effects/Lightning/lightningshock.ogg
@@ -307,6 +314,7 @@
   # Arcane-Edit-End
   components:
   - type: Gun # Trauma
+    useChargePitch: true # Arcane
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto
@@ -392,6 +400,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/pulse_pistol.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto
@@ -434,6 +443,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/pulse_carbine.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     selectedMode: SemiAuto # Trauma
     fireRate: 3
     availableModes:
@@ -491,6 +501,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/pulse_rifle.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 1.5
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser3.ogg
@@ -546,6 +557,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/laser_cannon.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 1.5
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
@@ -619,6 +631,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/xray.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 2
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser3.ogg
@@ -669,6 +682,7 @@
   - type: StaticPrice
     price: 100
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 2
     projectileSpeed: 26 # Arcane
     soundGunshot:
@@ -750,6 +764,7 @@
         map: ["enum.GunVisualLayers.MagUnshaded"]
         shader: unshaded
   - type: Gun
+    useChargePitch: true # Arcane
     selectedMode: FullAuto
     fireRate: 4.5
     projectileSpeed: 26 # Arcane
@@ -795,6 +810,7 @@
     slots:
     - Belt
   - type: Gun
+    useChargePitch: true # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/taser.ogg
     projectileSpeed: 25
@@ -842,6 +858,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/antiquelasergun.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
   - type: BatteryAmmoProvider
@@ -891,6 +908,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/advancedlasergun.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
   - type: BatteryAmmoProvider
@@ -994,6 +1012,7 @@
     - state: base
       map: ["enum.GunVisualLayers.Base"]
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 0.5
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_clown.ogg
@@ -1031,6 +1050,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/energy_shotgun.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 2
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
@@ -1103,6 +1123,7 @@
   - type: StealTarget
     stealGroup: WeaponEnergyMagnum
   - type: Gun
+    useChargePitch: true # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
   - type: BatteryAmmoProvider

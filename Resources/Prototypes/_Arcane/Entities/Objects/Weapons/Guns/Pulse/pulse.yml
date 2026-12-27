@@ -117,6 +117,7 @@
     minAngle: -23
     maxAngle: -44
   - type: Gun
+    useChargePitch: true
     minAngle: 24
     maxAngle: 45
     soundEmpty: /Audio/_Goobstation/Weapons/Effects/energy_error.ogg
@@ -156,6 +157,7 @@
     minAngle: -22
     maxAngle: -44
   - type: Gun
+    useChargePitch: true
     minAngle: 24
     maxAngle: 57
     angleIncrease: 3

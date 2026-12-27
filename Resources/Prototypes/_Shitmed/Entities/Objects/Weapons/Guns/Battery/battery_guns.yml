@@ -28,6 +28,10 @@
     magState: mag
     steps: 5
     zeroVisible: true
+  # Arcane-Start
+  - type: Gun
+    useChargePitch: true
+  # Arcane-End
 
 - type: entity
   parent: [BaseWeaponBattery, BaseGunWieldable, BaseMajorContraband]

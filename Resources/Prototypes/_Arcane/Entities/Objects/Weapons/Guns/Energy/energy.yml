@@ -21,6 +21,7 @@
     minAngle: -23
     maxAngle: -44
   - type: Gun
+    useChargePitch: true
     minAngle: 24
     maxAngle: 45
     cameraRecoilScalar: 0.5
@@ -67,6 +68,7 @@
     minAngle: -40
     maxAngle: -40
   - type: Gun
+    useChargePitch: true
     maxAngle: 50
     minAngle: 50
     fireRate: 7
@@ -100,6 +102,7 @@
   description: An Earth Government standard issue laser pistol, used by army and police.
   components:
   - type: Gun
+    useChargePitch: true
     soundGunshot:
       path: /Audio/_Arcane/Weapons/Guns/EG-P/shot.ogg
   - type: Sprite
@@ -148,6 +151,7 @@
     minAngle: -6
     maxAngle: -44
   - type: Gun
+    useChargePitch: true
     minAngle: 7
     maxAngle: 45
     cameraRecoilScalar: 2
@@ -191,6 +195,7 @@
     sprite: _Arcane/Objects/Weapons/Guns/Battery/EG-S/tiny.rsi
   - type: GunRequiresWield
   - type: Gun
+    useChargePitch: true
     minAngle: 1
     maxAngle: 10
     fireRate: 1.5
@@ -246,6 +251,7 @@
     minAngle: -23
     maxAngle: -44
   - type: Gun
+    useChargePitch: true
     minAngle: 24
     maxAngle: 45
     fireRate: 3
@@ -368,9 +374,10 @@
     zeroVisible: true
   - type: GunRequiresWield
   - type: Gun
-    fireRate: 1
+    useChargePitch: true
+    fireRate: 1.5
     projectileSpeed: 26
-    soundGunshot: /Audio/_Arcane/Weapons/Guns/Energy/nova-laser.ogg
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/Energy/dragnet.ogg
   - type: Battery
     maxCharge: 1000
     startingCharge: 1000
@@ -413,6 +420,7 @@
     - Back
     - suitStorage
   - type: Gun
+    useChargePitch: true
     minAngle: 24
     maxAngle: 36
     fireRate: 2.5
@@ -554,6 +562,7 @@
     - Back
     - suitStorage
   - type: Gun
+    useChargePitch: true
     minAngle: 3
     maxAngle: 15
     fireRate: 2.5

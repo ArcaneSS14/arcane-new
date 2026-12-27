@@ -27,6 +27,12 @@ public sealed partial class GunComponent : Component
     /// </summary>
     [DataField]
     public float GunshotPitchVariation;
+
+    /// <summary>
+    /// Lower the gunshot pitch as its energy ammo is depleted.
+    /// </summary>
+    [DataField]
+    public bool UseChargePitch;
     // Arcane-End
 
     /// <summary>

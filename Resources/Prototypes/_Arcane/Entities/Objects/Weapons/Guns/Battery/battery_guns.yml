@@ -11,6 +11,7 @@
   - type: Item
     sprite: _Arcane/Objects/Weapons/Guns/Battery/laser_arm.rsi
   - type: Gun
+    useChargePitch: true
     fireRate: 4
   - type: BatteryAmmoProvider
     proto: LaserArmRay

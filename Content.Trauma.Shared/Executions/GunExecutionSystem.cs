@@ -279,6 +279,7 @@ public sealed partial class GunExecutionSystem : EntitySystem
         // Take some ammunition for the shot (one bullet)
         var fromCoordinates = Transform(attacker).Coordinates;
         var ev = new TakeAmmoEvent(1, new List<(EntityUid? Entity, IShootable Shootable)>(), fromCoordinates, attacker);
+        ev.CaptureChargePitch = weapon.Comp.UseChargePitch; // Arcane
         RaiseLocalEvent(weapon, ev);
 
         // Check if there's any ammo left

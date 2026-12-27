@@ -31,6 +31,7 @@
   - type: BatterySelfRecharger
     autoRechargeRate: 40
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 0.75
     useKey: true # Trauma - was false
     selectedMode: SemiAuto

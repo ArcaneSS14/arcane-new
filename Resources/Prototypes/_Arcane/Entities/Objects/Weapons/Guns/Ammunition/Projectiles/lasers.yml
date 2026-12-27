@@ -49,6 +49,13 @@
   localizationId: ent-LaserGunBullet
   categories: [ HideSpawnMenu ]
   components:
+  - type: Sprite
+    sprite: _Trauma/Objects/Weapons/Guns/Projectiles/laser.rsi
+    layers:
+    - state: laser_repeater
+      shader: unshaded
+  - type: Tracer
+    color: "#ff4900"
   - type: Projectile
     damage:
       types:
@@ -122,6 +129,10 @@
   localizationId: ent-LaserGunBullet
   categories: [ HideSpawnMenu ]
   components:
+  - type: Sprite
+    layers:
+    - state: heavylaser
+      shader: unshaded
   - type: Projectile
     damage:
       types:

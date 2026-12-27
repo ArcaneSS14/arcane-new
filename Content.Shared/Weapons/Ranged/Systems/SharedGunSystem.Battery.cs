@@ -83,10 +83,13 @@ public abstract partial class SharedGunSystem
         // <Trauma> - wrap loop in if statement
         if (args.SpawnProjectiles)
         {
-            // Arcane-Start: Preserve the pre-shot charge for audio; skip single-shot and oversized cells (<1% per shot).
-            var capacity = ent.Comp.CapacityFloat / args.FireCostMultiplier;
-            if (capacity is >= 2f and <= 100f && availableShots >= 1f)
-                args.ChargeAmmoBeforeShot = ((int) Math.Min(availableShots, capacity), (int) capacity);
+            // Arcane-Start: Capture finite pre-shot charge only when requested by the gun.
+            if (args.CaptureChargePitch)
+            {
+                var capacity = ent.Comp.CapacityFloat / args.FireCostMultiplier;
+                if (capacity >= 2f && capacity < int.MaxValue && float.IsFinite(availableShots) && availableShots >= 1f)
+                    args.ChargeAmmoBeforeShot = ((int) Math.Min(availableShots, capacity), (int) capacity);
+            }
             // Arcane-End
 
             for (var i = 0; i < shots; i++)

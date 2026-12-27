@@ -42,7 +42,7 @@
     color: "#00CCFF"
     length: 1
   - type: TimedDespawn
-    lifetime: 0.2 # Approximately five tiles at the projector's speed.
+    lifetime: 0.28 # Approximately seven tiles at the projector's speed.
   - type: DragnetProjectile
     trap: DragnetSnare
     reboundTiles: 1
@@ -78,8 +78,8 @@
     requiredTriggeredSpeed: 0.1
     intersectRatio: 0.3
   - type: Ensnaring
-    freeTime: 3
-    breakoutTime: 3
+    freeTime: 2.0
+    breakoutTime: 2.5
     walkSpeed: 0.5
     sprintSpeed: 0.5
     staminaDamage: 0
@@ -88,6 +88,14 @@
     destroyOnRemove: true
   - type: TriggerOnGotInsertedIntoContainer
     containerId: ensnare
+  - type: RemoveComponentsOnTrigger
+    components:
+    - type: TimedDespawn
+  - type: TriggerOnGotRemovedFromContainer
+    containerId: ensnare
+    keyOut: release
+  - type: DeleteOnTrigger
+    keysIn: [release]
   - type: EmitSoundOnTrigger
     sound: /Audio/Effects/snap.ogg
     targetUser: true

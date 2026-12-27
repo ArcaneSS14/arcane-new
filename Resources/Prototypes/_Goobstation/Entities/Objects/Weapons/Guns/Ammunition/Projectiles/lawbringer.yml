@@ -194,9 +194,9 @@
       params:
         volume: 5
   - type: Sprite
-    sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
+    sprite: _Trauma/Objects/Weapons/Guns/Projectiles/laser.rsi # Arcane-Edit: projectiles_tg.rsi > laser.rsi
     layers:
-    - state: heavylaser
+    - state: laser_repeater # Arcane-Edit: heavylaser > laser_repeater
       shader: unshaded
   - type: Projectile
     impactEffect: BulletImpactEffectOrangeDisabler
@@ -208,7 +208,7 @@
     fireStacks: 2
   # Arcane-Start
   - type: Tracer
-    color: "#ff3a33"
+    color: "#ff4900"
     length: 1.5
   # Arcane-End
 

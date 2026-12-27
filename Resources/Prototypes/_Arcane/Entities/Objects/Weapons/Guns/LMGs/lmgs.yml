@@ -193,6 +193,7 @@
     sprite: _Goobstation/Objects/Weapons/Guns/Battery/energy_lmg.rsi
     size: Ginormous
   - type: Gun
+    useChargePitch: true
     minAngle: 1
     maxAngle: 10
     angleDecay: 10

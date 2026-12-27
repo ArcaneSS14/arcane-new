@@ -36,7 +36,7 @@
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
-    - state: heavylaser
+    - state: laser # Arcane-Edit: heavylaser > laser
       shader: unshaded
   - type: Projectile
     impactEffect: BulletImpactEffectOrangeDisabler
@@ -167,20 +167,22 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    sprite: _Trauma/Objects/Weapons/Guns/Projectiles/laser.rsi
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi # Arcane-Edit: laser.rsi > projectiles_tg.rsi
     layers:
-    - state: laser_repeater
+    - state: heavylaser # Arcane-Edit: laser_repeater > heavylaser
       shader: unshaded
   - type: Projectile
     impactEffect: BulletImpactEffectOrangeDisabler
     damage:
       types:
         Heat: 28 # Arcane-Edit: 20 > 28
-  - type: IgniteOnCollide
-    fireStacks: 1
+  # Arcane-Edit-Start: Remove ignition from the ordinary laser cannon.
+  # - type: IgniteOnCollide
+  #   fireStacks: 1
+  # Arcane-Edit-End
   # Arcane-Start
   - type: Tracer
-    color: "#ff4900"
+    color: "#ff3a33"
   # Arcane-End
 
 # Revolver
@@ -234,7 +236,7 @@
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
-    - state: heavylaser
+    - state: laser # Arcane-Edit: heavylaser > laser
       shader: unshaded
   # Arcane-Start
   - type: Tracer
@@ -319,7 +321,7 @@
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
-    - state: heavylaser
+    - state: laser # Arcane-Edit: heavylaser > laser
       shader: unshaded
   # Arcane-Start
   - type: Tracer
@@ -475,7 +477,7 @@
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
-    - state: heavylaser
+    - state: laser # Arcane-Edit: heavylaser > laser
       shader: unshaded
   # Arcane-Start
   - type: Tracer

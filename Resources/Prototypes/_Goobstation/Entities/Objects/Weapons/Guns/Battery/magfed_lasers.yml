@@ -224,6 +224,7 @@
     minAngle: -20
     maxAngle: -20
   - type: Gun
+    useChargePitch: true # Arcane
     minAngle: 24
     maxAngle: 45
     angleIncrease: 4

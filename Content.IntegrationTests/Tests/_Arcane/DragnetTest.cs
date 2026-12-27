@@ -27,7 +27,7 @@ namespace Content.IntegrationTests.Tests._Arcane;
 public sealed class DragnetTest : InteractionTest
 {
     [Test]
-    public async Task NetDeploysOnceAndExpires()
+    public async Task NetsExpireOnlyBeforeCapture()
     {
         await AddAtmosphere();
         await SpawnTarget("MobHuman");
@@ -43,6 +43,8 @@ public sealed class DragnetTest : InteractionTest
 
         EntityUid missed = default;
         EntityUid stepVictim = default;
+        EntityUid directNet = default;
+        EntityUid stepNet = default;
         HashSet<EntityUid> existing = [];
         HashSet<EntityUid> directSounds = [];
         await Server.WaitAssertion(() =>
@@ -57,7 +59,7 @@ public sealed class DragnetTest : InteractionTest
             projectiles.DoHit((bolt, projectile, physics), victim);
             Assert.That(ensnare.IsEnsnared(victim), Is.True);
             Assert.That(SEntMan.GetComponent<EnsnareableComponent>(victim).WalkSpeed, Is.EqualTo(0.5f));
-            Assert.That(GetNets().Count, Is.EqualTo(1));
+            directNet = GetNets().Single();
             directSounds = GetSnapSounds();
             Assert.That(directSounds.Except(before).Count(), Is.EqualTo(1),
                 "A repeated direct hit must announce a capture only once.");
@@ -86,7 +88,7 @@ public sealed class DragnetTest : InteractionTest
                 "A wall or blocked hit must not announce a capture.");
         });
 
-        await RunSeconds(0.6f);
+        await RunSeconds(7.6f);
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.Deleted(missed), Is.True);
@@ -96,19 +98,36 @@ public sealed class DragnetTest : InteractionTest
                 "Deploying a net without catching anyone must be silent.");
 
             // Exercise the existing step-trigger event with the newly deployed floor net.
-            var net = GetNets().Single(uid => !existing.Contains(uid));
+            stepNet = GetNets().Single(uid => !existing.Contains(uid));
             stepVictim = SEntMan.SpawnAttachedTo("MobHuman", missCoords);
             var before = GetSnapSounds();
-            var step = new StepTriggeredOffEvent(net, stepVictim);
-            SEntMan.EventBus.RaiseLocalEvent(net, ref step);
-            SEntMan.EventBus.RaiseLocalEvent(net, ref step);
+            var step = new StepTriggeredOffEvent(stepNet, stepVictim);
+            SEntMan.EventBus.RaiseLocalEvent(stepNet, ref step);
+            SEntMan.EventBus.RaiseLocalEvent(stepNet, ref step);
             Assert.That(SEntMan.System<SharedEnsnareableSystem>().IsEnsnared(stepVictim), Is.True);
-            Assert.That(SEntMan.GetComponent<StepTriggerComponent>(net).Active, Is.False);
+            Assert.That(SEntMan.GetComponent<StepTriggerComponent>(stepNet).Active, Is.False);
             Assert.That(GetSnapSounds().Except(before).Count(), Is.EqualTo(1),
                 "Stepping on a net must announce one successful capture.");
         });
 
-        await RunSeconds(10.2f);
+        // The empty nets expire, but the late-caught victim and direct hit must remain ensnared.
+        await RunSeconds(3.2f);
+        var releaseSeconds = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            var ensnare = SEntMan.System<SharedEnsnareableSystem>();
+            Assert.That(GetNets().SetEquals([directNet, stepNet]), Is.True);
+            Assert.That(ensnare.IsEnsnared(victim), Is.True);
+            Assert.That(ensnare.IsEnsnared(stepVictim), Is.True);
+
+            var direct = SEntMan.GetComponent<EnsnaringComponent>(directNet);
+            var stepped = SEntMan.GetComponent<EnsnaringComponent>(stepNet);
+            ensnare.TryFree(victim, SPlayer, directNet, direct);
+            ensnare.TryFree(stepVictim, stepVictim, stepNet, stepped);
+            releaseSeconds = Math.Max(direct.FreeTime, stepped.BreakoutTime);
+        });
+
+        await RunSeconds(releaseSeconds + 0.2f);
         await Server.WaitAssertion(() =>
         {
             var ensnare = SEntMan.System<SharedEnsnareableSystem>();
@@ -117,7 +136,16 @@ public sealed class DragnetTest : InteractionTest
             Assert.That(SEntMan.GetComponent<EnsnareableComponent>(victim).WalkSpeed, Is.EqualTo(1f));
             Assert.That(SEntMan.GetComponent<EnsnareableComponent>(stepVictim).WalkSpeed, Is.EqualTo(1f));
             Assert.That(GetNets().Count, Is.Zero);
+
+            // Instant force-free effects bypass the normal breakout do-after.
+            var net = SEntMan.SpawnAttachedTo("DragnetSnare", blockCoords);
+            Assert.That(ensnare.TryEnsnare(stepVictim, net, SEntMan.GetComponent<EnsnaringComponent>(net)), Is.True);
+            ensnare.ForceFree(net);
+            Assert.That(ensnare.IsEnsnared(stepVictim), Is.False);
         });
+
+        await RunTicks(1);
+        await Server.WaitAssertion(() => Assert.That(GetNets(), Is.Empty));
     }
 
     [Test]
@@ -146,9 +174,9 @@ public sealed class DragnetTest : InteractionTest
             var turf = SEntMan.System<TurfSystem>();
             var landing = transform.GetMapCoordinates(net).Position;
             var origin = transform.ToMapCoordinates(start).Position;
-            // The five-tile projectile flight is followed by a one-tile rebound.
+            // The seven-tile projectile flight is followed by a one-tile rebound.
             // Tick rounding and the final tile center permit a neighboring tile.
-            Assert.That(landing.X - origin.X, Is.InRange(3f, 5f));
+            Assert.That(landing.X - origin.X, Is.InRange(5f, 7f));
             var tile = turf.GetTileRef(transform.ToCoordinates(transform.GetMapCoordinates(net)));
             Assert.That(tile.HasValue, Is.True);
             var center = transform.ToMapCoordinates(turf.GetTileCenter(tile!.Value)).Position;

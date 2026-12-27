@@ -453,6 +453,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         var fromCoordinates = Transform(user).Coordinates;
         // Remove ammo
         var ev = new TakeAmmoEvent(shots, [], fromCoordinates, user);
+        ev.CaptureChargePitch = gun.Comp.UseChargePitch; // Arcane
 
         // Listen it just makes the other code around it easier if shots == 0 to do this.
         if (shots > 0)
