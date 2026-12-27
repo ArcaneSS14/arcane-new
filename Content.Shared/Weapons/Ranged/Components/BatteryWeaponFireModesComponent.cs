@@ -10,7 +10,7 @@ namespace Content.Shared.Weapons.Ranged.Components;
 /// </summary>
 [RegisterComponent, NetworkedComponent]
 [Access(typeof(BatteryWeaponFireModesSystem))]
-[AutoGenerateComponentState]
+[AutoGenerateComponentState(raiseAfterAutoHandleState: true)] // Arcane-Edit: Restore the mode-specific unwield prefix on state application.
 public sealed partial class BatteryWeaponFireModesComponent : Component
 {
     /// <summary>
@@ -26,6 +26,11 @@ public sealed partial class BatteryWeaponFireModesComponent : Component
     [DataField]
     [AutoNetworkedField]
     public int CurrentFireMode;
+
+    // Arcane-Start
+    [DataField]
+    public bool CycleOnAltClick;
+    // Arcane-End
 }
 
 [DataDefinition, Serializable, NetSerializable]
@@ -48,6 +53,17 @@ public sealed partial class BatteryWeaponFireMode
     /// </summary>
     [DataField]
     public bool PacifismAllowedMode = false;
+
+    // Arcane-Start: Optional held and equipped visuals for this mode.
+    [DataField]
+    public string? HeldPrefix;
+
+    [DataField]
+    public string? WieldedInhandPrefix;
+
+    [DataField]
+    public string? EquippedPrefix;
+    // Arcane-End
 }
 
 [Serializable, NetSerializable]

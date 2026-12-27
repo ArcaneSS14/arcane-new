@@ -45,3 +45,7 @@ ent-CaseSecurityM28 = охранный кейс с M-28
 ent-CaseSecurityBR64 = охранный кейс с BR-64
     .desc = { ent-CaseSecurity.desc }
     .suffix = СБ, Заполненный
+
+ent-CaseSecurityWT550 = охранный кейс с WT550
+    .desc = { ent-CaseSecurity.desc }
+    .suffix = СБ, Заполненный

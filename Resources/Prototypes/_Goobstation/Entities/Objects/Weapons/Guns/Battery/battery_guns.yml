@@ -295,10 +295,13 @@
     - state: icon
       map: ["enum.GunVisualLayers.Base"]
     # Arcane-Start
-    - state: mode-icon
+    - state: charge-dark-0
+      map: ["ChargeEmptyHousing"]
+      visible: false
+    - state: charge-unshaded-4
       color: yellow
       shader: unshaded
-      map: ["Firemode"]
+      map: ["enum.GunVisualLayers.MagUnshaded"]
   - type: Item
     sprite: _Arcane/Objects/Weapons/Guns/Battery/dt12.rsi
   # Arcane-End
@@ -337,22 +340,49 @@
   - type: ActivatableUI
     inHandsOnly: true
     key: enum.AmmoSelectorUiKey.Key
-  - type: ItemToggle
-    activated: true
-    onActivate: false
-    onUse: false
-    wieldToggle: false
-  - type: ItemToggleColor
+  # Arcane-Edit-Start: Obsolete toggle used solely by the former static mode indicator.
+  # - type: ItemToggle
+  #   activated: true
+  #   onActivate: false
+  #   onUse: false
+  #   wieldToggle: false
+  # - type: ItemToggleColor
+  # Arcane-Edit-End
   - type: Appearance
-  - type: ToggleableVisuals
-    spriteLayer: Firemode
-    inhandVisuals:
-      left:
-      - state: mode-inhand-left
-        shader: unshaded
-      right:
-      - state: mode-inhand-right
-        shader: unshaded
+  # Arcane-Edit-Start: Native selectable-ammo charge indicator replaces static ToggleableVisuals.
+  # - type: ToggleableVisuals
+  #   spriteLayer: Firemode
+  #   inhandVisuals:
+  #     left:
+  #     - state: mode-inhand-left
+  #       shader: unshaded
+  #     right:
+  #     - state: mode-inhand-right
+  #       shader: unshaded
+  - type: AmmoSelectorMagazineVisuals
+    magSteps: 5
+    zeroVisible: true
+    chargeVisualMaxStep: 4
+    chargeZeroUnderlay: true
+    tintChargeFromAmmoSelection: true
+    magStates:
+      BulletEnergyGunClownshot: charge
+      BulletEnergyGunPulse: charge
+      BulletEnergyGunDetain: charge
+      BulletEnergyGunExecute: charge
+      BulletEnergyGunHotshot: charge
+      BulletEnergyGunSleepshot: charge
+      BulletEnergyGunLawyershot: charge
+      BulletEnergyGunBigshot: charge
+  # Arcane-Edit-End
+  # Arcane-Start: Cover the former fixed label with shaded housing only while empty.
+  - type: GenericVisualizer
+    visuals:
+      enum.AmmoVisuals.HasAmmo:
+        ChargeEmptyHousing:
+          True: { visible: False }
+          False: { visible: True }
+  # Arcane-End
   - type: Tag
     tags:
     - HighRiskItem

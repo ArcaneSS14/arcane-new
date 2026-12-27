@@ -2,5 +2,6 @@
   id: SecurityWeaponsArcane
   recipes:
   - WeaponDisablerSMG
-  - WeaponEnergyDragnet
   - WeaponLaserHellfireUpgradeKit
+  - WeaponLaserGunCarbineUpgradeKit
+  - WeaponLaserGunAssaultUpgradeKit

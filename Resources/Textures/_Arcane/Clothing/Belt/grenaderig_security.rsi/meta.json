@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Baystation 12 at https://scrubby.melonmesa.com/icon/search/swatbelt?codebase=bay, modified by JoeHammad. Blue palette for Arcane, based on the existing Goobstation grenadier rig. GL-06 overlay adapted from the existing launcher sprite taken from TGMC at https://scrubby.melonmesa.com/icon/search/m81?codebase=tgmc; hand-placed pixels for Arcane.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "icon"
+    },
+    {
+      "name": "icon-launcher"
+    },
+    {
+      "name": "equipped-BELT-launcher",
+      "directions": 4
+    }
+  ]
+}

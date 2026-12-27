@@ -230,3 +230,6 @@ research-technology-modular-suit-desc = Настраиваемая модуль�
 research-technology-heavy-weaponry = Тяжёлое вооружение
 research-technology-heavy-weaponry-desc = Системы вооружения тяжёлого класса и вспомогательное оснащение.
 research-technology-energy-barriers-desc = Переносные и стационарные системы проецируемых энергетических барьеров.
+
+research-technology-laser-weapon-modification-name = Модификация лазерного вооружения
+research-technology-laser-weapon-modification-desc = Комплекты для переоборудования стандартных лазерных винтовок типа 5 в другие модификации лазерного вооружения.

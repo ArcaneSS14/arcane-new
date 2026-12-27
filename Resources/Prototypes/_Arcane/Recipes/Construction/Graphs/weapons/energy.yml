@@ -9,5 +9,19 @@
       - tag: WeaponLaserHellfireUpgradeKit
         name: construction-graph-tag-weapon-laser-hellfire-upgrade-kit
         doAfter: 2
+    - to: carbine
+      steps:
+      - tag: WeaponLaserGunCarbineUpgradeKit
+        name: construction-graph-tag-weapon-laser-gun-carbine-upgrade-kit
+        doAfter: 2
+    - to: assault
+      steps:
+      - tag: WeaponLaserGunAssaultUpgradeKit
+        name: construction-graph-tag-weapon-laser-gun-assault-upgrade-kit
+        doAfter: 2
   - node: upgraded
     entity: WeaponLaserHellfire
+  - node: carbine
+    entity: WeaponLaserGunCarbine
+  - node: assault
+    entity: WeaponLaserGunAssault

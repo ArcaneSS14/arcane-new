@@ -117,6 +117,13 @@
         - MobLayer
   - type: Damageable
     damageModifierSet: Oni
+  - type: Tag
+    tags:
+    - CanPilot
+    - FootstepSound
+    - DoorBumpOpener
+    - AnomalyHost
+    - Oni
   - type: Butcherable
     spawned:
     - id: FoodMeatHuman

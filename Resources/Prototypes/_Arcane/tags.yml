@@ -83,6 +83,12 @@
   id: ShellShotgunPulse
 
 - type: Tag
+  id: RiotLauncherAmmo
+
+- type: Tag
+  id: RiotLauncher
+
+- type: Tag
   id: EmergencyWaterVaporTank
 
 - type: Tag
@@ -90,6 +96,9 @@
 
 - type: Tag
   id: Feroxi
+
+- type: Tag
+  id: Oni
 
 - type: Tag
   id: HumanoidXeno
@@ -289,3 +298,9 @@
 
 - type: Tag
   id: WeaponLaserHellfireUpgradeKit
+
+- type: Tag
+  id: WeaponLaserGunCarbineUpgradeKit
+
+- type: Tag
+  id: WeaponLaserGunAssaultUpgradeKit
