@@ -28,4 +28,8 @@ public record struct AmmoModeChangingEvent(
 public record struct AmmoModeChangedEvent(
     ProtoId<SelectableAmmoPrototype>? Previous,
     ProtoId<SelectableAmmoPrototype> Selected);
+
+/// <summary>Raised after applying the selector snapshot, to restore mode-specific local state without replaying a switch.</summary>
+[ByRefEvent]
+public readonly record struct AmmoModeStateAppliedEvent(ProtoId<SelectableAmmoPrototype> Selected);
 // Arcane-End

@@ -13,6 +13,7 @@ using Robust.Shared.Audio.Systems;
 // Arcane-Start
 using Content.Shared.Interaction.Events;
 using Content.Shared.Wieldable;
+using Robust.Shared.GameStates;
 // Arcane-End
 
 namespace Content.Trauma.Shared.Weapons.AmmoSelector;
@@ -33,6 +34,7 @@ public sealed partial class SelectableAmmoSystem : CommonSelectableAmmoSystem
         SubscribeLocalEvent<AmmoSelectorComponent, AmmoSelectedMessage>(OnMessage);
         SubscribeLocalEvent<AmmoSelectorComponent, UseInHandEvent>(OnUseInHand, after: [typeof(SharedWieldableSystem)]); // Arcane
         SubscribeLocalEvent<AmmoSelectorComponent, ExaminedEvent>(OnExamine);
+        SubscribeLocalEvent<AmmoSelectorComponent, AfterAutoHandleStateEvent>(OnSelectorState); // Arcane
     }
 
     private void OnExamine(Entity<AmmoSelectorComponent> ent, ref ExaminedEvent args)
@@ -56,6 +58,20 @@ public sealed partial class SelectableAmmoSystem : CommonSelectableAmmoSystem
     }
 
     // Arcane-Start
+    private void OnSelectorState(Entity<AmmoSelectorComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        if (ent.Comp.CurrentlySelected is not { } selected || !ProtoMan.TryIndex(selected, out var mode))
+            return;
+
+        // Battery fire cost is networked; only restore locally derived fields.
+        SetProviderProto(ent, mode, updateBatteryFireCost: false);
+        if (ShouldSetSound(mode) && TryComp<GunComponent>(ent, out var gun))
+            _gun.SetSoundGunshot(gun, mode.SoundGunshot);
+
+        var ev = new AmmoModeStateAppliedEvent(selected);
+        RaiseLocalEvent(ent, ref ev);
+    }
+
     private void OnUseInHand(Entity<AmmoSelectorComponent> ent, ref UseInHandEvent args)
     {
         if (args.Handled || !ent.Comp.CycleOnUse || ent.Comp.Prototypes.Count < 2)
@@ -110,8 +126,13 @@ public sealed partial class SelectableAmmoSystem : CommonSelectableAmmoSystem
         {
             if (setSound)
                 _gun.SetSoundGunshot(gun, index.SoundGunshot);
-            if (setFireRate)
+            // Arcane-Edit-Start: Include the base fire rate in incremental gun snapshots.
+            if (setFireRate && !gun.FireRate.Equals(index.FireRate))
+            {
                 _gun.SetFireRate(gun, index.FireRate);
+                DirtyField(ent.Owner, gun, nameof(GunComponent.FireRate));
+            }
+            // Arcane-Edit-End
 
             _gun.RefreshModifiers((ent.Owner, gun));
         }
@@ -155,7 +176,7 @@ public sealed partial class SelectableAmmoSystem : CommonSelectableAmmoSystem
         return null;
     }
 
-    private bool SetProviderProto(EntityUid uid, SelectableAmmoPrototype proto)
+    private bool SetProviderProto(EntityUid uid, SelectableAmmoPrototype proto, bool updateBatteryFireCost = true) // Arcane-Edit: SetProviderProto(uid, proto) > SetProviderProto(uid, proto, updateBatteryFireCost)
     {
         if (TryComp(uid, out BasicEntityAmmoProviderComponent? basic))
         {
@@ -168,7 +189,7 @@ public sealed partial class SelectableAmmoSystem : CommonSelectableAmmoSystem
         if (TryComp(uid, out BatteryAmmoProviderComponent? battery))
         {
             battery.Prototype = proto.ProtoId;
-            if (!ShouldSetFireCost(proto))
+            if (!updateBatteryFireCost || !ShouldSetFireCost(proto)) // Arcane-Edit: !ShouldSetFireCost(proto) > !updateBatteryFireCost || !ShouldSetFireCost(proto)
                 return true;
 
             // Arcane-Edit-Start: Refresh cached shots and charge visuals from the battery when changing fire cost.
