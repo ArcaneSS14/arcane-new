@@ -10,6 +10,13 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using System.Linq;
 using Robust.Shared.Containers;
+// Arcane-Start
+using Content.Shared.Access.Components;
+using Content.Shared.StationRecords;
+using Content.Shared.StationRecords.Components;
+using Content.Shared.StationRecords.Systems;
+using Robust.Shared.Enums;
+// Arcane-End
 
 namespace Content.Shared.Contraband;
 
@@ -21,6 +28,7 @@ public sealed partial class ContrabandSystem : EntitySystem
     [Dependency] private IConfigurationManager _configuration = default!;
     [Dependency] private SharedIdCardSystem _id = default!;
     [Dependency] private ExamineSystemShared _examine = default!;
+    [Dependency] private StationRecordsSystem _records = default!; // Arcane
 
     private bool _contrabandExamineEnabled;
     private bool _contrabandExamineOnlyInHudEnabled;
@@ -158,7 +166,8 @@ public sealed partial class ContrabandSystem : EntitySystem
 
         List<ProtoId<DepartmentPrototype>> departments = new();
         var jobId = "";
-        if (_id.TryFindIdCard(player.Value, out var id))
+        var hasId = _id.TryFindIdCard(player.Value, out var id); // Arcane
+        if (hasId) // Arcane-Edit: _id.TryFindIdCard(player.Value, out var id) > hasId
         {
             departments = id.Comp.JobDepartments;
             if (id.Comp.LocalizedJobTitle is not null)
@@ -170,8 +179,46 @@ public sealed partial class ContrabandSystem : EntitySystem
         if (departments.Intersect(contraband.Comp.AllowedDepartments).Any() || jobs.Contains(jobId))
             return false;
 
+        // Arcane-Start: An alternate title does not change the job on the presented ID.
+        if (hasId && HasAllowedAlternateTitle(id, contraband.Comp.AllowedJobs))
+            return false;
+        // Arcane-End
+
         return true;
     }
+
+    // Arcane-Start
+    private bool HasAllowedAlternateTitle(Entity<IdCardComponent> card, HashSet<ProtoId<JobPrototype>> allowedJobs)
+    {
+        if (allowedJobs.Count == 0 || card.Comp.LocalizedJobTitle is not { Length: > 0 } title)
+            return false;
+
+        var jobId = card.Comp.JobPrototype;
+        if (TryComp<StationRecordKeyStorageComponent>(card, out var storage) && storage.Key is { } key)
+        {
+            // A linked record overrides the card's original prototype, which may be stale after reassignment.
+            if (!TryComp<StationRecordsComponent>(key.OriginStation, out var records) ||
+                !_records.TryGetRecord<GeneralStationRecord>(key, out var record, records))
+                return false;
+
+            jobId = record.JobPrototype;
+        }
+
+        if (jobId is not { } jobProto || !allowedJobs.Contains(jobProto) || !ProtoMan.TryIndex(jobProto, out var job))
+            return false;
+
+        foreach (var altId in job.AlternateTitles)
+        {
+            if (ProtoMan.TryIndex(altId, out var altTitle) &&
+                (title == altTitle.LocalizedName(null) ||
+                 altTitle.FemaleName is not null && title == altTitle.LocalizedName(Gender.Female) ||
+                 altTitle.MaleName is not null && title == altTitle.LocalizedName(Gender.Male)))
+                return true;
+        }
+
+        return false;
+    }
+    // Arcane-End
 
     /// <summary>
     /// Checks if a storage has contraband.

@@ -179,7 +179,7 @@
       path: /Audio/Weapons/bladeslice.ogg
   - type: DisarmMalus
   - type: Parry
-    parryMinSkill: 50
+    parryMinSkill: 2 # Arcane-Edit: 50 > 2
     soundOnParry:
       path: /Audio/_Goobstation/Heretic/parry.ogg
       params:
@@ -243,7 +243,7 @@
       path: /Audio/Weapons/bladeslice.ogg
   - type: DisarmMalus
   - type: Parry
-    parryMinSkill: 50
+    parryMinSkill: 2 # Arcane-Edit: 50 > 2
     soundOnParry:
       path: /Audio/_Goobstation/Heretic/parry.ogg
       params:

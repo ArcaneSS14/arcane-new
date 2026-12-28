@@ -7,9 +7,9 @@ using Content.Shared.Inventory;
 using Content.Shared.Storage;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Power.EntitySystems;
-using System.Linq;
-using Content.Shared.Roles;
-using Content.Shared.Access.Systems;
+// Arcane-Edit-Start: Removed imports used only by the duplicate permission check.
+// System.Linq, Content.Shared.Roles, Content.Shared.Access.Systems.
+// Arcane-Edit-End
 
 namespace Content.Goobstation.Shared.Contraband;
 
@@ -17,7 +17,7 @@ public abstract partial class SharedContrabandDetectorSystem : EntitySystem
 {
     [Dependency] private SharedAppearanceSystem _appearanceSystem = default!;
     [Dependency] private InventorySystem _inventorySystem = default!;
-    [Dependency] private SharedIdCardSystem _idCardSystem = default!;
+    [Dependency] private ContrabandSystem _contrabandSystem = default!; // Arcane-Edit: SharedIdCardSystem > ContrabandSystem
     [Dependency] private SharedHandsSystem _handsSystem = default!;
     [Dependency] private SharedPowerReceiverSystem _powerReceiverSystem = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -190,22 +190,8 @@ public abstract partial class SharedContrabandDetectorSystem : EntitySystem
         if (!Resolve(contraband, ref component))
             return true;
 
-        var jobs = component.AllowedJobs.Select(p => ProtoMan.Index(p).LocalizedName).ToArray();
-
-        var job = "";
-        List<ProtoId<DepartmentPrototype>> departments = new();
-        if (_idCardSystem.TryFindIdCard(user, out var id))
-        {
-            departments = id.Comp.JobDepartments;
-            if (id.Comp.LocalizedJobTitle is not null)
-            {
-                job = id.Comp.LocalizedJobTitle;
-            }
-        }
-
-        if (departments.Intersect(component.AllowedDepartments).Any() || jobs.Contains(job))
-            return true;
-
-        return false;
+        // Arcane-Edit-Start: Reuse the same presented-ID permissions as examination and HUD.
+        return !_contrabandSystem.IsContraband((contraband, component), user, out _);
+        // Arcane-Edit-End
     }
 }

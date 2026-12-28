@@ -37,7 +37,8 @@ public sealed partial class ServerGameTicker
     private void RejectPunishmentSpawn(ICommonSession player, bool raiseNoJobsEvent = false)
     {
         // A manual retry with every slot still full must keep the original waiting ghost.
-        if (!Mind.TryGetMind(player, out var mind, out _) || !HasComp<DeferredJobObserverComponent>(mind))
+        if (!Mind.TryGetMind(player, out var mind, out _) ||
+            !TryComp<UnplayedObserverMindComponent>(mind, out var observer) || !observer.DeferredJob)
         {
             if (raiseNoJobsEvent)
                 RaiseLocalEvent(new Events.NoJobsAvailableSpawningEvent(player));

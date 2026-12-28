@@ -508,8 +508,7 @@ namespace Content.Server.GameTicking
                 mind = (mindId, mindComp);
                 Mind.SetUserId(mind.Value, player.UserId);
                 // Arcane-Start
-                if (deferredJob)
-                    EnsureComp<DeferredJobObserverComponent>(mindId);
+                EnsureComp<UnplayedObserverMindComponent>(mindId).DeferredJob = deferredJob;
                 // Arcane-End
                 makeObserver = true;
             }
