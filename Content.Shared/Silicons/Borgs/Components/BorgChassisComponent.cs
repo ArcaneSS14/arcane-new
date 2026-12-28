@@ -146,6 +146,12 @@ public sealed partial class BorgChassisComponent : Component
     /// </summary>
     [DataField]
     public bool CanOpenSelfUi;
+
+    // Arcane-Start
+    /// <summary>Allows a player-configured chassis to edit its own name without servicing itself.</summary>
+    [DataField, AutoNetworkedField]
+    public bool CanRenameSelf;
+    // Arcane-End
 }
 
 [Serializable, NetSerializable]

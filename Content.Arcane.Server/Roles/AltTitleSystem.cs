@@ -48,7 +48,7 @@ public sealed partial class AltTitleSystem : EntitySystem
         var name = title.LocalizedName(ev.Profile.Gender);
         if (_idCard.TryFindIdCard(ev.Mob, out var card))
         {
-            _idCard.TryChangeJobTitle(card, name, card.Comp);
+            _idCard.TryChangeJobTitle(card, name, card.Comp, alternateTitle: titleId, alternateTitleJob: job.ID);
 
             if (TryComp<StationRecordKeyStorageComponent>(card, out var keyStorage)
                 && keyStorage.Key is { } key
@@ -74,6 +74,7 @@ public sealed partial class AltTitleSystem : EntitySystem
             || clonePda.ContainedId is not { } cloneId)
             return;
 
-        _idCard.TryChangeJobTitle(cloneId, card.LocalizedJobTitle);
+        _idCard.TryChangeJobTitle(cloneId, card.LocalizedJobTitle, alternateTitle: card.AlternateTitle,
+            alternateTitleJob: card.AlternateTitleJob);
     }
 }

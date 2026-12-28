@@ -1,11 +1,10 @@
 using System.Linq;
-using Content.Server.Preferences.Managers;
 using Content.Shared._Arcane.Administration.Outfits;
 using Content.Shared.Clothing;
 using Content.Shared.Hands.Components;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
-using Content.Shared.Mind.Components;
+using Content.Shared.Mind;
 using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Roles;
@@ -15,7 +14,7 @@ namespace Content.Server.Administration.UI;
 
 public sealed partial class SetOutfitEui
 {
-    [Dependency] private IServerPreferencesManager _preferences = default!;
+    [Dependency] private IDependencyCollection _dependencies = default!;
 
     private (RoleLoadout Loadout, RoleLoadoutPrototype Role)[] ResolveOutfitRoles(EntityUid target,
         StartingGearPrototype gear, bool ignoreLoadout)
@@ -23,7 +22,7 @@ public sealed partial class SetOutfitEui
         var result = new List<(RoleLoadout, RoleLoadoutPrototype)>();
         var session = _entities.TryGetComponent<ActorComponent>(target, out var actor) ? actor.PlayerSession : null;
         HumanoidCharacterProfile? profile = null;
-        var personalized = false;
+        IReadOnlyDictionary<string, RoleLoadout>? personal = null;
         foreach (var job in OutfitPresetLoadouts.GetJobs(gear, _prototypes))
         {
             if (!_prototypes.TryIndex<RoleLoadoutPrototype>(LoadoutSystem.GetJobPrototype(job.ID), out var role))
@@ -31,27 +30,24 @@ public sealed partial class SetOutfitEui
 
             if (profile == null)
             {
-                // A visitor controls the body without owning its character, even when both species match.
+                // The selected lobby character can change while this mind still owns the original body.
                 if (session == null || session.AttachedEntity != target ||
-                    (_entities.TryGetComponent<VisitingMindComponent>(target, out var visit) && visit.MindId != null) ||
-                    !_entities.TryGetComponent<HumanoidProfileComponent>(target, out var body) ||
-                    !_preferences.TryGetCachedPreferences(session.UserId, out var prefs) ||
-                    !prefs.Characters.TryGetValue(prefs.SelectedCharacterIndex, out var saved) || saved.Species != body.Species)
+                    !_entities.System<SharedMindSystem>().TryGetMind(session.UserId, out _, out var mind) ||
+                    mind.OriginalOwnerUserId != session.UserId || mind.OwnedEntity != target || mind.IsVisitingEntity ||
+                    mind.SpawnLoadouts is not { } source ||
+                    !_entities.TryGetComponent<HumanoidProfileComponent>(target, out var body) || body.Species != source.Species)
                     session = null;
                 else if (!ignoreLoadout)
-                {
-                    var selectedProfile = _preferences.GetValidatedSelectedCharacter(session);
-                    if (selectedProfile.Species == body.Species)
-                    {
-                        profile = selectedProfile;
-                        personalized = true;
-                    }
-                }
-                profile ??= GetOutfitProfile(target);
+                    personal = source.Roles;
+
+                profile = GetOutfitProfile(target);
             }
 
-            if (personalized && profile.Loadouts.TryGetValue(role.ID, out var selected))
+            if (session != null && personal != null && personal.TryGetValue(role.ID, out var saved))
             {
+                var selected = saved.Clone();
+                selected.Role = role.ID;
+                selected.EnsureValid(profile, session, _dependencies);
                 result.Add((selected, role));
                 continue;
             }

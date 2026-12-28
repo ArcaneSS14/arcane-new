@@ -37,6 +37,7 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using static Content.Server.Chat.Systems.ChatSystem;
+using Content.Shared.Examine; // Arcane
 
 namespace Content.Server.Silicons.StationAi;
 
@@ -59,6 +60,7 @@ public sealed partial class StationAiSystem : SharedStationAiSystem
     [Dependency] private ServerStationJobsSystem _stationJobs = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private ExamineSystemShared _examine = default!; // Arcane
 
     private readonly HashSet<Entity<StationAiCoreComponent>> _stationAiCores = new();
 
@@ -369,7 +371,7 @@ public sealed partial class StationAiSystem : SharedStationAiSystem
         var sourceXform = Transform(ev.Source);
         var sourcePos = _xforms.GetWorldPosition(sourceXform);
 
-        // This function ensures that chat popups appear on camera views that have connected microphones.
+        // An active projection can hear local speech independently of the AI's core. // Arcane-Edit: Camera microphones > AI projection
         var query = EntityQueryEnumerator<StationAiCoreComponent, TransformComponent>();
         while (query.MoveNext(out var ent, out var entStationAiCore, out var entXform))
         {
@@ -378,10 +380,11 @@ public sealed partial class StationAiSystem : SharedStationAiSystem
             if (!TryGetHeld(stationAiCore, out var insertedAi) || !TryComp(insertedAi, out ActorComponent? actor))
                 continue;
 
-            if (stationAiCore.Comp?.RemoteEntity == null || stationAiCore.Comp.Remote)
+            // Arcane-Edit-Start: Resolve the live physical projection, not the free-roaming camera.
+            if (stationAiCore.Comp is not { Remote: false, RemoteEntity: { } projection } ||
+                !TryComp(projection, out TransformComponent? xform))
                 continue;
-
-            var xform = Transform(stationAiCore.Comp.RemoteEntity.Value);
+            // Arcane-Edit-End
 
             var range = (xform.MapID != sourceXform.MapID)
                 ? -1
@@ -390,7 +393,16 @@ public sealed partial class StationAiSystem : SharedStationAiSystem
             if (range < 0 || range > ev.VoiceRange)
                 continue;
 
-            ev.Recipients.TryAdd(actor.PlayerSession, new ICChatRecipientData(range, false));
+            // Arcane-Start: Keep the closest visible ear; a nearer core behind a wall must not win.
+            if (ev.Recipients.TryGetValue(actor.PlayerSession, out var current) &&
+                (current.Observer || current.InLOS && current.Range <= range && current.HideChatOverride != true))
+                continue;
+
+            if (!_examine.InRangeUnOccluded(ev.Source, projection, ev.VoiceRange))
+                continue;
+            // Arcane-End
+
+            ev.Recipients[actor.PlayerSession] = new ICChatRecipientData(range, false, HearingEntity: projection); // Arcane-Edit: First recipient > visible projection
         }
     }
 

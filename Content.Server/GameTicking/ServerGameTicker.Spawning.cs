@@ -427,6 +427,7 @@ namespace Content.Server.GameTicking
             mob = mobMaybe!.Value;
 
             var newMind = Mind.CreateMind(data.UserId, Name(mob));
+            newMind.Comp.SpawnLoadouts = (character.Species, character.Loadouts); // Arcane
             Mind.SetUserId(newMind, data.UserId);
 
             _playTimeTrackings.PlayerRolesChanged(player);

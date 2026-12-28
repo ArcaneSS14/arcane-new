@@ -15,7 +15,6 @@ using Content.Shared.Access.Components;
 using Content.Shared.StationRecords;
 using Content.Shared.StationRecords.Components;
 using Content.Shared.StationRecords.Systems;
-using Robust.Shared.Enums;
 // Arcane-End
 
 namespace Content.Shared.Contraband;
@@ -190,7 +189,7 @@ public sealed partial class ContrabandSystem : EntitySystem
     // Arcane-Start
     private bool HasAllowedAlternateTitle(Entity<IdCardComponent> card, HashSet<ProtoId<JobPrototype>> allowedJobs)
     {
-        if (allowedJobs.Count == 0 || card.Comp.LocalizedJobTitle is not { Length: > 0 } title)
+        if (allowedJobs.Count == 0 || card.Comp.AlternateTitle is not { } title)
             return false;
 
         var jobId = card.Comp.JobPrototype;
@@ -204,19 +203,8 @@ public sealed partial class ContrabandSystem : EntitySystem
             jobId = record.JobPrototype;
         }
 
-        if (jobId is not { } jobProto || !allowedJobs.Contains(jobProto) || !ProtoMan.TryIndex(jobProto, out var job))
-            return false;
-
-        foreach (var altId in job.AlternateTitles)
-        {
-            if (ProtoMan.TryIndex(altId, out var altTitle) &&
-                (title == altTitle.LocalizedName(null) ||
-                 altTitle.FemaleName is not null && title == altTitle.LocalizedName(Gender.Female) ||
-                 altTitle.MaleName is not null && title == altTitle.LocalizedName(Gender.Male)))
-                return true;
-        }
-
-        return false;
+        return jobId is { } jobProto && jobProto == card.Comp.AlternateTitleJob && allowedJobs.Contains(jobProto) &&
+               ProtoMan.TryIndex(jobProto, out var job) && job.AlternateTitles.Contains(title);
     }
     // Arcane-End
 

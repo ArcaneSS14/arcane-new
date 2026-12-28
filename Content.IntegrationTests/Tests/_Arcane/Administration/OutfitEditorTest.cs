@@ -50,6 +50,8 @@ public sealed partial class OutfitEditorTest : InteractionTest
         Task save = Task.CompletedTask;
         string customBag = null!, defaultBag = null!;
         var slot = -1;
+        Entity<MindComponent>? previousMind = null;
+        Entity<MindComponent>? wearerMind = null;
         try
         {
             await Server.WaitAssertion(() =>
@@ -65,12 +67,18 @@ public sealed partial class OutfitEditorTest : InteractionTest
                 Assert.That(customBag, Is.Not.EqualTo(defaultBag));
                 role.SelectedLoadouts[group] = [new Loadout { Prototype = choice }];
                 var clown = new RoleLoadout("JobClown") { EntityName = clownName };
-                save = preferences.SetProfile(session.UserId, slot, profile.WithLoadout(role).WithLoadout(clown));
+                // The worn character chose a satchel. The currently selected lobby character did not.
+                var worn = profile.WithLoadout(role).WithLoadout(clown);
+                var minds = SEntMan.System<SharedMindSystem>();
+                minds.TryGetMind(session.UserId, out previousMind);
+                wearerMind = minds.CreateMind(session.UserId);
+                wearerMind.Value.Comp.SpawnLoadouts = (worn.Species, worn.Loadouts);
+                minds.TransferTo(wearerMind.Value.Owner, SEntMan.GetEntity(target));
+                save = preferences.SetProfile(session.UserId, slot, profile);
             });
             await save;
             await Server.WaitAssertion(() =>
             {
-                Server.PlayerMan.SetAttachedEntity(session, SEntMan.GetEntity(target));
                 OpenEditor(target, promote: true);
             });
             await RunTicks(15);
@@ -120,30 +128,27 @@ public sealed partial class OutfitEditorTest : InteractionTest
                 Assert.That(issuedCard.Comp.FullName, Is.EqualTo(clownName));
 
                 var minds = SEntMan.System<SharedMindSystem>();
-                minds.TryGetMind(session.UserId, out var previousMind);
-                var visitor = previousMind ?? minds.CreateMind(session.UserId);
-                try
-                {
-                    minds.Visit(visitor.Owner, SEntMan.GetEntity(visited));
-                    Assert.That(session.AttachedEntity, Is.EqualTo(SEntMan.GetEntity(visited)));
-                    OpenEditor(visited, promote: true).HandleMessage(new OutfitEditorMessage.Preset(gear, false, []));
-                    Check(visited, "back", defaultBag);
-                }
-                finally
-                {
-                    minds.UnVisit(visitor.Owner);
-                    if (previousMind == null)
-                    {
-                        minds.SetUserId(visitor.Owner, null);
-                        SEntMan.DeleteEntity(visitor.Owner);
-                    }
-                }
+                minds.Visit(wearerMind!.Value.Owner, SEntMan.GetEntity(visited));
+                Assert.That(session.AttachedEntity, Is.EqualTo(SEntMan.GetEntity(visited)));
+                OpenEditor(visited, promote: true).HandleMessage(new OutfitEditorMessage.Preset(gear, false, []));
+                Check(visited, "back", defaultBag);
             });
         }
         finally
         {
             await Server.WaitPost(() =>
             {
+                var minds = SEntMan.System<SharedMindSystem>();
+                if (wearerMind is { } temporary)
+                {
+                    if (temporary.Comp.IsVisitingEntity)
+                        minds.UnVisit(temporary.Owner);
+                    minds.TransferTo(temporary.Owner, null, createGhost: false);
+                    minds.SetUserId(temporary.Owner, null);
+                    SEntMan.DeleteEntity(temporary.Owner);
+                }
+                if (previousMind is { } original)
+                    minds.SetUserId(original.Owner, session.UserId);
                 Server.PlayerMan.SetAttachedEntity(session, SPlayer);
                 if (previous != null)
                     save = preferences.SetProfile(session.UserId, slot, previous);

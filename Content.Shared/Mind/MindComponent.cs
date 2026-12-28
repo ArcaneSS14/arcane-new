@@ -1,3 +1,7 @@
+// Arcane-Start
+using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Preferences.Loadouts;
+// Arcane-End
 using Content.Shared.Mind.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.GameStates;
@@ -27,6 +31,11 @@ public sealed partial class MindComponent : Component
 {
     [DataField, AutoNetworkedField]
     public List<EntityUid> Objectives = new();
+
+    // Arcane-Start
+    /// <summary>Server-only role choices for the character that spawned this mind, not the current lobby slot.</summary>
+    public (ProtoId<SpeciesPrototype> Species, IReadOnlyDictionary<string, RoleLoadout> Roles)? SpawnLoadouts;
+    // Arcane-End
 
     /// <summary>
     ///     The session ID of the player owning this mind.

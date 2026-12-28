@@ -213,7 +213,7 @@ public sealed partial class SetOutfitEui
         JobPrototype? job = null;
         if (edit.Job is { } jobId && _prototypes.TryIndex(jobId, out job))
         {
-            card.Comp.JobPrototype = jobId;
+            cards.TryChangeJobPrototype(card.Owner, jobId, card.Comp);
             cards.TryChangeJobDepartment(card.Owner, job);
             if (edit.Icon == null && _prototypes.TryIndex(job.Icon, out var roleIcon))
                 cards.TryChangeJobIcon(card.Owner, roleIcon);

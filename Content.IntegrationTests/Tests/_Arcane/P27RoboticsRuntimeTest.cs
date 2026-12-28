@@ -13,9 +13,14 @@ using Content.Shared.Silicons.Laws;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station.Components;
 using Content.Shared.Wires;
+using Content.Trauma.Common.Knowledge.Components;
+using Content.Trauma.Common.Language;
 using Content.Trauma.Common.Silicons.Borgs;
+using Content.Trauma.Shared.Knowledge.Systems;
+using Content.Trauma.Shared.Language.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -58,27 +63,57 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
             Assert.That(boris.TryControl(brain, borg), Is.False);
             stations.SetStation((borg, tracker), station);
 
+            var languages = SEntMan.System<SharedLanguageSystem>();
+            ProtoId<LanguagePrototype> crewLanguage = "Draconic";
+            ProtoId<LanguagePrototype> coreLanguage = "DroneTalk";
+            ProtoId<LanguagePrototype> externalLanguage = "Cat";
+            ProtoId<LanguagePrototype> externalCrewLanguage = "Schechi";
+            EntProtoId shootingSkill = "ShootingKnowledge";
+            var knowledge = SEntMan.System<SharedKnowledgeSystem>();
+            Assert.That(knowledge.GetContainer(borg), Is.Null);
+            Assert.That(languages.CanSpeak(borg, crewLanguage), Is.False);
+            var radio = SEntMan.GetComponent<ActiveRadioComponent>(borg);
+            var channels = radio.Channels.ToArray();
+            Assert.That(boris.TryControl(brain, borg), Is.True);
+            Assert.That(minds.TryGetMind(borg, out var controlled, out _) && controlled == aiMind.Owner, Is.True);
+            Assert.That(minds.TryGetMind(brain, out _, out _), Is.False);
+            Assert.That(languages.CanSpeak(borg, crewLanguage) && languages.CanUnderstand(borg, crewLanguage), Is.True);
+            Assert.That(languages.CanSpeak(borg, coreLanguage), Is.False);
+            Assert.That(knowledge.GetContainer(borg)?.Comp.Container, Is.Not.Null);
+            Assert.That(SEntMan.HasComponent<KnowledgeContainerComponent>(board), Is.False);
+            Assert.That(knowledge.GetKnowledge(borg, shootingSkill)?.Comp.EquipmentLevel ?? 0, Is.Zero);
+
+            // External grants, including one overlapping the chassis grant, must survive the return.
+            languages.AddLanguage(borg, externalLanguage);
+            languages.AddLanguage(borg, externalCrewLanguage);
+            var back = actions.GetActions(borg).Single(action => SEntMan.GetComponent<MetaDataComponent>(action).EntityPrototype?.ID == "ActionBackToBorisCore");
+            Assert.That(actions.PerformAction(borg, back), Is.True);
+            Assert.That(actions.GetActions(borg).Any(action => action.Owner == back.Owner), Is.False);
+            Assert.That(knowledge.GetContainer(borg)?.Comp.Container, Is.Not.Null);
+            Assert.That(languages.CanSpeak(borg, crewLanguage) || languages.CanUnderstand(borg, crewLanguage), Is.False);
+            Assert.That(languages.CanSpeak(borg, externalLanguage) && languages.CanUnderstand(borg, externalLanguage), Is.True);
+            Assert.That(languages.CanSpeak(borg, externalCrewLanguage) && languages.CanUnderstand(borg, externalCrewLanguage), Is.True);
+
             var otherMind = minds.CreateMind(null, "Boris test occupant");
             minds.TransferTo(otherMind, borg);
             Assert.That(boris.TryControl(brain, borg), Is.False);
             Assert.That(minds.TryGetMind(borg, out var occupant, out _) && occupant == otherMind.Owner, Is.True);
             minds.TransferTo(otherMind, null, createGhost: false);
 
-            var radio = SEntMan.GetComponent<ActiveRadioComponent>(borg);
-            var channels = radio.Channels.ToArray();
-            Assert.That(boris.TryControl(brain, borg), Is.True);
-            Assert.That(minds.TryGetMind(borg, out var controlled, out _) && controlled == aiMind.Owner, Is.True);
-            Assert.That(minds.TryGetMind(brain, out _, out _), Is.False);
-            var back = actions.GetActions(borg).Single(action => SEntMan.GetComponent<MetaDataComponent>(action).EntityPrototype?.ID == "ActionBackToBorisCore");
-            Assert.That(actions.PerformAction(borg, back), Is.True);
-            Assert.That(actions.GetActions(borg).Any(action => action.Owner == back.Owner), Is.False);
             Assert.That(boris.TryControl(brain, borg), Is.True);
             Assert.That(actions.GetActions(borg).Count(action => action.Owner == back.Owner), Is.EqualTo(1));
+            Assert.That(languages.CanSpeak(borg, crewLanguage), Is.True);
             var containers = SEntMan.System<SharedContainerSystem>();
             Assert.That(containers.TryGetContainingContainer(board, out var slot), Is.True);
             Assert.That(containers.Remove(board, slot!), Is.True);
             Assert.That(minds.TryGetMind(brain, out var returned, out _) && returned == aiMind.Owner, Is.True);
             Assert.That(minds.TryGetMind(borg, out _, out _), Is.False);
+            Assert.That(knowledge.GetContainer(borg)?.Comp.Container, Is.Not.Null);
+            Assert.That(languages.CanSpeak(borg, crewLanguage) || languages.CanUnderstand(borg, crewLanguage), Is.False);
+            Assert.That(languages.CanSpeak(borg, externalLanguage) && languages.CanUnderstand(borg, externalLanguage), Is.True);
+            Assert.That(languages.CanSpeak(borg, externalCrewLanguage) && languages.CanUnderstand(borg, externalCrewLanguage), Is.True);
+            Assert.That(knowledge.GetKnowledge(borg, shootingSkill)?.Comp.EquipmentLevel ?? 0, Is.Zero);
+            Assert.That(languages.CanSpeak(brain, coreLanguage), Is.True);
             Assert.That(radio.Channels, Is.EquivalentTo(channels));
             Assert.That(SEntMan.GetComponent<StationAiCoreComponent>(core).Remote, Is.True);
         });

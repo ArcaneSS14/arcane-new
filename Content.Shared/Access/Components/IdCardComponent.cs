@@ -29,6 +29,15 @@ public sealed partial class IdCardComponent : Component
     [Access(typeof(SharedIdCardSystem), typeof(SharedPdaSystem), typeof(SharedAgentIdCardSystem), Other = AccessPermissions.ReadWriteExecute)]
     public string? LocalizedJobTitle { set => _jobTitle = value; get => _jobTitle ?? (JobTitle != null ? Loc.GetString(JobTitle) : string.Empty); }
 
+    // Arcane-Start
+    [DataField, AutoNetworkedField]
+    public ProtoId<JobAlternateTitlePrototype>? AlternateTitle;
+
+    // Provenance of the official selection; a linked record can later refer to another job.
+    [DataField, AutoNetworkedField]
+    public ProtoId<JobPrototype>? AlternateTitleJob;
+    // Arcane-End
+
     /// <summary>
     /// The state of the job icon rsi.
     /// </summary>

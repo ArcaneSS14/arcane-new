@@ -137,7 +137,7 @@ public sealed partial class SetOutfitEui
             pda.ContainedId is { } cardId && _entities.TryGetComponent<IdCardComponent>(cardId, out var card))
         {
             _entities.System<IdCardSystem>().TryChangeFullName(cardId, _entities.GetComponent<MetaDataComponent>(target).EntityName);
-            _entities.System<SharedPdaSystem>().SetOwner(pdaUid, pda, cardId, card.FullName ?? string.Empty);
+            _entities.System<SharedPdaSystem>().SetOwner(pdaUid, pda, target, card.FullName ?? string.Empty);
         }
 
         var equipped = new StartingGearEquippedEvent(target, gear);

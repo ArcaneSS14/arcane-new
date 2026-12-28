@@ -137,7 +137,10 @@ public abstract partial class SharedIdCardSystem : EntitySystem
     /// Actually works with the LocalizedJobTitle DataField and not with JobTitle.
     /// </remarks>
     /// <returns> True if the job title changed, false if nothing changed. </returns>
-    public bool TryChangeJobTitle(EntityUid uid, string? jobTitle, IdCardComponent? id = null, EntityUid? player = null)
+    // Arcane-Edit-Start: Preserve the identity of an officially selected alternate title on its card.
+    public bool TryChangeJobTitle(EntityUid uid, string? jobTitle, IdCardComponent? id = null, EntityUid? player = null,
+        ProtoId<JobAlternateTitlePrototype>? alternateTitle = null, ProtoId<JobPrototype>? alternateTitleJob = null)
+    // Arcane-Edit-End
     {
         if (!Resolve(uid, ref id))
             return false;
@@ -154,11 +157,12 @@ public abstract partial class SharedIdCardSystem : EntitySystem
             jobTitle = null;
         }
 
-        if (id.LocalizedJobTitle == jobTitle)
+        // Arcane-Edit-Start: A manual title change revokes the official choice; a no-op preserves it.
+        if (id.LocalizedJobTitle == jobTitle &&
+            (alternateTitle == null || id.AlternateTitle == alternateTitle && id.AlternateTitleJob == alternateTitleJob))
             return false;
-        id.LocalizedJobTitle = jobTitle;
-        Dirty(uid, id);
-        UpdateEntityName(uid, id);
+        SetJobTitleSource((uid, id), id.JobTitle, jobTitle, alternateTitle, alternateTitleJob);
+        // Arcane-Edit-End
 
         if (player != null)
         {
@@ -167,6 +171,41 @@ public abstract partial class SharedIdCardSystem : EntitySystem
         }
         return true;
     }
+
+    // Arcane-Start
+    private void SetJobTitleSource(Entity<IdCardComponent> card, LocId? jobTitle, string? customTitle,
+        ProtoId<JobAlternateTitlePrototype>? alternateTitle = null, ProtoId<JobPrototype>? alternateTitleJob = null)
+    {
+        card.Comp.JobTitle = jobTitle;
+        card.Comp.LocalizedJobTitle = customTitle;
+        card.Comp.AlternateTitle = alternateTitle;
+        card.Comp.AlternateTitleJob = alternateTitle == null ? null : alternateTitleJob;
+        Dirty(card);
+        UpdateEntityName(card, card.Comp);
+    }
+
+    public bool TryChangeJobPrototype(EntityUid uid, ProtoId<JobPrototype>? job, IdCardComponent? id = null)
+    {
+        if (!Resolve(uid, ref id) || id.JobPrototype == job)
+            return false;
+
+        id.JobPrototype = job;
+        id.AlternateTitle = null;
+        id.AlternateTitleJob = null;
+        Dirty(uid, id);
+        return true;
+    }
+
+    public void ClearAlternateTitle(EntityUid uid, IdCardComponent? id = null)
+    {
+        if (!Resolve(uid, ref id) || id.AlternateTitle == null)
+            return;
+
+        id.AlternateTitle = null;
+        id.AlternateTitleJob = null;
+        Dirty(uid, id);
+    }
+    // Arcane-End
 
     /// <returns> True if the job icon changed, false if nothing changed. </returns>
     public bool TryChangeJobIcon(EntityUid uid, JobIconPrototype jobIcon, IdCardComponent? id = null, EntityUid? player = null)
