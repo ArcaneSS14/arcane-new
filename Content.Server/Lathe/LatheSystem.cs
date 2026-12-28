@@ -308,8 +308,12 @@ namespace Content.Server.Lathe
             if (producing == null && component.Queue.First is { } node)
                 producing = node.Value.Recipe;
 
-            var state = new LatheUpdateState(GetAvailableRecipes(uid, component), component.Queue.ToArray(), producing);
+            // Arcane-Start: send the pooled materials the server itself uses for CanProduce, so the client's recipe
+            // availability matches the server's even when the silos of the pool are not all sent to this client.
+            var materials = _materialStorage.GetStoredMaterials(uid);
+            var state = new LatheUpdateState(GetAvailableRecipes(uid, component), component.Queue.ToArray(), producing, materials);
             _uiSys.SetUiState(uid, LatheUiKey.Key, state);
+            // Arcane-End
         }
 
         /// <summary>

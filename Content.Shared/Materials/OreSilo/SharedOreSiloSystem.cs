@@ -46,7 +46,8 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         // A device linked to a silo on another grid or pool is not this silo's to disconnect.
         if (clientComp.Silo is { } current)
         {
-            if (!IsSamePool(ent, current))
+            // The device must itself be on this silo's grid, not only the silos being on the same pool.
+            if (!IsSamePool(ent, current) || _transform.GetGrid(client) != _transform.GetGrid(ent.Owner))
                 return;
 
             if (TryComp<OreSiloComponent>(current, out var currentSilo))
@@ -270,7 +271,9 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
 
         silo.Clients.Remove(ent);
         Dirty(ent.Comp.Silo.Value, silo);
-        UpdateOreSiloUi((ent.Comp.Silo.Value, silo));
+
+        // Arcane-Edit: refresh every open window of the pool after the device is removed from the list.
+        RefreshPoolUi(ent.Comp.Silo.Value);
     }
 
     /// <summary>

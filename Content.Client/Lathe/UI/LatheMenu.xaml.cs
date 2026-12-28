@@ -44,6 +44,10 @@ public sealed partial class LatheMenu : FancyWindow
 
     public EntityUid Entity;
 
+    // Arcane-Start: materials available to this lathe, as computed by the server for the whole pool.
+    public Dictionary<ProtoId<MaterialPrototype>, int> PooledMaterials = new();
+    // Arcane-End
+
     public LatheMenu()
     {
         RobustXamlLoader.Load(this);
@@ -143,7 +147,8 @@ public sealed partial class LatheMenu : FancyWindow
         var oldChildCount = RecipeList.ChildCount;
         _entityManager.TryGetComponent(Entity, out LatheComponent? lathe);
 
-        var materials = _materialStorage.GetStoredMaterials(Entity);
+        // Arcane-Start: use the server-computed pool total, not the silos this client happens to have received.
+        var materials = PooledMaterials;
 
         int idx = 0;
         foreach (var recipe in sortedRecipesToShow)
@@ -221,7 +226,8 @@ public sealed partial class LatheMenu : FancyWindow
             var unit = Loc.GetString(proto.Unit);
             var sheets = adjustedAmount / (float)sheetVolume;
 
-            var availableAmount = _materialStorage.GetMaterialAmount(Entity, id);
+            // Arcane-Edit: the tooltip must agree with CanProduce, so it reads the same server-computed pool total.
+            PooledMaterials.TryGetValue(id, out var availableAmount);
             var missingAmount = Math.Max(0, adjustedAmount - availableAmount);
             var missingSheets = missingAmount / (float)sheetVolume;
 

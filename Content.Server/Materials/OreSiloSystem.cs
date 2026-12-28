@@ -28,7 +28,10 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
     private readonly HashSet<EntityUid> _silosToRemove = new();
     // Arcane-Start: silo overrides granted per player, so only those are released when the UI closes.
     private readonly Dictionary<NetUserId, HashSet<EntityUid>> _grantedSilos = new();
-    private readonly HashSet<NetUserId> _staleSessions = new(); // Arcane
+    // Arcane-Start: the session behind each grant, so overrides can be released even after the actor is gone.
+    private readonly Dictionary<NetUserId, ICommonSession> _grantedSessions = new();
+    private readonly HashSet<NetUserId> _staleSessions = new();
+    // Arcane-End
     // Arcane-Start: per-tick snapshots, rebuilt once in Update instead of once per player.
     private readonly List<(EntityUid Grid, Vector2 Pos, EntityUid Silo)> _linkedDevices = new();
     private readonly List<(EntityUid Grid, EntityUid Silo, string Pool)> _siloEntries = new();
@@ -134,7 +137,7 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
             // A player with no grid (null grid) never receives overrides, and gets no grants.
             if (actorXform.GridUid is not { } actorGrid)
             {
-                _grantedSilos.Remove(actorComp.PlayerSession.UserId);
+                ReleaseAllGrants(actorComp.PlayerSession.UserId);
                 continue;
             }
 
@@ -167,6 +170,7 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
             }
 
             var granted = _grantedSilos.GetOrNew(actorComp.PlayerSession.UserId);
+            _grantedSessions[actorComp.PlayerSession.UserId] = actorComp.PlayerSession;
 
             if (_openPools.Count > 0)
             {
@@ -199,10 +203,14 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
             // Arcane-End
 
             if (granted.Count == 0)
+            {
                 _grantedSilos.Remove(actorComp.PlayerSession.UserId);
+                _grantedSessions.Remove(actorComp.PlayerSession.UserId);
+            }
         }
 
-        // Drop grants of players who no longer have an actor (disconnected), so nothing leaks.
+        // Players whose actor is gone (disconnect, or a grid-less body) lose their grants via the engine, not only
+        // from our dictionary, so PVS stops sending the silos to them.
         _staleSessions.Clear();
         foreach (var userId in _grantedSilos.Keys)
         {
@@ -211,8 +219,26 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
         }
         foreach (var userId in _staleSessions)
         {
-            _grantedSilos.Remove(userId);
+            ReleaseAllGrants(userId);
         }
         // Arcane-End
+    }
+
+    /// <summary>
+    /// Removes every PVS override granted to a player through this system, using the engine's own removal call,
+    /// and forgets the player's grant state.
+    /// </summary>
+    private void ReleaseAllGrants(NetUserId userId)
+    {
+        if (_grantedSilos.Remove(userId, out var silos) &&
+            _grantedSessions.TryGetValue(userId, out var session))
+        {
+            foreach (var silo in silos)
+            {
+                _pvsOverride.RemoveSessionOverride(silo, session);
+            }
+        }
+
+        _grantedSessions.Remove(userId);
     }
 }
