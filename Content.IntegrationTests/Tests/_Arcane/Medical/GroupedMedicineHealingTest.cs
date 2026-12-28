@@ -3,15 +3,20 @@ using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Medical.Common.Traumas;
 using Content.Medical.Shared.Traumas;
 using Content.Medical.Shared.Wounds;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Content.Shared.EntityEffects;
+using Content.Shared.EntityEffects.Effects.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Metabolism;
+using Content.Shared.Temperature.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -20,6 +25,9 @@ namespace Content.IntegrationTests.Tests._Arcane.Medical;
 [TestOf(typeof(MetabolizerSystem))]
 public sealed class GroupedMedicineHealingTest : InteractionTest
 {
+    private static readonly ProtoId<DamageTypePrototype> SlashDamage = "Slash";
+    private static readonly ProtoId<DamageTypePrototype> HeatDamage = "Heat";
+    private static readonly ProtoId<DamageGroupPrototype> BruteDamage = "Brute";
     [SidedDependency(Side.Server)] private readonly BodySystem _body = null!;
     [SidedDependency(Side.Server)] private readonly WoundSystem _wounds = null!;
     [SidedDependency(Side.Server)] private readonly DamageableSystem _damage = null!;
@@ -86,9 +94,224 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
         });
     }
 
-    private Entity<WoundComponent> Wound(EntityUid part, EntProtoId proto, int severity)
+    [TestCase(0.01f, 1f, 6.99f)]
+    [TestCase(1f, 0.5f, 6.5f)]
+    [TestCase(4f, 0f, 4f)]
+    [TestCase(8f, 0f, 0f)]
+    [TestCase(12f, 0f, 0f)]
+    public async Task TypedHealingRedistributesUnusedShares(float budget, float remainingSmall, float remainingLarge)
     {
-        Assert.That(_wounds.TryInduceWound((part, SComp<WoundableComponent>(part)), proto, severity, out var wound), Is.True);
+        await SpawnTarget("MobHuman");
+        await Server.WaitAssertion(() =>
+        {
+            var patient = STarget!.Value;
+            var torso = _body.GetOrgan(patient, "Torso")!.Value;
+            // Slash and Laceration have the same damage type, but are separate wound prototypes.
+            var large = Wound(torso, "Slash", 7);
+            var small = Wound(torso, "Laceration", 1, SlashDamage);
+            // Isolate wound healing from randomly generated trauma on the laceration.
+            var trauma = SEntMan.System<TraumaSystem>();
+            foreach (var injury in trauma.GetAllWoundTraumas(small.Owner).ToArray())
+                trauma.RemoveTrauma(injury);
+
+            var scar = Wound(torso, "SlashScar", 2, SlashDamage);
+            var other = Wound(torso, "Blunt", 2);
+            var arm = _body.GetOrgan(patient, "ArmLeft")!.Value;
+            var blocked = Wound(arm, "Slash", 3);
+            SComp<BleedInflicterComponent>(large).IsBleeding = false;
+            SComp<BleedInflicterComponent>(small).IsBleeding = false;
+            SComp<BleedInflicterComponent>(blocked).IsBleeding = true;
+            Assert.That(_wounds.CanHealWound(large), Is.True);
+            Assert.That(_wounds.CanHealWound(small), Is.True);
+            Assert.That(_wounds.CanHealWound(scar), Is.False);
+            Assert.That(_wounds.CanHealWound(blocked), Is.False);
+
+            Assert.That(_wounds.TryHealWoundsOfType(torso, FixedPoint2.New(budget), SlashDamage, out var healed), Is.True);
+            var remaining = FixedPoint2.New(remainingSmall) + FixedPoint2.New(remainingLarge);
+            Assert.That(healed, Is.EqualTo((FixedPoint2) 8 - remaining), "spend the full useful budget");
+            Assert.That(Severity(torso, "Slash"), Is.EqualTo(remaining));
+            Assert.That(small.Comp.WoundSeverityPoint, Is.EqualTo(FixedPoint2.New(remainingSmall)));
+            Assert.That(large.Comp.WoundSeverityPoint, Is.EqualTo(FixedPoint2.New(remainingLarge)));
+            Assert.That(scar.Comp.WoundSeverityPoint, Is.EqualTo((FixedPoint2) 2));
+            Assert.That(other.Comp.WoundSeverityPoint, Is.EqualTo((FixedPoint2) 2));
+            Assert.That(_wounds.TryHealWoundsOfType(arm, FixedPoint2.New(budget), SlashDamage, out var blockedHeal), Is.False);
+            Assert.That(blockedHeal, Is.EqualTo(FixedPoint2.Zero));
+            Assert.That(blocked.Comp.WoundSeverityPoint, Is.EqualTo((FixedPoint2) 3));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task SameTypeBlockedWoundsDoNotConsumeAnotherWoundsHealing(bool traumatic)
+    {
+        await SpawnTarget("MobHuman");
+        await Server.WaitAssertion(() =>
+        {
+            var patient = STarget!.Value;
+            var torso = _body.GetOrgan(patient, "Torso")!.Value;
+            var treatable = Wound(torso, "Slash", 7);
+            var blocked = Wound(torso, "Laceration", 1, SlashDamage);
+            SComp<BleedInflicterComponent>(treatable).IsBleeding = false;
+            var trauma = SEntMan.System<TraumaSystem>();
+            foreach (var injury in trauma.GetAllWoundTraumas(blocked.Owner).ToArray())
+                trauma.RemoveTrauma(injury);
+
+            SComp<BleedInflicterComponent>(blocked).IsBleeding = !traumatic;
+            if (traumatic)
+            {
+                ProtoId<OrganCategoryPrototype>? traumaSource = null;
+                trauma.AddTrauma(torso, torso, (blocked.Owner, SComp<TraumaInflicterComponent>(blocked)),
+                    TraumaType.OrganDamage, 1, traumaSource);
+            }
+            Assert.That(_wounds.CanHealWound(treatable), Is.True);
+            Assert.That(_wounds.CanHealWound(blocked), Is.False);
+            Assert.That(_wounds.TryHealWoundsOfType(torso, 4, SlashDamage, out var healed), Is.True);
+            Assert.That(healed, Is.EqualTo((FixedPoint2) 4));
+            Assert.That(treatable.Comp.WoundSeverityPoint, Is.EqualTo((FixedPoint2) 3));
+            Assert.That(blocked.Comp.WoundSeverityPoint, Is.EqualTo((FixedPoint2) 1));
+
+            // Explicit override already permits healing blocked wounds. Keep that contract.
+            Assert.That(_wounds.TryHealWoundsOfType(torso, 2, SlashDamage, out var overridden, ignoreBlockers: true), Is.True);
+            Assert.That(overridden, Is.EqualTo((FixedPoint2) 2));
+            Assert.That(treatable.Comp.WoundSeverityPoint, Is.EqualTo((FixedPoint2) 2));
+            Assert.That(blocked.Comp.WoundSeverityPoint, Is.EqualTo(FixedPoint2.Zero));
+        });
+    }
+
+    [TestCase("Oxandrolone", "Heat", 4)]
+    [TestCase("Ultravasculine", "Poison", 6)]
+    [TestCase("Omnizine", "Blunt", 2)]
+    [TestCase("Omnizine", "Heat", 2)]
+    [TestCase("Omnizine", "Radiation", 2)]
+    [TestCase("Omnizine", "Asphyxiation", 2)]
+    [TestCase("Stasizium", "Cellular", 6)]
+    public async Task OtherGroupedMedicinesHealResidualWounds(string reagent, string type, int expected)
+    {
+        await SpawnTarget("MobHuman");
+        await Server.WaitAssertion(() =>
+        {
+            var patient = STarget!.Value;
+            var torso = _body.GetOrgan(patient, "Torso")!.Value;
+            var wound = Wound(torso, type, 6);
+            Assert.That(_wounds.CanHealWound(wound), Is.True);
+            Assert.That(_damage.GetAllDamage(torso).GetTotal(), Is.EqualTo(FixedPoint2.Zero));
+            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, reagent, 5), Is.True);
+
+            Tick(patient);
+            Assert.That(Severity(torso, type), Is.EqualTo((FixedPoint2) (6 - expected)));
+        });
+    }
+
+    [Test]
+    public async Task OxandroloneHighDamageBranchStillUsesTypedHealing()
+    {
+        await SpawnTarget("MobHuman");
+        await Server.WaitAssertion(() =>
+        {
+            var patient = STarget!.Value;
+            var torso = _body.GetOrgan(patient, "Torso")!.Value;
+            var small = Wound(torso, "Heat", 1);
+            var large = Wound(torso, "Burns", 7, HeatDamage);
+            var trauma = SEntMan.System<TraumaSystem>();
+            foreach (var injury in trauma.GetAllWoundTraumas(large.Owner).ToArray())
+                trauma.RemoveTrauma(injury);
+            var cold = Wound(torso, "Cold", 6);
+            Assert.That(_wounds.CanHealWound(small), Is.True);
+            Assert.That(_wounds.CanHealWound(large), Is.True);
+            Assert.That(_wounds.CanHealWound(cold), Is.True);
+
+            // The typed threshold checks total raw Burn damage (>100). Seed it on
+            // non-vital limbs and in another type to isolate the torso wounds.
+            foreach (var category in new[] { "ArmLeft", "ArmRight", "LegLeft", "LegRight" })
+            {
+                var limb = _body.GetOrgan(patient, category)!.Value;
+                _damage.ChangeDamage(limb, new DamageSpecifier
+                {
+                    DamageDict = { ["Shock"] = 26 },
+                    Flags = DamageSpecifier.DamageFlags.NoWounds,
+                }, ignoreResistances: true);
+            }
+            Assert.That(_damage.GetAllDamage(patient).DamageDict.GetValueOrDefault("Shock"), Is.GreaterThan((FixedPoint2) 100));
+            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, "Oxandrolone", 5), Is.True);
+            Tick(patient);
+
+            Assert.That(Severity(torso, "Heat"), Is.EqualTo((FixedPoint2) 4));
+            Assert.That(Severity(torso, "Cold"), Is.EqualTo((FixedPoint2) 2));
+            Assert.That(small.Comp.WoundSeverityPoint, Is.EqualTo(FixedPoint2.Zero));
+            Assert.That(large.Comp.WoundSeverityPoint, Is.EqualTo((FixedPoint2) 4));
+        });
+    }
+
+    [Test]
+    public async Task NonMedicineEvenHealingRetainsRawOnlyBehavior()
+    {
+        await SpawnTarget("MobHuman");
+        await Server.WaitAssertion(() =>
+        {
+            var torso = _body.GetOrgan(STarget!.Value, "Torso")!.Value;
+            var wound = Wound(torso, "Blunt", 6);
+            Assert.That(_wounds.CanHealWound(wound), Is.True);
+            _damage.HealEvenly(torso, -4, BruteDamage);
+            Assert.That(wound.Comp.WoundSeverityPoint, Is.EqualTo((FixedPoint2) 6));
+        });
+    }
+
+    [TestCase(100f, 4)]
+    [TestCase(310f, 6)]
+    public async Task CryoxadoneStillRespectsTemperatureScaling(float temperature, int expected)
+    {
+        await SpawnTarget("MobHuman");
+        await Server.WaitAssertion(() =>
+        {
+            var patient = STarget!.Value;
+            var torso = _body.GetOrgan(patient, "Torso")!.Value;
+            var wound = Wound(torso, "Blunt", 6);
+            Assert.That(_wounds.CanHealWound(wound), Is.True);
+            SComp<TemperatureComponent>(patient).Temperature = temperature;
+            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, "Cryoxadone", 5), Is.True);
+            Tick(patient);
+            Assert.That(Severity(torso, "Blunt"), Is.EqualTo((FixedPoint2) expected));
+        });
+    }
+
+    [Test]
+    public async Task MetaphysicalGroupUsesTheSameHealingPath()
+    {
+        await SpawnTarget("MobHuman");
+        await Server.WaitAssertion(() =>
+        {
+            var patient = STarget!.Value;
+            var torso = _body.GetOrgan(patient, "Torso")!.Value;
+            var wound = Wound(torso, "Holy", 6);
+            Assert.That(_wounds.CanHealWound(wound), Is.True);
+            // Eldritch Essence applies this effect in digestion, gated behind a Heretic/Ghoul mind.
+            // Test the actual effect directly, independently of those antagonist mechanics.
+            SEntMan.System<SharedEntityEffectsSystem>().ApplyEffect(patient,
+                new EvenHealthChange { Damage = { ["Metaphysical"] = -3 } });
+            Assert.That(Severity(torso, "Holy"), Is.EqualTo((FixedPoint2) 3));
+        });
+    }
+
+    [Test]
+    public async Task SalicylicAcidOverdoseStillDamagesRatherThanHealing()
+    {
+        await SpawnTarget("MobHuman");
+        await Server.WaitAssertion(() =>
+        {
+            var patient = STarget!.Value;
+            var torso = _body.GetOrgan(patient, "Torso")!.Value;
+            var wound = Wound(torso, "Blunt", 5);
+            Assert.That(_wounds.CanHealWound(wound), Is.True);
+            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, "SalicylicAcid", 26), Is.True);
+            Tick(patient);
+            Assert.That(_damage.GetAllDamage(torso).GetTotal(), Is.GreaterThan(FixedPoint2.Zero));
+            Assert.That(Severity(torso, "Blunt"), Is.GreaterThanOrEqualTo((FixedPoint2) 5));
+        });
+    }
+
+    private Entity<WoundComponent> Wound(EntityUid part, EntProtoId proto, int severity, ProtoId<DamageTypePrototype>? type = null)
+    {
+        Assert.That(_wounds.TryInduceWound((part, SComp<WoundableComponent>(part)), proto, severity, out var wound, damageType: type), Is.True);
         return wound!.Value;
     }
 
