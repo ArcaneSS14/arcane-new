@@ -29,6 +29,14 @@ public sealed partial class EmbeddableProjectileComponent : Component
     [DataField, AutoNetworkedField]
     public float? RemovalTime = 3f;
 
+    // Arcane-Start
+    /// <summary>
+    /// Allow the embedded entity to remove this projectile using resist, requiring a free hand.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool RemoveOnResist;
+    // Arcane-End
+
     /// <summary>
     ///     Whether this entity will embed when thrown, or only when shot as a projectile.
     /// </summary>

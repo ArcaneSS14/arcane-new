@@ -12,7 +12,34 @@ public partial class SharedStaminaSystem
         SubscribeLocalEvent<StaminaResistanceComponent, BeforeStaminaDamageEvent>(OnGetResistance);
         SubscribeLocalEvent<StaminaResistanceComponent, InventoryRelayedEvent<BeforeStaminaDamageEvent>>(RelayedResistance);
         SubscribeLocalEvent<StaminaResistanceComponent, ArmorExamineEvent>(OnArmorExamine);
+        // Arcane-Start
+        SubscribeLocalEvent<StaminaResistanceComponent, GetStaminaResistanceMultiplierEvent>(OnGetResistanceMultiplier);
+        SubscribeLocalEvent<StaminaResistanceComponent, InventoryRelayedEvent<GetStaminaResistanceMultiplierEvent>>(RelayResistanceMultiplier);
+        // Arcane-End
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Queries innate and worn resistance without raising damage events or applying stamina damage.
+    /// </summary>
+    public float GetStaminaResistanceMultiplier(EntityUid uid)
+    {
+        var ev = new GetStaminaResistanceMultiplierEvent(1f);
+        RaiseLocalEvent(uid, ref ev);
+        return ev.Multiplier;
+    }
+
+    private static void OnGetResistanceMultiplier(Entity<StaminaResistanceComponent> ent, ref GetStaminaResistanceMultiplierEvent args)
+    {
+        args.Multiplier *= ent.Comp.DamageCoefficient;
+    }
+
+    private static void RelayResistanceMultiplier(Entity<StaminaResistanceComponent> ent, ref InventoryRelayedEvent<GetStaminaResistanceMultiplierEvent> args)
+    {
+        if (ent.Comp.Worn)
+            OnGetResistanceMultiplier(ent, ref args.Args);
+    }
+    // Arcane-End
 
     private void OnGetResistance(Entity<StaminaResistanceComponent> ent, ref BeforeStaminaDamageEvent args)
     {

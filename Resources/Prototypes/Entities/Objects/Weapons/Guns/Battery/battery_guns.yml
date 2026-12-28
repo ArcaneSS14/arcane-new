@@ -786,10 +786,9 @@
   - type: PacifismAllowedGun
 
 - type: entity
-  name: taser
+  abstract: true # Arcane-Edit: name: taser > abstract: true
   parent: [BaseWeaponBatterySmall, BaseSecurityContraband, BaseSidearmFlashlightMount] # Arcane-Edit-Edit
-  id: WeaponTaser
-  description: A low-capacity, energy-based stun gun used by security teams to subdue targets at close range.
+  id: BaseWeaponTaser # Arcane-Edit: WeaponTaser > BaseWeaponTaser; description moved to child
   components:
   - type: Tag
     tags:
@@ -824,9 +823,28 @@
   - type: Appearance
   - type: PacifismAllowedGun
 
+# Arcane-Start
+- type: entity
+  parent: BaseWeaponTaser
+  id: WeaponTaser
+  name: taser
+  description: Maintains a charged connection to its electrode. Use it in hand to disconnect.
+  components:
+  - type: Battery
+    maxCharge: 500
+    startingCharge: 500
+  - type: BatteryAmmoProvider
+    proto: BulletLinkedElectrode
+    fireCost: 50
+  - type: LinkedStaminaGun
+    wire: { sprite: _Arcane/Effects/taser_electrodes.rsi, state: electrodes_nozap }
+    energizedWire: { sprite: _Arcane/Effects/taser_electrodes.rsi, state: electrodes }
+
+# Arcane-End
+
 - type: entity
   name: elite taser
-  parent: [ BaseCentcommContraband, WeaponTaser ]
+  parent: [ BaseCentcommContraband, BaseWeaponTaser ] # Arcane-Edit: keep the original elite behavior
   id: WeaponTaserSuper
   suffix: ADMEME
   description: A low-capacity, energy-based stun gun used by elite security teams to disable even the toughest of targets.

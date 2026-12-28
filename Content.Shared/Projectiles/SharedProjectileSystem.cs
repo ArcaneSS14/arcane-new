@@ -45,6 +45,10 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         SubscribeLocalEvent<EmbeddableProjectileComponent, ThrowDoHitEvent>(OnEmbedThrowDoHit);
         SubscribeLocalEvent<EmbeddableProjectileComponent, ActivateInWorldEvent>(OnEmbedActivate);
         SubscribeLocalEvent<EmbeddableProjectileComponent, RemoveEmbeddedProjectileEvent>(OnEmbedRemove);
+        // Arcane-Start
+        SubscribeLocalEvent<EmbeddableProjectileComponent, ResistEmbeddedProjectileEvent>(OnResistEmbedRemove);
+        SubscribeLocalEvent<EmbeddableProjectileComponent, DoAfterAttemptEvent<ResistEmbeddedProjectileEvent>>(OnResistEmbedAttempt);
+        // Arcane-End
         SubscribeLocalEvent<EmbeddableProjectileComponent, ComponentShutdown>(OnEmbeddableCompShutdown);
 
         SubscribeLocalEvent<EmbeddedContainerComponent, EntityTerminatingEvent>(OnEmbeddableTermination);
@@ -62,6 +66,14 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             return;
 
         args.Handled = true;
+
+        // Arcane-Start
+        if (embeddable.Comp.RemoveOnResist)
+        {
+            TryStartResistRemoval(embeddable, args.User);
+            return;
+        }
+        // Arcane-End
 
         _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager,
             args.User,
@@ -81,6 +93,70 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         // try place it in the user's hand
         _hands.TryPickupAnyHand(args.User, embeddable);
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Starts removal of an opt-in projectile embedded in the user.
+    /// </summary>
+    public bool TryResistEmbedded(EntityUid user)
+    {
+        if (!TryComp<EmbeddedContainerComponent>(user, out var container))
+            return false;
+
+        foreach (var uid in container.EmbeddedObjects)
+        {
+            if (!TryComp<EmbeddableProjectileComponent>(uid, out var comp) ||
+                !CanFinishResistRemoval((uid, comp), user))
+                continue;
+
+            return TryStartResistRemoval((uid, comp), user);
+        }
+
+        return false;
+    }
+
+    private bool TryStartResistRemoval(Entity<EmbeddableProjectileComponent> embeddable, EntityUid user)
+    {
+        if (embeddable.Comp.RemovalTime is not { } duration ||
+            !CanFinishResistRemoval(embeddable, embeddable.Comp.EmbeddedIntoUid))
+            return false;
+
+        return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager,
+            user,
+            duration,
+            new ResistEmbeddedProjectileEvent(),
+            eventTarget: embeddable,
+            target: embeddable.Comp.EmbeddedIntoUid,
+            used: embeddable)
+        {
+            NeedHand = true,
+            NeedAnyFreeHand = true,
+            BreakOnHandChange = false,
+            BreakOnDropItem = false,
+            MultiplyDelay = false,
+            CancelDuplicate = false,
+            DuplicateCondition = DuplicateConditions.SameEvent,
+            AttemptFrequency = AttemptFrequency.EveryTick,
+        });
+    }
+
+    private bool CanFinishResistRemoval(Entity<EmbeddableProjectileComponent> embeddable, EntityUid? target)
+        => embeddable.Comp.RemoveOnResist && embeddable.Comp.RemovalTime != null &&
+            target != null && embeddable.Comp.EmbeddedIntoUid == target && !TerminatingOrDeleted(embeddable);
+
+    private void OnResistEmbedAttempt(Entity<EmbeddableProjectileComponent> embeddable,
+        ref DoAfterAttemptEvent<ResistEmbeddedProjectileEvent> args)
+    {
+        if (!CanFinishResistRemoval(embeddable, args.DoAfter.Args.Target))
+            args.Cancel();
+    }
+
+    private void OnResistEmbedRemove(Entity<EmbeddableProjectileComponent> embeddable, ref ResistEmbeddedProjectileEvent args)
+    {
+        if (!args.Cancelled && CanFinishResistRemoval(embeddable, args.Target))
+            EmbedDetach(embeddable, embeddable.Comp, args.User);
+    }
+    // Arcane-End
 
     private void OnEmbeddableCompShutdown(Entity<EmbeddableProjectileComponent> embeddable, ref ComponentShutdown arg)
     {
@@ -275,6 +351,11 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         Dirty(id, component);
         // Arcane-Edit-End
     }
+
+    // Arcane-Start
+    [Serializable, NetSerializable]
+    private sealed partial class ResistEmbeddedProjectileEvent : SimpleDoAfterEvent;
+    // Arcane-End
 
     [Serializable, NetSerializable]
     private sealed partial class RemoveEmbeddedProjectileEvent : DoAfterEvent
