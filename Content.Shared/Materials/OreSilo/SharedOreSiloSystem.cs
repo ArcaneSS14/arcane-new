@@ -1,3 +1,4 @@
+using System.Linq; // Arcane
 using Content.Shared.Power.EntitySystems;
 using JetBrains.Annotations;
 using Robust.Shared.Utility;
@@ -27,6 +28,11 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         SubscribeLocalEvent<OreSiloClientComponent, GetStoredMaterialsEvent>(OnGetStoredMaterials);
         SubscribeLocalEvent<OreSiloClientComponent, ConsumeStoredMaterialsEvent>(OnConsumeStoredMaterials);
         SubscribeLocalEvent<OreSiloClientComponent, ComponentShutdown>(OnClientShutdown);
+
+        // Arcane-Start: every powered silo on a grid shares one material pool.
+        SubscribeLocalEvent<OreSiloComponent, GetStoredMaterialsEvent>(OnGetPooledMaterials);
+        SubscribeLocalEvent<OreSiloComponent, ConsumeStoredMaterialsEvent>(OnConsumePooledMaterials);
+        // Arcane-End
     }
 
     private void OnToggleOreSiloClient(Entity<OreSiloComponent> ent, ref ToggleOreSiloClientMessage args)
@@ -36,37 +42,54 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         if (!_clientQuery.TryComp(client, out var clientComp))
             return;
 
-        if (ent.Comp.Clients.Contains(client)) // remove client
+        // Arcane-Edit-Start: a device linked to any silo of the pool is disconnected from that silo in one click.
+        if (clientComp.Silo is { } current)
         {
+            if (TryComp<OreSiloComponent>(current, out var currentSilo))
+            {
+                currentSilo.Clients.Remove(client);
+                Dirty(current, currentSilo);
+            }
+
             clientComp.Silo = null;
             Dirty(client, clientComp);
-            ent.Comp.Clients.Remove(client);
-            Dirty(ent);
-
-            UpdateOreSiloUi(ent);
+            RefreshPoolUi(ent);
+            return;
         }
-        else // add client
+        // Arcane-Edit-End
+
+        if (!CanTransmitMaterials((ent, ent), client))
+            return;
+
+        var clientMats = _materialStorage.GetStoredMaterials(client, true);
+        var inverseMats = new Dictionary<string, int>();
+        foreach (var (mat, amount) in clientMats)
         {
-            if (!CanTransmitMaterials((ent, ent), client))
-                return;
+            inverseMats.Add(mat, -amount);
+        }
+        _materialStorage.TryChangeMaterialAmount(client, inverseMats, localOnly: true);
+        _materialStorage.TryChangeMaterialAmount(ent.Owner, clientMats);
 
-            var clientMats = _materialStorage.GetStoredMaterials(client, true);
-            var inverseMats = new Dictionary<string, int>();
-            foreach (var (mat, amount) in clientMats)
-            {
-                inverseMats.Add(mat, -amount);
-            }
-            _materialStorage.TryChangeMaterialAmount(client, inverseMats, localOnly: true);
-            _materialStorage.TryChangeMaterialAmount(ent.Owner, clientMats);
+        ent.Comp.Clients.Add(client);
+        Dirty(ent);
+        clientComp.Silo = ent;
+        Dirty(client, clientComp);
 
-            ent.Comp.Clients.Add(client);
-            Dirty(ent);
-            clientComp.Silo = ent;
-            Dirty(client, clientComp);
+        RefreshPoolUi(ent);
+    }
 
-            UpdateOreSiloUi(ent);
+    // Arcane-Start: a link change affects every silo window of the pool, not only the one that was clicked.
+    private void RefreshPoolUi(EntityUid silo)
+    {
+        var grid = _transform.GetGrid(silo);
+        var query = EntityQueryEnumerator<OreSiloComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var comp, out var xform))
+        {
+            if (xform.GridUid == grid)
+                UpdateOreSiloUi((uid, comp));
         }
     }
+    // Arcane-End
 
     private void OnBoundUIOpened(Entity<OreSiloComponent> ent, ref BoundUIOpenedEvent args)
     {
@@ -132,6 +155,99 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
             args.Materials[mat] = 0;
         }
     }
+
+    // Arcane-Start: shared material pool of all powered silos on the same grid.
+    private readonly List<Entity<MaterialStorageComponent>> _poolSilos = new();
+
+    /// <summary>
+    /// Fills <see cref="_poolSilos"/> with <paramref name="silo"/> followed by the other powered silos on its grid.
+    /// Leaves it empty when <paramref name="silo"/> is unpowered.
+    /// </summary>
+    private void CollectPoolSilos(EntityUid silo)
+    {
+        _poolSilos.Clear();
+
+        if (!TryComp<MaterialStorageComponent>(silo, out var own) || !_powerReceiver.IsPowered(silo))
+            return;
+
+        _poolSilos.Add((silo, own));
+
+        var grid = _transform.GetGrid(silo);
+        if (grid == null)
+            return;
+
+        var query = EntityQueryEnumerator<OreSiloComponent, MaterialStorageComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var storage, out var xform))
+        {
+            if (uid == silo || xform.GridUid != grid || !_powerReceiver.IsPowered(uid))
+                continue;
+
+            _poolSilos.Add((uid, storage));
+        }
+    }
+
+    /// <summary>
+    /// Adds the materials of the other silos in the pool to what this silo reports.
+    /// </summary>
+    private void OnGetPooledMaterials(Entity<OreSiloComponent> ent, ref GetStoredMaterialsEvent args)
+    {
+        if (args.LocalOnly)
+            return;
+
+        CollectPoolSilos(ent);
+        foreach (var silo in _poolSilos)
+        {
+            if (silo.Owner == ent.Owner)
+                continue;
+
+            foreach (var (mat, amount) in silo.Comp.Storage)
+            {
+                var existing = args.Materials.GetOrNew(mat);
+                args.Materials[mat] = existing + amount;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Withdrawals are taken from the pool, starting with this silo. Additions stay on this silo.
+    /// </summary>
+    private void OnConsumePooledMaterials(Entity<OreSiloComponent> ent, ref ConsumeStoredMaterialsEvent args)
+    {
+        if (args.LocalOnly)
+            return;
+
+        CollectPoolSilos(ent);
+        if (_poolSilos.Count == 0)
+            return;
+
+        foreach (var mat in args.Materials.Keys.ToList())
+        {
+            var amount = args.Materials[mat];
+            if (amount >= 0)
+                continue;
+
+            var deficit = -amount;
+            foreach (var silo in _poolSilos)
+            {
+                if (deficit <= 0)
+                    break;
+
+                var have = _materialStorage.GetMaterialAmount(silo.Owner, mat, silo.Comp, localOnly: true);
+                if (have <= 0)
+                    continue;
+
+                var take = Math.Min(have, deficit);
+                if (!_materialStorage.TryChangeMaterialAmount(silo.Owner, mat, -take, silo.Comp, localOnly: true))
+                    continue;
+
+                deficit -= take;
+            }
+
+            // The withdrawal is already applied to the pool, so the base storage must not apply it again.
+            args.Materials[mat] = 0;
+        }
+    }
+    // Arcane-End
 
     private void OnClientShutdown(Entity<OreSiloClientComponent> ent, ref ComponentShutdown args)
     {
