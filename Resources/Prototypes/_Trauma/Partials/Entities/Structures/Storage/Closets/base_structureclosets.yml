@@ -18,4 +18,4 @@
     materialComposition:
       Steel: 125
   - type: Damageable
-    damageModifierSet: StructuralMetallic # Arcane-Edit: Metallic > StructuralMetallic
+    damageModifierSet: ArcaneSteelClosetMod # Arcane-Edit: Metallic > ArcaneSteelClosetMod

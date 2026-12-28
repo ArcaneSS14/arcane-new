@@ -48,15 +48,23 @@ public sealed class ThermalStructureDamageTest : GameTest
             damage.TryChangeDamage(wall, normal);
             Assert.That(damage.GetTotalDamage(wall), Is.EqualTo(FixedPoint2.New(35)));
 
-            // Restore only the old structural part of ordinary wall resistance.
+            // Structural damage retains the pre-overhaul resistance.
             var structural = new DamageSpecifier { DamageDict = { ["Structural"] = 20 } };
             damage.TryChangeDamage(wall, structural);
-            Assert.That(damage.GetTotalDamage(wall), Is.EqualTo(FixedPoint2.New(40)));
-            AssertStructural("WallSolidDiagonal", FixedPoint2.New(5));
-            AssertStructural("WallReinforced", FixedPoint2.New(2.5f));
-            AssertStructural("WallReinforcedDiagonal", FixedPoint2.New(2.5f));
-            AssertStructural("WallShuttle", FixedPoint2.New(2.5f));
-            AssertStructural("WallShuttleDiagonal", FixedPoint2.New(5));
+            Assert.That(damage.GetTotalDamage(wall), Is.EqualTo(FixedPoint2.New(52)));
+            AssertStructural("WallSolidDiagonal", FixedPoint2.New(20));
+            AssertStructural("WallReinforced", FixedPoint2.New(14));
+            AssertStructural("WallReinforcedDiagonal", FixedPoint2.New(14));
+            AssertStructural("WallShuttle", FixedPoint2.New(14));
+            AssertStructural("WallShuttleDiagonal", FixedPoint2.New(14));
+            AssertStructural("ClosetTool", FixedPoint2.New(10));
+
+            // The new material protection is otherwise unchanged.
+            var diagonal = SEntMan.SpawnEntity("WallSolidDiagonal", map.GridCoords);
+            damage.TryChangeDamage(diagonal, new DamageSpecifier { DamageDict = { ["Heat"] = 15 } });
+            Assert.That(damage.GetTotalDamage(diagonal), Is.EqualTo(FixedPoint2.New(5)));
+            damage.TryChangeDamage(diagonal, new DamageSpecifier { DamageDict = { ["Ballistic"] = 20 } });
+            Assert.That(damage.GetTotalDamage(diagonal), Is.EqualTo(FixedPoint2.New(12)));
 
             // Airlock assemblies still use the unmodified common steel modifier.
             AssertStructural("AirlockAssembly", FixedPoint2.New(17));
