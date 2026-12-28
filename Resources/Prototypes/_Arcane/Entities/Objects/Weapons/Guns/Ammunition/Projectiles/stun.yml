@@ -120,9 +120,10 @@
   - type: EmbeddableProjectile
     removalTime: 1
     removeOnResist: true
+    resistAlert: LinkedElectrode
     embedOnThrow: false
   - type: Ammo
-    muzzleFlash: null
+    muzzleFlash: MuzzleFlashEffect
   - type: Clickable
   - type: InteractionOutline
   - type: Sprite
@@ -149,6 +150,7 @@
     onlyCollideWhenShot: true
     deleteOnCollide: false
     penetrationThreshold: 0
+    impactEffect: EffectSparks
     damage:
       types:
         Blunt: 0
@@ -157,6 +159,8 @@
   parent: StatusEffectSlowdown
   id: LinkedElectrodeSlowdown
   name: tethered by an electrode
+  components:
+  - type: SprintBlockStatusEffect
 
 - type: entity
   parent: StatusEffectKnockdown

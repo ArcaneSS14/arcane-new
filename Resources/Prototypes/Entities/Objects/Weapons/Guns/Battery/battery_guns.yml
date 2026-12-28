@@ -359,6 +359,10 @@
   name: laser gun
   description: Favoured by Nanotrasen Security for being cheap and easy to use.
   components:
+  - type: Gun
+    maxAngle: 27
+  - type: GunWieldBonus
+    maxAngle: -25
   - type: Construction
     graph: UpgradeWeaponLaserHellfire
     node: start
@@ -836,9 +840,19 @@
   - type: BatteryAmmoProvider
     proto: BulletLinkedElectrode
     fireCost: 50
+  - type: Gun
+    fireRate: 1
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/Energy/taser-linked.ogg
   - type: LinkedStaminaGun
-    wire: { sprite: _Arcane/Effects/taser_electrodes.rsi, state: electrodes_nozap }
-    energizedWire: { sprite: _Arcane/Effects/taser_electrodes.rsi, state: electrodes }
+    slowdown: 0.4
+    shockSound:
+      path: /Audio/Weapons/Guns/Hits/taser_hit.ogg
+    wire: { sprite: /Textures/_Arcane/Effects/taser_electrodes.rsi, state: electrodes_nozap }
+    energizedWire: { sprite: /Textures/_Arcane/Effects/taser_electrodes.rsi, state: electrodes }
+    retractTip: { sprite: /Textures/Objects/Weapons/Guns/Projectiles/projectiles2.rsi, state: spark }
+    retractTipColor: "#ffff33"
+    missEffect: EffectSparks
 
 # Arcane-End
 

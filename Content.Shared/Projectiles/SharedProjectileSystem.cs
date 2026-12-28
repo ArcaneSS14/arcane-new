@@ -20,6 +20,10 @@ using Robust.Shared.Physics.Systems;
 using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+// Arcane-Start
+using Content.Shared.Alert;
+using Robust.Shared.Prototypes;
+// Arcane-End
 
 namespace Content.Shared.Projectiles;
 
@@ -46,6 +50,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         SubscribeLocalEvent<EmbeddableProjectileComponent, ActivateInWorldEvent>(OnEmbedActivate);
         SubscribeLocalEvent<EmbeddableProjectileComponent, RemoveEmbeddedProjectileEvent>(OnEmbedRemove);
         // Arcane-Start
+        SubscribeLocalEvent<EmbeddedContainerComponent, RemoveEmbeddedProjectileAlertEvent>(OnEmbeddedAlert);
         SubscribeLocalEvent<EmbeddableProjectileComponent, ResistEmbeddedProjectileEvent>(OnResistEmbedRemove);
         SubscribeLocalEvent<EmbeddableProjectileComponent, DoAfterAttemptEvent<ResistEmbeddedProjectileEvent>>(OnResistEmbedAttempt);
         // Arcane-End
@@ -98,7 +103,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
     /// <summary>
     /// Starts removal of an opt-in projectile embedded in the user.
     /// </summary>
-    public bool TryResistEmbedded(EntityUid user)
+    public bool TryResistEmbedded(EntityUid user, ProtoId<AlertPrototype>? alert = null)
     {
         if (!TryComp<EmbeddedContainerComponent>(user, out var container))
             return false;
@@ -106,6 +111,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         foreach (var uid in container.EmbeddedObjects)
         {
             if (!TryComp<EmbeddableProjectileComponent>(uid, out var comp) ||
+                (alert != null && comp.ResistAlert != alert) ||
                 !CanFinishResistRemoval((uid, comp), user))
                 continue;
 
@@ -113,6 +119,12 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         }
 
         return false;
+    }
+
+    private void OnEmbeddedAlert(Entity<EmbeddedContainerComponent> ent, ref RemoveEmbeddedProjectileAlertEvent args)
+    {
+        if (!args.Handled)
+            args.Handled = TryResistEmbedded(ent.Owner, args.AlertId);
     }
 
     private bool TryStartResistRemoval(Entity<EmbeddableProjectileComponent> embeddable, EntityUid user)
@@ -397,6 +409,8 @@ public record struct ProjectileDodgeAttemptEvent(EntityUid Projectile, EntityUid
 /// </summary>
 [ByRefEvent]
 public record struct ProjectileShotEvent;
+
+public sealed partial class RemoveEmbeddedProjectileAlertEvent : BaseAlertEvent; // Arcane
 
 /// <summary>
 /// Raised when a projectile hits an entity
