@@ -25,7 +25,7 @@ public sealed class LinkedStaminaGunTest : InteractionTest
         await Pair.RunSeconds(1.1f);
 
         EntityUid electrode = default;
-        string? firingHand = null;
+        string firingHand = null;
         float capacity = 0;
         var endOfLastFall = TimeSpan.Zero;
         await Server.WaitAssertion(() =>
