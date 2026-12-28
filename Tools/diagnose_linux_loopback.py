@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two fixed, matched public releases. No server, URL or untrusted ref input."""
+"""Two fixed public releases with their launcher-resolved clients. No server, URL or untrusted ref input."""
 import hashlib
 import json
 import os
@@ -16,20 +16,22 @@ import xml.etree.ElementTree as ET
 
 # Sources: Arcane publish #88/#89, each server's build.json, official
 # robust-builds.cdn.spacestation14.com/manifest.json (linux-x64).
+# As of 2026-12-28, the launcher redirects insecure 299.1.1 and 299.3.1
+# to 299.1.4 and 299.3.2 respectively. Pin both advertised and client versions.
 # The old release is no longer listed in the latest Arcane index. Its exact
 # server digest is pinned from the complete ZIP at the original version URL.
 BUILDS = {
     "good88": (
-        "35c1a6864f7e58e74216cc5f4de80551fe092ba5", "299.1.1",
+        "35c1a6864f7e58e74216cc5f4de80551fe092ba5", "299.1.1", "299.1.4",
         "40c46f6e4e66168d6604fe44774afc13e5d813e9b1c1417998ab8e5dad67ca04",
         "d509f3ece4ef2816d189e453428d7da00bd30823c524d23bd53902439fa56f3a",
-        "209ba20948a937edff9c9c98180d25c5493f5c7d78bdc302eaaa89a09d3883a8",
+        "616fd31405b0a645c59e1afe2c33700f9119628164bb0e1f24eee706cf9bc197",
     ),
     "affected89": (
-        "5cdc30837c40b7760e710f1689d8a9603c879bc0", "299.3.1",
+        "5cdc30837c40b7760e710f1689d8a9603c879bc0", "299.3.1", "299.3.2",
         "770fcbeb20e77ef868857671509b9f4d3a0c48070227131415889d90fb3396d8",
         "a00029ba5ac1e6a121da2d3d9101cdf6b7cab84432fa08dcc2ee986bdd7f7b45",
-        "114b49f6ed71e06790a4b44b714495e58b5869a355133791836ea720768c8ccd",
+        "a0b96b5bbe2038148bd26c527d2d1970368d8964ff8529a8265c57b74926281e",
     ),
 }
 
@@ -52,16 +54,16 @@ def download(url, target, digest, max_time=1200):
 
 
 def prepare(key, d):
-    rev, version, server_hash, content_hash, engine_hash = BUILDS[key]
+    rev, version, client_version, server_hash, content_hash, engine_hash = BUILDS[key]
     base = f"https://cdn.arcane-station.ru/fork/arctrauma/version/{rev}/file"
     sources = {
         "server": (f"{base}/SS14.Server_linux-x64.zip", server_hash),
         "content": (f"{base}/SS14.Client.zip", content_hash),
-        "engine": (f"https://robust-builds.cdn.spacestation14.com/builds/{version}/Robust.Client_linux-x64.zip", engine_hash),
+        "engine": (f"https://robust-builds.cdn.spacestation14.com/builds/{client_version}/Robust.Client_linux-x64.zip", engine_hash),
     }
     out = d / "report"
     out.mkdir(parents=True, exist_ok=True)
-    save(out / "inputs.json", {"case": key, "revision": rev, "engineVersion": version, "archives": sources})
+    save(out / "inputs.json", {"case": key, "revision": rev, "engineVersion": version, "clientEngineVersion": client_version, "archives": sources})
     for name, (url, digest) in sources.items():
         dest = d / (name + ".zip")
         download(url, dest, digest, max_time=3600 if name == "content" else 1200)
@@ -80,7 +82,7 @@ def prepare(key, d):
     client = d / "engine"
     deps = json.loads((client / "Robust.Client.deps.json").read_text())
     targets = deps["targets"][deps["runtimeTarget"]["name"]]
-    need(f"Robust.Client/{version}" in targets, "Official engine version mismatch")
+    need(f"Robust.Client/{client_version}" in targets, "Official engine version mismatch")
     missing = {identity: [m for kind in ("runtime", "native") for m in group.get(kind, {})
                           if PurePosixPath(m).name != "_._" and not (client / PurePosixPath(m).name).exists()]
                for identity, group in targets.items()}
@@ -250,7 +252,7 @@ def run(key, d, dotnet):
     need({x[1] for x in socket.if_nameindex()} == {"lo"}, "Refusing to run outside a loopback-only netns")
     need(os.getuid() != 0, "Refusing to run the game as root")
     out = d / "report"
-    rev, version, *_ = BUILDS[key]
+    rev, version, client_version, *_ = BUILDS[key]
     data = d / "state"
     data.mkdir()
     cfg = d / "diag.toml"
@@ -259,7 +261,7 @@ def run(key, d, dotnet):
     commands = ["+cvar net.logging false", "+cvar net.logging true", "+loglevel state Debug",
                 "+dump_netserializer_type_map"]
     command = [dotnet, "exec", "--fx-version", "10.0.16"]
-    result = {"case": key, "status": "incomplete", "phase": "server-startup", "sessions": []}
+    result = {"case": key, "status": "incomplete", "phase": "server-startup", "clientEngineVersion": client_version, "sessions": []}
     traces = []
 
     def pump():
