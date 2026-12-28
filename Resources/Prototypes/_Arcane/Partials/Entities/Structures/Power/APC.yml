@@ -1,0 +1,5 @@
+- type: entity
+  id: BaseAPC
+  components:
+  - type: Apc
+    maxLoad: 50000
