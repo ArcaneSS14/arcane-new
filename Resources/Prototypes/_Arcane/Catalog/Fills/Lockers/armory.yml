@@ -66,8 +66,6 @@
       weight: 25
     - id: WeaponLaserSidearm
       weight: 25
-    - id: WeaponEarthGovLaserPistol
-      weight: 10
     - id: WeaponLaserSvalinn
       weight: 10
     - id: WeaponMakeshiftLaser
@@ -281,12 +279,6 @@
       weight: 15
     - id: CaseSecurityEnergyRifle
       weight: 15
-    - id: WeaponEarthGovLaserCarbine
-      weight: 3
-    - id: WeaponEarthGovLaserRifle
-      weight: 3
-    - id: WeaponEarthGovLaserSniper
-      weight: 3
     - id: WeaponEnergyHyeseong
       weight: 1
 
@@ -355,7 +347,7 @@
       weight: 100
     - !type:NestedSelector
       tableId: FillGunSafeLaserPistolDraw
-      weight: 100
+      weight: 90
     - !type:NestedSelector
       tableId: FillGunSafeSubMachineGunDraw
       weight: 100
@@ -376,7 +368,7 @@
       weight: 100
     - !type:NestedSelector
       tableId: FillGunSafeEnergyWeaponsDraw
-      weight: 100
+      weight: 91
 
 - type: entityTable
   id: FillGunSafeRandomBallistic

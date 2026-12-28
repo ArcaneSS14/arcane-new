@@ -21,6 +21,7 @@ using Content.Shared.Medical.SuitSensors;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Events;
 using Content.Shared.Movement.Systems;
+using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Radio.Components;
 using Content.Shared.Station.Components;
 using Content.Shared.Timing.Systems;
@@ -179,6 +180,17 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
             Assert.That(interaction.UseInHandInteraction(user, button), Is.True);
             Assert.That(localProbe.Channels, Is.EqualTo(new[] { "Security" }));
             Assert.That(distantProbe.Channels, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task HeadOfSecuritySidearmOnlyContainsVP78()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var proto = Server.ResolveDependency<IPrototypeManager>();
+            var loadouts = proto.Index<LoadoutGroupPrototype>("HeadOfSecuritySidearmArcane").Loadouts;
+            Assert.That(loadouts.Select(id => id.Id), Is.EqualTo(new[] { "SecurityGunVP78Arcane" }));
         });
     }
 
