@@ -1,0 +1,23 @@
+- type: entity
+  parent: [ClothingShoesModsuitBase, BaseModsuitPieceSecurity]
+  id: ClothingModsuitBootsBrigMed
+  name: brigmedic modsuit boots
+  description: Reinforced modular boots for moving wounded personnel.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Shoes/Modsuits/brigmed.rsi
+  - type: ClothingSlowOnDamageModifier
+    modifier: 0.5
+  - type: ModifyStandingUpTime
+    multiplier: 0.5
+  - type: Armor
+    traumaDeductions:
+      Dismemberment: 0.1
+      OrganDamage: 0.1
+      BoneDamage: 0.1
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9

@@ -1,0 +1,12 @@
+- type: entity
+  parent: [ClothingHandModsuitBase, BaseModsuitPieceSecurity]
+  id: ClothingModsuitGauntletsBrigMed
+  name: brigmedic modsuit gauntlets
+  description: Modular suit gauntlets for a brigmedic.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Hands/Modsuits/brigmed.rsi
+  - type: Fiber
+    fiberMaterial: fibers-modular
+    fiberColor: fibers-black

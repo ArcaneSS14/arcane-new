@@ -127,7 +127,7 @@
     - id: NitrogenTankFilled
     - id: BoxSyringe
     - id: BoxBodyBag
-    - id: ClothingOuterHardsuitBrigmedic
+    - id: UndeterminedVoidsuitBrigMed # Arcane
     # Arcane-Edit-End
     - id: ClothingUniformJumpskirtOfLife
       prob: 0.1
