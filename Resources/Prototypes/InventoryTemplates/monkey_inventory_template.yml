@@ -41,7 +41,7 @@
     slotFlags: EYES
     stripTime: 3
     uiWindowPos: 0,3
-    strippingWindowPos: 0,0
+    strippingWindowPos: 2,0 # Arcane-Edit: 0,0 > 2,0
     displayName: Eyes
   - name: pocket1
     slotTexture: pocket

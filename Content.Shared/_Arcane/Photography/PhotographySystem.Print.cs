@@ -11,7 +11,7 @@ public sealed partial class PhotographySystem
     /// </summary>
     public EntityUid PrintPhotograph(PhotographPrint print, EntityCoordinates coordinates, EntityUid? recipient)
     {
-        var uid = Spawn(print.Prototype, coordinates);
+        var uid = SpawnAttachedTo(print.Prototype, coordinates);
         var photo = EnsureComp<PhotographComponent>(uid);
         photo.NameText = print.NameText;
         photo.Description = print.Description;

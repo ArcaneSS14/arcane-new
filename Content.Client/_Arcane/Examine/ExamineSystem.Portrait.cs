@@ -16,7 +16,7 @@ public sealed partial class ExamineSystem
 
         // Examine contents are a snapshot. Keep the corresponding front-facing portrait separate from the live sprite.
         ReleaseExaminePortrait();
-        var copy = EntityManager.SpawnEntity(null, MapCoordinates.Nullspace);
+        var copy = EntityManager.Spawn(null, MapCoordinates.Nullspace);
         _examinePortrait = copy;
         var copySprite = EnsureComp<SpriteComponent>(copy);
         _sprite.CopySprite((target, sprite), (copy, copySprite));

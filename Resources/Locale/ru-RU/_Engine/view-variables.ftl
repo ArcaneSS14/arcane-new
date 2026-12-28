@@ -3,10 +3,12 @@
 
 view-variables = Просмотр переменных
 view-variable-instance-entity-server-components-add-component-button-placeholder = Добавить компонент
-view-variable-instance-entity-client-variables-tab-title = Переменные клиента
-view-variable-instance-entity-client-components-tab-title = Компоненты клиента
-view-variable-instance-entity-server-variables-tab-title = Переменные сервера
-view-variable-instance-entity-server-components-tab-title = Компоненты сервера
+# Arcane-Edit-Start: Reduce wrapping of entity VV tabs
+view-variable-instance-entity-client-variables-tab-title = Перем. клиента
+view-variable-instance-entity-client-components-tab-title = Компон. клиента
+view-variable-instance-entity-server-variables-tab-title = Перем. сервера
+view-variable-instance-entity-server-components-tab-title = Компон. сервера
+# Arcane-Edit-End
 view-variable-instance-entity-client-components-search-bar-placeholder = Поиск
 view-variable-instance-entity-server-components-search-bar-placeholder = Поиск
 vv-sound-none = Отсутствует
