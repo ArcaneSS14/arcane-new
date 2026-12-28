@@ -1,3 +1,7 @@
+- type: objectiveIssuer
+  id: CorticalBorer
+  name: objective-issuer-cortical-borer
+
 - type: entity
   parent: BaseObjective
   id: BaseCorticalBorerObjective
@@ -5,7 +9,7 @@
   components:
   - type: Objective
     difficulty: 1
-    issuer: Changeling
+    issuer: CorticalBorer
     icon:
       sprite: _Arcane/Mobs/Aliens/cortical_borer.rsi
       state: cortical_borer
