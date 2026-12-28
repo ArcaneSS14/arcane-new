@@ -48,7 +48,6 @@
     blacklist:
       tags:
       - NukeOpsUplink
-      - LoneOpsUplink # Arcane
 
 - type: listing
   id: TraitorMacroBombImplanter

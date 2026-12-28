@@ -139,7 +139,7 @@
   description: uplink-exploding-syndicate-bomb-fake-desc
   productEntity: SyndicateBombFake
   cost:
-    Telecrystal: 15 # Arcane-Edit: 20 > 15
+    Telecrystal: 20 # Trauma - was 4, 5x
   categories:
   - UplinkDeception
   conditions:

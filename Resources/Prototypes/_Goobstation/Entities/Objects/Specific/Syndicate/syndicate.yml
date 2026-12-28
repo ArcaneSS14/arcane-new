@@ -4,13 +4,13 @@
   parent: BaseUplinkRadio
   # Goobstation - Telecrystal rework
   id: LoneOpsUplink225TC
-  suffix: 350 TC, LoneOps # Arcane-Edit: 225 TC, LoneOps > 350 TC, LoneOps
+  suffix: 225 TC, LoneOps
   components:
   - type: Store
     balance:
-      Telecrystal: 350 # Arcane-Edit: 225 > 350
+      Telecrystal: 225
   - type: Tag
     tags:
     - NukeOpsUplink
     - LoneOpsUplink
-    - NukeOpsCommanderUplink # Arcane-Edit: Disabled > NukeOpsCommanderUplink
+    #- NukeOpsCommanderUplink Trauma - So zed bundle is commander only

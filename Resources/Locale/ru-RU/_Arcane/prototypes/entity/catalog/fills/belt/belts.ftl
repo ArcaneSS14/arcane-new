@@ -5,7 +5,3 @@ ent-ClothingBeltKatanaSheathFilled = { ent-ClothingBeltKatanaSheath }
 ent-ClothingBeltCentCommSheathFilledUP = { ent-ClothingBeltCentCommSheath }
     .suffix = Заполненный
     .desc = { ent-ClothingBeltCentCommSheath.desc }
-
-ent-ClothingBeltSecurityRigGrenadierFilled = { ent-ClothingBeltSecurityRigGrenadier }
-    .suffix = Заполненный
-    .desc = { ent-ClothingBeltSecurityRigGrenadier.desc }
