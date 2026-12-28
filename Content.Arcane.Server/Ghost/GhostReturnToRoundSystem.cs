@@ -87,7 +87,7 @@ public sealed partial class GhostReturnToRoundSystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
-    private void OnObserverRoleAdded(Entity<UnplayedObserverMindComponent> ent, RoleAddedEvent args)
+    private void OnObserverRoleAdded(EntityUid uid, UnplayedObserverMindComponent _, RoleAddedEvent args)
     {
         // The role is already inserted when this event is raised.
         foreach (var role in args.Mind.MindRoleContainer.ContainedEntities)
@@ -95,7 +95,7 @@ public sealed partial class GhostReturnToRoundSystem : EntitySystem
             if (HasComp<ObserverRoleComponent>(role))
                 continue;
 
-            RemComp<UnplayedObserverMindComponent>(ent.Owner);
+            RemComp<UnplayedObserverMindComponent>(uid);
             break;
         }
     }

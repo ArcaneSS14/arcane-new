@@ -90,6 +90,9 @@
 - type: entity
   id: Ointment
   components:
+  - type: Item
+    storedSprite: !Remove
+    storedRotation: 45
   - type: Healing
     damage:
       types:
@@ -119,6 +122,9 @@
 - type: entity
   id: AloeCream
   components:
+  - type: Item
+    sprite: Objects/Specific/Hydroponics/aloe.rsi
+    heldPrefix: produce
   - type: Healing
     damage:
       types:
