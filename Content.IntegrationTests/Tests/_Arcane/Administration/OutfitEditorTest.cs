@@ -145,6 +145,9 @@ public sealed partial class OutfitEditorTest : InteractionTest
                         minds.UnVisit(temporary.Owner);
                     minds.TransferTo(temporary.Owner, null, createGhost: false);
                     minds.SetUserId(temporary.Owner, null);
+                    // The detached body still retains LastMind until it is deleted.
+                    if (SEntMan.TryGetEntity(target, out var body))
+                        SEntMan.DeleteEntity(body);
                     SEntMan.DeleteEntity(temporary.Owner);
                 }
                 if (previousMind is { } original)

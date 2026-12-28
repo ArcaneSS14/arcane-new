@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared.Buckle.Components; // Arcane
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Destructible;
 using Content.Shared.DeviceLinking;
@@ -19,9 +20,11 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components; // Arcane
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
+using Robust.Shared.Timing; // Arcane
 
 namespace Content.Trauma.Shared.Phones.Systems;
 
@@ -43,10 +46,15 @@ public abstract partial class SharedRotaryPhoneSystem : EntitySystem
     [Dependency] private SharedUserInterfaceSystem _uiSystem = default!;
     [Dependency] private SharedJointSystem _joint = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private IGameTiming _timing = default!; // Arcane
 
     public override void Initialize()
     {
         base.Initialize();
+        // Arcane-Start
+        SubscribeLocalEvent<HandsComponent, BuckledEvent>((Entity<HandsComponent> holder, ref BuckledEvent ev) => UpdateHeldCords(holder, ev.Strap));
+        SubscribeLocalEvent<HandsComponent, UnbuckledEvent>((Entity<HandsComponent> holder, ref UnbuckledEvent _) => UpdateHeldCords(holder, null));
+        // Arcane-End
         SubscribeLocalEvent<RotaryPhoneComponent, PhoneRingEvent>(OnRing);
         SubscribeLocalEvent<RotaryPhoneComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<RotaryPhoneComponent, BoundUIClosedEvent>(OnUiClosed);
@@ -62,6 +70,31 @@ public abstract partial class SharedRotaryPhoneSystem : EntitySystem
         SubscribeLocalEvent<RotaryPhoneHolderComponent, EntRemovedFromContainerMessage>(OnPhoneRemoveHolder);
         SubscribeLocalEvent<RotaryPhoneHolderComponent, DestructionEventArgs>(OnDestruction);
     }
+
+    // Arcane-Start
+    private void UpdateHeldCords(Entity<HandsComponent> holder, EntityUid? seat)
+    {
+        foreach (var held in _hands.EnumerateHeld(holder.AsNullable()))
+        {
+            if (HasComp<RotaryPhoneComponent>(held))
+                UpdateCordRelay(held, seat);
+        }
+    }
+
+    private void UpdateCordRelay(EntityUid phone, EntityUid? seat)
+    {
+        if (_timing.ApplyingState || !TryComp<JointComponent>(phone, out var joints) ||
+            !joints.GetJoints.TryGetValue(PhoneJoint, out var cord))
+            return;
+
+        // The driver is parented to the seat, but joint endpoints only follow one relay.
+        if (seat is { } support && support != cord.GetOther(phone) &&
+            TryComp<PhysicsComponent>(support, out var body) && body.CanCollide)
+            _joint.SetRelay(phone, support, joints);
+        else
+            _joint.RefreshRelay(phone, joints);
+    }
+    // Arcane-End
 
     private void OnInsertAttemptContainer(Entity<RotaryPhoneComponent> ent, ref ContainerGettingInsertedAttemptEvent args)
     {
@@ -239,6 +272,12 @@ public abstract partial class SharedRotaryPhoneSystem : EntitySystem
 
     private void OnHangUp(Entity<RotaryPhoneComponent> ent, ref EntGotInsertedIntoContainerMessage args)
     {
+        // Arcane-Start
+        if (TryComp<BuckleComponent>(args.Container.Owner, out var buckle) && buckle.BuckledTo is { } seat &&
+            _hands.TryGetHand(args.Container.Owner, args.Container.ID, out _))
+            UpdateCordRelay(ent, seat);
+        // Arcane-End
+
         if (TryComp<ActorComponent>(args.Container.Owner, out _))
             ent.Comp.ConnectedPlayer = args.Container.Owner;
 
