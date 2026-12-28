@@ -3,6 +3,7 @@ using Content.Arcane.Client.Administration.Outfits;
 using Content.Server.Access.Systems;
 using Content.Shared._Arcane.Administration.Outfits;
 using Content.Shared.Administration;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Clothing.Components;
 using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Hands.EntitySystems;
@@ -206,12 +207,17 @@ public sealed partial class OutfitEditorTest
     {
         const string socksPrototype = "ClothingSocksBee";
         var net = await Spawn("MobHuman", PlayerCoords);
-        EntityUid oldUniform = default, coat = default, hood = default;
-        await CheckOutfit(() =>
+        EntityUid oldUniform = default, stainEntity = default, coat = default, hood = default;
+        await Server.WaitAssertion(() =>
         {
             var target = SEntMan.GetEntity(net);
             var inventory = SEntMan.System<InventorySystem>();
             oldUniform = EquipForOutfitTest(target, "jumpsuit", GrayUniform);
+            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(oldUniform, "stain", out var stain), Is.True);
+            Assert.That(solutions.GetSolutionOwner(stain!.Value), Is.EqualTo(oldUniform));
+            Assert.That(solutions.TryAddReagent(stain.Value, "Blood", 1), Is.True);
+            stainEntity = stain.Value.Owner;
             var oldSocks = EquipForOutfitTest(target, "socks", socksPrototype);
             var shoes = EquipForOutfitTest(target, "shoes", HardBlockingShoes);
             var mask = EquipForOutfitTest(target, "mask", "ClothingMaskGas");
@@ -299,26 +305,13 @@ public sealed partial class OutfitEditorTest
             }
         });
         await RunTicks(15);
-        await CheckOutfit(() =>
+        await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.EntityExists(oldUniform), Is.False);
+            Assert.That(SEntMan.EntityExists(stainEntity), Is.False);
             AssertDroppedNextTo(coat, SEntMan.GetEntity(net));
             Assert.That(SEntMan.GetComponent<ToggleableClothingComponent>(coat).Container?.ContainedEntity, Is.EqualTo(hood));
         });
-
-        async Task CheckOutfit(Action assertion)
-        {
-            try
-            {
-                await Server.WaitAssertion(assertion);
-            }
-            catch (Exception error)
-            {
-                // Preserve the actual failure when a dirty-pair warning is raised during teardown.
-                TestContext.Progress.WriteLine($"Outfit rollback regression failure: {error}");
-                throw;
-            }
-        }
     }
 
     [Test]
@@ -341,7 +334,7 @@ public sealed partial class OutfitEditorTest
             Assert.That(SEntMan.System<Content.Server.Storage.EntitySystems.StorageSystem>()
                 .Insert(previousBag, personal, out _, playSound: false, stackAutomatically: false), Is.True);
             var editor = OpenEditor(net, promote: true);
-            var issued = new List<(string? Id, EntityUid Entity)>();
+            var issued = new List<(string Id, EntityUid Entity)>();
             var gear = Server.ProtoMan.Index(MonkeyGear);
             var shoesSlot = gear.Equipment.Keys.Single(slot => slot.Id == "shoes");
             // Exercise a malformed loadout only here, not in every starting-gear prototype validation.

@@ -1,12 +1,15 @@
 using System.Linq;
 using Content.Server.Clothing.Systems;
 using Content.Shared._Arcane.Administration.Outfits;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Clothing.Components;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Database;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Components;
+using Content.Shared.Item;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Storage;
@@ -291,7 +294,7 @@ public sealed partial class SetOutfitEui
                         itemSlots.TryEject(entity, slot, null, out _);
                 }
             }
-            if (_entities.GetComponent<TransformComponent>(entity).ChildCount == 0)
+            if (CanDiscardShell(entity))
                 _entities.QueueDeleteEntity(entity);
         }
         changed = spawned.Count != 0;
@@ -299,6 +302,22 @@ public sealed partial class SetOutfitEui
             _logs.Add(LogType.AdminCommands, LogImpact.Medium,
                 $"Admin {Player.Name} issued {spawned.Count} items to {_entities.ToPrettyString(target)} ({onFloor} on floor), drop replaced: {dropReplaced}");
         return true;
+
+        bool CanDiscardShell(EntityUid entity)
+        {
+            var children = _entities.GetComponent<TransformComponent>(entity).ChildEnumerator;
+            while (children.MoveNext(out var child))
+            {
+                // A garment's own stain solution is part of the garment, even when stained.
+                // Keep actual items, attachments, and anything with contents of its own.
+                if (!_entities.TryGetComponent<SolutionComponent>(child, out var solution) ||
+                    _entities.System<SharedSolutionContainerSystem>().GetSolutionOwner((child, solution)) != entity ||
+                    _entities.HasComponent<ItemComponent>(child) || IsProtected(child) ||
+                    _entities.GetComponent<TransformComponent>(child).ChildCount != 0)
+                    return false;
+            }
+            return true;
+        }
 
         int Depth((string Slot, bool Hand) key) => key.Hand ? depths.Count : depths[key.Slot];
 
