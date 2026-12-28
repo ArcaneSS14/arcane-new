@@ -41,14 +41,15 @@
   components:
   - type: Storage
     grid:
-    - 0,0,0,0
-    - 0,1,1,1
-    - 3,0,5,1
+    - 0,0,1,0
+    - 0,1,0,1
+    - 3,0,6,1
   - type: StorageFill
     contents:
     - id: WeaponGaussgunPistol
     - id: MagazineGaussgunImprov
       amount: 2
+    - id: MagazineBoxGaussgunBullet
     - id: PowerCellSmall
 
 # Revolver
