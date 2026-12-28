@@ -37,7 +37,3 @@
   - !Remove type: ContainerContainer
   - !Remove type: GenericVisualizer
   - !Remove type: EmpResistance
-
-- type: entity
-  id: WeaponEnergyCrossbow
-  description: A small, quiet Syndicate crossbow that regenerates its shocking bolts.

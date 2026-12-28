@@ -88,6 +88,7 @@
   # Arcane-Start
   - MedicalGloves
   - SecurityMelee
+  - BrigmedicStunWeaponArcane
   # Arcane-End
 
 - type: roleLoadout

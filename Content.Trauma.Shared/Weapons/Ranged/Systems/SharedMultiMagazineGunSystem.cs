@@ -198,7 +198,7 @@ public abstract partial class SharedMultiMagazineGunSystem : EntitySystem
             if (magEnt is not { } uid)
                 continue;
 
-            magLoaded |= ent.Comp.Slots[slot] is null;
+            magLoaded |= ent.Comp1.Slots[slot] is null;
             if (!_appearanceQuery.TryComp(uid, out var magAppearance))
                 continue;
 

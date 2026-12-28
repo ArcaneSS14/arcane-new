@@ -778,6 +778,7 @@
   - DetectiveEnvirogloves
   - DetectiveGloves
   - ExclusiveItems # Trauma
+  - SecurityStunWeaponArcane # Arcane
 
 - type: roleLoadout
   id: JobSecurityCadet
@@ -803,6 +804,7 @@
   - SecurityCadetEnvirosuit
   - SecurityCadetEnvirogloves
   - ExclusiveItems # Trauma
+  - SecurityStunWeaponArcane # Arcane
 
 # Wildcards
 - type: roleLoadout

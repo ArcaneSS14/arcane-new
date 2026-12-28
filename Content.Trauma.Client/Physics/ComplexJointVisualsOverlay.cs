@@ -2,8 +2,8 @@
 
 using Content.Trauma.Shared.Physics.ComplexJoint;
 using Robust.Shared.Enums;
-using Robust.Shared.Map; // Arcane
 using Robust.Shared.Timing;
+using Robust.Shared.Map; // Arcane
 
 namespace Content.Trauma.Client.Physics;
 

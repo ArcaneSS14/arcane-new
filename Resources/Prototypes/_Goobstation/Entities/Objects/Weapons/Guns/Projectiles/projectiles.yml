@@ -31,6 +31,11 @@
     radius: 2
     color: purple
     energy: 1
+  # Arcane-Start
+  - type: Tracer
+    color: "#e610f6"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   id: BulletPlasmaCutterStrong
@@ -64,6 +69,7 @@
         # Arcane-Edit-End
       armorPenetration: 0.4 # Arcane-Edit: 0.5 > 0.4
     penetrationThreshold: 50
+  - type: BulletHoleGenerator # Arcane
 
 - type: entity
   categories: [ HideSpawnMenu ]
@@ -225,6 +231,7 @@
     proto: BulletLaserHeavyStructural
     count: 6
     spread: 30
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   parent: BasicHitscan
@@ -267,6 +274,10 @@
     layers:
     - state: ice
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#00ffff"
+  # Arcane-End
 
 - type: entity
   id: BulletTemperatureHot
@@ -290,6 +301,10 @@
     layers:
     - state: hellfire
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff1141"
+  # Arcane-End
 
 - type: entity
   name: disabler bolt
@@ -340,6 +355,10 @@
     soundHit:
       path: /Audio/Weapons/egloves.ogg # Arcane-Edit
     forceSound: true
+  # Arcane-Start
+  - type: Tracer
+    color: "#54f8fe"
+  # Arcane-End
 
 - type: entity
   name: disabler bolt
