@@ -51,6 +51,8 @@
     sprite: _Arcane/Objects/Weapons/Guns/SMG/p90.rsi
   - type: Item
     sprite: _Arcane/Objects/Weapons/Guns/SMG/p90.rsi
+    shape:
+    - 0,0,3,1
   - type: GunWieldBonus
     minAngle: -10
     maxAngle: -10
@@ -207,6 +209,8 @@
     sprite: _Arcane/Objects/Weapons/Guns/SMG/vector/tiny.rsi
   - type: Item
     sprite: _Arcane/Objects/Weapons/Guns/SMG/vector/tiny.rsi
+    shape:
+    - 0,0,3,1
   - type: GunWieldBonus
     minAngle: -20
     maxAngle: -20

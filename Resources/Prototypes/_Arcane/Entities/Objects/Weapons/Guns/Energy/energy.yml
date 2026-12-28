@@ -837,7 +837,13 @@
     magSteps: 4
     zeroVisible: true
     chargeVisualMaxStep: 3
-  - type: UnpoweredFlashlight
+  - type: HandheldLight
+    wattage: 0.1
+    showChargeStatus: false
+    turnOnSound:
+      path: /Audio/Items/flashlight_pda.ogg
+    turnOffSound:
+      path: /Audio/Items/flashlight_pda.ogg
   - type: PointLight
     enabled: false
     lightMask: ConeSingle
@@ -847,7 +853,7 @@
     color: "#99ccff"
   - type: GenericVisualizer
     visuals:
-      enum.UnpoweredFlashlightVisuals.LightOn:
+      enum.ToggleableVisuals.Enabled:
         light-on:
           True: { visible: true }
           False: { visible: false }
