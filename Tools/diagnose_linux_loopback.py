@@ -43,10 +43,10 @@ def save(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
 
 
-def download(url, target, digest):
+def download(url, target, digest, max_time=1200):
     sp.run(["curl", "--fail", "--silent", "--show-error", "--location",
             "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "20",
-            "--max-time", "1200", "--retry", "1", "--retry-max-time", "90", "--output", str(target), url], check=True)
+            "--max-time", str(max_time), "--retry", "1", "--retry-max-time", "90", "--output", str(target), url], check=True)
     with target.open("rb") as f:
         need(hashlib.file_digest(f, "sha256").hexdigest() == digest, f"Bad SHA-256: {target.name}")
 
@@ -64,7 +64,7 @@ def prepare(key, d):
     save(out / "inputs.json", {"case": key, "revision": rev, "engineVersion": version, "archives": sources})
     for name, (url, digest) in sources.items():
         dest = d / (name + ".zip")
-        download(url, dest, digest)
+        download(url, dest, digest, max_time=3600 if name == "content" else 1200)
         if name != "content":
             with zipfile.ZipFile(dest) as z:
                 z.extractall(d / name)  # Only the immutable archives with pinned digests above.
