@@ -81,7 +81,7 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
             Assert.That(languages.CanSpeak(borg, coreLanguage), Is.False);
             Assert.That(knowledge.GetContainer(borg)?.Comp.Container, Is.Not.Null);
             Assert.That(SEntMan.HasComponent<KnowledgeContainerComponent>(board), Is.False);
-            Assert.That(knowledge.GetKnowledge(borg, shootingSkill)?.Comp.EquipmentLevel ?? 0, Is.Zero);
+            Assert.That(knowledge.GetKnowledge(target: borg, shootingSkill)?.Comp.EquipmentLevel ?? 0, Is.Zero);
 
             // External grants, including one overlapping the chassis grant, must survive the return.
             languages.AddLanguage(borg, externalLanguage);
@@ -112,7 +112,7 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
             Assert.That(languages.CanSpeak(borg, crewLanguage) || languages.CanUnderstand(borg, crewLanguage), Is.False);
             Assert.That(languages.CanSpeak(borg, externalLanguage) && languages.CanUnderstand(borg, externalLanguage), Is.True);
             Assert.That(languages.CanSpeak(borg, externalCrewLanguage) && languages.CanUnderstand(borg, externalCrewLanguage), Is.True);
-            Assert.That(knowledge.GetKnowledge(borg, shootingSkill)?.Comp.EquipmentLevel ?? 0, Is.Zero);
+            Assert.That(knowledge.GetKnowledge(target: borg, shootingSkill)?.Comp.EquipmentLevel ?? 0, Is.Zero);
             Assert.That(languages.CanSpeak(brain, coreLanguage), Is.True);
             Assert.That(radio.Channels, Is.EquivalentTo(channels));
             Assert.That(SEntMan.GetComponent<StationAiCoreComponent>(core).Remote, Is.True);
