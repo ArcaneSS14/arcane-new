@@ -25,6 +25,7 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Configuration;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.Arcane.Client.Administration.Outfits;
 
@@ -70,7 +71,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     private sealed record OutfitClipboard(string? Preset, OutfitItemSelection[] Items, bool Special, OutfitPdaCard? Card, OutfitJobEffect[] Effects);
     private StartingGearPrototype? _preset;
     private SlotDefinition[] _definitions = [];
-    private ILookup<string, OutfitHandSlot> _wornHands = null!;
+    private readonly Dictionary<string, List<OutfitHandSlot>> _wornHands = new();
     private bool _pending;
     private bool _updatingList;
     private bool _partialRefreshPending;
@@ -202,8 +203,12 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         else
             _definitions = [];
 
-        _wornHands = state.Hands.Where(hand => hand.EquipmentProvided)
-            .ToLookup(hand => OutfitItemRules.TryParseEquipmentHand(hand.Id, out var slot, out _) ? slot : string.Empty);
+        _wornHands.Clear();
+        foreach (var hand in state.Hands)
+        {
+            if (hand.EquipmentProvided && OutfitItemRules.TryParseEquipmentHand(hand.Id, out var slot, out _))
+                _wornHands.GetOrNew(slot).Add(hand);
+        }
         _slotItems.Clear();
         _original.Clear();
         var chameleons = _entities.System<SharedChameleonClothingSystem>();
@@ -571,8 +576,12 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             if (replacement == null)
             {
                 // A worn item's live hands can differ from its prototype.
-                foreach (var hand in _wornHands[id])
-                    yield return hand;
+                if (_wornHands.TryGetValue(id, out var hands))
+                {
+                    foreach (var hand in hands)
+                        yield return hand;
+                }
+
                 continue;
             }
 

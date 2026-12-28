@@ -8,6 +8,7 @@ using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Interaction.Components;
+using Content.Shared.Roles;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Containers;
@@ -40,7 +41,6 @@ public sealed partial class OutfitEditorTest
           inhand: [LuxuryPen, LuxuryPen, LuxuryPen, LuxuryPen]
           storage:
             back: [PenHop]
-            shoes: [Paper]
         """;
 
     [Test]
@@ -206,7 +206,7 @@ public sealed partial class OutfitEditorTest
         const string socksPrototype = "ClothingSocksBee";
         var net = await Spawn("MobHuman", PlayerCoords);
         EntityUid oldUniform = default, coat = default, hood = default;
-        await Server.WaitAssertion(() =>
+        await CheckOutfit(() =>
         {
             var target = SEntMan.GetEntity(net);
             var inventory = SEntMan.System<InventorySystem>();
@@ -298,12 +298,26 @@ public sealed partial class OutfitEditorTest
             }
         });
         await RunTicks(15);
-        await Server.WaitAssertion(() =>
+        await CheckOutfit(() =>
         {
             Assert.That(SEntMan.EntityExists(oldUniform), Is.False);
             AssertDroppedNextTo(coat, SEntMan.GetEntity(net));
             Assert.That(SEntMan.GetComponent<ToggleableClothingComponent>(coat).Container?.ContainedEntity, Is.EqualTo(hood));
         });
+
+        async Task CheckOutfit(Action assertion)
+        {
+            try
+            {
+                await Server.WaitAssertion(assertion);
+            }
+            catch (Exception error)
+            {
+                // Preserve the actual failure when a dirty-pair warning is raised during teardown.
+                TestContext.Progress.WriteLine($"Outfit rollback regression failure: {error}");
+                throw;
+            }
+        }
     }
 
     [Test]
@@ -327,6 +341,10 @@ public sealed partial class OutfitEditorTest
                 .Insert(previousBag, personal, out _, playSound: false, stackAutomatically: false), Is.True);
             var editor = OpenEditor(net, promote: true);
             var issued = new List<(string? Id, EntityUid Entity)>();
+            var gear = Server.ProtoMan.Index<StartingGearPrototype>("OutfitEditorTestMonkeyGear");
+            var shoesSlot = gear.Equipment.Keys.Single(slot => slot.Id == "shoes");
+            // Exercise a malformed loadout only here, not in every starting-gear prototype validation.
+            gear.Storage.Add(shoesSlot, ["Paper"]);
             void Count(Entity<MetaDataComponent> ent) => issued.Add((ent.Comp.EntityPrototype?.ID, ent.Owner));
             SEntMan.EntityInitialized += Count;
             try
@@ -346,6 +364,7 @@ public sealed partial class OutfitEditorTest
             finally
             {
                 SEntMan.EntityInitialized -= Count;
+                gear.Storage.Remove(shoesSlot);
             }
             Assert.That(editor.IsShutDown, Is.True);
             Assert.That(inventory.TryGetSlotEntity(target, "head", out var hat), Is.True);
