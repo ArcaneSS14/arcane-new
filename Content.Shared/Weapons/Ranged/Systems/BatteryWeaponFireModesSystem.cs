@@ -112,9 +112,15 @@ public sealed partial class BatteryWeaponFireModesSystem : EntitySystem
     private void OnModeState(Entity<BatteryWeaponFireModesComponent> ent, ref AfterAutoHandleStateEvent args)
     {
         var index = ent.Comp.CurrentFireMode;
-        if (index >= 0 && index < ent.Comp.FireModes.Count &&
-            ent.Comp.FireModes[index].HeldPrefix is { } prefix &&
-            TryComp<WieldableComponent>(ent, out var wieldable))
+        if (index < 0 || index >= ent.Comp.FireModes.Count)
+            return;
+
+        var mode = ent.Comp.FireModes[index];
+        // The provider networks fire cost, but resolves its projectile from the selected mode.
+        if (TryComp<BatteryAmmoProviderComponent>(ent, out var provider))
+            provider.Prototype = mode.Prototype;
+
+        if (mode.HeldPrefix is { } prefix && TryComp<WieldableComponent>(ent, out var wieldable))
             wieldable.OldInhandPrefix = prefix;
     }
 

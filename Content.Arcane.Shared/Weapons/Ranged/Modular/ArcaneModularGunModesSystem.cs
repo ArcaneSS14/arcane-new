@@ -12,9 +12,7 @@ using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Wieldable.Components;
 using Content.Trauma.Common.Weapons.AmmoSelector;
-using Robust.Shared.GameStates;
 using Robust.Shared.Network;
-using Robust.Shared.Prototypes;
 
 namespace Content.Arcane.Shared.Weapons.Ranged.Modular;
 
@@ -27,7 +25,6 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
     [Dependency] private UseDelaySystem _delay = default!;
     [Dependency] private RifleScopeSystem _scope = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
-    [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private INetManager _net = default!;
 
     public override void Initialize()
@@ -38,7 +35,7 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
         SubscribeLocalEvent<ArcaneModularGunModesComponent, ShotAttemptedEvent>(OnShoot);
         SubscribeLocalEvent<ArcaneModularGunModesComponent, AttemptMeleeEvent>(OnMelee);
         SubscribeLocalEvent<ArcaneModularGunModesComponent, GunRefreshModifiersEvent>(OnRefreshModifiers);
-        SubscribeLocalEvent<AmmoSelectorComponent, AfterAutoHandleStateEvent>(OnSelectorState);
+        SubscribeLocalEvent<ArcaneModularGunModesComponent, AmmoModeStateAppliedEvent>(OnModeStateApplied);
     }
 
     private void OnChanging(Entity<ArcaneModularGunModesComponent> ent, ref AmmoModeChangingEvent args)
@@ -67,7 +64,6 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
             gun.SelectedMode = mode.FireMode;
             DirtyField(ent.Owner, gun, nameof(GunComponent.AvailableModes));
             DirtyField(ent.Owner, gun, nameof(GunComponent.SelectedMode));
-            DirtyField(ent.Owner, gun, nameof(GunComponent.FireRate));
 
             if (gun.UseKey == mode.BlockShooting)
             {
@@ -192,25 +188,10 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
         args.ProjectileSpeed *= mode.ProjectileSpeedMultiplier;
     }
 
-    // AmmoSelector networks only the selected ID. Restore non-networked provider
-    // and gun base fields on state application without replaying switch effects.
-    private void OnSelectorState(Entity<AmmoSelectorComponent> ent, ref AfterAutoHandleStateEvent args)
+    private void OnModeStateApplied(Entity<ArcaneModularGunModesComponent> ent, ref AmmoModeStateAppliedEvent args)
     {
-        if (!TryComp<ArcaneModularGunModesComponent>(ent, out var modular) ||
-            ent.Comp.CurrentlySelected is not { } selected ||
-            !_prototypes.TryIndex(selected, out var proto))
-            return;
-
-        if (TryComp<BatteryAmmoProviderComponent>(ent, out var battery))
-            battery.Prototype = proto.ProtoId;
-
-        if (modular.TryGetMode(ent.Comp, out var mode) &&
+        if (ent.Comp.Modes.TryGetValue(args.Selected, out var mode) &&
             TryComp<WieldableComponent>(ent, out var wieldable))
             wieldable.OldInhandPrefix = mode.Prefix;
-
-        if (!TryComp<GunComponent>(ent, out var gun))
-            return;
-        if ((proto.Flags & SelectableAmmoFlags.ChangeWeaponFireSound) != 0)
-            _gun.SetSoundGunshot(gun, proto.SoundGunshot);
     }
 }
