@@ -1,3 +1,4 @@
+using Robust.Shared.Audio;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Arcane.Shared.Weapons.Ranged;
@@ -17,6 +18,11 @@ public sealed partial class LinkedStaminaGunComponent : Component
     [DataField] public EntProtoId HoldStatus = "LinkedElectrodeHold";
     [DataField(required: true)] public SpriteSpecifier Wire = default!;
     [DataField] public SpriteSpecifier? EnergizedWire;
+    [DataField] public SoundSpecifier? ShockSound;
+    [DataField] public TimeSpan RetractDuration = TimeSpan.FromSeconds(0.3);
+    [DataField] public SpriteSpecifier? RetractTip;
+    [DataField] public Color RetractTipColor = Color.White;
+    [DataField] public EntProtoId? MissEffect;
 
     // Replicated only so a client does not predict another shot while the lead is out.
     [DataField, AutoNetworkedField] public EntityUid? Electrode;
@@ -29,6 +35,7 @@ public sealed partial class LinkedElectrodeComponent : Component
     [DataField] public EntityUid? Gun;
     [DataField] public EntityUid? User;
     [DataField] public EntityUid? Target;
+    public EntityUid? ShockAudio;
     [DataField] public EntProtoId? AppliedSlow;
     [DataField] public EntProtoId? AppliedHold;
     [DataField] public bool DroppedTarget;

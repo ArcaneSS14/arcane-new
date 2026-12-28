@@ -1,12 +1,17 @@
 using System.Linq;
 using System.Numerics;
+using Content.Arcane.Shared.Sprinting;
 using Content.Arcane.Shared.Weapons.Ranged;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Trauma.Shared.Physics.ComplexJoint;
+using Robust.Client.GameObjects;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -25,6 +30,7 @@ public sealed class LinkedStaminaGunTest : InteractionTest
         await Pair.RunSeconds(1.1f);
 
         EntityUid electrode = default;
+        EntityUid shockAudio = default;
         string firingHand = null;
         float capacity = 0;
         var endOfLastFall = TimeSpan.Zero;
@@ -44,6 +50,7 @@ public sealed class LinkedStaminaGunTest : InteractionTest
             var link = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
             Assert.That(link.Electrode, Is.Not.Null);
             electrode = link.Electrode!.Value;
+            Assert.That(SEntMan.GetComponent<LinkedElectrodeComponent>(electrode).ShockAudio, Is.Null);
         });
 
         // A real server projectile must reach the adjacent body (do not inject the hit event).
@@ -51,7 +58,11 @@ public sealed class LinkedStaminaGunTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             var link = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
-            Assert.That(SEntMan.GetComponent<LinkedElectrodeComponent>(electrode).Target, Is.EqualTo(victim));
+            var contact = SEntMan.GetComponent<LinkedElectrodeComponent>(electrode);
+            Assert.That(contact.Target, Is.EqualTo(victim));
+            Assert.That(contact.ShockAudio, Is.Not.Null);
+            shockAudio = contact.ShockAudio!.Value;
+            Assert.That(SEntMan.Deleted(shockAudio), Is.False);
             Assert.That(SEntMan.System<StatusEffectsSystem>().HasStatusEffect(victim, link.SlowStatus), Is.True);
             Assert.That(SEntMan.System<SharedStaminaSystem>().GetStaminaDamage(victim), Is.Zero);
             var other = HandSys.EnumerateHands(SPlayer).First(hand => hand != firingHand);
@@ -66,6 +77,7 @@ public sealed class LinkedStaminaGunTest : InteractionTest
                 Is.EqualTo(capacity * 0.875f).Within(0.01f));
             Assert.That(SEntMan.System<SharedStaminaSystem>().GetStaminaDamage(victim), Is.GreaterThan(0));
             Assert.That(SEntMan.HasComponent<KnockedDownComponent>(victim), Is.False);
+            Assert.That(SEntMan.GetComponent<LinkedElectrodeComponent>(electrode).ShockAudio, Is.EqualTo(shockAudio));
         });
 
         await Pair.RunSeconds(1.6f);
@@ -83,6 +95,7 @@ public sealed class LinkedStaminaGunTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.Deleted(electrode), Is.True);
+            Assert.That(SEntMan.Deleted(shockAudio), Is.True);
             var link = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
             Assert.That(SEntMan.System<StatusEffectsSystem>().HasStatusEffect(victim, link.SlowStatus), Is.False);
             Assert.That(SEntMan.GetComponent<KnockedDownComponent>(victim).NextUpdate, Is.EqualTo(endOfLastFall));
@@ -99,6 +112,7 @@ public sealed class LinkedStaminaGunTest : InteractionTest
             await SetTile(Plating, SEntMan.GetNetCoordinates(origin.Offset(new Vector2(x, 0))), MapData.Grid);
 
         EntityUid victim = default;
+        EntityUid shockAudio = default;
         var gun = ToServer(await PlaceInHands("WeaponTaser"));
         await SetCombatMode(true);
         await Pair.RunSeconds(1.1f);
@@ -113,13 +127,17 @@ public sealed class LinkedStaminaGunTest : InteractionTest
         {
             var active = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
             Assert.That(active.Electrode, Is.Not.Null);
-            Assert.That(SEntMan.GetComponent<LinkedElectrodeComponent>(active.Electrode!.Value).Target, Is.EqualTo(victim));
+            var contact = SEntMan.GetComponent<LinkedElectrodeComponent>(active.Electrode!.Value);
+            Assert.That(contact.Target, Is.EqualTo(victim));
+            Assert.That(contact.ShockAudio, Is.Not.Null);
+            shockAudio = contact.ShockAudio!.Value;
             SEntMan.SpawnEntity("WallSolid", origin.Offset(new Vector2(1, 0)));
         });
         await Pair.RunSeconds(0.62f);
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode, Is.Null);
+            Assert.That(SEntMan.Deleted(shockAudio), Is.True);
             Assert.That(SEntMan.System<SharedStaminaSystem>().GetStaminaDamage(victim), Is.Zero);
             Assert.That(SEntMan.System<SharedBatterySystem>().GetCharge(gun).Charge, Is.EqualTo(450f));
         });
@@ -165,6 +183,148 @@ public sealed class LinkedStaminaGunTest : InteractionTest
             Assert.That(SEntMan.Deleted(electrode), Is.True);
             Assert.That(SEntMan.System<SharedStaminaSystem>().GetStaminaDamage(victim), Is.Zero);
             Assert.That(SEntMan.System<SharedBatterySystem>().GetCharge(gun).Charge, Is.EqualTo(450f));
+        });
+    }
+
+    [Test]
+    public async Task MissRetractionDoesNotKeepTheProjectileOrSpendCharge()
+    {
+        await AddAtmosphere();
+        await AddGravity();
+        var origin = SEntMan.GetCoordinates(PlayerCoords);
+        for (var x = 1; x <= 8; x++)
+            await SetTile(Plating, SEntMan.GetNetCoordinates(origin.Offset(new Vector2(x, 0))), MapData.Grid);
+
+        var gunNet = await PlaceInHands("WeaponTaser");
+        var gun = ToServer(gunNet);
+        await SetCombatMode(true);
+        await Pair.RunSeconds(1.1f);
+
+        EntityUid electrode = default;
+        float expectedAfterShot = 0f;
+        float flightTime = 0f;
+        float tick = 0f;
+        float retractTime = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            var settings = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
+            Assert.That(settings.Wire, Is.TypeOf<SpriteSpecifier.Rsi>());
+            Assert.That(((SpriteSpecifier.Rsi) settings.Wire).RsiPath.ToString(),
+                Does.StartWith("/"));
+            var gunComp = SEntMan.GetComponent<GunComponent>(gun);
+            expectedAfterShot = SEntMan.System<SharedBatterySystem>().GetCharge(gun).Charge -
+                SEntMan.GetComponent<BatteryAmmoProviderComponent>(gun).FireCost;
+            tick = (float) Server.Timing.TickPeriod.TotalSeconds;
+            flightTime = settings.Range / gunComp.ProjectileSpeedModified + tick;
+            retractTime = (float) settings.RetractDuration.TotalSeconds;
+            Assert.That(SGun.AttemptShoot(SPlayer, (gun, SEntMan.GetComponent<GunComponent>(gun)),
+                origin.Offset(new Vector2(8, 0))), Is.True);
+            electrode = settings.Electrode!.Value;
+            var beams = SEntMan.GetComponent<ComplexJointVisualsComponent>(gun);
+            Assert.That(beams.Data[SEntMan.GetNetEntity(electrode)].RetractFrom, Is.Null);
+        });
+
+        var flightCheck = Math.Min(0.1f, flightTime * 0.4f);
+        await Pair.RunSeconds(flightCheck);
+        await Client.WaitAssertion(() =>
+        {
+            var beams = CEntMan.GetComponent<ComplexJointVisualsComponent>(ToClient(gunNet));
+            var wire = beams.Data.Values.Single();
+            Assert.That(wire.RetractFrom, Is.Null);
+            Assert.That(CEntMan.System<SpriteSystem>().GetFrame(wire.Sprite, TimeSpan.Zero), Is.Not.Null);
+        });
+
+        await Pair.RunSeconds(flightTime + 4 * tick - flightCheck);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.Deleted(electrode), Is.True);
+            Assert.That(SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode, Is.Null);
+            var beams = SEntMan.GetComponent<ComplexJointVisualsComponent>(gun);
+            Assert.That(beams.Data, Has.Count.EqualTo(1));
+            var retract = beams.Data[SEntMan.GetNetEntity(gun)];
+            Assert.That(retract.RetractFrom, Is.Not.Null);
+            Assert.That(retract.ShouldCollide, Is.False);
+            Assert.That(SEntMan.System<SharedBatterySystem>().GetCharge(gun).Charge, Is.EqualTo(expectedAfterShot).Within(0.01f));
+        });
+
+        await Client.WaitAssertion(() =>
+        {
+            var beams = CEntMan.GetComponent<ComplexJointVisualsComponent>(ToClient(gunNet));
+            var retract = beams.Data[gunNet];
+            Assert.That(retract.RetractFrom, Is.Not.Null);
+            Assert.That(retract.RetractTip, Is.Not.Null);
+            Assert.That(CEntMan.System<SpriteSystem>().GetFrame(retract.RetractTip!, TimeSpan.Zero), Is.Not.Null);
+        });
+
+        await Pair.RunSeconds(retractTime + 0.4f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<ComplexJointVisualsComponent>(gun), Is.False);
+            Assert.That(SEntMan.System<SharedBatterySystem>().GetCharge(gun).Charge, Is.EqualTo(expectedAfterShot).Within(0.01f));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task LinkedSlowdownStopsOnlyNonImmuneTargetsFromSprinting(bool immune)
+    {
+        await AddAtmosphere();
+        await AddGravity();
+        var victim = ToServer(await SpawnTarget("MobHuman"));
+        var gunNet = await PlaceInHands("WeaponTaser");
+        var gun = ToServer(gunNet);
+        await SetCombatMode(true);
+        await Pair.RunSeconds(1.1f);
+
+        await Server.WaitAssertion(() =>
+        {
+            if (immune)
+                SEntMan.EnsureComponent<StaminaResistanceComponent>(victim).DamageCoefficient = 0f;
+            var sprinter = SEntMan.GetComponent<SprinterComponent>(victim);
+            sprinter.TimeBetweenSprints = TimeSpan.Zero;
+            SEntMan.System<SharedSprintingSystem>().ToggleSprint(victim, sprinter, true);
+            Assert.That(sprinter.IsSprinting, Is.True);
+
+            Assert.That(SGun.AttemptShoot(SPlayer, (gun, SEntMan.GetComponent<GunComponent>(gun)),
+                SEntMan.GetCoordinates(TargetCoords)), Is.True);
+        });
+
+        await Pair.RunSeconds(0.16f);
+        await Client.WaitAssertion(() =>
+        {
+            var beams = CEntMan.GetComponent<ComplexJointVisualsComponent>(ToClient(gunNet));
+            var wire = beams.Data.Values.Single();
+            Assert.That(wire.RetractFrom, Is.Null);
+            var settings = CEntMan.GetComponent<LinkedStaminaGunComponent>(ToClient(gunNet));
+            var expected = (SpriteSpecifier.Rsi) (settings.EnergizedWire ?? settings.Wire);
+            var actual = (SpriteSpecifier.Rsi) wire.Sprite;
+            Assert.That(actual.RsiPath, Is.EqualTo(expected.RsiPath));
+            Assert.That(actual.RsiState, Is.EqualTo(expected.RsiState));
+            Assert.That(actual.RsiPath.ToString(), Does.StartWith("/"));
+            Assert.That(CEntMan.System<SpriteSystem>().GetFrame(wire.Sprite, TimeSpan.Zero), Is.Not.Null);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var sprint = SEntMan.System<SharedSprintingSystem>();
+            var sprinter = SEntMan.GetComponent<SprinterComponent>(victim);
+            Assert.That(sprinter.IsSprinting, Is.EqualTo(immune));
+            sprint.ToggleSprint(victim, sprinter, true);
+            Assert.That(sprinter.IsSprinting, Is.EqualTo(immune));
+
+            var owner = SEntMan.GetComponent<SprinterComponent>(SPlayer);
+            sprint.ToggleSprint(SPlayer, owner, true);
+            Assert.That(owner.IsSprinting, Is.True);
+            sprint.ToggleSprint(SPlayer, owner, false);
+            Assert.That(HandSys.TryUseItemInHand(SPlayer), Is.True);
+        });
+
+        await Pair.RunSeconds(0.12f);
+        await Server.WaitAssertion(() =>
+        {
+            var sprinter = SEntMan.GetComponent<SprinterComponent>(victim);
+            SEntMan.System<SharedSprintingSystem>().ToggleSprint(victim, sprinter, true);
+            Assert.That(sprinter.IsSprinting, Is.True);
         });
     }
 

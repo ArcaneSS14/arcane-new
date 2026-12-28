@@ -15,6 +15,7 @@ using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Standing;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
 using Content.Shared.Zombies;
 using Robust.Shared.Audio.Systems;
@@ -43,6 +44,7 @@ namespace Content.Arcane.Shared.Sprinting
         [Dependency] private DamageableSystem _damageable = default!;
         [Dependency] private IConfigurationManager _cfg = default!;
         [Dependency] private SharedGunSystem _gun = default!;
+        [Dependency] private StatusEffectsSystem _status = default!;
 
         protected bool SprintEnabled;
 
@@ -184,6 +186,19 @@ namespace Content.Arcane.Shared.Sprinting
 
         private bool CanSprint(EntityUid uid, SprinterComponent component)
         {
+            if (_status.TryEffectsWithComp<SprintBlockStatusEffectComponent>(uid, out var effects))
+            {
+                foreach (var effect in effects)
+                {
+                    if (effect.Comp2.StartEffectTime > _timing.CurTime ||
+                        effect.Comp2.EndEffectTime is { } end && end <= _timing.CurTime)
+                        continue;
+
+                    _popupSystem.PopupClient(Loc.GetString("sprint-disabled"), uid, uid, PopupType.Medium);
+                    return false;
+                }
+            }
+
             // Awaiting on a wizden PR that refactors gravity from whatever the fuck this is.
             if (_gravity.IsWeightless(uid))
             {
@@ -243,6 +258,14 @@ namespace Content.Arcane.Shared.Sprinting
         #endregion
 
         #region Misc.Handlers
+
+        [SubscribeLocalEvent]
+        private void OnSprintBlockApplied(Entity<SprintBlockStatusEffectComponent> ent, ref StatusEffectAppliedEvent args)
+        {
+            if (!_timing.ApplyingState && TryComp<SprinterComponent>(args.Target, out var sprinter))
+                ToggleSprint(args.Target, sprinter, false);
+        }
+
         [SubscribeLocalEvent]
         private void OnBeforeStaminaDamage(EntityUid uid, SprinterComponent component, ref BeforeStaminaDamageEvent args)
         {

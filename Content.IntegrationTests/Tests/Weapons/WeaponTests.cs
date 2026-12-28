@@ -12,8 +12,10 @@ using System.Linq;
 using System.Numerics;
 using Content.Client.Items;
 using Content.Client.Weapons.Ranged.Components;
+using Content.Client.Weapons.Ranged.Systems;
 using Content.Shared.CCVar;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.PowerCell.Components;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Trauma.Shared.Executions;
@@ -217,6 +219,59 @@ public sealed class WeaponTests : InteractionTest
 
         static IEnumerable<Control> Descendants(Control control)
             => control.Children.SelectMany(child => Descendants(child).Prepend(child));
+    }
+
+    [Test]
+    public async Task CoilgunMagazineVisualFollowsMagazineNotCell()
+    {
+        var weapon = await Spawn("WeaponGaussgun");
+        var magazine = await Spawn("MagazineGaussgun");
+        var cell = await Spawn("PowerCellSmall");
+
+        var cellSlot = string.Empty;
+        await Server.WaitAssertion(() =>
+            cellSlot = SEntMan.GetComponent<PowerCellSlotComponent>(ToServer(weapon)).CellSlotId);
+
+        await AssertState(false, false);
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(
+                ToServer(weapon), cellSlot, ToServer(cell), null), Is.True));
+        await AssertState(false, true);
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(
+                ToServer(weapon), SharedGunSystem.MagazineSlot, ToServer(magazine), null), Is.True));
+        await AssertState(true, true);
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(
+                ToServer(weapon), cellSlot, null, out _), Is.True));
+        await AssertState(true, false);
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(
+                ToServer(weapon), SharedGunSystem.MagazineSlot, null, out _), Is.True));
+        await AssertState(false, false);
+
+        async Task AssertState(bool magLoaded, bool cellLoaded)
+        {
+            await RunUntilSynced();
+            await Client.WaitAssertion(() =>
+            {
+                var uid = ToClient(weapon);
+                var appearance = CEntMan.System<SharedAppearanceSystem>();
+                Assert.That(appearance.TryGetData<bool>(uid, AmmoVisuals.MagLoaded, out var visible), Is.True);
+                Assert.That(visible, Is.EqualTo(magLoaded));
+
+                var message = new ItemStatusCollectMessage();
+                CEntMan.EventBus.RaiseLocalEvent(uid, message, true);
+                var control = CEntMan.GetComponent<AmmoCounterComponent>(uid).Control;
+                Assert.That(control, Is.TypeOf<BoxContainer>());
+                Assert.That(control!.Children.OfType<GunSystem.DefaultStatusControl>().Single().Visible, Is.EqualTo(magLoaded));
+                Assert.That(control.Children.OfType<GunSystem.BoxesStatusControl>().Single().Visible, Is.EqualTo(cellLoaded));
+            });
+        }
     }
 
     [Test]
