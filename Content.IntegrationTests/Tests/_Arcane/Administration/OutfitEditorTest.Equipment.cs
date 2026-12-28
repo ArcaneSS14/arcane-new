@@ -22,7 +22,6 @@ public sealed partial class OutfitEditorTest
     private const string GrayUniform = "ClothingUniformJumpsuitColorGrey";
     private const string BlueUniform = "ClothingUniformJumpsuitColorBlue";
     private const string HardBlockingShoes = "OutfitEditorTestHardBlockingShoes";
-    private static readonly ProtoId<StartingGearPrototype> MonkeyGear = "OutfitEditorTestMonkeyGear";
 
     [TestPrototypes]
     private const string HardBlockingShoesPrototype = """
@@ -335,7 +334,8 @@ public sealed partial class OutfitEditorTest
                 .Insert(previousBag, personal, out _, playSound: false, stackAutomatically: false), Is.True);
             var editor = OpenEditor(net, promote: true);
             var issued = new List<(string Id, EntityUid Entity)>();
-            var gear = Server.ProtoMan.Index(MonkeyGear);
+            ProtoId<StartingGearPrototype> monkeyGear = "OutfitEditorTestMonkeyGear";
+            var gear = Server.ProtoMan.Index(monkeyGear);
             var shoesSlot = gear.Equipment.Keys.Single(slot => slot.Id == "shoes");
             // Exercise a malformed loadout only here, not in every starting-gear prototype validation.
             gear.Storage.Add(shoesSlot, ["Paper"]);
@@ -345,7 +345,7 @@ public sealed partial class OutfitEditorTest
             {
                 var card = editor.InspectPdaCard(target, "PassengerPDA", worn: false);
                 Assert.That(card, Is.Not.Null);
-                var preset = new OutfitEditorMessage.Preset(MonkeyGear.Id, false,
+                var preset = new OutfitEditorMessage.Preset(monkeyGear.Id, false,
                     [new("back", "ClothingBackpackSatchel", false)], card! with { UseCharacterName = false, FullName = "Issued PDA" });
                 // A protected old item is a hard rejection, even if other valid items would have landed on the floor.
                 SEntMan.EnsureComponent<UnremoveableComponent>(previousBag);
