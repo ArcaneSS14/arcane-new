@@ -217,16 +217,16 @@
   - type: Speech
     speechVerb: Felinid
     speechSounds: Alto
-    allowedEmotes: [ Trill ]
+    allowedEmotes:
+    - Trill
   - type: Vocal
-    emoteSounds: MaleFelinid
+    emoteSounds: MaleTajaran
   - type: Tag
     tags:
     - CanPilot
     - FootstepSound
     - DoorBumpOpener
     - AnomalyHost
-    - FelinidEmotes
     - TajaranEmotes
   - type: NoShoesSilentFootsteps
 

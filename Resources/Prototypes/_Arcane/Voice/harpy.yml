@@ -29,7 +29,7 @@
     Chirp:
       path: /Audio/_Arcane/Voice/Harpy/chirp1.ogg
     Trill:
-      collection: Resomi_Trill
+      collection: ResomiTrill # Arcane: Trill > ResomiTrill
     Warble:
       collection: Warble
     Wurble:
@@ -58,7 +58,7 @@
     Chirp:
       path: /Audio/_Arcane/Voice/Harpy/chirp1.ogg
     Trill:
-      collection: Resomi_Trill
+      collection: ResomiTrill # Arcane: Trill > ResomiTrill
     Warble:
       collection: Warble
     Wurble:
