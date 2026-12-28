@@ -250,3 +250,6 @@
 
 - type: Tag
   id: TajaranEmotes
+
+- type: Tag
+  id: FoodTinMRE

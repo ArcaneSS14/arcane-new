@@ -15,9 +15,9 @@ Treat `Content.Arcane.*` projects and verified `_Arcane` resource paths as owner
 
 Do not add `// Arcane`, `// Arcane-Edit`, `# Arcane`, `# Arcane-Edit`, or equivalent Arcane markers inside owner-local paths. These markers are only for Arcane changes to inherited files outside Arcane-owned paths.
 
-That includes `Content.Trauma.*`, `Resources/_Trauma/**`, and `*.Trauma.cs` partials. They are owner-local for us, but they are also upstream surface for everyone syncing TraumaStation, so an Arcane change in them is marked with an Arcane marker rather than left bare. Check the current files for established marker patterns.
+Inherited paths—including `Content.Trauma.*`, `Resources/_Trauma/**`, `*.Trauma.cs` partials, other fork paths, and vanilla root paths—are upstream conflict surface, not Arcane owner-local paths, so an Arcane change in them must carry an Arcane marker.
 
-When a line we change carries an upstream marker such as `# Trauma - was 1800`, the resolved line becomes ours and carries `# Arcane-Edit: 1800 > 3000`. Leaving the upstream marker on our line would claim someone else's authorship and hide our divergence from the next sync. Upstream markers on lines we did not touch stay as they are.
+When a line we change carries an upstream marker (for example `cost: 3000 # Trauma - was 1800` changed to `6000`), the resolved line becomes ours and records the replaced current value on the left (`cost: 6000 # Arcane-Edit: 3000 > 6000`). Leaving the upstream marker on our line would claim someone else's authorship and hide our divergence from the next sync. Upstream markers on lines we did not touch stay as they are.
 
 When an inherited file must change, mark the smallest changed block according to `.agents/rules/arcane-edit-markers.md`. Never put a bare `-Start` or `-End` on a line instead of a pair, and do not comment out active code merely to mark a large change.
 
@@ -41,17 +41,17 @@ A matching namespace, extension method, or partial declaration does not make Arc
 
 ## Localization structure
 
-New Arcane player-visible text requires `en-US`. Add or update `ru-RU` only when the user explicitly requests Russian localization.
+New Arcane player-visible text requires `en-US`, plus CI-required nonblank `ru-RU` `name`/`description` entries for new or newly named/described concrete `entity` prototypes (see `.agents/rules/content-and-localization.md`). Add or update other `ru-RU` entries only when the user explicitly requests Russian localization.
 
-Keep `en-US` as the structural source of truth. Do not mirror English additions, removals, renames, moves, or reordering into Russian automatically.
+Keep `en-US` as the structural source of truth. Do not mirror unrelated English additions, removals, renames, moves, or reordering into Russian automatically.
 
-When Russian localization is requested, place entries consistently with the existing English structure.
+When Russian localization is in scope, place entries consistently with the existing English structure and source YAML family.
 
-Before selecting a file, inspect only the affected English owner file and search exact and competing keys. Inspect Russian files only when Russian localization is explicitly requested or the reported issue is Russian-specific.
+Before selecting a file, inspect only the affected English owner file and search exact and competing keys. Inspect Russian files only when Russian is explicitly requested, required for concrete entity prototypes, or the reported issue is Russian-specific.
 
-The established module-local locale namespace directory is `_arcane`. Do not create `arcane` or derive a new hierarchy from the module name.
+The established module-local locale namespace directory is `_Arcane` (exact casing matters on Linux CI). Do not create `arcane`, `_arcane`, or derive a new hierarchy from the module name.
 
-Preserve exact paths, underscores, casing, attributes, variables, selectors, and ordering. When Russian is requested, use natural wording and do not use `THE(...)` wrappers.
+Preserve exact paths, underscores, casing, attributes, variables, selectors, and ordering. When Russian is in scope, use natural wording and do not use `THE(...)` wrappers.
 
 ## Existing infrastructure
 
@@ -61,8 +61,8 @@ Do not create a separate Arcane integration-test project or duplicate test fixtu
 
 ## Current source map
 
-The Arcane runtime projects are currently small: Shared contains Arcane CVars, Server contains map tile variant normalization, and Common/Client currently contain their entry points. Treat this as a snapshot of C# source, not proof that Arcane has no resource-driven content. See the linked project guides and [`CATALOG.md`](../CATALOG.md) for current file locations, build dependencies, and resource ownership.
+Inspect the actual `Content.Arcane.*` `.csproj` files, `Resources/**/_Arcane/**`, and [`CATALOG.md`](../CATALOG.md) for current file locations, build dependencies, and resource ownership rather than relying on a static file count.
 
 ## Verification
 
-Use the existing Arcane project build and integration-test commands from current workflows. When prototypes, locale, maps, or structured resources change, also run the Release build and YAML linter from root guidance.
+Follow `.agents/rules/verification.md` and `.agents/skills/tests-authoring/SKILL.md`: run the smallest affected project build and targeted validator/test for changed behavior; do not run `dotnet restore`, full Release builds, or the global YAML linter by default for local edits.

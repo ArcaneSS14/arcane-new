@@ -20,7 +20,7 @@ Record source repository, base/head commit, root PR, follow-ups, reverts/restora
 - A proven TraumaStation addition follows the corresponding Trauma-owned/vanilla sync path; an implementation restored after a Trauma-side deletion/revert belongs in Arcane-owned paths. Keep inherited integration minimal and Arcane-marked.
 - Do not add a project reference merely to compile. Respect dependency direction: Common does not depend on Arcane Shared, Server, or Client.
 - Source markers never travel. Mark inherited destination changes only with Arcane markers; never use `Trauma - `, `<Trauma>`, or `Goobstation-`.
-- English localization is structurally required; add Russian only on explicit request, preserving keys, attributes, variables, selectors, paths, and order. Do not create new build/test infrastructure without a separate reason.
+- English localization is structurally required; add Russian on explicit request or for CI-required concrete `entity` prototypes (`.agents/rules/content-and-localization.md`), preserving keys, attributes, variables, selectors, paths, and order. Do not create new build/test infrastructure without a separate reason.
 
 ### Source ledger
 
@@ -42,7 +42,7 @@ Choose destination by Arcane/Trauma ownership and provenance, not convenience. I
 ## Антипаттерны
 
 - Do not copy a broken historical snapshot, a source API/path/field/prototype parent/marker/locale layout, or a whole independent feature family without verification.
-- Do not restore Trauma-removed content into a Trauma-owned path, add Russian automatically, or hide an inherited integration diff.
+- Do not restore Trauma-removed content into a Trauma-owned path, add unrelated Russian automatically, or hide an inherited integration diff.
 - Do not create duplicate test/build infrastructure or use foreign markers.
 
 ## Проверка

@@ -13,9 +13,8 @@ The form depends on whether the lines are new or changed, counted per contiguous
 | exactly one line added | inline `Arcane` | trailing on the added line, no `-Start` / `-End` |
 | two or more lines added | `Arcane-Start` / `Arcane-End` | wraps the added lines |
 | exactly one line changed | inline `Arcane-Edit` | trailing on the changed line |
-| two or more lines changed, up to 5 | `Arcane-Edit-Start` / `Arcane-Edit-End` | wraps the changed lines |
-| more than 5 lines changed | `Arcane-Edit-Start` / `Arcane-Edit-End` | wraps the changed lines; keep active code and data active |
-| inherited C# block removed | [Deleted C# blocks](#deleted-c-blocks) | retain disabled only when there is no replacement at that site |
+| two or more lines changed | `Arcane-Edit-Start` / `Arcane-Edit-End` | wraps the changed lines; keep active code and data active |
+| inherited C# block removed or moved | [Deleted C# blocks](#deleted-c-blocks) | retain disabled only when there is no replacement at that site |
 
 The single-line case is the common one, because most changes touch one line. A single added line gets a bare trailing `Arcane`, never `Arcane-Start`:
 
@@ -40,14 +39,14 @@ Added and modified never share a marker. A block that contains both a new line a
 ```
 C#:    // Arcane
 C#:    // Arcane-Edit: <old> > <new>
+C#:    // Arcane-Start[: <reason>]  ...  // Arcane-End
+C#:    // Arcane-Edit-Start[: <reason>]  ...  // Arcane-Edit-End
 YAML:  # Arcane
 YAML:  # Arcane-Edit: <old> > <new>
-YAML:  # Arcane-Start
-YAML:  # Arcane-Start: <reason>
-YAML:  # Arcane-End
-YAML:  # Arcane-Edit-Start
-YAML:  # Arcane-Edit-Start: <reason>
-YAML:  # Arcane-Edit-End
+YAML:  # Arcane-Start[: <reason>]  ...  # Arcane-End
+YAML:  # Arcane-Edit-Start[: <reason>]  ...  # Arcane-Edit-End
+XML:   <!-- Arcane --> | <!-- Arcane-Edit: <old> > <new> -->  (XAML/csproj/props; never embed `--`)
+XML:   <!-- Arcane-Start[: <reason>] --> ... <!-- Arcane-End -->  (or Arcane-Edit-Start / Arcane-Edit-End)
 ```
 
 Inline `Arcane` and inline `Arcane-Edit` mark exactly one line, trailing on that line. Two or more lines in one run require a `-Start` / `-End` pair. A bare `-Start` never appears as a trailing marker.
@@ -56,7 +55,7 @@ Either `-Start` takes an optional `<reason>` suffix, and it means the same thing
 
 Use the marker form above consistently in C# and YAML: one added line gets a trailing `Arcane`, multiple added lines get a paired block, one changed line gets a trailing `Arcane-Edit`, and multiple changed lines get a paired edit block. Inside an existing inherited C# `///` XML-doc block, never append `// Arcane...` to a `///` line (it leaks into doc text) and never insert `//` markers mid-block (it splits the XML doc): mark only the changed `///` line(s) with XML comments (`<!-- Arcane -->` or `<!-- Arcane-Edit: <old> > <new> -->` for one line; `/// <!-- Arcane-Start -->` / `/// <!-- Arcane-End -->` or `/// <!-- Arcane-Edit-Start -->` / `/// <!-- Arcane-Edit-End -->` for two or more lines; if a line splits an open XML tag such as `<see`, place the XML comment at the nearest valid XML boundary outside that tag without widening the marked span; never put `--` anywhere inside `<!-- ... -->` or end its text with `-`: if `<old>` or `<new>` contains `--`, paraphrase without `--` or use a paired `/// <!-- Arcane-Edit-Start -->` / `/// <!-- Arcane-Edit-End -->` block), or wrap the `///` block with `// Arcane-Edit-Start` / `// Arcane-Edit-End` only when replacing the entire doc block (never pulling in an unchanged member).
 
-Apply line-count rules only after establishing that the edit is in an existing inherited file; owner-local and new files need no edit markers or whole-file wrappers.
+Apply line-count rules only after establishing that the edit is in an existing inherited file; owner-local and new files need no edit markers or whole-file wrappers, and never put `Arcane-Edit` markers on `copyright`/`license`/`source` entries in `attributions.yml` or `meta.json`. In inherited `.ftl` (Fluent) files, never place trailing `# Arcane...` comments on a value line (Fluent renders them to players as literal text): put `# Arcane` / `# Arcane-Edit` on its own line immediately before the changed entry.
 
 ```csharp
 // two or more changed lines
@@ -117,7 +116,7 @@ This removal pattern is appropriate only when the commented entries are intentio
 
 ## Deleted C# blocks
 
-Keep a removed inherited C# block disabled in place between `/* // Arcane-Edit-Start` and `*/ // Arcane-Edit-End` when there is no replacement at that site. If an active replacement occupies that site, use its normal `Arcane-Edit` form instead of retaining the old block beside it. When the old text contains `*/`, use line comments inside a normal edit pair. Keep replacement code active.
+Keep a removed inherited C# block disabled in place between `/* // Arcane-Edit-Start` and `*/ // Arcane-Edit-End` when there is no replacement at that site. Moving an inherited C# block within a file counts as a removal at the old site (disabled in place) plus a marked addition at the new site. If an active replacement occupies that site, use its normal `Arcane-Edit` form instead of retaining the old block beside it. When the old text contains `*/`, use line comments inside a normal edit pair. Keep replacement code active.
 
 ## Merge adjacent markers
 
@@ -273,10 +272,10 @@ Check the before/after diff, not only the resulting file. For a replacement that
 
 Check, per file:
 
-- each block covers only the corresponding contiguous change, including its deletion boundary
+- each block covers only the corresponding contiguous change, including deleted or moved `(-)` hunks at their old site
 - `-Start` and `-End` counts match
-- no nested `-Start` inside an open `-Start`
-- no `Arcane-Edit` in `Arcane-Start` blocks, or the reverse
+- no empty `-Start` / `-End` pairs, no nested `-Start` inside an open `-Start`, and no Arcane block nested inside another fork's block (such as `<Trauma>`; split sequentially by owner)
+- no `Arcane-Edit` in `Arcane-Start` blocks, or the reverse, and `Arcane` (added) vs `Arcane-Edit` (changed) matches actual `-`/`+` diff lines
 - no adjacent blocks left unmerged when they belong to one run
 - added `using` lines are last in the file's `using` block and marked
 
@@ -356,7 +355,7 @@ An `Arcane-Start` block inside a `_Trauma` file means these entries are Arcane's
 - mark a line that is not actually changed
 - silently repair or normalize a marker in an inherited file as part of unrelated work
 - change an `SPDX` line as incidental marker cleanup; the exact-request exception is defined in root `AGENTS.md`
-- leave an unbalanced `-Start` / `-End`
+- leave an empty, nested, or unbalanced `-Start` / `-End`, or delete/move an inherited block without marking its old site
 - use an Arcane marker to claim a change authored by another fork
 
 Marking a divergence is not an excuse to edit a file. Before marking, check whether the change belongs in an Arcane-owned path at all: `.agents/rules/fork-trajectory-priority.md`.
