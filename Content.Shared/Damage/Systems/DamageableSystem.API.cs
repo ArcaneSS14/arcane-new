@@ -8,6 +8,7 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
 using Robust.Shared.Prototypes;
+using Content.Arcane.Common.Medical.Wounds; // Arcane
 
 namespace Content.Shared.Damage.Systems;
 
@@ -271,11 +272,13 @@ public sealed partial class DamageableSystem
     /// <param name="amount">how much to heal. value has to be negative to heal</param>
     /// <param name="group">from which group to heal. if null, heal from all groups</param>
     /// <param name="origin">who did the healing</param>
+    /// <param name="includeWounds">Include treatable wounds when a medicine selects a damage group.</param> <!-- Arcane -->
     public DamageSpecifier HealEvenly(
         Entity<DamageableComponent?> ent,
         FixedPoint2 amount,
         ProtoId<DamageGroupPrototype>? group = null,
-        EntityUid? origin = null)
+        EntityUid? origin = null, // Arcane-Edit: Last parameter > optional wound selection follows
+        bool includeWounds = false) // Arcane
     {
         var damageChange = new DamageSpecifier();
 
@@ -295,14 +298,22 @@ public sealed partial class DamageableSystem
         {
             foreach (var organ in _body.GetExternalOrgans((ent, body)))
             {
-                damageChange += HealEvenly(organ.Owner, amount, group, origin);
+                damageChange += HealEvenly(organ.Owner, amount, group, origin, includeWounds); // Arcane-Edit: Preserve wound selection on each part
             }
             return damageChange;
         }
         // </Trauma>
 
         // Get our total damage, or heal if we're below a certain amount.
-        if (!TryGetDamageGreaterThan((ent, ent.Comp), -amount, out var damage, group))
+        // Arcane-Start
+        var damage = group is { } id ? GetPositiveDamage((ent, ent.Comp), id) : GetPositiveDamage((ent, ent.Comp));
+        if (includeWounds && group is { } woundGroup && ProtoMan.Resolve(woundGroup, out var groupProto))
+        {
+            var ev = new GetGroupedHealingDamageEvent(groupProto, damage);
+            RaiseLocalEvent(ent, ref ev);
+        }
+        // Arcane-End
+        if (damage.GetTotal() <= -amount) // Arcane-Edit
             return ChangeDamage(ent, -damage, true, false, origin);
 
         // make sure damageChange has the same damage types as damage
