@@ -36,7 +36,7 @@
     state: flare-icon
   protoId: HoshiFlareBolt
   fireCost: 100
-  fireRate: 0.5
+  fireRate: 1
   flags:
   - ChangeWeaponFireCost
   - ChangeWeaponFireRate
@@ -47,7 +47,7 @@
 - type: selectableAmmo
   id: HoshiShotgun
   modeName: ammo-selector-hoshi-shotgun
-  desc: Five short-range plasma bolts in a wide spread.
+  desc: Five plasma bolts in a wide spread.
   icon:
     sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
     state: shot-icon

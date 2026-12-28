@@ -3,6 +3,7 @@ using Content.Arcane.Shared.Weapons.Ranged.Modular;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Clothing.Components;
 using Content.Shared.Item;
+using Content.Shared.Movement.Components;
 using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Timing.Systems;
@@ -41,6 +42,7 @@ public sealed class HyeseongModesTest : InteractionTest
         float wait = 0;
         float maxCharge = 0;
         float partialCharge = 0;
+        float basePvs = 0;
         await Server.WaitAssertion(() =>
         {
             var charge = battery.GetCharge(uid);
@@ -56,10 +58,8 @@ public sealed class HyeseongModesTest : InteractionTest
             Assert.That(info!.Length, Is.GreaterThan(TimeSpan.Zero));
             wait = (float)info.Length.TotalSeconds + 0.1f;
 
-            var denied = new ArcaneAimActionEvent { Performer = SPlayer };
-            SEntMan.EventBus.RaiseLocalEvent(uid, denied);
-            Assert.That(denied.Handled, Is.False);
-            Assert.That(SEntMan.HasComponent<ActiveRifleScopeComponent>(SPlayer), Is.False);
+            Assert.That(SEntMan.HasComponent<ArcaneAimComponent>(uid), Is.False);
+            basePvs = SEntMan.GetComponent<EyeComponent>(SPlayer).PvsScale;
         });
         await RunUntilSynced();
         await Client.WaitAssertion(() => AssertMode(CEntMan, CProtoMan, ToClient(weapon), modes[0], true, partialCharge, maxCharge));
@@ -81,8 +81,9 @@ public sealed class HyeseongModesTest : InteractionTest
                 Assert.That(delay.IsDelayed(uid), Is.True);
                 Assert.That(selector.TrySetProto((uid, component), new ProtoId<SelectableAmmoPrototype>(next.Id)), Is.False);
                 Assert.That(component.CurrentlySelected?.Id, Is.EqualTo(mode.Id));
-                if (mode.Id == "HyeseongDisable")
-                    Assert.That(SEntMan.HasComponent<ActiveRifleScopeComponent>(SPlayer), Is.False);
+                var scopeBonus = mode.Id == "HyeseongMarksman" ? 0.4f : 0f;
+                Assert.That(SEntMan.GetComponent<EyeComponent>(SPlayer).PvsScale,
+                    Is.EqualTo(basePvs + scopeBonus).Within(0.001f));
             });
             await RunUntilSynced();
             await Client.WaitAssertion(() => AssertMode(CEntMan, CProtoMan, ToClient(weapon), mode, true, charge, maxCharge));
@@ -91,11 +92,22 @@ public sealed class HyeseongModesTest : InteractionTest
             {
                 await Server.WaitAssertion(() =>
                 {
-                    var aim = new ArcaneAimActionEvent { Performer = SPlayer };
-                    SEntMan.EventBus.RaiseLocalEvent(uid, aim);
-                    Assert.That(aim.Handled, Is.True);
-                    Assert.That(SEntMan.HasComponent<ActiveRifleScopeComponent>(SPlayer), Is.True);
+                    Assert.That(wieldable.TryUnwield(uid, SPlayer), Is.True);
+                    Assert.That(SEntMan.GetComponent<EyeComponent>(SPlayer).PvsScale, Is.EqualTo(basePvs).Within(0.001f));
                 });
+                await RunUntilSynced();
+                await Client.WaitAssertion(() =>
+                {
+                    var item = ToClient(weapon);
+                    var scope = CEntMan.GetComponent<CursorOffsetRequiresWieldComponent>(item);
+                    Assert.That(CEntMan.System<SharedWieldableSystem>().IsWieldedCursorScopeActive((item, scope)), Is.False);
+                });
+                await Server.WaitAssertion(() =>
+                {
+                    Assert.That(wieldable.TryWield(uid, SPlayer), Is.True);
+                    Assert.That(SEntMan.GetComponent<EyeComponent>(SPlayer).PvsScale, Is.EqualTo(basePvs + 0.4f).Within(0.001f));
+                });
+                await RunSeconds(wait);
             }
         }
 
@@ -224,6 +236,9 @@ public sealed class HyeseongModesTest : InteractionTest
         var provider = entMan.GetComponent<BatteryAmmoProviderComponent>(uid);
         var gun = entMan.GetComponent<GunComponent>(uid);
         Assert.That(selector.CurrentlySelected?.Id, Is.EqualTo(expected.Id));
+        var cursorScope = entMan.GetComponent<CursorOffsetRequiresWieldComponent>(uid);
+        Assert.That(entMan.System<SharedWieldableSystem>().IsWieldedCursorScopeActive((uid, cursorScope)),
+            Is.EqualTo(wielded && expected.Id == "HyeseongMarksman"));
         // Prototype is not auto-networked on the provider; selected mode must restore it on the client.
         Assert.That(provider.Prototype.Id, Is.EqualTo(mode.ProtoId));
         Assert.That(provider.FireCost, Is.EqualTo(mode.FireCost));
