@@ -42,9 +42,13 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         if (!_clientQuery.TryComp(client, out var clientComp))
             return;
 
-        // Arcane-Edit-Start: a device linked to any silo of the pool is disconnected from that silo in one click.
+        // Arcane-Edit-Start: a device is disconnected in one click, but only from a silo of the same pool.
+        // A device linked to a silo on another grid or pool is not this silo's to disconnect.
         if (clientComp.Silo is { } current)
         {
+            if (!IsSamePool(ent, current))
+                return;
+
             if (TryComp<OreSiloComponent>(current, out var currentSilo))
             {
                 currentSilo.Clients.Remove(client);
@@ -167,23 +171,33 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
     {
         _poolSilos.Clear();
 
-        if (!TryComp<MaterialStorageComponent>(silo, out var own) || !_powerReceiver.IsPowered(silo))
+        if (!TryComp<MaterialStorageComponent>(silo, out var own) ||
+            !TryComp<OreSiloComponent>(silo, out var siloComp) ||
+            !_powerReceiver.IsPowered(silo))
             return;
 
         _poolSilos.Add((silo, own));
 
-        var grid = _transform.GetGrid(silo);
-        if (grid == null)
-            return;
-
-        var query = EntityQueryEnumerator<OreSiloComponent, MaterialStorageComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out _, out var storage, out var xform))
+        var query = EntityQueryEnumerator<OreSiloComponent, MaterialStorageComponent>();
+        while (query.MoveNext(out var uid, out _, out var storage))
         {
-            if (uid == silo || xform.GridUid != grid || !_powerReceiver.IsPowered(uid))
+            if (uid == silo || !IsSamePool((silo, siloComp), uid) || !_powerReceiver.IsPowered(uid))
                 continue;
 
             _poolSilos.Add((uid, storage));
         }
+    }
+
+    /// <summary>
+    /// Two silos share a pool when they are on the same non-null grid and have the same <see cref="OreSiloComponent.PoolId"/>.
+    /// </summary>
+    protected bool IsSamePool(Entity<OreSiloComponent> silo, EntityUid other)
+    {
+        if (!TryComp<OreSiloComponent>(other, out var otherComp) || otherComp.PoolId != silo.Comp.PoolId)
+            return false;
+
+        var grid = _transform.GetGrid(silo.Owner);
+        return grid != null && grid == _transform.GetGrid(other);
     }
 
     /// <summary>
