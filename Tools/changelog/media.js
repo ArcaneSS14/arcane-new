@@ -129,7 +129,9 @@ function getMedia(body) {
         }
         if (/^\s*(?::cl:|🆑|\*\*Изменения\*\*)/.test(line)) section = 0;
         if (!section) continue;
-        for (const match of line.matchAll(/https?:\/\/[^\s<>"'`]+/gi)) {
+        // In a linked preview the two destinations are adjacent: [![alt](preview)](full).
+        const separated = line.replace(/\)\]\(/g, ") (");
+        for (const match of separated.matchAll(/https?:\/\/[^\s<>"'`]+/gi)) {
             let candidate = match[0].replace(/&amp;/g, "&").replace(/[.,;!]+$/, "");
             for (const [open, close] of [["(", ")"], ["[", "]"]]) {
                 const excess = candidate.split(close).length - candidate.split(open).length;

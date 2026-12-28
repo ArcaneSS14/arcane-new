@@ -138,7 +138,15 @@ def read_artifact(session, artifact, filename):
         return archive.read(member).decode("utf-8-sig")
 
 
-def restore_receipts(session, api, repository, runs, state, predates_journal=None, after=None):
+def attempt_steps(session, api, repository, run_id, attempt):
+    response = session.get(
+        f"{api}/repos/{repository}/actions/runs/{run_id}/attempts/{attempt}/jobs",
+        params={"per_page": 100}, timeout=30)
+    response.raise_for_status()
+    return (step for job in response.json()["jobs"] for step in job.get("steps", []))
+
+
+def restore_receipts(session, api, repository, runs, state, predates_journal=None, after=None, verified_attempt=None):
     receipts = []
     for run in runs:
         run_artifacts = artifacts(session, api, repository, run["id"])
@@ -147,22 +155,31 @@ def restore_receipts(session, api, repository, runs, state, predates_journal=Non
                 and predates_journal is not None and predates_journal(run)):
             # Legacy runs could send the upstream journal, never the not-yet-existing Arcane CL.
             continue
-        receipts.extend(a for a in saved if after is None or artifact_order(a) > after)
+        for receipt in saved:
+            if verified_attempt and (run["id"], receipt["name"]) == (verified_attempt[0], f"changelog-delivery-{verified_attempt[1]}"):
+                continue
+            if after is None or artifact_order(receipt) > after:
+                receipts.append(receipt)
         latest_attempt = run.get("run_attempt", 1) - (run.get("status") != "completed")
         for attempt in range(1, latest_attempt + 1):
+            if (run["id"], attempt) == verified_attempt:
+                continue
             if any(a["name"] == f"changelog-delivery-{attempt}" for a in saved):
                 continue
-            response = session.get(f"{api}/repos/{repository}/actions/runs/{run['id']}/attempts/{attempt}/jobs", params={"per_page": 100}, timeout=30)
-            response.raise_for_status()
             attempted = any(step["name"] == "Publish changelog (Discord)" and step.get("conclusion") not in (None, "skipped")
                             and (after is None or not step.get("completed_at") or step["completed_at"] >= after[0])
-                            for job in response.json()["jobs"] for step in job.get("steps", []))
+                            for step in attempt_steps(session, api, repository, run["id"], attempt))
             if attempted:
                 raise RuntimeError(f"Run {run['id']} attempt {attempt} attempted Discord delivery but has no receipt; inspect the channel before recovery")
     # Rerunning an old workflow changes run.updated_at, not its old artifact's creation
     # time. Only the latest prepared receipt is authoritative and contains inherited state.
+    restored = False
     for artifact in sorted(receipts, key=artifact_order, reverse=True):
         data = json.loads(read_artifact(session, artifact, "delivery.json"))
-        if data.get("prepared", True):
+        if verified_attempt and data.get("complete"):
+            raise RuntimeError("A newer complete changelog receipt exists; use the automatic or latest verified baseline")
+        if not restored and data.get("prepared", True):
             state.absorb(data)
-            break
+            restored = True
+            if verified_attempt is None:
+                break

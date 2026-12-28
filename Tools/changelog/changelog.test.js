@@ -28,6 +28,12 @@ https://example.org/image.png
 https://example.org/not-media.png`;
     assert.deepEqual(getMedia(body), ["https://example.org/image.png", "https://example.org/video.mp4"]);
     assert.deepEqual(getMedia(null), []);
+    const preview = "https://example.org/image(1).png";
+    const full = "https://example.org/full(1).png";
+    assert.deepEqual(getMedia(`## Медиа\n[![до](${preview})](${full})\n[![повтор](${full})](${full})`), [preview, full]);
+    for (const target of ["/assets/full.png", "", "  "])
+        assert.deepEqual(getMedia(`## Media\n[![Preview](${preview})](${target})`), [preview]);
+    assert.deepEqual(getMedia(`## Media\n[![Preview](${preview})](  ${full})`), [preview, full]);
 });
 
 test("merged PR becomes one Arcane entry with media; replay and null body are harmless", async () => {

@@ -86,13 +86,50 @@ class DiscordChangelogTest(unittest.TestCase):
             self.assertLessEqual(sum(text_length(c.get("content", "")) for c in card["components"][0]["components"]), 4000)
 
     def test_failed_and_foreign_branch_runs_are_not_publication_baselines(self):
-        current = {"id": 9, "created_at": "2026-11-04", "head_branch": "master", "workflow_url": "https://api.github.com/workflows/1"}
+        current = {"id": 9, "created_at": "2026-11-04", "head_branch": "master", "workflow_url": "https://api.github.com/workflows/1", "repository": {"id": 7}}
         def run(id, conclusion="success", branch="master"):
-            return {"id": id, "status": "completed", "conclusion": conclusion, "head_branch": branch, "created_at": f"2026-11-0{id}"}
+            return {"id": id, "status": "completed", "conclusion": conclusion, "head_branch": branch, "created_at": f"2026-11-0{id}",
+                    "workflow_url": current["workflow_url"], "event": "workflow_dispatch", "head_repository": {"id": 7}}
         session = Mock()
-        session.get.side_effect = [response(data={"workflow_runs": [run(3, "failure"), run(2, branch="testing")]}, links={"next": {"url": "https://api.github.com/page2"}}),
+        session.get.side_effect = [response(data={"workflow_runs": [run(3, "failure"), run(2, branch="testing"),
+                                  {**run(4), "event": "pull_request"}, {**run(5), "head_repository": {"id": 8}}]}, links={"next": {"url": "https://api.github.com/page2"}}),
             response(data={"workflow_runs": [run(1)]})]
         self.assertEqual([run["id"] for run in publisher.get_past_runs(session, current)], [1])
+
+    @patch.dict(os.environ, {"GITHUB_SHA": "release"})
+    def test_recovery_requires_the_verified_run_attempt_and_immutable_snapshot(self):
+        current = {"repository": {"id": 7}, "head_branch": "master", "workflow_url": "wf"}
+        run = {"id": 8, "run_attempt": 2, "head_sha": "release", "status": "completed", "event": "workflow_dispatch",
+               "head_branch": "master", "workflow_url": "wf", "head_repository": {"id": 7}}
+        artifact = {"name": "published-changelog-1", "id": 81}
+        for change, saved, published, expected in (
+                ({}, [artifact], True, (8, 81)), ({"head_sha": "other"}, [artifact], True, None),
+                ({"head_branch": "other"}, [artifact], True, None), ({"workflow_url": "other"}, [artifact], True, None),
+                ({"event": "pull_request"}, [artifact], True, None), ({"head_repository": {"id": 9}}, [artifact], True, None),
+                ({}, [artifact], False, None), ({}, [{**artifact, "expired": True}], True, None),
+                ({}, [{**artifact, "name": "published-changelog-2"}], True, None)):
+            with self.subTest(change=change, saved=saved, published=published), \
+                 patch.object(publisher, "get_current_run", return_value={**run, **change}), \
+                 patch.object(publisher, "has_published_version", return_value=published) as proof, \
+                 patch.object(publisher, "artifacts", return_value=saved):
+                if expected:
+                    self.assertEqual(publisher.release_source(Mock(), "arcane/new", current, "8/1"), expected)
+                    self.assertEqual(proof.call_args.args[2]["run_attempt"], 1)
+                else:
+                    with self.assertRaises((ValueError, RuntimeError)):
+                        publisher.release_source(Mock(), "arcane/new", current, "8/1")
+
+    @patch.dict(os.environ, {"GITHUB_RUN_ATTEMPT": "2", "GITHUB_REPOSITORY": "arcane/new", "GITHUB_RUN_ID": "8"})
+    def test_server_update_ping_is_not_blindly_replayed_on_a_changelog_retry(self):
+        with patch.object(publisher, "github_session", return_value=MagicMock()):
+            for outcome, expected in (("skipped", False), ("success", True), ("failure", None)):
+                with self.subTest(outcome=outcome), patch.object(publisher, "attempt_steps", return_value=[
+                        {"name": "Notify Discord about server update", "conclusion": outcome}]):
+                    if expected is None:
+                        with self.assertRaisesRegex(RuntimeError, "uncertain"):
+                            publisher.previous_update_notice()
+                    else:
+                        self.assertEqual(publisher.previous_update_notice(), expected)
 
     def test_journal_absent_before_migration_has_no_entries(self):
         session = Mock()
@@ -203,8 +240,9 @@ class DiscordChangelogTest(unittest.TestCase):
             publisher.diff_changelog(previous, {"Entries": [entry()]})
 
     def test_old_run_rerun_uses_current_attempt_time_for_baseline(self):
-        current = {"id": 1, "created_at": "2026-10-01", "run_started_at": "2026-11-04", "head_branch": "master", "workflow_url": "https://api.github.com/workflows/1"}
-        previous = {"id": 2, "created_at": "2026-11-02", "updated_at": "2026-11-03", "status": "completed", "conclusion": "success", "head_branch": "master"}
+        current = {"id": 1, "created_at": "2026-10-01", "run_started_at": "2026-11-04", "head_branch": "master", "workflow_url": "https://api.github.com/workflows/1", "repository": {"id": 7}}
+        previous = {"id": 2, "created_at": "2026-11-02", "updated_at": "2026-11-03", "status": "completed", "conclusion": "success", "head_branch": "master",
+                    "event": "workflow_dispatch", "head_repository": {"id": 7}, "workflow_url": current["workflow_url"]}
         session = Mock()
         session.get.return_value = response(data={"workflow_runs": [previous]})
         self.assertEqual([run["id"] for run in publisher.get_past_runs(session, current)], [2])
@@ -281,29 +319,67 @@ class DiscordChangelogTest(unittest.TestCase):
 
     @patch.dict(os.environ, {"GITHUB_REPOSITORY": "ArcaneSS14/arcane-new", "GITHUB_RUN_ID": "3", "GITHUB_TOKEN": "test", "CHANGELOG_BASE_RUN_ID": "1"}, clear=True)
     def test_manual_baseline_skips_unreadable_baseline_receipt_but_checks_newer_runs(self):
-        current = {"id": 3, "created_at": "2026-12-27", "head_branch": "master", "workflow_url": "wf", "status": "in_progress"}
-        newer = {"id": 2, "created_at": "2026-12-26", "head_branch": "master", "workflow_url": "wf", "status": "completed"}
-        baseline = {"id": 1, "created_at": "2026-12-25", "head_branch": "master", "workflow_url": "wf", "status": "completed"}
-        saved = [{"name": "changelog-delivery-1", "expired": True}, {"name": "published-changelog-1"}]
-        state = DeliveryState("unused.json")
-        def read(session, artifact, name):
-            if name == "delivery.json":
-                raise RuntimeError("Expired receipt")
-            return "Entries: []"
-        with patch.object(publisher, "get_current_run", side_effect=[current, baseline]), \
-             patch.object(publisher, "get_past_runs", return_value=[newer, baseline]), \
-             patch.object(publisher, "artifacts", return_value=saved), \
-             patch.object(publisher, "read_artifact", side_effect=read), \
-             patch.object(publisher, "has_published_version", return_value=True) as deployed, \
-             patch.object(publisher, "restore_receipts") as restore:
-            self.assertEqual(publisher.get_last_changelog(state), "Entries: []")
-            deployed.assert_called_once()
-            self.assertEqual(restore.call_args.args[3], [newer])
+        current = {"id": 4, "created_at": "2026-12-27", "head_branch": "master", "workflow_url": "wf", "status": "in_progress", "repository": {"id": 7}}
+        newer = {"id": 2, "created_at": "2026-12-26T09:00:00Z", "updated_at": "2026-12-26T10:00:00Z", "status": "completed"}
+        later = {**newer, "id": 3, "updated_at": "2026-12-26T11:00:00Z"}
+        baseline = {"id": 1, "created_at": "2026-12-25T01:00:00Z", "updated_at": "2026-12-26T20:00:00Z",
+                    "head_branch": "master", "workflow_url": "wf", "status": "completed",
+                    "event": "workflow_dispatch", "head_repository": {"id": 7}, "run_attempt": 2}
+        first_receipt = {"id": 11, "name": "changelog-delivery-1", "created_at": "2026-12-25T02:00:00Z", "expired": True}
+        snapshot = {"id": 10, "name": "published-changelog-1", "created_at": "2026-12-25T01:30:00Z"}
+        second = {"id": 21, "name": "changelog-delivery-1", "created_at": "2026-12-26T09:30:00Z"}
+        third = {"id": 31, "name": "changelog-delivery-1", "created_at": "2026-12-26T10:30:00Z"}
+        same_run_retry = {"id": 12, "name": "changelog-delivery-2", "created_at": "2026-12-26T19:30:00Z"}
+        for saved_baseline, retry_receipt, later_complete, missing_attempt_time in (
+                (True, False, False, False), (False, False, False, False),
+                (True, True, False, False), (True, False, True, False), (True, True, True, False),
+                (False, False, False, True)):
+            with self.subTest(saved_baseline=saved_baseline, retry_receipt=retry_receipt, later_complete=later_complete,
+                              missing_attempt_time=missing_attempt_time):
+                state = DeliveryState("unused.json")
+                saved = {1: [snapshot] + ([first_receipt] if saved_baseline else []) + ([same_run_retry] if retry_receipt else []),
+                         2: [second], 3: [third] if later_complete else []}
+                def list_artifacts(session, api, repo, id):
+                    return saved[id]
+                def read(session, artifact, name):
+                    if name == "ArcaneChangelog.yml":
+                        self.assertEqual(artifact["id"], 10)
+                        return "Entries: []"
+                    self.assertNotEqual(artifact["id"], 11, "The verified expired baseline receipt must not be opened")
+                    if artifact["id"] == 21:
+                        return json.dumps({"prepared": True, "complete": later_complete, "confirmed": ["X"], "pending": [] if later_complete else ["Y"]})
+                    if artifact["id"] == 31:
+                        return json.dumps({"prepared": True, "complete": True, "confirmed": ["Z"]})
+                    return json.dumps({"prepared": True, "confirmed": ["X", "Y"], "pending": ["Z"]})
+                def steps(session, api, repo, run_id, attempt):
+                    if run_id == 1 and attempt == 1:
+                        return [{"name": "Publish version", "conclusion": "success"},
+                                {"name": "Publish changelog (Discord)", "conclusion": "success",
+                                 "completed_at": None if missing_attempt_time else "2026-12-25T01:59:00Z"}]
+                    # Rerunning the publication fails (e.g. 409); its latest timestamp must not move A/1.
+                    return [{"name": "Publish version", "conclusion": "failure"},
+                            {"name": "Publish changelog (Discord)", "conclusion": "skipped"}]
+                with patch.object(publisher, "get_current_run", side_effect=[current, baseline]), \
+                     patch.object(publisher, "get_past_runs", return_value=[newer, baseline, *([later] if later_complete else [])]), \
+                     patch.object(publisher, "artifacts", side_effect=list_artifacts), \
+                     patch.object(delivery, "artifacts", side_effect=list_artifacts), \
+                     patch.object(publisher, "read_artifact", side_effect=read), \
+                     patch.object(delivery, "read_artifact", side_effect=read), \
+                     patch.object(publisher, "attempt_steps", side_effect=steps), \
+                     patch.object(delivery, "attempt_steps", side_effect=steps):
+                    if later_complete or missing_attempt_time:
+                        with self.assertRaisesRegex(RuntimeError, "newer complete" if later_complete else "completion time"):
+                            publisher.get_last_changelog(state)
+                    else:
+                        self.assertEqual(publisher.get_last_changelog(state), "Entries: []")
+                        self.assertEqual(state.confirmed, {"X", "Y"} if retry_receipt else {"X"})
+                        self.assertEqual(state.pending, {"Z"} if retry_receipt else {"Y"})
 
     @patch.dict(os.environ, {"GITHUB_REPOSITORY": "ArcaneSS14/arcane-new", "GITHUB_RUN_ID": "2", "GITHUB_TOKEN": "test", "CHANGELOG_BASE_RUN_ID": "1"}, clear=True)
     def test_manual_baseline_requires_successful_publish_version(self):
-        current = {"id": 2, "created_at": "2026-12-27", "head_branch": "master", "workflow_url": "wf", "status": "in_progress"}
-        baseline = {"id": 1, "created_at": "2026-12-26", "head_branch": "master", "workflow_url": "wf", "status": "completed"}
+        current = {"id": 2, "created_at": "2026-12-27", "head_branch": "master", "workflow_url": "wf", "status": "in_progress", "repository": {"id": 7}}
+        baseline = {"id": 1, "created_at": "2026-12-26", "head_branch": "master", "workflow_url": "wf", "status": "completed",
+                    "event": "workflow_dispatch", "head_repository": {"id": 7}}
         with patch.object(publisher, "get_current_run", side_effect=[current, baseline]), \
              patch.object(publisher, "get_past_runs", return_value=[baseline]), \
              patch.object(publisher, "has_published_version", return_value=False), \

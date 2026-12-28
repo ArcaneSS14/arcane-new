@@ -21,7 +21,7 @@ import time
 import re
 import subprocess
 from changelog.discord import render_entry, link_fallback
-from changelog.delivery import DeliveryState, RejectedDelivery, artifact_order, artifacts, read_artifact, restore_receipts
+from changelog.delivery import DeliveryState, RejectedDelivery, artifact_order, artifacts, attempt_steps, read_artifact, restore_receipts
 # Arcane-End
 
 DEBUG = os.environ.get("SS14_CHANGELOG_DEBUG", "").lower() in {"1", "true", "yes"}
@@ -38,8 +38,16 @@ ChangelogEntry = dict[str, Any]
 
 def main():
     # Arcane-Start
+    if "--release-source" in sys.argv:
+        with github_session() as session:
+            repo = os.environ["GITHUB_REPOSITORY"]
+            current = get_current_run(session, repo, os.environ["GITHUB_RUN_ID"])
+            run_id, artifact_id = release_source(session, repo, current, os.environ["CHANGELOG_SOURCE"])
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            print(f"run={run_id}\nsnapshot={artifact_id}", file=output)
+        return
     if "--publish-notification" in sys.argv:
-        if DISCORD_WEBHOOK_URL:
+        if DISCORD_WEBHOOK_URL and not previous_update_notice():
             send_publish_notification()
         return
 
@@ -120,7 +128,7 @@ def get_past_runs(sess: requests.Session, current_run: Any, include_failed: bool
             # Arcane-Edit-Start: select the same publication branch, including failed deliveries when requested.
             if (run["id"] == current_run["id"] or run["status"] != "completed"
                 or (not include_failed and run.get("conclusion") != "success")
-                or run.get("head_branch") != current_run.get("head_branch") or run.get("updated_at", run["created_at"]) > now):
+                or not same_origin(current_run, run) or run.get("updated_at", run["created_at"]) > now):
             # Arcane-Edit-End
                 continue
 
@@ -137,12 +145,8 @@ def get_past_runs(sess: requests.Session, current_run: Any, include_failed: bool
 def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery receipts alongside the published snapshot
     github_repository = os.environ["GITHUB_REPOSITORY"]
     github_run = os.environ["GITHUB_RUN_ID"]
-    github_token = os.environ["GITHUB_TOKEN"]
 
-    session = requests.Session()
-    session.headers["Authorization"] = f"Bearer {github_token}"
-    session.headers["Accept"] = "application/vnd.github+json"
-    session.headers["X-GitHub-Api-Version"] = "2022-11-28"
+    session = github_session()  # Arcane-Edit: inline session setup > shared read-only GitHub session
 
     # Arcane-Edit-Start: the packaged journal is authoritative, including recovered PRs.
     current = get_current_run(session, github_repository, github_run)
@@ -151,6 +155,7 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
     most_recent = None
     latest_artifact = None
     baseline_order = None
+    verified_attempt = None
     expired_order = None
     legacy_run = None
     # Successful workflow is not proof of delivery: publish_changelog can be disabled.
@@ -191,15 +196,30 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
         if not base_run.isdecimal():
             raise ValueError("CHANGELOG_BASE_RUN_ID must be a run ID")
         most_recent = get_current_run(session, github_repository, base_run)
-        if (most_recent.get("head_branch") != current.get("head_branch") or most_recent["status"] != "completed"
-            or most_recent.get("workflow_url") != current.get("workflow_url")):
+        if not same_origin(current, most_recent) or most_recent["status"] != "completed":
             raise ValueError("The recovery baseline must be a completed publication of this branch")
-        if not has_published_version(session, github_repository, most_recent):
+        base_attempt = next((i for i in range(most_recent.get("run_attempt", 1), 0, -1)
+                             if has_published_version(session, github_repository, {**most_recent, "run_attempt": i})), None)
+        if base_attempt is None:
             raise RuntimeError("The recovery baseline did not publish a version")
-        baseline_order = completed_at(most_recent), 0
+        verified_attempt = most_recent["id"], base_attempt
+        saved = artifacts(session, GITHUB_API_URL, github_repository, most_recent["id"])
+        latest_artifact = next((a for a in saved if a["name"] == f"published-changelog-{base_attempt}"), None)
+        receipt = next((a for a in saved if a["name"] == f"changelog-delivery-{base_attempt}"), None)
+        if receipt and receipt.get("created_at"):
+            # Even an expired baseline receipt retains its original attempt order.
+            baseline_order = artifact_order(receipt)
+        else:
+            steps = attempt_steps(session, GITHUB_API_URL, github_repository, *verified_attempt)
+            completed = [step["completed_at"] for step in steps if step.get("completed_at")]
+            if not completed:
+                raise RuntimeError("Cannot establish the verified baseline attempt's completion time")
+            baseline_order = max(completed), 0
+        # Treat later attempts of this same run as possible delivery receipts too.
+        checked_runs = runs if any(run["id"] == most_recent["id"] for run in runs) else [*runs, most_recent]
     if state is not None:
-        failed = ([run for run in checked_runs if baseline_order is None or completed_at(run) >= baseline_order[0]]
-                  if not base_run else [run for run in runs if completed_at(run) > completed_at(most_recent)])
+        # The run timestamp is only an upper bound for candidate selection, never the baseline order.
+        failed = [run for run in checked_runs if baseline_order is None or completed_at(run) >= baseline_order[0]]
         if current.get("run_attempt", 1) > 1:
             failed.append(current)
         def predates_journal(run):
@@ -210,15 +230,12 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
                 return True
             response.raise_for_status()
             return False
-        restore_receipts(session, GITHUB_API_URL, github_repository, failed, state, predates_journal, after=baseline_order)
+        restore_receipts(session, GITHUB_API_URL, github_repository, failed, state, predates_journal,
+                         after=baseline_order, verified_attempt=verified_attempt)
     if most_recent is None:
         if legacy_run is None:
             raise RuntimeError("No verified publication baseline; inspect the deployment history before sending historical CL")
         return migration_baseline(session, github_repository, legacy_run)
-    if base_run:
-        candidates = [a for a in artifacts(session, GITHUB_API_URL, github_repository, most_recent["id"])
-                      if a["name"] == f"published-changelog-{most_recent.get('run_attempt', 1)}"]
-        latest_artifact = candidates[0] if candidates else None
     if latest_artifact:
         return read_artifact(session, latest_artifact, "ArcaneChangelog.yml")
     last_sha = most_recent["head_sha"]
@@ -228,20 +245,65 @@ def get_last_changelog(state=None) -> str: # Arcane-Edit: restore delivery recei
     )
     if yaml.safe_load(last_changelog_stream).get("Entries"):
         raise RuntimeError("The last published journal snapshot is missing; restore its artifact before sending")
-    if not has_published_version(session, github_repository, most_recent):
+    if not base_run and not has_published_version(session, github_repository, most_recent):
         raise RuntimeError("The recovery baseline did not publish a version")
     return migration_baseline(session, github_repository, most_recent)
     # Arcane-Edit-End
 
 
 # Arcane-Start
+def github_session():
+    github_token = os.environ["GITHUB_TOKEN"]
+    session = requests.Session()
+    session.headers["Authorization"] = f"Bearer {github_token}"
+    session.headers["Accept"] = "application/vnd.github+json"
+    session.headers["X-GitHub-Api-Version"] = "2022-11-28"
+    return session
+
+
+def same_origin(current, run):
+    repo_id = (current.get("repository") or {}).get("id")
+    return (repo_id is not None and (run.get("head_repository") or {}).get("id") == repo_id
+            and run.get("event") == "workflow_dispatch"
+            and run.get("workflow_url") == current["workflow_url"]
+            and run.get("head_branch") == current["head_branch"])
+
+
+def release_source(session, repository, current, selector):
+    """Select the immutable packaged CL from a proven publication, never a rebuilt worktree."""
+    match = re.fullmatch(r"([1-9][0-9]*)/([1-9][0-9]*)", selector)
+    if not match:
+        raise ValueError("Use source run ID/attempt, for example 12345/1")
+    run_id, attempt = map(int, match.groups())
+    run = get_current_run(session, repository, str(run_id))
+    if (not same_origin(current, run) or run.get("status") != "completed"
+            or run.get("head_sha") != os.environ["GITHUB_SHA"] or attempt > run["run_attempt"]
+            or not has_published_version(session, repository, {**run, "run_attempt": attempt})):
+        raise ValueError("The source must be a successful Publish version of this branch and exact revision")
+    candidates = [a for a in artifacts(session, GITHUB_API_URL, repository, run_id)
+                  if a["name"] == f"published-changelog-{attempt}" and not a.get("expired")]
+    if len(candidates) != 1 or not isinstance(candidates[0].get("id"), int):
+        raise RuntimeError("The source has no unique unexpired packaged journal")
+    return run_id, candidates[0]["id"]
+
+
 def has_published_version(session, repository, run):
-    response = session.get(
-        f"{GITHUB_API_URL}/repos/{repository}/actions/runs/{run['id']}/attempts/{run.get('run_attempt', 1)}/jobs",
-        params={"per_page": 100}, timeout=30)
-    response.raise_for_status()
     return any(step.get("name") == "Publish version" and step.get("conclusion") == "success"
-               for job in response.json()["jobs"] for step in job.get("steps", []))
+               for step in attempt_steps(session, GITHUB_API_URL, repository, run["id"], run.get("run_attempt", 1)))
+
+
+def previous_update_notice():
+    attempt = int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
+    if attempt == 1:
+        return False
+    with github_session() as session:
+        for i in range(1, attempt):
+            for step in attempt_steps(session, GITHUB_API_URL, os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"], i):
+                if step["name"] == "Notify Discord about server update" and step.get("conclusion") not in (None, "skipped"):
+                    if step["conclusion"] == "success":
+                        return True
+                    raise RuntimeError("The previous server-update ping is uncertain; check Discord before sending another")
+    return False
 
 
 def is_ancestor(sha, head):
