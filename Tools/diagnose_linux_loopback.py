@@ -318,6 +318,8 @@ def run(key, d, dotnet):
                 with cpath.open("w") as clog:
                     client = sp.Popen([*command, "Robust.Client.dll", "--headless", "--username", "ArcaneProbe",
                                        "--connect", "--connect-address", "udp://127.0.0.1:1212",
+                                       "--cvar", "res.rsipreloadingenabled=false",
+                                       "--cvar", "res.texturepreloadingenabled=false",
                                        "--mount-zip", str(d / "content.zip"), *commands], cwd=d / "engine",
                                       stdin=sp.DEVNULL, stdout=clog, stderr=sp.STDOUT)
                 ct = Trace(cpath, f"client-{number}")
