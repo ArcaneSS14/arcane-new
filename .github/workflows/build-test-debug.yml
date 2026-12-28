@@ -44,7 +44,11 @@ jobs:
 
     - &restore
       name: Install dependencies
-      run: dotnet restore
+      # Arcane-Edit-Start: Compile and test with the same serializer as the published server.
+      run: |
+        bash Tools/engine-patches/apply-v299-netserializer.sh
+        dotnet restore
+      # Arcane-Edit-End
 
     - name: Build Project
       run: dotnet build --configuration DebugOpt --no-restore /m

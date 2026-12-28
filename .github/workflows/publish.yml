@@ -51,7 +51,11 @@ jobs:
     # Arcane-Edit-End
 
     - name: Install dependencies
-      run: dotnet restore
+      # Arcane-Edit-Start: Match the official client before compiling server modules.
+      run: |
+        bash Tools/engine-patches/apply-v299-netserializer.sh
+        dotnet restore
+      # Arcane-Edit-End
 
     - name: Build Packaging
       run: dotnet build Content.Packaging --configuration Release --no-restore /m
