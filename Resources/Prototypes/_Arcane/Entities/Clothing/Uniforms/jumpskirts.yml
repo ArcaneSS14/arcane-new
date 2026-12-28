@@ -136,3 +136,14 @@
     sprite: _Arcane/Clothing/Uniforms/Jumpskirts/mimesexy.rsi
   - type: Clothing
     sprite: _Arcane/Clothing/Uniforms/Jumpskirts/mimesexy.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: ClothingUniformJumpskirtBlackSuit
+  name: black formal skirt suit
+  description: A tailored jacket and pencil skirt ensemble made of high-quality wool or its synthetic equivalents. Its simple cut and deep color symbolize professional status, authority, and a willingness to handle any administrative decision.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Uniforms/Jumpskirts/Legal/black_suit.rsi
+  - type: Clothing
+    sprite: _Arcane/Clothing/Uniforms/Jumpskirts/Legal/black_suit.rsi

@@ -33,3 +33,6 @@ ent-ClothingJumpskirtWellMaintainedDetective = строгая юбка-комб�
 
 ent-ClothingUniformJumpskirtMimeSexy = сексуальная юбка-комбинезон мима
     .desc = { ent-ClothingUniformJumpskirtMime.desc }
+
+ent-ClothingUniformJumpskirtBlackSuit = черный строгий юбочный костюм агента внутренних дел
+    .desc = Жакет и прямая юбка, сшитые на заказ из высококачественной шерсти или ее синтетических аналогов. Простой крой и насыщенный цвет символизируют профессиональный статус, авторитет и готовность принять любое административное решение.
