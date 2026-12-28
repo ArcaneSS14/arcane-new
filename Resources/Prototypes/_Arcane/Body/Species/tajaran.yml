@@ -228,6 +228,7 @@
     - DoorBumpOpener
     - AnomalyHost
     - TajaranEmotes
+    - FelinidEmotes
   - type: NoShoesSilentFootsteps
 
 - type: entity
