@@ -64,7 +64,7 @@ public sealed partial class ThunderdomeSystem : GameRuleSystem<ThunderdomeRuleCo
             {
                 foreach (var uid in rule.PendingCleanup)
                 {
-                    if (TryComp<TransformComponent>(uid, out var transform) && IsFloorTrash(uid, transform, map))
+                    if (TryComp(uid, out TransformComponent? transform) && IsFloorTrash(uid, transform, map))
                         QueueDel(uid);
                 }
 
@@ -92,13 +92,13 @@ public sealed partial class ThunderdomeSystem : GameRuleSystem<ThunderdomeRuleCo
 
     private void CollectFloorTrash(ThunderdomeRuleComponent rule, EntityUid parent, MapId map)
     {
-        if (!TryComp<TransformComponent>(parent, out var transform) || transform.MapID != map)
+        if (!TryComp(parent, out TransformComponent? transform) || transform.MapID != map)
             return;
 
         var children = transform.ChildEnumerator;
         while (children.MoveNext(out var uid))
         {
-            if (TryComp<TransformComponent>(uid, out var child) && IsFloorTrash(uid, child, map))
+            if (TryComp(uid, out TransformComponent? child) && IsFloorTrash(uid, child, map))
                 rule.PendingCleanup.Add(uid);
         }
     }
