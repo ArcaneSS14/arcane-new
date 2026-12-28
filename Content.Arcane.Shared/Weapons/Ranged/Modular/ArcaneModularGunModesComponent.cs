@@ -50,9 +50,6 @@ public sealed partial class ModularGunMode
     [DataField]
     public float ProjectileSpeedMultiplier = 1f;
 
-    [DataField]
-    public bool AllowScope;
-
     /// <summary>Disables ranged attacks while allowing normal melee input.</summary>
     [DataField]
     public bool BlockShooting;

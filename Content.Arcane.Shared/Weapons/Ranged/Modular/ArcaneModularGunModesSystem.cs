@@ -1,4 +1,3 @@
-using Content.Arcane.Shared.Weapons.Ranged.M82;
 using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Damage;
 using Content.Shared.Item;
@@ -23,7 +22,6 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
     [Dependency] private SharedItemSystem _item = default!;
     [Dependency] private ClothingSystem _clothing = default!;
     [Dependency] private UseDelaySystem _delay = default!;
-    [Dependency] private RifleScopeSystem _scope = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private INetManager _net = default!;
 
@@ -118,9 +116,6 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
         }
         _item.SetHeldPrefix(ent, heldPrefix);
         _clothing.SetEquippedPrefix(ent, mode.Prefix);
-
-        if (args.Previous != null && !mode.AllowScope)
-            _scope.StopForModeChange(ent.Owner);
 
         if (args.Previous != null)
             _delay.TryResetDelay(ent.Owner);
