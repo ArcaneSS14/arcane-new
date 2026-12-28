@@ -41,23 +41,24 @@ reviews:
       instructions: |
         Prioritize logical errors, runtime failures, regressions, server-authority mistakes,
         prediction duplication, missing validation, stale network state, forgotten Dirty/DirtyField,
-        wrong Common/Shared/Server/Client placement, unnecessary APIs, dead methods, and missing
-        regression coverage for a concrete changed contract.
-        Check module ownership before suggesting base or inherited changes.
+        wrong Common/Shared/Server/Client placement, unnecessary new systems/components where existing
+        components or extending an existing owner suffice, and dead Arcane code (do not suggest removing
+        unused inherited Trauma public API or adding redundant direct ProjectReferences already transitively
+        available, and skip speculative unreachable edge cases).
+        Check module ownership and actual ProjectReference graphs before suggesting moves across projects.
+        For tests, flag heavy, flaky, or trivial CI tests and request new permanent coverage only when
+        it meets the high-risk criteria in `.agents/skills/tests-authoring/SKILL.md`.
 
-    - path: "**/*.yml"
+    - path: "**/*.{yml,yaml}"
       instructions: |
         Outside workflow paths, check YAML against its actual consumer. For prototypes, review schema,
-        IDs, inheritance, references, resource ownership, and missing assets; do not require ru-RU for
-        an English-only change. For another YAML consumer, report only failures demonstrated by that
-        consumer's schema or loader.
-
-    - path: "**/*.yaml"
-      instructions: |
-        Outside workflow paths, check YAML against its actual consumer. For prototypes, review schema,
-        IDs, inheritance, references, resource ownership, and missing assets; do not require ru-RU for
-        an English-only change. For another YAML consumer, report only failures demonstrated by that
-        consumer's schema or loader.
+        IDs, inheritance (flagging duplicated inherited fields/layers), references, resource ownership,
+        and missing assets; reject new partial prototypes (duplicate-id YAML overlays, `_Arcane/Partials/`,
+        or `!Remove` overrides) per `.agents/rules/fork-trajectory-priority.md`. Reject manual edits to
+        `Resources/Changelog/Parts/*.yml`.
+        Require nonblank `ru-RU` name/description for new or newly named/described concrete entity prototypes
+        per `.agents/rules/content-and-localization.md`, without requiring unrelated `ru-RU` edits. For another
+        YAML consumer, report only failures demonstrated by that consumer's schema or loader.
 
     - path: "**/*.xaml"
       instructions: |
@@ -78,10 +79,11 @@ reviews:
 
     - path: "Resources/Locale/**/*.ftl"
       instructions: |
-        Treat en-US as the structural source. For English-only work, check affected keys, variables,
-        selectors, stale variants, and player-facing wording without requiring ru-RU. Review ru-RU quality,
-        THE(...) artifacts, and grammar only when Russian files are changed or an independent Russian defect
-        is in scope.
+        Treat en-US as the structural source. Check affected keys, variables, selectors, stale variants,
+        and player-facing wording; enforce CI-required nonblank `ru-RU` name/description for new or
+        newly named/described concrete entity prototypes per `.agents/rules/content-and-localization.md`
+        without requiring unrelated `ru-RU` updates. Review `ru-RU` quality, `THE(...)` artifacts, and
+        grammar when Russian files are changed or an independent Russian defect is in scope.
 
     - path: "Content.Arcane.*/**"
       instructions: |
@@ -173,7 +175,6 @@ reviews:
       enabled: true
     github-checks:
       enabled: true
-      timeout_ms: 180000
     gitleaks:
       enabled: true
     markdownlint:
@@ -196,14 +197,22 @@ knowledge_base:
         applyTo: "Content.*/**/*.{cs,csproj}, MSBuild/**/*.{props,targets}, Modules/**/*.md"
       - files: ".agents/rules/coding-and-api-design.md"
         applyTo: "Content.*/**/*.cs"
+      - files: ".agents/rules/csharp-writing-conventions.md"
+        applyTo: "Content.*/**/*.cs"
+      - files: ".agents/rules/commenting-conventions.md"
+        applyTo: "Content.*/**/*.cs"
       - files: ".agents/rules/ecs-writing-conventions.md"
         applyTo: "Content.*/**/*.cs"
       - files: ".agents/rules/arcane-edit-markers.md"
-        applyTo: "Content.*/**/*.cs, Resources/**/*.{yml,yaml,ftl}"
+        applyTo: "Content.*/**/*.{cs,xaml,csproj}, Resources/**/*.{yml,yaml,ftl}, .github/workflows/**/*.yml, MSBuild/**/*.{props,targets}"
+      - files: ".agents/rules/fork-trajectory-priority.md"
+        applyTo: "Content.*/**/*.cs, Resources/Prototypes/**/*.{yml,yaml}"
       - files: ".agents/rules/content-and-localization.md"
         applyTo: "Content.*/**/*.cs, Resources/Prototypes/**/*.{yml,yaml}, Resources/Locale/**/*.ftl"
       - files: ".agents/rules/yaml-prototype-conventions.md"
         applyTo: "Resources/Prototypes/**/*.{yml,yaml}"
+      - files: ".agents/skills/tests-authoring/SKILL.md"
+        applyTo: "Content.Tests/**/*.cs, Content.IntegrationTests/**/*.cs"
   learnings:
     scope: "local"
   issues:

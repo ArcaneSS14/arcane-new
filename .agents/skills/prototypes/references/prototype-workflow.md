@@ -3,13 +3,13 @@ Trace from prototype type to component data fields and from every resource refer
 
 Review:
 
-- duplicate IDs;
+- duplicate IDs (including new partial prototype overrides under `Partials/` or `!Remove`);
 - incorrect parent chains;
 - abstract versus spawnable intent;
 - component replacement versus inheritance;
 - invalid enum values;
 - stale source-fork fields;
-- missing FTL;
+- missing FTL (including CI-required nonblank `ru-RU` `name`/`description` for new or newly named concrete `entity` prototypes);
 - missing RSI state or sound file;
 - module resource ownership.
 

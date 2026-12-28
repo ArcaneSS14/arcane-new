@@ -11,7 +11,7 @@ Use for map files, map prototypes, templates or runtime spawners.
 ## До изменения
 
 Choose the correct representation; inspect grids, coordinates, parents, containers, anchoring, entity references, prototypes, tiles and runtime dependencies.
-Also verify component fields and map IDs. Add English localization for player-visible map text; change ru-RU only when requested.
+Also verify component fields and map IDs. Follow `.agents/rules/content-and-localization.md` for player-visible map/entity text (`en-US` plus CI-required concrete-entity `ru-RU`; other `ru-RU` only on request).
 
 ## Правила и границы
 
@@ -19,7 +19,7 @@ Maps are serialized compatibility artifacts. Use supported editor/serializer pat
 
 ### Source ledger
 
-Claim: Player-visible map text follows the repository English-source localization policy; Russian map text is opt-in.
+Claim: Player-visible map text follows the repository English-source localization policy (with CI concrete-entity `ru-RU` coverage; other Russian map text is opt-in).
 Source: Root `AGENTS.md` and `.agents/rules/content-and-localization.md`.
 Source type: Arcane
 Checked against branch: `66cf1fb0a7`

@@ -100,9 +100,9 @@ public sealed partial class StackComponent : Component
 
 - `DataField` members use fields, not properties, unless the prototype requires a computed shape.
 - Add `required: true` only when the field has no sensible default.
-- Do not add setter logic. Use a system method and `[Friend(...)]` to restrict mutation to that owner.
-- Use `[Access]` to restrict read or write to a named type when the component is shared and the boundary is worth enforcing.
+- Do not add setter logic. Use a system method and `[Access(...)]` to restrict mutation (or read/write) to the owning type(s) when the component is shared and the boundary is worth enforcing.
 - Use `fieldDeltas: true` on `AutoGenerateComponentState` when fields change independently at different rates. With three or more independently-changing fields it can cut traffic substantially. Call `DirtyField(uid, comp, nameof(...))` instead of `Dirty` so only that field is sent.
+- Mark transient runtime-only marker components with `[UnsavedComponent]`. Guard `Terminating(uid)` in removal, unparent, and unbuckle handlers (deletion fires `EntParentChanged`/`Unbuckled` before shutdown); `TryGetMind`'s visitor fallback is not an ownership query, so termination handlers must inspect the container's own `Mind` reference. For long-lived client controllers/UI, attach on `PlayerJoinedServer` rather than `ClientRunLevel.Connected` (which precedes entity-system startup) and detach/rebind across disconnect. In `Update(float)` loops, check timers or changed state before `TryComp` lookups or `Dirty()` calls, and avoid N+1 DB queries on connect or O(N×M) per-player list rebuilds.
 
 Existing code uses the `[DataField] public List<ProtoId<T>> Field = new();` shape. Keep it; `[DataField] public List<ProtoId<T>> Field { get; } = default!;` is equivalent here.
 

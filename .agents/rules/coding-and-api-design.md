@@ -58,6 +58,14 @@ Keep components focused on serialized state. Put behavior in systems. Prefer exi
 
 Do not add an event merely to avoid calling an owning system. Use events for real decoupling or an established event flow.
 
+### Reuse before new ECS types
+
+Before adding a new `EntitySystem`, component, event, or `Update(float)` loop, reuse existing data and hooks first:
+- **Visuals**: prefer YAML `Sprite` layers, `Appearance` + `GenericVisualizer`, `ClothingComponent` (`clothingVisuals`/`equippedPrefix`), and `InventoryComponent` displacements; add a client visual system only for dynamic colors/shaders, overlays, or non-tabular transitions.
+- **Filters & gating**: use `EntityWhitelist`, `TagComponent`, `EntityCondition`, `PacifiedComponent`, `ActionBlockerSystem`, and existing `*AttemptEvent` / `IInventoryRelayEvent` hooks instead of parallel condition frameworks or polling.
+- **Timers, effects & content**: use `TimedDespawnComponent`, `Content.Shared.StatusEffectNew` (not obsolete `Content.Shared.StatusEffect`), `SharedDoAfterSystem`, `EmitSoundOn*`, `TriggerOn*`/`*OnTrigger`, `ItemToggle`/`ComponentToggler`, `Destructible`, `Construction` graphs, and `Damageable`/`Armor`/`DamageModifierSet`.
+- **Extend vs new system**: extend an existing owner (field/flag or minimal marked hook) when it already owns the state and lifecycle; add a new `Content.Arcane.*` system only for distinct domain state/lifecycle that existing data and hooks cannot express. Never couple a shared base system (e.g. `FoldableSystem`, `SharedGunSystem`) directly to a specific feature component—raise a general attempt/query event handled by the feature's owner, and reuse existing map spawners instead of editing every station map when adding a co-spawn.
+
 ## Method shape
 
 Public system APIs take `EntityUid` and `Entity<T?>` parameters first, then gameplay arguments, and resolve before doing work:
@@ -71,8 +79,6 @@ public void SetCount(Entity<StackComponent?> stack, int count)
 ```
 
 Event handlers take the component or uid, then the event, with the event last: `OnMapInit(Entity<FooComponent> ent, MapInitEvent args)`.
-
-`Can...` never mutates. `Try...` performs full validation on its own and does not assume `Can...` ran first. Apply mutation in a dedicated step.
 
 ## Forbidden workarounds
 

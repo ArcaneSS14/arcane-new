@@ -6,10 +6,10 @@ How prototypes read in this repository. For schema mechanics and validation comm
 Declare the scalar header in this order:
 
 ```
-type > abstract > parent > id > categories > name > suffix > description > components
+type > abstract > parent > id > name > suffix > description > placement > categories > components
 ```
 
-Everything else follows the shape the type declares.
+Everything else follows the shape the type declares. Write new `parent` fields as an inline list even for a single parent (`parent: [BaseSubdermalImplant]`), reuse existing `SoundCollection` or shared prototype lists instead of duplicating identical entries, and note that YAML dictionary fields on child prototypes replace (rather than merge) inherited parent maps (e.g. `InitialBody.organs` or visualizer maps).
 
 ## Lists
 
@@ -96,7 +96,7 @@ Quote only when required: leading special characters, a value that would parse a
 
 ## Modifying existing prototypes
 
-Change the smallest block. Keep existing key order rather than reordering the file, and keep existing quoting even when you would have chosen differently. Reorder only when adding a block that has an established position.
+Change the smallest block and edit the original prototype in place per [prototype edit placement](fork-trajectory-priority.md#prefer-an-owner-resource-path-over-a-base-resource-edit). Keep existing key order rather than reordering the file, and keep existing quoting even when you would have chosen differently. Reorder only when adding a block that has an established position. When removing a map-spawnable prototype ID, add a `null` entry in `Resources/migration.yml` so saved maps still load (and never leave `null` entries for kept or restored prototypes). Never rewrite game YAML with `yaml.dump` or a generic reserializer (it strips comments, Arcane markers, formatting, and custom SS14 tags such as `!type:`).
 
 Use a targeted validator for the changed prototype and directly referenced resources when the repository provides one. The general YAML linter is a repository-wide check; do not run it for a local prototype edit by default. Run it for an explicit request, required gate, or concrete risk that narrower checks cannot cover, respecting task exclusions and `.agents/rules/verification.md`:
 
