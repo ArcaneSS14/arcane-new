@@ -40321,9 +40321,11 @@ entities:
     - type: Transform
       parent: 2
       pos: 7.5,25.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - Armory
+    # Arcane-Edit-Start: Inherit the current armory access-reader history.
+    # - type: AccessReader
+    #   accessListsOriginal:
+    #   - - Armory
+    # Arcane-Edit-End
 - proto: GunSafeLaserCarbine
   entities:
   - uid: 6163

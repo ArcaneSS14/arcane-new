@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/20/2026 19:24:10
-  entityCount: 28309
+  entityCount: 28308
 maps:
 - 1
 grids:
@@ -128466,8 +128466,7 @@ entities:
         entity_storage: !type:Container
           showEnts: False
           occludes: True
-          ents:
-          - 18492
+          ents: []
         paper_label: !type:ContainerSlot
           showEnts: False
           occludes: True
@@ -188158,18 +188157,6 @@ entities:
     - type: Transform
       pos: 54.49347,-60.62071
       parent: 2
-- proto: WeaponDisablerSMG
-  entities:
-  - uid: 18492
-    components:
-    - type: Transform
-      parent: 18491
-    - type: Gun
-      burstCooldownModified: 0.25
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 18491
 - proto: WeaponEnergyTurretCommand
   entities:
   - uid: 27921

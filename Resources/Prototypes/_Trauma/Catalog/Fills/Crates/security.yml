@@ -41,39 +41,41 @@
         - id: SkillChipThrowingT2
         # Arcane-Edit-End
 
-- type: entity
-  parent: GunSafeBaseSecure
-  id: GunSafeLaserRandom
-  name: laser safe
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:NestedSelector
-        tableId: RandomLaserWeapon
-        rolls: 3
-
-- type: entity
-  parent: GunSafeBaseSecure
-  id: GunSafeBallisticRandom
-  name: ballistic safe
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:NestedSelector
-        tableId: RandomBallisticWeapon
-        rolls: 3
-
-- type: entity
-  parent: GunSafeBaseSecure
-  id: GunSafeTruncheon
-  name: truncheon safe
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:AllSelector
-        children:
-        - id: Truncheon
-          amount: 5
+# Arcane-Edit-Start: Replaced by Arcane armory safe prototypes and migrations
+# - type: entity
+#   parent: GunSafeBaseSecure
+#   id: GunSafeLaserRandom
+#   name: laser safe
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:NestedSelector
+#         tableId: RandomLaserWeapon
+#         rolls: 3
+#
+# - type: entity
+#   parent: GunSafeBaseSecure
+#   id: GunSafeBallisticRandom
+#   name: ballistic safe
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:NestedSelector
+#         tableId: RandomBallisticWeapon
+#         rolls: 3
+#
+# - type: entity
+#   parent: GunSafeBaseSecure
+#   id: GunSafeTruncheon
+#   name: truncheon safe
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:AllSelector
+#         children:
+#         - id: Truncheon
+#           amount: 5
+# Arcane-Edit-End
 
 - type: entity
   parent: GunSafeBaseSecure

@@ -21,3 +21,7 @@ ent-CaseSecurityMiniCellRevolver = охранный мини-кейс с EG-1
 ent-CaseSecurityMiniFlareGun = охранный мини-кейс с сигнальным пистолетом
     .suffix = СБ, Заполненный
     .desc = { ent-CaseSecurityMini.desc }
+
+ent-CaseSecurityMiniGauss = охранный мини-кейс с пистолетом Гаусса
+    .suffix = СБ, Заполненный
+    .desc = { ent-CaseSecurityMini.desc }

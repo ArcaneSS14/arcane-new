@@ -154,19 +154,19 @@
   id: SpawnGunSafeLaserRandom
   effects:
   - !type:SpawnEntity
-    entity: GunSafeLaserRandom
+    entity: GunSafeEnergyWeaponsSecure # Arcane-Edit: GunSafeLaserRandom > GunSafeEnergyWeaponsSecure
 
 - type: entityEffect
   id: SpawnGunSafeBallisticRandom
   effects:
   - !type:SpawnEntity
-    entity: GunSafeBallisticRandom
+    entity: GunSafeRandomBallisticSecure # Arcane-Edit: GunSafeBallisticRandom > GunSafeRandomBallisticSecure
 
 - type: entityEffect
   id: SpawnGunSafeTruncheon
   effects:
   - !type:SpawnEntity
-    entity: GunSafeTruncheon
+    entity: GunSafeMeleeWeaponsSecure # Arcane-Edit: GunSafeTruncheon > GunSafeMeleeWeaponsSecure
 
 - type: entityEffect
   id: SpawnGunSafeCburnSpear

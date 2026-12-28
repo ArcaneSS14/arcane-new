@@ -29,7 +29,7 @@
     contents:
     - id: WeaponSubMachineGunVector
     - id: MagazineSMGVector
-      amount: 3
+      amount: 2
 
 - type: entity
   parent: [CaseSecurity]
@@ -91,12 +91,12 @@
   - type: Storage
     grid:
     - 0,0,4,2
-    - 6,0,7,1
+    - 6,0,8,1
   - type: StorageFill
     contents:
     - id: WeaponRifleBR64
     - id: MagazineHeavyRifleBR64
-      amount: 2
+      amount: 3
 
 - type: entity
   parent: CaseSecurity
@@ -114,6 +114,25 @@
         amount: 2
       - id: SpeedLoaderLightRifle
         amount: 8
+
+- type: entity
+  parent: CaseSecurity
+  id: CaseSecurityMMR2543E
+  name: security case MMR-2543E
+  suffix: Filled
+  components:
+  - type: Storage
+    grid:
+    - 0,0,4,2
+    - 6,0,10,1
+  - type: StorageFill
+    contents:
+    - id: WeaponRifleMMR2543E
+    - id: MagazineRifle762
+    - id: MagazineLightRifle
+    - id: MagazineRifleIncendiary
+    - id: MagazinePistolSubMachineGunUranium
+    - id: MagazinePistolSubMachineGunIncendiary
 
 # Shotguns
 - type: entity
@@ -171,7 +190,7 @@
         amount: 2
       - id: PowerCellXraySMG
         amount: 2
-      - id: PowerCellPulseSMG
+      - id: PowerCellOverchargedSMG
         amount: 2
 
 - type: entity
