@@ -27,7 +27,7 @@
   id: HoSGear
   equipment:
     gloves: !Remove # replaced with loadouts
-    # pocket1: !Remove # Arcane-Edit: retain the ordinary Disabler from HoSGear
+    # Arcane-Edit: Pocket1 stun weapon is supplied by SecurityStunWeaponArcane.
   storage:
     back:
     - !Remove MagazinePistol

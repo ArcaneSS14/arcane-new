@@ -1,0 +1,321 @@
+using Content.Goobstation.Shared.Weapons.DelayedKnockdown;
+using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Hands;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Interaction.Events;
+using Content.Shared.Movement.Systems;
+using Content.Shared.Physics;
+using Content.Shared.Power.EntitySystems;
+using Content.Shared.Projectiles;
+using Content.Shared.StatusEffectNew;
+using Content.Shared.Stunnable;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Systems;
+using Content.Trauma.Shared.Physics.ComplexJoint;
+using Robust.Shared.Containers;
+using Robust.Shared.Spawners;
+using Robust.Shared.Timing;
+
+namespace Content.Arcane.Shared.Weapons.Ranged;
+
+/// <summary>Joins the native projectile, embed, battery, status and delayed-knockdown contracts.</summary>
+public sealed partial class LinkedStaminaGunSystem : EntitySystem
+{
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedBatterySystem _battery = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedComplexJointVisualsSystem _wire = default!;
+    [Dependency] private MovementModStatusSystem _movement = default!;
+    [Dependency] private StatusEffectsSystem _status = default!;
+    [Dependency] private SharedStaminaSystem _stamina = default!;
+    [Dependency] private SharedStunSystem _stun = default!;
+    [Dependency] private DelayedKnockdownOnHitSystem _delayed = default!;
+
+    private const string WireId = "electrode";
+
+    [SubscribeLocalEvent]
+    private void OnShootAttempt(Entity<LinkedStaminaGunComponent> gun, ref AttemptShootEvent args)
+    {
+        if (gun.Comp.Electrode != null)
+            args.Cancelled = true;
+    }
+
+    [SubscribeLocalEvent]
+    private void OnUse(Entity<LinkedStaminaGunComponent> gun, ref UseInHandEvent args)
+    {
+        if (args.Handled || gun.Comp.Electrode is not { } electrode || !_hands.IsHolding(args.User, gun.Owner))
+            return;
+
+        args.Handled = true;
+        if (_net.IsServer)
+            Disconnect(electrode);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnUnequip(Entity<LinkedStaminaGunComponent> gun, ref GotUnequippedHandEvent args)
+    {
+        // Selecting the other hand does not remove this one.
+        if (_net.IsServer && gun.Comp.Electrode is { } electrode)
+            Disconnect(electrode);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnGunShutdown(Entity<LinkedStaminaGunComponent> gun, ref ComponentShutdown args)
+    {
+        if (_net.IsServer && gun.Comp.Electrode is { } electrode)
+            Disconnect(electrode);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnShot(Entity<LinkedElectrodeComponent> ent, ref ProjectileShotEvent args)
+    {
+        if (_net.IsClient)
+            return;
+
+        if (!TryComp<ProjectileComponent>(ent, out var projectile) ||
+            projectile.Shooter is not { } user || projectile.Weapon is not { } gun ||
+            !TryComp<LinkedStaminaGunComponent>(gun, out var settings) || settings.Electrode != null ||
+            !TryComp<GunComponent>(gun, out var fired) || !_hands.IsHolding(user, gun) ||
+            !float.IsFinite(settings.Range) || settings.Range <= 0 ||
+            !float.IsFinite(fired.ProjectileSpeedModified) || fired.ProjectileSpeedModified <= 0)
+        {
+            QueueDel(ent);
+            return;
+        }
+
+        settings.Electrode = ent.Owner;
+        ent.Comp.User = user;
+        ent.Comp.Gun = gun;
+        Dirty(gun, settings);
+        // Only an unattached round expires in flight; distance is also checked on the actual impact.
+        EnsureComp<TimedDespawnComponent>(ent).Lifetime = settings.Range / fired.ProjectileSpeedModified + (float)_timing.TickPeriod.TotalSeconds;
+        SetWire(gun, ent.Owner, settings.Wire, settings.Range);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnEmbed(Entity<LinkedElectrodeComponent> ent, ref ProjectileEmbedEvent args)
+    {
+        if (_net.IsClient)
+            return;
+
+        var target = args.Embedded;
+        if (ent.Comp.Target != null)
+            return;
+
+        if (ent.Comp.Gun is not { } gun || ent.Comp.User is not { } user || user == target ||
+            args.Shooter != user || args.Weapon != gun || !TryComp<LinkedStaminaGunComponent>(gun, out var settings) ||
+            settings.Electrode != ent.Owner || !HasComp<StaminaComponent>(target) ||
+            !_hands.IsHolding(user, gun) || !InReach(user, target, settings.Range) || AlreadyLinked(target, ent.Owner) ||
+            _battery.GetCharge(gun).Charge <= 0 || !ValidPeriod(settings))
+        {
+            Disconnect((ent.Owner, ent.Comp));
+            return;
+        }
+
+        RemComp<TimedDespawnComponent>(ent);
+        // B is predicted from the target's list, including when another object was already embedded.
+        Dirty(target, Comp<EmbeddedContainerComponent>(target));
+        ent.Comp.Target = target;
+        ent.Comp.AppliedSlow = settings.SlowStatus;
+        ent.Comp.ConnectedAt = _timing.CurTime;
+        ent.Comp.NextTick = ent.Comp.ConnectedAt + settings.Interval;
+        // The end stays on the embedded projectile, including the point-of-impact offset.
+        SetWire(gun, ent.Owner, settings.EnergizedWire ?? settings.Wire, settings.Range);
+        ApplySlow(target, settings);
+    }
+
+    private static bool ValidPeriod(LinkedStaminaGunComponent settings) =>
+        settings.Interval > TimeSpan.Zero && settings.Interval <= TimeSpan.FromMinutes(1) &&
+        float.IsFinite(settings.ChargeFractionPerTick) && settings.ChargeFractionPerTick is > 0 and <= 1;
+
+    private bool AlreadyLinked(EntityUid target, EntityUid current)
+    {
+        if (!TryComp<EmbeddedContainerComponent>(target, out var entries))
+            return false;
+
+        foreach (var other in entries.EmbeddedObjects)
+        {
+            if (other != current && TryComp<LinkedElectrodeComponent>(other, out var active) && active.Target == target)
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool InReach(EntityUid user, EntityUid target, float range) =>
+        !_containers.IsEntityInContainer(user) && !_containers.IsEntityInContainer(target) &&
+        _interaction.InRangeUnobstructed(_transform.GetMapCoordinates(user), _transform.GetMapCoordinates(target),
+            range, CollisionGroup.Opaque, entity => entity == user || entity == target);
+
+    private void SetWire(EntityUid gun, EntityUid electrode, SpriteSpecifier sprite, float maxRange) =>
+        _wire.CreateJoint(electrode, gun, new ComplexJointVisualsData(WireId, sprite, maxRange) { ShouldCollide = false });
+
+    [SubscribeLocalEvent]
+    private void OnBeamUpdate(Entity<LinkedStaminaGunComponent> gun, ref ComplexJointUpdateEvent args)
+    {
+        if (_net.IsClient || gun.Comp.Electrode is not { } electrode ||
+            args.UpdatedIds.TryGetValue(WireId, out var connected) && connected.Contains(electrode))
+            return;
+
+        Disconnect(electrode);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnDetach(Entity<LinkedElectrodeComponent> ent, ref EmbedDetachEvent args)
+    {
+        if (_net.IsServer)
+            Disconnect((ent.Owner, ent.Comp));
+    }
+
+    [SubscribeLocalEvent]
+    private void OnRemoved(Entity<LinkedElectrodeComponent> ent, ref EntityTerminatingEvent args)
+    {
+        if (_net.IsServer)
+            Release(ent);
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (_net.IsClient)
+            return;
+
+        var now = _timing.CurTime;
+        var query = EntityQueryEnumerator<LinkedElectrodeComponent>();
+        while (query.MoveNext(out var uid, out var contact))
+        {
+            if (contact.Target is not { } target || now < contact.NextTick)
+                continue;
+
+            if (contact.Gun is not { } gun || contact.User is not { } user ||
+                TerminatingOrDeleted(uid) || TerminatingOrDeleted(target) || TerminatingOrDeleted(user) ||
+                !TryComp<LinkedStaminaGunComponent>(gun, out var settings) || settings.Electrode != uid ||
+                !HasComp<StaminaComponent>(target) || !_hands.IsHolding(user, gun) || !TryComp<EmbeddableProjectileComponent>(uid, out var embedded) ||
+                embedded.EmbeddedIntoUid != target || !InReach(user, target, settings.Range))
+            {
+                Disconnect((uid, contact));
+                continue;
+            }
+
+            var charge = _battery.GetCharge(gun);
+            var cost = charge.MaxCharge * settings.ChargeFractionPerTick;
+            if (!float.IsFinite(cost) || cost <= 0 || !_battery.TryUseCharge(gun, cost))
+            {
+                Disconnect((uid, contact));
+                continue;
+            }
+
+            // At most one pulse per update; do not dump a backlog of damage after a server stall.
+            contact.NextTick = now + settings.Interval;
+            _stamina.TakeStaminaDamage(target, settings.StaminaPerTick, source: user, with: gun, visual: false);
+            ApplySlow(target, settings);
+            UpdateFall(target, contact, settings, now);
+            if (_battery.GetCharge(gun).Charge <= 0)
+                Disconnect((uid, contact));
+        }
+    }
+
+    private void ApplySlow(EntityUid target, LinkedStaminaGunComponent settings)
+    {
+        var resistance = _stamina.GetStaminaResistanceMultiplier(target);
+        var slow = settings.Slowdown * Math.Clamp(resistance, 0f, 1f);
+        var modifier = float.IsFinite(slow) ? 1f - Math.Clamp(slow, 0f, 1f) : 1f;
+        if (modifier >= 1f)
+        {
+            _status.TryRemoveStatusEffect(target, settings.SlowStatus);
+            return;
+        }
+
+        _movement.TryUpdateMovementSpeedModDuration(target, settings.SlowStatus, settings.Interval * 2, modifier);
+    }
+
+    private void UpdateFall(EntityUid target, LinkedElectrodeComponent contact, LinkedStaminaGunComponent settings, TimeSpan now)
+    {
+        var elapsed = now - contact.ConnectedAt;
+        if (elapsed < settings.FallDelay ||
+            !_delayed.TryGetKnockdownTimings(target, settings.FallDelay, settings.FallDuration, 0.5f,
+                out var delay, out var duration))
+        {
+            ClearHold(target, contact);
+            return;
+        }
+
+        contact.FirstFallDelay ??= delay;
+        if (!contact.DroppedTarget && elapsed < contact.FirstFallDelay.Value)
+            return;
+
+        // The native API requires positive time for a fall. One simulation tick leaves no whole pulse of tail.
+        var nativeDuration = duration > TimeSpan.Zero ? duration : _timing.TickPeriod;
+        if (contact.DroppedTarget && HasComp<CrawlerComponent>(target) && TryComp<KnockedDownComponent>(target, out var down))
+        {
+            // Refresh the native timer only; do not issue a second fall, item drop or standalone stun.
+            TimeSpan? time = nativeDuration;
+            var autoStand = true;
+            var drop = false;
+            if (!_stun.CanKnockdown(target, ref time, ref autoStand, ref drop) || time is not { } finite)
+            {
+                ClearHold(target, contact);
+                return;
+            }
+            _stun.RefreshKnockdownTime((target, down), finite);
+        }
+        else if (!_stun.TryKnockdown(target, nativeDuration, refresh: true, drop: !contact.DroppedTarget))
+        {
+            ClearHold(target, contact);
+            return;
+        }
+
+        contact.DroppedTarget = true;
+        // A very short armor-adjusted tail must not permit standing between two powered pulses.
+        // Only this temporary hold is cleared on disconnect; leave the last native expiry untouched.
+        if (HasComp<CrawlerComponent>(target) && TryComp<KnockedDownComponent>(target, out var current) &&
+            current.NextUpdate - now < settings.Interval &&
+            _status.TryUpdateStatusEffectDuration(target, settings.HoldStatus, settings.Interval * 2))
+            contact.AppliedHold = settings.HoldStatus;
+    }
+
+    private void ClearHold(EntityUid target, LinkedElectrodeComponent contact)
+    {
+        if (contact.AppliedHold is { } hold)
+            _status.TryRemoveStatusEffect(target, hold);
+        contact.AppliedHold = null;
+    }
+
+    private void Disconnect(Entity<LinkedElectrodeComponent?> ent)
+    {
+        if (Resolve(ent, ref ent.Comp, false))
+            Release((ent.Owner, ent.Comp));
+
+        if (!TerminatingOrDeleted(ent.Owner))
+            QueueDel(ent.Owner);
+    }
+
+    private void Release(Entity<LinkedElectrodeComponent> ent)
+    {
+        if (ent.Comp.Gun is not { } gun)
+            return;
+
+        ent.Comp.Gun = null;
+        if (ent.Comp.Target is { } target && !TerminatingOrDeleted(target))
+        {
+            if (ent.Comp.AppliedSlow is { } slow)
+                _status.TryRemoveStatusEffect(target, slow);
+            ClearHold(target, ent.Comp);
+        }
+        ent.Comp.Target = null;
+
+        if (TerminatingOrDeleted(gun) || !TryComp<LinkedStaminaGunComponent>(gun, out var settings) ||
+            settings.Electrode != ent.Owner)
+            return;
+
+        settings.Electrode = null;
+        Dirty(gun, settings);
+        _wire.ClearBeamJoints(gun, WireId, ent.Owner);
+    }
+}

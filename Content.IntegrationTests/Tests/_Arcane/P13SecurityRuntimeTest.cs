@@ -21,15 +21,19 @@ using Content.Shared.Medical.SuitSensors;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Events;
 using Content.Shared.Movement.Systems;
+using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
+using Content.Shared.Roles;
 using Content.Shared.Radio.Components;
 using Content.Shared.Station.Components;
 using Content.Shared.Timing.Systems;
 using Content.Shared.Turrets;
 using Content.Shared.UserInterface;
 using Content.Trauma.Common.Carrying;
+using Content.Trauma.Common.Inventory;
 using Content.Trauma.Shared.Carrying;
 using Content.Trauma.Shared.Lockers;
+using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 // Arcane-Start
@@ -192,6 +196,60 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
             var proto = Server.ResolveDependency<IPrototypeManager>();
             var loadouts = proto.Index(HeadOfSecuritySidearm).Loadouts;
             Assert.That(loadouts.Select(id => id.Id), Is.EqualTo(new[] { "SecurityGunVP78Arcane" }));
+        });
+    }
+
+    [TestCase("SecurityCadet", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1")]
+    [TestCase("SecurityOfficer", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1")]
+    [TestCase("Warden", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1")]
+    [TestCase("Detective", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1")]
+    [TestCase("HeadOfSecurity", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1")]
+    [TestCase("Brigmedic", "BrigmedicStunWeaponArcane", "BrigmedicDisablerArcane", "BrigmedicTaserArcane", "pocket2")]
+    public async Task SecurityStunWeaponChoiceUsesTheOriginalPocket(
+        string jobId, string groupId, string disablerId, string taserId, string pocket)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var proto = Server.ResolveDependency<IPrototypeManager>();
+            var job = proto.Index(new ProtoId<JobPrototype>(jobId));
+            var roleId = new ProtoId<RoleLoadoutPrototype>("Job" + jobId);
+            var groupIdTyped = new ProtoId<LoadoutGroupPrototype>(groupId);
+            var group = proto.Index(groupIdTyped);
+            var disabler = new ProtoId<LoadoutPrototype>(disablerId);
+            var taser = new ProtoId<LoadoutPrototype>(taserId);
+            var slot = new ProtoId<InventorySlotPrototype>(pocket);
+
+            Assert.That(proto.Index(roleId).Groups.Count(id => id == groupIdTyped), Is.EqualTo(1));
+            Assert.That(group.MinLimit, Is.EqualTo(1));
+            Assert.That(group.MaxLimit, Is.EqualTo(1));
+            Assert.That(group.Loadouts, Is.EqualTo(new[] { disabler, taser }));
+            Assert.That(proto.Index(job.StartingGear!.Value).Equipment.ContainsKey(slot), Is.False);
+            Assert.That(proto.Index(disabler).Equipment[slot].Id, Is.EqualTo("WeaponDisabler"));
+            Assert.That(proto.Index(taser).Equipment[slot].Id, Is.EqualTo("WeaponTaser"));
+            Assert.That(proto.Index(disabler).Equipment, Has.Count.EqualTo(1));
+            Assert.That(proto.Index(taser).Equipment, Has.Count.EqualTo(1));
+
+            var selected = new RoleLoadout(roleId);
+            selected.SetDefault(new HumanoidCharacterProfile(), null, proto);
+            Assert.That(selected.SelectedLoadouts[groupIdTyped].Single().Prototype, Is.EqualTo(disabler));
+            Assert.That(selected.AddLoadout(groupIdTyped, taser, proto), Is.True);
+            Assert.That(selected.SelectedLoadouts[groupIdTyped].Single().Prototype, Is.EqualTo(taser));
+        });
+    }
+
+    [Test]
+    public async Task StunnerSafeContainsTwoDisablersTwoTasersAndOneSmg()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var safe = SEntMan.SpawnAttachedTo("GunSafeStunnerSecure", Center);
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(safe, "entity_storage", out var container), Is.True);
+            var contents = container!.ContainedEntities.Select(uid => SEntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype!.ID);
+            Assert.That(contents, Is.EquivalentTo(new[]
+            {
+                "WeaponDisabler", "WeaponDisabler", "WeaponTaser", "WeaponTaser", "WeaponDisablerSMG"
+            }));
         });
     }
 

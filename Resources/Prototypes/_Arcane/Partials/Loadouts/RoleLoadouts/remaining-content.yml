@@ -7,13 +7,31 @@
   id: JobSecurityOfficer
   groups:
   - SecuritySidearmArcane
+  - SecurityStunWeaponArcane
 
 - type: roleLoadout
   id: JobWarden
   groups:
   - SecuritySidearmArcane
+  - SecurityStunWeaponArcane
 
 - type: roleLoadout
   id: JobHeadOfSecurity
   groups:
   - HeadOfSecuritySidearmArcane
+  - SecurityStunWeaponArcane
+
+- type: roleLoadout
+  id: JobSecurityCadet
+  groups:
+  - SecurityStunWeaponArcane
+
+- type: roleLoadout
+  id: JobDetective
+  groups:
+  - SecurityStunWeaponArcane
+
+- type: roleLoadout
+  id: JobBrigmedic
+  groups:
+  - BrigmedicStunWeaponArcane

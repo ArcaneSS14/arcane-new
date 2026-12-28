@@ -332,7 +332,9 @@
   table: !type:AllSelector
     children:
     - id: WeaponDisabler
-      amount: 4
+      amount: 2
+    - id: WeaponTaser
+      amount: 2
     - id: WeaponDisablerSMG
 
 # Surplus safes draw from the same one-kit tables, not whole containers of supplies.

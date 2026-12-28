@@ -53,3 +53,23 @@
     back:
     - MagazinePistol20
     - MagazinePistol20
+
+- type: loadout
+  id: SecurityDisablerArcane
+  equipment:
+    pocket1: WeaponDisabler
+
+- type: loadout
+  id: SecurityTaserArcane
+  equipment:
+    pocket1: WeaponTaser
+
+- type: loadout
+  id: BrigmedicDisablerArcane
+  equipment:
+    pocket2: WeaponDisabler
+
+- type: loadout
+  id: BrigmedicTaserArcane
+  equipment:
+    pocket2: WeaponTaser

@@ -33,7 +33,7 @@
     id: SecurityCadetPDA
     ears: ClothingHeadsetSecurity
     belt: ClothingBeltSecurityFilled
-    pocket1: WeaponDisabler # Arcane-Edit: WeaponPistolMk58 > WeaponDisabler
+    # Arcane-Edit: Pocket1 stun weapon is supplied by SecurityStunWeaponArcane.
     pocket2: BookSecurity
   storage:
     back:

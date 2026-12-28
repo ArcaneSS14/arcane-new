@@ -46,7 +46,7 @@
     id: HoSPDA
     gloves: ClothingHandsGlovesCombat
     ears: ClothingHeadsetAltSecurity
-    pocket1: WeaponDisabler # Arcane
+    # Arcane-Edit: Pocket1 stun weapon is supplied by SecurityStunWeaponArcane.
   storage:
     back:
     - Flash

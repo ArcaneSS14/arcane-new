@@ -139,7 +139,7 @@
     belt: ClothingBeltMedicalEMTBrigmedicFilled
     pocket1: WeaponWaterPistolFilledFire
     # Arcane-Edit-End
-    pocket2: WeaponDisabler # Arcane
+    # Arcane-Edit: Pocket2 stun weapon is supplied by BrigmedicStunWeaponArcane.
   # Arcane-Start
   inhand:
   - CaseBrigmedicFilled

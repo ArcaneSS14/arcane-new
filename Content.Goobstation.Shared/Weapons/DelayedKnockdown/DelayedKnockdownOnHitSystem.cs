@@ -65,9 +65,64 @@ public sealed partial class DelayedKnockdownOnHitSystem : EntitySystem
             return;
         }
 
-        args.DelayDelta += comp.DelayDelta;
-        args.KnockdownTimeDelta += comp.KnockdownTimeDelta;
+        // Arcane-Edit-Start: Reject invalid accumulated durations instead of overflowing TimeSpan.
+        if (!TryOffsetTime(args.DelayDelta, comp.DelayDelta, 1, out args.DelayDelta) ||
+            !TryOffsetTime(args.KnockdownTimeDelta, comp.KnockdownTimeDelta, 1, out args.KnockdownTimeDelta))
+            args.Cancelled = true;
+        // Arcane-Edit-End
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Resolves delay and knockdown duration through the native protection event
+    /// without scheduling or modifying a pending knockdown. Applies a fraction
+    /// of the delay modifier, between zero and one.
+    /// </summary>
+    public bool TryGetKnockdownTimings(EntityUid target, TimeSpan baseDelay, TimeSpan baseKnockdownTime,
+        float delayDeltaScale, out TimeSpan delay, out TimeSpan knockdownTime)
+    {
+        delay = default;
+        knockdownTime = default;
+        if (TerminatingOrDeleted(target) || !_standingQuery.HasComp(target) ||
+            !float.IsFinite(delayDeltaScale) || delayDeltaScale < 0 || delayDeltaScale > 1)
+            return false;
+
+        var ev = new DelayedKnockdownAttemptEvent();
+        RaiseLocalEvent(target, ref ev);
+        if (ev.Cancelled ||
+            !TryOffsetTime(baseDelay, ev.DelayDelta, (decimal)delayDeltaScale, out delay) ||
+            !TryOffsetTime(baseKnockdownTime, ev.KnockdownTimeDelta, 1, out knockdownTime))
+            return false;
+
+        delay = MathHelper.Max(TimeSpan.Zero, delay);
+        knockdownTime = MathHelper.Max(TimeSpan.Zero, knockdownTime);
+
+        var limit = (decimal)TimeSpan.MaxValue.Ticks - _timing.CurTime.Ticks;
+        return delay.Ticks <= limit && knockdownTime.Ticks <= limit;
+    }
+
+    private static bool TryOffsetTime(TimeSpan time, TimeSpan delta, decimal scale, out TimeSpan result)
+    {
+        // Unbounded values are not playable durations, even if a modifier would make the sum finite.
+        if (time == TimeSpan.MaxValue || delta == TimeSpan.MaxValue ||
+            time == TimeSpan.MinValue || delta == TimeSpan.MinValue)
+        {
+            result = default;
+            return false;
+        }
+
+        // Decimal arithmetic keeps TimeSpan's full tick range precise, even when scaling large deltas.
+        var ticks = time.Ticks + decimal.Round(delta.Ticks * scale);
+        if (ticks < TimeSpan.MinValue.Ticks || ticks >= TimeSpan.MaxValue.Ticks)
+        {
+            result = default;
+            return false;
+        }
+
+        result = TimeSpan.FromTicks((long)ticks);
+        return true;
+    }
+    // Arcane-End
 
     public override void Update(float frameTime)
     {
@@ -104,21 +159,18 @@ public sealed partial class DelayedKnockdownOnHitSystem : EntitySystem
 
         foreach (var (hit, _) in args.HitList)
         {
-            if (!_standingQuery.HasComp(hit))
+            // Arcane-Edit-Start: Reuse the native protection calculation at full strength for direct hits.
+            if (!TryGetKnockdownTimings(hit, comp.Delay, comp.KnockdownTime, 1, out var hitDelay, out var hitTime))
                 continue;
-
-            var ev = new DelayedKnockdownAttemptEvent();
-            RaiseLocalEvent(hit, ref ev);
-            if (ev.Cancelled)
-                continue;
+            // Arcane-Edit-End
 
             var delayed = EnsureComp<DelayedKnockdownComponent>(hit);
             if (delayed.Started == TimeSpan.Zero)
                 delayed.Started = _timing.CurTime;
             // only extend delays and time if it's already there so it can't infinitely stack
-            delayed.Delay = MathHelper.Min(comp.Delay + ev.DelayDelta, delayed.Delay);
+            delayed.Delay = MathHelper.Min(hitDelay, delayed.Delay); // Arcane-Edit: use resolved delay
             delayed.NextKnockdown = delayed.Started + delayed.Delay;
-            delayed.KnockdownTime = MathHelper.Max(comp.KnockdownTime + ev.KnockdownTimeDelta, delayed.KnockdownTime);
+            delayed.KnockdownTime = MathHelper.Max(hitTime, delayed.KnockdownTime); // Arcane-Edit: use resolved duration
             delayed.Refresh &= comp.Refresh;
             Dirty(hit, delayed);
         }

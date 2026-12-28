@@ -65,6 +65,10 @@ public sealed class ComplexJointVisualsOverlay : Overlay
 
                 var dir = targetPos - ourPos;
                 var dirLength = dir.Length();
+                // Arcane-Start: Do not render a stale out-of-range lead while a server update is in flight.
+                if (data.MaxRange is { } maxRange && dirLength > maxRange)
+                    continue;
+                // Arcane-End
                 var length = dirLength / data.Scale.Y;
                 if (length <= 0.01f)
                     continue;
