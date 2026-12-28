@@ -118,6 +118,95 @@ def prepare(key, d):
     save(out / "prepared.json", {"build": build, "restoredLauncherDependencies": restored})
 
 
+
+# The corrected experiment is local to the hosted runner. It never publishes an
+# archive or speaks to a production instance. Preserve the original test too.
+FIXED_ENGINE = "ac81628b9be0f6656d3abb6f744ebf391bfff059"
+SERIALIZER = "SpaceWizards.NetSerializer"
+
+
+def file_digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def dependency_version(directory, entrypoint, expected):
+    manifest = json.loads((directory / (entrypoint + ".deps.json")).read_text())
+    identity = f"{SERIALIZER}/{expected}"
+    targets = manifest["targets"][manifest["runtimeTarget"]["name"]]
+    resolved = [name for name in manifest["libraries"]
+                if name.startswith(SERIALIZER + "/")]
+    need(resolved == [identity] and identity in targets,
+         f"{entrypoint}: expected {identity}; actual {resolved}")
+    return {"package": identity, "dllSha256": file_digest(directory / (SERIALIZER + ".dll"))}
+
+
+def reserve_fixed(key, original, fixed):
+    need(key == "affected89", "Corrected experiment is only for affected89")
+    fixed.mkdir()
+    (fixed / "report").mkdir()
+    shutil.copytree(original / "engine", fixed / "engine")
+    os.link(original / "content.zip", fixed / "content.zip")
+    shutil.copyfile(original / "server/build.json", fixed / "published-build.json")
+
+
+def prepare_fixed(key, original, fixed, source):
+    need(key == "affected89", "Corrected experiment is only for affected89")
+    rev, version, client_version, _, content_hash, _ = BUILDS[key]
+    out = fixed / "report"
+    def git(directory, *args):
+        return sp.check_output(["git", "-C", str(directory), *args], text=True).strip()
+
+    need(git(source, "rev-parse", "HEAD") == rev, "Wrong laboratory source revision")
+    engine = source / "RobustToolbox"
+    need(git(engine, "rev-parse", "HEAD") == FIXED_ENGINE, "Wrong laboratory engine revision")
+    props = engine / "Directory.Packages.props"
+    old = b'<PackageVersion Include="SpaceWizards.NetSerializer" Version="1.2.0" />'
+    new = b'<PackageVersion Include="SpaceWizards.NetSerializer" Version="1.1.1" />'
+    before = props.read_bytes()
+    need(before.count(old) == 1, "Unexpected central-package preimage")
+    need(not git(engine, "status", "--porcelain", "--untracked-files=no"), "Engine checkout is not clean")
+    props.write_bytes(before.replace(old, new))
+    need(git(engine, "diff", "--name-only") == "Directory.Packages.props",
+         "Unexpected corrected engine changes")
+    git(engine, "diff", "--check")
+    report = {
+        "variant": "corrected89-laboratory-server-not-published",
+        "sourceRevision": rev, "engineRevision": FIXED_ENGINE,
+        "packageDiff": git(engine, "diff", "--", "Directory.Packages.props"),
+        "clientEngineVersion": client_version,
+        "contentSha256": file_digest(fixed / "content.zip"),
+    }
+    need(report["contentSha256"] == content_hash, "Published client content changed")
+    with zipfile.ZipFile(fixed / "content.zip") as z:
+        need(not any(PurePosixPath(name).name.casefold() == (SERIALIZER + ".dll").casefold()
+                     for name in z.namelist()), "Client content unexpectedly bundles NetSerializer")
+    report["sdk"] = sp.check_output(["dotnet", "--version"], cwd=source, text=True).strip()
+    report["runtimes"] = sp.check_output(["dotnet", "--list-runtimes"], cwd=source, text=True).splitlines()
+    report["originalServerSerializer"] = dependency_version(original / "server", "Robust.Server", "1.2.0")
+    report["clientSerializer"] = dependency_version(fixed / "engine", "Robust.Client", "1.1.1")
+    save(out / "variant.json", report)
+    sp.run(["dotnet", "run", "-c", "Release", "--project", "Content.Packaging",
+            "--", "server", "--platform", "linux-x64"], cwd=source, check=True)
+    package = source / "release" / "SS14.Server_linux-x64.zip"
+    report["correctedServerZipSha256"] = file_digest(package)
+    with zipfile.ZipFile(package) as z:
+        z.extractall(fixed / "server")
+    report["correctedServerSerializer"] = dependency_version(fixed / "server", "Robust.Server", "1.1.1")
+    save(out / "variant.json", report)
+    need(report["correctedServerSerializer"] == report["clientSerializer"],
+         "Corrected server and official client serializer DLLs are not identical")
+    # This is laboratory metadata for the exact published client content, not
+    # a claim that the rebuilt server archive was itself published.
+    metadata = fixed / "published-build.json"
+    build = json.loads(metadata.read_text())
+    need((build["fork_id"], build["version"], build["engine_version"], build["hash"].lower()) ==
+         ("arctrauma", rev, version, content_hash), "Original build metadata changed")
+    shutil.copyfile(metadata, fixed / "server/build.json")
+    report["copiedBuildMetadataSha256"] = file_digest(metadata)
+    save(out / "variant.json", report)
+
+
 def local_status(path):
     with urlopen("http://127.0.0.1:1212/" + path, timeout=1) as r:
         return json.load(r)
@@ -136,6 +225,7 @@ def stop(p):
 FULL = re.compile(r"Received Full GameState: to=(\d+)")
 APPLY = re.compile(r"Applying State:\s+cTick=(\d+), fSeq=(\d+), tSeq=(\d+)")
 PLAYER = re.compile(r"\b((?:localhost@|guest@)?ArcaneProbe)\s+InGame\b")
+PLAYER_HEADER = "Player Name Status Playing Time Ping IP EndPoint".split()
 PACKET = re.compile(r"(?:Failed to deserialize|Wrong deserialization of)(?: ([\w.]+))? packet(?=[:.])", re.I)
 STATE_ERROR = re.compile(
     r"Caught exception while (?:applying entity state|initializing or starting entity)"
@@ -170,6 +260,10 @@ class Trace:
         self.mark_open = False
         self.mark_done = False
         self.mark_player = None
+        self.mark_header = False
+        self.mark_separator = False
+        self.mark_table_end = False
+        self.mark_rows = 0
         self.kick_reason = None
         self.kicked = False
 
@@ -204,12 +298,25 @@ class Trace:
             if self.marker and line == self.marker + "-begin":
                 self.mark_open = True
                 self.mark_player = None
+                self.mark_header = self.mark_separator = self.mark_table_end = False
+                self.mark_rows = 0
             if self.mark_open and line == self.marker + "-end":
                 self.mark_done, self.mark_open = True, False
+            if self.mark_open:
+                if line.split() == PLAYER_HEADER:
+                    self.mark_header = True
+                elif self.mark_header and line.strip() == "-" * 79:
+                    self.mark_separator = True
+                elif self.mark_separator and not self.mark_table_end:
+                    if not line.strip():
+                        self.mark_table_end = True
+                    else:
+                        # Count every row, even an unexpected session status or suspicious connection.
+                        self.mark_rows += 1
+                        if match := PLAYER.search(line):
+                            self.mark_player = match.group(1)
             if match := PLAYER.search(line):
                 self.player = match.group(1)
-                if self.mark_open:
-                    self.mark_player = self.player
             return
 
         # A normal initial full-state request is allowed; a resync after acceptance
@@ -245,10 +352,11 @@ def check_traces(traces):
 
 
 def fresh_evidence(st, ct, baseline):
-    return st.mark_done and st.mark_player and bool(ct.advanced) and max(ct.advanced) > baseline
+    return (st.mark_done and st.mark_table_end and st.mark_rows == 1
+            and st.mark_player and bool(ct.advanced) and max(ct.advanced) > baseline)
 
 
-def run(key, d, dotnet):
+def run(key, d, dotnet, *, variant="published"):
     need({x[1] for x in socket.if_nameindex()} == {"lo"}, "Refusing to run outside a loopback-only netns")
     need(os.getuid() != 0, "Refusing to run the game as root")
     out = d / "report"
@@ -261,7 +369,7 @@ def run(key, d, dotnet):
     commands = ["+cvar net.logging false", "+cvar net.logging true", "+loglevel state Debug",
                 "+dump_netserializer_type_map"]
     command = [dotnet, "exec", "--fx-version", "10.0.16"]
-    result = {"case": key, "status": "incomplete", "phase": "server-startup", "clientEngineVersion": client_version, "sessions": []}
+    result = {"case": key, "variant": variant, "status": "incomplete", "phase": "server-startup", "clientEngineVersion": client_version, "sessions": []}
     traces = []
 
     def pump():
@@ -287,10 +395,20 @@ def run(key, d, dotnet):
         raise DiagnosticError(kind() if callable(kind) else kind, err)
 
     def count():
+        # The public count is only a startup readiness check. Arcane can hide admins
+        # and reports a cached admission snapshot, not authoritative live sessions.
         try:
             return local_status("status").get("players")
         except (OSError, ValueError):
             return None
+
+    def request_snapshot(token):
+        st.marker, st.mark_open, st.mark_done, st.mark_player = token, False, False, None
+        st.mark_header = st.mark_separator = st.mark_table_end = False
+        st.mark_rows = 0
+        send("echo " + token + "-begin")
+        send("listplayers")
+        send("echo " + token + "-end")
 
     def finish(trace, process):
         stop(process)
@@ -332,7 +450,7 @@ def run(key, d, dotnet):
                     if client.poll() is not None:
                         kind = "unexpected-disconnect" if ct.first_full is not None else "client-startup"
                         raise DiagnosticError(kind, f"Client exited {client.returncode}", ct.side)
-                    return count() == 1
+                    return True
 
                 try:
                     wait(lambda: live() and st.player and ct.first_full is not None and len(ct.advanced) >= 3, 150,
@@ -353,10 +471,7 @@ def run(key, d, dotnet):
                     pump()
                     baseline = max(ct.advanced)
                     token = f"arcane-loopback-{number}-{time.monotonic_ns()}"
-                    st.marker, st.mark_open, st.mark_done, st.mark_player = token, False, False, None
-                    send("echo " + token + "-begin")
-                    send("listplayers")
-                    send("echo " + token + "-end")
+                    request_snapshot(token)
 
                     def fresh():
                         return live() and fresh_evidence(st, ct, baseline)
@@ -367,8 +482,20 @@ def run(key, d, dotnet):
                     result["phase"] = f"kick-{number}"
                     ct.kick_reason = "Kicked by console: " + token
                     send("kick " + st.mark_player + " " + token)
-                    wait(lambda: ct.kicked and count() == 0, 25, "disconnect-unconfirmed",
-                         "No matching intentional client disconnect reason and zero server players")
+                    wait(lambda: ct.kicked, 25, "disconnect-unconfirmed",
+                         "No matching intentional client disconnect reason")
+                    request_snapshot(token + "-disconnected")
+
+                    def disconnected():
+                        if not st.mark_done:
+                            return False
+                        if st.mark_table_end and st.mark_rows == 0:
+                            return True
+                        request_snapshot(f"{token}-disconnected-{time.monotonic_ns()}")
+                        return False
+
+                    wait(disconnected, 25, "disconnect-unconfirmed",
+                         "No fresh authoritative empty server session table after disconnect")
                     session["intentionalDisconnect"] = ct.kick_reason
                 finally:
                     finish(ct, client)
@@ -399,10 +526,18 @@ if __name__ == "__main__":
             prepare(key, root)
         elif action == "run":
             run(key, root, *extra)
+        elif action == "run-fixed89":
+            need(key == "affected89", "Corrected experiment is only for affected89")
+            run(key, root, *extra, variant="corrected89-laboratory-server-not-published")
+        elif action == "reserve-fixed":
+            reserve_fixed(key, root, Path(extra[0]).resolve())
+        elif action == "prepare-fixed":
+            prepare_fixed(key, root, Path(extra[0]).resolve(), Path(extra[1]).resolve())
         else:
-            raise SystemExit("Expected prepare or run")
+            raise SystemExit("Expected prepare, run, run-fixed89, reserve-fixed or prepare-fixed")
     except Exception as exc:
-        (root / "report").mkdir(parents=True, exist_ok=True)
+        report_root = Path(extra[0]).resolve() if action in ("reserve-fixed", "prepare-fixed") and extra else root
+        (report_root / "report").mkdir(parents=True, exist_ok=True)
         detail = exc.detail if isinstance(exc, DiagnosticError) else {"kind": "infrastructure-or-setup", "message": str(exc)}
-        save(root / "report" / (action + "-failure.json"), {"case": key, "phase": action, "failure": detail})
+        save(report_root / "report" / (action + "-failure.json"), {"case": key, "phase": action, "failure": detail})
         raise
