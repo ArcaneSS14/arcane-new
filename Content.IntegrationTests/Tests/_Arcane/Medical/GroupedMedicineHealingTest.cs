@@ -38,10 +38,8 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
     [TestCase("Bicaridine", 1)]
     public async Task MedicineTreatsResidualWoundOnlyAfterBleedingStops(string reagent, int perTick)
     {
-        await SpawnTarget("MobHuman");
-        await Server.WaitAssertion(() =>
+        await WithFreshPatient(patient =>
         {
-            var patient = STarget!.Value;
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
             var slash = Wound(torso, "Slash", 8);
             var bleed = SComp<BleedInflicterComponent>(slash);
@@ -64,10 +62,8 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
     [Test]
     public async Task OneMetabolicTickSharesItsBudgetWithoutCountingDamageTwice()
     {
-        await SpawnTarget("MobHuman");
-        await Server.WaitAssertion(() =>
+        await WithFreshPatient(patient =>
         {
-            var patient = STarget!.Value;
             var arm = _body.GetOrgan(patient, "ArmLeft")!.Value;
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
             var slash = Wound(torso, "Slash", 8);
@@ -101,10 +97,8 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
     [TestCase(12f, 0f, 0f)]
     public async Task TypedHealingRedistributesUnusedShares(float budget, float remainingSmall, float remainingLarge)
     {
-        await SpawnTarget("MobHuman");
-        await Server.WaitAssertion(() =>
+        await WithFreshPatient(patient =>
         {
-            var patient = STarget!.Value;
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
             // Slash and Laceration have the same damage type, but are separate wound prototypes.
             var large = Wound(torso, "Slash", 7);
@@ -144,10 +138,8 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
     [TestCase(true)]
     public async Task SameTypeBlockedWoundsDoNotConsumeAnotherWoundsHealing(bool traumatic)
     {
-        await SpawnTarget("MobHuman");
-        await Server.WaitAssertion(() =>
+        await WithFreshPatient(patient =>
         {
-            var patient = STarget!.Value;
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
             var treatable = Wound(torso, "Slash", 7);
             var blocked = Wound(torso, "Laceration", 1, SlashDamage);
@@ -187,10 +179,8 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
     [TestCase("Stasizium", "Cellular", 6)]
     public async Task OtherGroupedMedicinesHealResidualWounds(string reagent, string type, int expected)
     {
-        await SpawnTarget("MobHuman");
-        await Server.WaitAssertion(() =>
+        await WithFreshPatient(patient =>
         {
-            var patient = STarget!.Value;
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
             var wound = Wound(torso, type, 6);
             Assert.That(_wounds.CanHealWound(wound), Is.True);
@@ -205,10 +195,8 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
     [Test]
     public async Task OxandroloneHighDamageBranchStillUsesTypedHealing()
     {
-        await SpawnTarget("MobHuman");
-        await Server.WaitAssertion(() =>
+        await WithFreshPatient(patient =>
         {
-            var patient = STarget!.Value;
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
             var small = Wound(torso, "Heat", 1);
             var large = Wound(torso, "Burns", 7, HeatDamage);
@@ -245,10 +233,9 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
     [Test]
     public async Task NonMedicineEvenHealingRetainsRawOnlyBehavior()
     {
-        await SpawnTarget("MobHuman");
-        await Server.WaitAssertion(() =>
+        await WithFreshPatient(patient =>
         {
-            var torso = _body.GetOrgan(STarget!.Value, "Torso")!.Value;
+            var torso = _body.GetOrgan(patient, "Torso")!.Value;
             var wound = Wound(torso, "Blunt", 6);
             Assert.That(_wounds.CanHealWound(wound), Is.True);
             _damage.HealEvenly(torso, -4, BruteDamage);
@@ -260,10 +247,8 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
     [TestCase(310f, 6)]
     public async Task CryoxadoneStillRespectsTemperatureScaling(float temperature, int expected)
     {
-        await SpawnTarget("MobHuman");
-        await Server.WaitAssertion(() =>
+        await WithFreshPatient(patient =>
         {
-            var patient = STarget!.Value;
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
             var wound = Wound(torso, "Blunt", 6);
             Assert.That(_wounds.CanHealWound(wound), Is.True);
@@ -277,10 +262,8 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
     [Test]
     public async Task MetaphysicalGroupUsesTheSameHealingPath()
     {
-        await SpawnTarget("MobHuman");
-        await Server.WaitAssertion(() =>
+        await WithFreshPatient(patient =>
         {
-            var patient = STarget!.Value;
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
             var wound = Wound(torso, "Holy", 6);
             Assert.That(_wounds.CanHealWound(wound), Is.True);
@@ -295,10 +278,8 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
     [Test]
     public async Task SalicylicAcidOverdoseStillDamagesRatherThanHealing()
     {
-        await SpawnTarget("MobHuman");
-        await Server.WaitAssertion(() =>
+        await WithFreshPatient(patient =>
         {
-            var patient = STarget!.Value;
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
             var wound = Wound(torso, "Blunt", 5);
             Assert.That(_wounds.CanHealWound(wound), Is.True);
@@ -308,6 +289,17 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
             Assert.That(Severity(torso, "Blunt"), Is.GreaterThanOrEqualTo((FixedPoint2) 5));
         });
     }
+
+    private Task WithFreshPatient(Action<EntityUid> check) => Server.WaitAssertion(() =>
+    {
+        // SpawnTarget advances the simulation five ticks on an unpressurized map.
+        // Spawn and check in one server action so vacuum damage cannot spend part of the treatment.
+        var patient = SEntMan.SpawnAtPosition("MobHuman", SEntMan.GetCoordinates(TargetCoords));
+        var bloodstream = SComp<BloodstreamComponent>(patient);
+        Assert.That(_solutions.ResolveSolution(patient, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution), Is.True);
+        Assert.That(_damage.GetAllDamage(patient).GetTotal(), Is.EqualTo(FixedPoint2.Zero), "patient must start undamaged");
+        check(patient);
+    });
 
     private Entity<WoundComponent> Wound(EntityUid part, EntProtoId proto, int severity, ProtoId<DamageTypePrototype>? type = null)
     {
