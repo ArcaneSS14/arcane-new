@@ -69,6 +69,11 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
             Assert.That(boris.TryControl(brain, borg), Is.True);
             Assert.That(minds.TryGetMind(borg, out var controlled, out _) && controlled == aiMind.Owner, Is.True);
             Assert.That(minds.TryGetMind(brain, out _, out _), Is.False);
+            var back = actions.GetActions(borg).Single(action => SEntMan.GetComponent<MetaDataComponent>(action).EntityPrototype?.ID == "ActionBackToBorisCore");
+            Assert.That(actions.PerformAction(borg, back), Is.True);
+            Assert.That(actions.GetActions(borg).Any(action => action.Owner == back.Owner), Is.False);
+            Assert.That(boris.TryControl(brain, borg), Is.True);
+            Assert.That(actions.GetActions(borg).Count(action => action.Owner == back.Owner), Is.EqualTo(1));
             var containers = SEntMan.System<SharedContainerSystem>();
             Assert.That(containers.TryGetContainingContainer(board, out var slot), Is.True);
             Assert.That(containers.Remove(board, slot!), Is.True);

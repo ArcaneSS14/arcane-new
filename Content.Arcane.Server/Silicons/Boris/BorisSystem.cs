@@ -87,6 +87,7 @@ public sealed partial class BorisSystem : EntitySystem
             return;
 
         ReturnToAi((args.Chassis, controller));
+        QueueDel(controller.ReturnAction);
         RemComp(args.Chassis, controller);
     }
 
@@ -318,9 +319,9 @@ public sealed partial class BorisSystem : EntitySystem
         if (ent.Comp.ReceiveChannels is { } receive && TryComp<ActiveRadioComponent>(ent, out var radio))
             radio.Channels = receive;
         ent.Comp.TransmitChannels = ent.Comp.ReceiveChannels = null;
+        // Revoke the action until the next pilot, but keep its identity for the installed board.
         if (!TerminatingOrDeleted(ent))
             _actions.RemoveAction(ent.Owner, ent.Comp.ReturnAction);
-        ent.Comp.ReturnAction = null;
 
         if (TryComp<MindComponent>(mindId, out var mind) && mind.OwnedEntity == ent.Owner)
         {
