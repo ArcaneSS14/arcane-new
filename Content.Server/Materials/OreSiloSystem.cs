@@ -35,12 +35,18 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
 
         foreach (var client in _clientLookup)
         {
-            // don't show already-linked clients.
-            if (client.Comp.Silo is not null)
+            // Arcane-Edit-Start: every silo on a grid is one shared pool, so clients linked to another silo stay visible.
+            // already-linked clients of this silo are listed below.
+            if (ent.Comp.Clients.Contains(client))
                 continue;
+            // Arcane-Edit-End
 
-            // Don't show clients on the screen if we can't link them.
-            if (!CanTransmitMaterials((ent, ent, xform), client))
+            // Arcane-Edit-Start: a client linked to any silo of the shared pool is shown as linked on every silo.
+            var linked = client.Comp.Silo != null;
+            var inRange = CanTransmitMaterials((ent, ent, xform), client);
+
+            // Don't show unlinked clients on the screen if we can't link them.
+            if (!linked && !inRange)
                 continue;
 
             var netEnt = GetNetEntity(client);
@@ -50,8 +56,9 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
             var txt = Loc.GetString("ore-silo-ui-itemlist-entry",
                 ("name", name),
                 ("beacon", beacon),
-                ("linked", ent.Comp.Clients.Contains(client)),
-                ("inRange", true));
+                ("linked", linked),
+                ("inRange", inRange));
+            // Arcane-Edit-End
 
             _clientInformation.Add((netEnt, txt, beacon));
         }
@@ -114,6 +121,21 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
                     _silosToRemove.Add(clientComp.Silo.Value);
                 }
             }
+
+            // Arcane-Start: every silo near the player is sent, so the shared pool is complete on the client.
+            var siloQuery = EntityQueryEnumerator<OreSiloComponent, TransformComponent>();
+            while (siloQuery.MoveNext(out var siloUid, out _, out var siloXform))
+            {
+                if (actorXform.GridUid != siloXform.GridUid)
+                    continue;
+
+                if ((actorXform.LocalPosition - siloXform.LocalPosition).LengthSquared() <= OreSiloPreloadRangeSquared)
+                    _silosToAdd.Add(siloUid);
+                else
+                    _silosToRemove.Add(siloUid);
+            }
+            _silosToRemove.ExceptWith(_silosToAdd);
+            // Arcane-End
 
             foreach (var toRemove in _silosToRemove)
             {
