@@ -46,6 +46,7 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
 {
     private static readonly EntProtoId Jumpsuit = "ClothingUniformJumpsuitColorGrey";
     private static readonly EntProtoId Human = "MobHuman";
+    private static readonly ProtoId<LoadoutGroupPrototype> HeadOfSecuritySidearm = "HeadOfSecuritySidearmArcane";
 
     private EntityCoordinates Center => MapData.GridCoords.Offset(new Vector2(0.5f, 0.5f));
 
@@ -189,7 +190,7 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             var proto = Server.ResolveDependency<IPrototypeManager>();
-            var loadouts = proto.Index<LoadoutGroupPrototype>("HeadOfSecuritySidearmArcane").Loadouts;
+            var loadouts = proto.Index(HeadOfSecuritySidearm).Loadouts;
             Assert.That(loadouts.Select(id => id.Id), Is.EqualTo(new[] { "SecurityGunVP78Arcane" }));
         });
     }
