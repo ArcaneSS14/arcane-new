@@ -17,7 +17,7 @@
   parent: [BaseWeaponRifle, BaseSecurityContraband]
   id: WeaponRifleM16A4
   name: M16A4
-  description: A light, versatile assault rifle. The 4th generation in the M16 platform, this FN variant has added automatic fire selection and retains relevance among mercenaries and militias thanks to its high customizability. it is incredibly good at rapid burst fire, but must be paced correctly.
+  description: A light, versatile fourth-generation FN rifle on the M16 platform, popular among mercenaries and militias. Chambered in 5.56 mm.
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/m16/big.rsi
@@ -366,7 +366,7 @@
   parent: [BaseItem, BaseGunWieldable, BaseCentcommContraband]
   id: WeaponRifleMMR2543E
   name: MMR-2543E
-  description: A Carwo Defense Systems service rifle adapted for emergency response teams. It accepts standard lower-mounted 5.45 mm, 5.56 mm and 7.62 mm rifle magazines, 9.5 mm caseless rifle magazines, lower-fed 9 mm submachine gun box magazines and .160 smart box magazines. Smart ammunition is fired without target guidance.
+  description: A Carwo Defense Systems service rifle for emergency response teams. Accepts standard lower-mounted rifle magazines up to 7.62 mm, as well as select SMG, caseless and smart magazines. Smart ammunition is unguided.
   components:
   - type: WeaponClass
     class: Ranged

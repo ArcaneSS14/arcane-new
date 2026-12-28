@@ -38,7 +38,7 @@
   parent: [BaseWeaponSubMachineGun, BaseGunWieldable, BaseSecurityContraband]
   id: WeaponSubMachineGunP90
   name: P-90
-  description: The P-90 is the EarthGov standard issue SMG. It's known for its compact size and ease of use inside the field. It's usually carried by troops who want a lightweight firearm to rush with.
+  description: A compact, easy-to-handle standard-issue EarthGov submachine gun.
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/SMG/p90.rsi
