@@ -199,7 +199,11 @@ public partial class WoundSystem
 
         // Arcane-Edit-Start: Redistribute unused shares instead of losing healing on smaller wounds.
         var remainingWounds = _woundsToHeal.Count;
-        foreach (var wound in _woundsToHeal.OrderBy(wound => wound.Comp.WoundSeverityPoint))
+        IEnumerable<Entity<WoundComponent>> wounds = _woundsToHeal;
+        if (remainingWounds > 1)
+            wounds = wounds.OrderBy(static wound => wound.Comp.WoundSeverityPoint);
+
+        foreach (var wound in wounds)
         {
             var remainingHealing = healAmount - healed;
             if (remainingHealing <= FixedPoint2.Zero)

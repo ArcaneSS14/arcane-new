@@ -2,7 +2,6 @@
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
-using Content.IntegrationTests.Tests.Interaction;
 using Content.Medical.Common.Traumas;
 using Content.Medical.Shared.Traumas;
 using Content.Medical.Shared.Wounds;
@@ -23,8 +22,10 @@ using Robust.Shared.Prototypes;
 namespace Content.IntegrationTests.Tests._Arcane.Medical;
 
 [TestOf(typeof(MetabolizerSystem))]
-public sealed class GroupedMedicineHealingTest : InteractionTest
+public sealed class GroupedMedicineHealingTest : GameTest
 {
+    public override PoolSettings PoolSettings => new() { Connected = false };
+
     private static readonly ProtoId<DamageTypePrototype> SlashDamage = "Slash";
     private static readonly ProtoId<DamageTypePrototype> HeatDamage = "Heat";
     private static readonly ProtoId<DamageGroupPrototype> BruteDamage = "Brute";
@@ -170,25 +171,29 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
         });
     }
 
-    [TestCase("Oxandrolone", "Heat", 4)]
-    [TestCase("Ultravasculine", "Poison", 6)]
-    [TestCase("Omnizine", "Blunt", 2)]
-    [TestCase("Omnizine", "Heat", 2)]
-    [TestCase("Omnizine", "Radiation", 2)]
-    [TestCase("Omnizine", "Asphyxiation", 2)]
-    [TestCase("Stasizium", "Cellular", 6)]
-    public async Task OtherGroupedMedicinesHealResidualWounds(string reagent, string type, int expected)
+    [TestCase("Oxandrolone", 4, "Heat")]
+    [TestCase("Ultravasculine", 6, "Poison")]
+    [TestCase("Omnizine", 2, "Blunt", "Heat", "Radiation", "Asphyxiation")]
+    [TestCase("Stasizium", 6, "Cellular")]
+    public async Task OtherGroupedMedicinesHealResidualWounds(string reagent, int expected, params string[] types)
     {
         await WithFreshPatient(patient =>
         {
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
-            var wound = Wound(torso, type, 6);
-            Assert.That(_wounds.CanHealWound(wound), Is.True);
+            foreach (var type in types)
+            {
+                var wound = Wound(torso, type, 6);
+                Assert.That(_wounds.CanHealWound(wound), Is.True, type);
+            }
             Assert.That(_damage.GetAllDamage(torso).GetTotal(), Is.EqualTo(FixedPoint2.Zero));
             Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, reagent, 5), Is.True);
 
             Tick(patient);
-            Assert.That(Severity(torso, type), Is.EqualTo((FixedPoint2) (6 - expected)));
+            using (Assert.EnterMultipleScope())
+            {
+                foreach (var type in types)
+                    Assert.That(Severity(torso, type), Is.EqualTo((FixedPoint2) (6 - expected)), type);
+            }
         });
     }
 
@@ -290,16 +295,19 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
         });
     }
 
-    private Task WithFreshPatient(Action<EntityUid> check) => Server.WaitAssertion(() =>
+    private async Task WithFreshPatient(Action<EntityUid> check)
     {
-        // SpawnTarget advances the simulation five ticks on an unpressurized map.
-        // Spawn and check in one server action so vacuum damage cannot spend part of the treatment.
-        var patient = SEntMan.SpawnAtPosition("MobHuman", SEntMan.GetCoordinates(TargetCoords));
-        var bloodstream = SComp<BloodstreamComponent>(patient);
-        Assert.That(_solutions.ResolveSolution(patient, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution), Is.True);
-        Assert.That(_damage.GetAllDamage(patient).GetTotal(), Is.EqualTo(FixedPoint2.Zero), "patient must start undamaged");
-        check(patient);
-    });
+        await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            // Keep the entire check in one server action so vacuum damage cannot spend part of the treatment.
+            var patient = SSpawnAtPosition("MobHuman", TestMap!.GridCoords);
+            var bloodstream = SComp<BloodstreamComponent>(patient);
+            Assert.That(_solutions.ResolveSolution(patient, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution), Is.True);
+            Assert.That(_damage.GetAllDamage(patient).GetTotal(), Is.EqualTo(FixedPoint2.Zero), "patient must start undamaged");
+            check(patient);
+        });
+    }
 
     private Entity<WoundComponent> Wound(EntityUid part, EntProtoId proto, int severity, ProtoId<DamageTypePrototype>? type = null)
     {
@@ -316,7 +324,7 @@ public sealed class GroupedMedicineHealingTest : InteractionTest
     {
         // Run exactly one real bloodstream metabolism pass without independent wound/bleeding ticks.
         foreach (var organ in _body.GetOrgans<MetabolizerComponent>(patient))
-            organ.Comp.NextUpdate = STiming.CurTime;
+            organ.Comp.NextUpdate = SGameTiming.CurTime;
         _metabolism.Update(0f);
     }
 }
