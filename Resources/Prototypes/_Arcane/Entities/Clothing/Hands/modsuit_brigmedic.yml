@@ -7,3 +7,6 @@
   components:
   - type: Sprite
     sprite: _Arcane/Clothing/Hands/Modsuits/brigmed.rsi
+  - type: Fiber
+    fiberMaterial: fibers-modular
+    fiberColor: fibers-black
