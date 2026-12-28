@@ -122,14 +122,15 @@ public sealed partial class GhostRoleSystem
                 category = GhostRoleMenuCategory.Silicon;
         }
 
-        if (hostile || antags.Count > 0 && !independent)
+        var assignedAntag = antags.Count > (role.BanAntag is null ? 0 : 1);
+        if (hostile || assignedAntag && !independent)
             category = GhostRoleMenuCategory.Antagonists;
         else if (independent)
             category = GhostRoleMenuCategory.Independent;
         else if (category == GhostRoleMenuCategory.Other && role.JobProto != null)
             category = GhostRoleMenuCategory.Station;
 
-        return (category, role.MenuIconPrototype ?? icon);
+        return (role.MenuCategory ?? category, role.MenuIconPrototype ?? icon);
     }
 
     internal enum MenuAction : byte

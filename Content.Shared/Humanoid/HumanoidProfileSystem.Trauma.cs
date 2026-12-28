@@ -128,7 +128,12 @@ public sealed partial class HumanoidProfileSystem
     }
 
     // god i love shitcode having 0 apis so i must write even more shitcode
+    // Arcane-Start: Disguise restoration can capture the raw parts rather than the visible form.
     public HumanoidCharacterProfile? CreateProfile(Entity<HumanoidProfileComponent?> ent)
+        => CreateProfile(ent, useDisplayedArcanaLegs: true);
+    // Arcane-End
+
+    public HumanoidCharacterProfile? CreateProfile(Entity<HumanoidProfileComponent?> ent, bool useDisplayedArcanaLegs) // Arcane-Edit: ent > ent, useDisplayedArcanaLegs
     {
         if (!Resolve(ent, ref ent.Comp) ||
             !_visualBody.TryGatherMarkingsData(ent.Owner, null, out var organs, out _, out var markings))
@@ -139,6 +144,10 @@ public sealed partial class HumanoidProfileSystem
         var eyeColor = GetEyeColor(organs) ?? Color.Black;
         var skinColor = GetSkinColor(organs) ?? Color.White; // curse of yakub
         var appearance = new HumanoidCharacterAppearance(eyeColor, skinColor, markings);
+        // Arcane-Start: Editable profiles carry the two-form choice, not arbitrary graft shapes.
+        if (useDisplayedArcanaLegs && ent.Comp.Species.Id == "Demon")
+            _visualBody.CaptureArcanaLegAppearance(ent.Owner, appearance);
+        // Arcane-End
         var profile = new HumanoidCharacterProfile( // Arcane-Edit: return directly > raise capture event first
             Name(ent),
             flavortext,

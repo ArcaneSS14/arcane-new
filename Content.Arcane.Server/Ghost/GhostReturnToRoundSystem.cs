@@ -1,15 +1,20 @@
+using System.Diagnostics.CodeAnalysis;
 using Content.Arcane.Common.CCVar;
 using Content.Arcane.Common.GameTicking;
 using Content.Arcane.Shared.Ghost;
+using Content.Server._Arcane.Administration;
+using Content.Server._Arcane.GameTicking;
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.Chat.Managers;
 using Content.Server.GameTicking;
+using Content.Shared._Arcane.Administration;
 using Content.Shared.Chat;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost.Components;
 using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
@@ -27,11 +32,13 @@ public sealed partial class GhostReturnToRoundSystem : EntitySystem
 {
     [Dependency] private IAdminLogManager _adminLogger = default!;
     [Dependency] private IAdminManager _admin = default!;
+    [Dependency] private IBanManager _bans = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private ServerGameTicker _ticker = default!;
+    [Dependency] private SharedMindSystem _minds = default!;
 
     /// <summary>
     /// Names each returned player has already played this round.
@@ -43,6 +50,7 @@ public sealed partial class GhostReturnToRoundSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
+        SubscribeLocalEvent<PlayerPunishmentBansChangedEvent>(OnBansChanged);
         SubscribeNetworkEvent<GhostReturnToRoundRequestEvent>(OnReturnRequest);
         SubscribeLocalEvent<LateJoinAttemptEvent>(OnLateJoinAttempt);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _playedNames.Clear());
@@ -52,16 +60,40 @@ public sealed partial class GhostReturnToRoundSystem : EntitySystem
     {
         var uid = args.Entity;
 
-        // admin ghosts can already go anywhere
         if (!TryComp<GhostComponent>(uid, out var ghost) || ghost.CanGhostInteract || HasComp<GhostRespawnComponent>(uid))
             return;
 
+        SetRespawnTime(uid, ghost, AddComp<GhostRespawnComponent>(uid),
+            TryGetDeferredMind(args.Player, out _, out _) && _bans.IsDClassBanned(args.Player));
+    }
+
+    [SubscribeLocalEvent]
+    private void OnDeferredMindAdded(Entity<DeferredJobObserverComponent> ent, ref MindGotAddedEvent args)
+    {
+        // A transfer to a real body ends this mind's admission-only status, even without an attached session.
+        if (!HasComp<GhostComponent>(args.Container.Owner))
+            RemComp<DeferredJobObserverComponent>(ent.Owner);
+    }
+
+    private bool TryGetDeferredMind(ICommonSession player, out EntityUid id, [NotNullWhen(true)] out MindComponent? mind)
+    {
+        return _minds.TryGetMind(player, out id, out mind) && mind.OriginalOwnerUserId == player.UserId &&
+            HasComp<DeferredJobObserverComponent>(id);
+    }
+
+    private void OnBansChanged(ref PlayerPunishmentBansChangedEvent args)
+    {
+        if (args.Session.AttachedEntity is { } uid && TryComp<GhostComponent>(uid, out var ghost) &&
+            TryComp<GhostRespawnComponent>(uid, out var respawn) && TryGetDeferredMind(args.Session, out _, out _))
+            SetRespawnTime(uid, ghost, respawn, _bans.IsDClassBanned(args.Session));
+    }
+
+    private void SetRespawnTime(EntityUid uid, GhostComponent ghost, GhostRespawnComponent respawn, bool deferred)
+    {
         // TimeOfDeath is on the server's RealTime clock, the client only knows CurTime
         var dead = _timing.RealTime - ghost.TimeOfDeath;
         var left = TimeSpan.FromSeconds(_cfg.GetCVar(ArcaneCVars.GhostRespawnTime)) - dead;
-
-        var respawn = AddComp<GhostRespawnComponent>(uid);
-        respawn.RespawnAt = _timing.CurTime + (left > TimeSpan.Zero ? left : TimeSpan.Zero);
+        respawn.RespawnAt = _timing.CurTime + (!deferred && left > TimeSpan.Zero ? left : TimeSpan.Zero);
         Dirty(uid, respawn);
     }
 
@@ -74,11 +106,34 @@ public sealed partial class GhostReturnToRoundSystem : EntitySystem
     public bool TryReturnToRound(EntityUid ghost, ICommonSession session)
     {
         // Respawn rejects unadmitted sessions. Reject before remembering names or announcing success, too.
-        if (session.Status != SessionStatus.InGame)
+        if (session.Status != SessionStatus.InGame || session.AttachedEntity != ghost)
             return false;
 
-        if (!TryComp<GhostRespawnComponent>(ghost, out var respawn) || !HasComp<GhostComponent>(ghost))
+        if (!TryComp<GhostRespawnComponent>(ghost, out var respawn) || !TryComp<GhostComponent>(ghost, out var ghostComp))
             return false;
+
+        if (TryGetDeferredMind(session, out var mindId, out var mind))
+        {
+            if (_bans.IsDClassBanned(session))
+            {
+                if (mind.IsVisitingEntity || mind.OwnedEntity != ghost ||
+                    _ticker.RunLevel != GameRunLevel.InRound || _ticker.DisallowLateJoin)
+                    return false;
+
+                // This is the player's deferred admission, not a second life. Keep every normal job and name check.
+                _ticker.MakeJoinGame(session, EntityUid.Invalid, PunishmentRestrictionConstants.DClassJob.Id);
+                if (session.AttachedEntity is not { } body || body == ghost)
+                    return false;
+
+                // The old observer is queued for deletion; its container must not spawn a ghost for the discarded mind.
+                if (mind.UserId == null && mind.OwnedEntity == ghost)
+                    _minds.WipeMind(mindId, mind);
+                return true;
+            }
+
+            // Expiry can precede the ban-change notification that updates the button.
+            SetRespawnTime(ghost, ghostComp, respawn, false);
+        }
 
         var maxPlayers = _cfg.GetCVar(ArcaneCVars.GhostRespawnMaxPlayers);
         if (_player.PlayerCount >= maxPlayers)
@@ -108,9 +163,10 @@ public sealed partial class GhostReturnToRoundSystem : EntitySystem
             _playedNames[user] = names = new HashSet<string>();
 
         var query = EntityQueryEnumerator<MindComponent>();
-        while (query.MoveNext(out var mind))
+        while (query.MoveNext(out var uid, out var mind))
         {
-            if (mind.OriginalOwnerUserId == user && !string.IsNullOrWhiteSpace(mind.CharacterName))
+            if (mind.OriginalOwnerUserId == user && !string.IsNullOrWhiteSpace(mind.CharacterName) &&
+                !HasComp<DeferredJobObserverComponent>(uid))
                 names.Add(mind.CharacterName);
         }
     }

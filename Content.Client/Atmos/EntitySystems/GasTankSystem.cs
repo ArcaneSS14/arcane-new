@@ -2,6 +2,7 @@ using Content.Client.Atmos.UI;
 using Content.Client.Items;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Atmos.EntitySystems;
+using Content.Client.UserInterface.Systems.Atmos.GasTank; // Arcane
 
 namespace Content.Client.Atmos.EntitySystems;
 
@@ -31,9 +32,9 @@ public sealed partial class GasTankSystem : SharedGasTankSystem
 
     public override void UpdateUserInterface(Entity<GasTankComponent> ent)
     {
-        if (UI.TryGetOpenUi(ent.Owner, SharedGasTankUiKey.Key, out var bui))
+        if (UI.TryGetOpenUi<GasTankBoundUserInterface>(ent.Owner, SharedGasTankUiKey.Key, out var bui)) // Arcane-Edit: Untyped > Gas tank UI
         {
-            bui.Update<GasTankBoundUserInterfaceState>();
+            bui.RefreshControls(forcePressure: true); // Arcane-Edit: Normal state update > Reset rejected input even while focused
         }
     }
 }

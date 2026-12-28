@@ -1,5 +1,6 @@
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared.IgnitionSource;
+using Content.Shared._Arcane.Administration; // Arcane
 
 namespace Content.Server.IgnitionSource;
 
@@ -7,6 +8,7 @@ public sealed partial class IgnitionSourceSystem : SharedIgnitionSourceSystem
 {
     [Dependency] private AtmosphereSystem _atmosphere = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private PunishmentRestrictionChecksSystem _punishment = default!; // Arcane
 
     public override void Update(float frameTime)
     {
@@ -18,6 +20,10 @@ public sealed partial class IgnitionSourceSystem : SharedIgnitionSourceSystem
             if (!comp.Ignited)
                 continue;
 
+            // Arcane-Start
+            if (HasRestrictedHolder(xform))
+                continue;
+            // Arcane-End
             if (xform.GridUid is { } gridUid)
             {
                 var position = _transform.GetGridOrMapTilePosition(uid, xform);
@@ -26,4 +32,18 @@ public sealed partial class IgnitionSourceSystem : SharedIgnitionSourceSystem
             }
         }
     }
+
+    // Arcane-Start
+    private bool HasRestrictedHolder(TransformComponent xform)
+    {
+        var parent = xform.ParentUid;
+        while (parent != xform.GridUid && parent != xform.MapUid && TryComp(parent, out TransformComponent? holder))
+        {
+            if (_punishment.IsHardRestricted(parent))
+                return true;
+            parent = holder.ParentUid;
+        }
+        return false;
+    }
+    // Arcane-End
 }

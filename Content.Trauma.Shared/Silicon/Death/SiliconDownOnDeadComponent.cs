@@ -20,6 +20,12 @@ public sealed partial class SiliconDownOnDeadComponent : Component
     [ViewVariables(VVAccess.ReadOnly), AutoNetworkedField]
     public bool Dead;
 
+    // Arcane-Start
+    /// <summary>Retry a pending recovery only after the strap has released the body.</summary>
+    [AutoNetworkedField]
+    public bool RecoverOnUnbuckle;
+    // Arcane-End
+
     // Goobstation - Energycrit
     /// <summary>
     ///     Should we restore the ComplexInteractionComponent when we become powered again.

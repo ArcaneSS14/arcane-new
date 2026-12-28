@@ -15,6 +15,11 @@ public abstract partial class SharedVisualBodySystem
         if (!TryComp<HumanoidProfileComponent>(ent, out var humanoidProfile))
             return;
 
-        ApplyAppearanceTo(ent.AsNullable(), HumanoidCharacterAppearance.DefaultWithSpecies(humanoidProfile.Species, humanoidProfile.Sex), humanoidProfile.Sex);
+        // Arcane-Start: Initialize the native leg shape before applying the default organ visuals.
+        var appearance = HumanoidCharacterAppearance.DefaultWithSpecies(humanoidProfile.Species, humanoidProfile.Sex);
+        if (humanoidProfile.Species.Id == "Demon")
+            ApplyArcanaLegAppearance(ent, appearance, true);
+        // Arcane-End
+        ApplyAppearanceTo(ent.AsNullable(), appearance, humanoidProfile.Sex); // Arcane-Edit: inline species defaults > prepared appearance
     }
 }

@@ -33,7 +33,35 @@ public abstract partial class SharedVisualBodySystem
             return;
 
         PrepareProfileHumanTail(ent.Owner, profile, fromMirror: true);
-        ApplyAppearanceTo(ent, profile.Appearance, profile.Sex);
+        // A same-form mirror save must not turn a projected graft shape into its raw marking.
+        if (profile.Species.Id != "Demon" ||
+            GetArcanaLegAppearance(ent.Owner) is not { } previous ||
+            GetArcanaLegAppearance(profile.Appearance, true) is not { } selected ||
+            previous.Hoofed != selected.Hoofed)
+        {
+            ApplyCompleteAppearanceTo(ent, profile);
+            return;
+        }
+
+        var appearance = profile.Appearance;
+        var markings = new Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>>(appearance.Markings);
+        foreach (var (category, layers) in appearance.Markings)
+        {
+            if (_tailBody.GetOrgan(ent.Owner, category) is not { } uid ||
+                !TryComp<VisualOrganMarkingsComponent>(uid, out var organ) ||
+                organ.ShapeLayer is not { } layer ||
+                !layers.ContainsKey(layer) ||
+                DemonLegShape.GetShape(layer, !selected.Hoofed) is not { } opposite ||
+                !organ.Markings.TryGetValue(layer, out var raw) ||
+                !raw.Any(marking => marking.MarkingId == opposite))
+                continue;
+
+            markings[category] = new(layers);
+            markings[category].Remove(layer);
+        }
+
+        SetArcanaLegAppearance((ent.Owner, ent.Comp), selected);
+        ApplyAppearanceTo(ent, appearance.WithMarkings(markings), profile.Sex);
     }
 
     private void PrepareProfileHumanTail(EntityUid target, HumanoidCharacterProfile profile, bool fromMirror = false)

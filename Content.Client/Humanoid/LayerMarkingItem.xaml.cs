@@ -120,7 +120,7 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
         // Arcane-Start: A previously selected wrap can still be removed while hidden.
         var hiddenByHoof = _markingsModel.Markings.TryGetValue(_organ, out var markings)
             && DemonHoofGauze.IsHidden(MarkingId, markings);
-        SelectButton.Disabled = hiddenByHoof && !selected;
+        SelectButton.Disabled = _markingsModel.IsPairedDemonShape(_organ, _layer) || hiddenByHoof && !selected;
         SelectButton.ToolTip = hiddenByHoof ? Loc.GetString("markings-hoof-gauze-hidden") : null;
         // Arcane-End
         ColorsButton.Visible = selected && _interactive && _markingsModel.IsMarkingColorCustomizable(_organ, _layer, _markingPrototype.ID);

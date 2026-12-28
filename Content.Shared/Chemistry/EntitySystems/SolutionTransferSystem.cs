@@ -8,6 +8,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Serialization;
+using Content.Shared._Arcane.Administration; // Arcane
 
 namespace Content.Shared.Chemistry.EntitySystems;
 
@@ -22,6 +23,7 @@ public sealed partial class SolutionTransferSystem : EntitySystem
     [Dependency] private SharedSolutionContainerSystem _solution = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private PunishmentRestrictionChecksSystem _punishment = default!; // Arcane
 
     [Dependency] private EntityQuery<RefillableSolutionComponent> _refillableQuery = default!;
     [Dependency] private EntityQuery<DrainableSolutionComponent> _drainableQuery = default!;
@@ -107,6 +109,11 @@ public sealed partial class SolutionTransferSystem : EntitySystem
         if (!args.CanReach || args.Target is not {} target)
             return;
 
+        // Arcane-Start
+        if (target == args.User)
+            return;
+        // Arcane-End
+
         // We have two cases for interaction:
         // Held Drainable --> Target Refillable
         // Held Refillable <-- Target Drainable
@@ -123,6 +130,11 @@ public sealed partial class SolutionTransferSystem : EntitySystem
                 out _))
         {
             args.Handled = true; //If we reach this point, the interaction counts as handled.
+
+            // Arcane-Start
+            if (_punishment.BlockAction(args.User))
+                return;
+            // Arcane-End
 
             var transferAmount = ent.Comp.TransferAmount;
             if (targetRefillable.MaxRefill is {} maxRefill)
@@ -163,6 +175,11 @@ public sealed partial class SolutionTransferSystem : EntitySystem
                 out var solution))
         {
             args.Handled = true; //If we reach this point, the interaction counts as handled.
+
+            // Arcane-Start
+            if (_punishment.BlockAction(args.User))
+                return;
+            // Arcane-End
 
             var transferAmount = ent.Comp.TransferAmount; // This is the player-configurable transfer amount of "uid," not the target drainable.
             if (heldRefillable.MaxRefill is {} maxRefill) // if the receiver has a smaller transfer limit, use that instead
@@ -306,6 +323,10 @@ public sealed partial class SolutionTransferSystem : EntitySystem
     /// <returns>The actual amount transferred.</returns>
     public FixedPoint2 Transfer(SolutionTransferData data)
     {
+        // Arcane-Start
+        if (_punishment.BlockAction(data.User))
+            return FixedPoint2.Zero;
+        // Arcane-End
         var sourceSolution = data.Source.Comp.Solution;
         var targetSolution = data.Target.Comp.Solution;
 

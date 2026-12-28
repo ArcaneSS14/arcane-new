@@ -22,7 +22,7 @@ namespace Content.Server.Database
     ///     Provides methods to retrieve and update character preferences.
     ///     Don't use this directly, go through <see cref="ServerPreferencesManager" /> instead.
     /// </summary>
-    public sealed class ServerDbSqlite : ServerDbBase
+    public sealed partial class ServerDbSqlite : ServerDbBase // Arcane-Edit: sealed class > sealed partial class
     {
         private readonly Func<DbContextOptions<SqliteServerDbContext>> _options;
 
@@ -121,7 +121,7 @@ namespace Content.Server.Database
             bool includeUnbanned,
             BanType type)
         {
-            var exempt = await GetBanExemptionCore(db, userId);
+            var exempt = type != BanType.Server ? null : await GetBanExemptionCore(db, userId); // Arcane-Edit: Any ban exemptions > Server ban exemptions
 
             var newPlayer = !await db.SqliteDbContext.Player.AnyAsync(p => p.UserId == userId);
 

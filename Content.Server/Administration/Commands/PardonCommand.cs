@@ -1,6 +1,12 @@
 using Content.Server.Database;
 using Content.Shared.Administration;
 using Robust.Shared.Console;
+// Arcane-Start
+using System.Threading.Tasks;
+using Content.Server.Administration.Managers;
+using Content.Shared.Database;
+using Robust.Shared.Player;
+// Arcane-End
 
 namespace Content.Server.Administration.Commands
 {
@@ -8,6 +14,11 @@ namespace Content.Server.Administration.Commands
     public sealed partial class PardonCommand : LocalizedCommands
     {
         [Dependency] private IServerDbManager _dbManager = default!;
+        // Arcane-Start
+        [Dependency] private IBanManager _banManager = default!;
+        [Dependency] private IAdminManager _admins = default!;
+        [Dependency] private ILogManager _logs = default!;
+        // Arcane-End
 
         public override string Command => "pardon";
 
@@ -27,7 +38,26 @@ namespace Content.Server.Administration.Commands
                 return;
             }
 
+            // Arcane-Start
+            try
+            {
+                await PardonAsync(shell, player, banId);
+            }
+            catch (Exception e)
+            {
+                _logs.GetSawmill(BanManager.SawmillId).Error($"Error pardoning ban #{banId}: {e}");
+                shell.WriteError(Loc.GetString("punishment-command-failed"));
+            }
+        }
+
+        private async Task PardonAsync(IConsoleShell shell, ICommonSession? player, int banId)
+        {
+            // Arcane-End
             var ban = await _dbManager.GetBanAsync(banId);
+            // Arcane-Start
+            if (player != null && !_admins.HasAdminFlag(player, AdminFlags.Ban))
+                return;
+            // Arcane-End
 
             if (ban == null)
             {
@@ -50,7 +80,19 @@ namespace Content.Server.Administration.Commands
                 return;
             }
 
-            await _dbManager.AddUnbanAsync(new UnbanDef(banId, player?.UserId, DateTimeOffset.Now));
+            // Arcane-Start
+            if (ban.Type == BanType.Role)
+            {
+                shell.WriteLine(await _banManager.PardonRoleBan(banId, player?.UserId, DateTimeOffset.UtcNow, ban));
+                return;
+            }
+            // Arcane-End
+            var unban = new UnbanDef(banId, player?.UserId, DateTimeOffset.Now); // Arcane
+            await _dbManager.AddUnbanAsync(unban); // Arcane-Edit: Inline unban > Preserve committed unban
+            // Arcane-Start
+            if (ban.Type is BanType.DClass or BanType.Pacifism or BanType.HardPacifism)
+                _banManager.OnPunishmentBanPardoned(ban, unban);
+            // Arcane-End
 
             shell.WriteLine(Loc.GetString($"cmd-pardon-success", ("id", banId)));
         }

@@ -167,6 +167,13 @@
                 </BoxContainer>
                 <BoxContainer Name="MarkingsTab" Orientation="Vertical" Margin="10" Access="Public"> <!-- Trauma - made public -->
                     <!-- Markings -->
+                    <!-- Arcane-Start -->
+                    <BoxContainer Name="LegShapeRow" Visible="False" HorizontalExpand="True">
+                        <Label Text="{Loc 'markings-leg-shape'}" />
+                        <Control HorizontalExpand="True" />
+                        <OptionButton Name="LegShapeButton" />
+                    </BoxContainer>
+                    <!-- Arcane-End -->
                     <humanoid:MarkingPicker Name="Markings" HorizontalExpand="True" VerticalExpand="True" />
                 </BoxContainer>
             </TabContainer>

@@ -17,6 +17,7 @@ public static class AdminNotesExtensions
         string? unbannedByName = null;
         DateTime? unbannedTime = null;
         bool? seen = null;
+        int? unknownBanType = null; // Arcane
         switch (note)
         {
             case AdminNoteRecord adminNote:
@@ -45,6 +46,28 @@ public static class AdminNotesExtensions
                 unbannedTime = roleBan.UnbanTime;
                 unbannedByName = roleBan.UnbanningAdmin?.LastSeenUserName ?? Loc.GetString("system-user");
                 break;
+            // Arcane-Start
+            case BanNoteRecord { Type: BanType.DClass or BanType.Pacifism or BanType.HardPacifism } punishment:
+                type = punishment.Type switch
+                {
+                    BanType.DClass => NoteType.DClassBan,
+                    BanType.Pacifism => NoteType.PacifismBan,
+                    BanType.HardPacifism => NoteType.HardPacifismBan,
+                    _ => throw new ArgumentOutOfRangeException(nameof(note)),
+                };
+                severity = punishment.Severity;
+                unbannedTime = punishment.UnbanTime;
+                unbannedByName = punishment.UnbanningAdmin?.LastSeenUserName ?? Loc.GetString("system-user");
+                break;
+            case BanNoteRecord unknown:
+                // Retain the ban-table edit/hide route and ID, even for types this build does not know.
+                type = NoteType.ServerBan;
+                severity = unknown.Severity;
+                unbannedTime = unknown.UnbanTime;
+                unbannedByName = unknown.UnbanningAdmin?.LastSeenUserName ?? Loc.GetString("system-user");
+                unknownBanType = (int) unknown.Type;
+                break;
+            // Arcane-End
             default:
                 throw new ArgumentOutOfRangeException(nameof(type), note.GetType(), "Unknown note type");
         }
@@ -72,6 +95,11 @@ public static class AdminNotesExtensions
             unbannedTime,
             unbannedByName,
             seen
-        );
+        // Arcane-Edit-Start
+        )
+        {
+            UnknownBanType = unknownBanType,
+        };
+        // Arcane-Edit-End
     }
 }

@@ -3,7 +3,7 @@ role-ban-webhook-title = Бан роли
 
 ban-webhook-footer = Сервер: { $serverName }, раунд: { $roundId }
 server-ban-webhook-name = BanHammer Arcane
-ban-webhook-empty = `Нет.`
+ban-webhook-empty = Нет.
 ban-webhook-empty-expiration = `Бессрочно.`
 server-ban-webhook-description =
     > **Нарушитель:** `{ $player }`
@@ -24,3 +24,12 @@ role-ban-webhook-description =
 
     > **Роли:**
     { $roles }
+
+dclass-ban-webhook-title = Только D-класс
+dclass-ban-webhook-description = { server-ban-webhook-description }
+pacifism-ban-webhook-title = Пацифизм
+pacifism-ban-webhook-description = { server-ban-webhook-description }
+hard-pacifism-ban-webhook-title = Жёсткий пацифизм
+hard-pacifism-ban-webhook-description = { server-ban-webhook-description }
+ban-webhook-redacted = [Скрыто]
+unknown-ban-webhook-title = Ограничение

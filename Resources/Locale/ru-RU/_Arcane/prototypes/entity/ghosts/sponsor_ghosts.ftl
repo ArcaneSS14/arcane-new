@@ -31,5 +31,5 @@ ent-MobObserverSponsorKitten = наблюдатель
 ent-MobObserverSponsorRaven = наблюдатель
     .desc = Буу!
 
-ent-MobObserverArcaneSponsorMouse = наблюдатель-мышь
-    .desc = Спектральная мышь спонсора.
+ent-MobObserverArcaneSponsorMouse = наблюдатель
+    .desc = Буу!

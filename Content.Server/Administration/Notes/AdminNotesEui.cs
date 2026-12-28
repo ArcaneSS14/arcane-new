@@ -25,6 +25,7 @@ public sealed partial class AdminNotesEui : BaseEui
     private string NotedPlayerName { get; set; } = string.Empty;
     private bool HasConnectedBefore { get; set; }
     private Dictionary<(int, NoteType), SharedAdminNote> Notes { get; set; } = new();
+    private uint _noteSelection; // Arcane
 
     public override async void Opened()
     {
@@ -39,6 +40,7 @@ public sealed partial class AdminNotesEui : BaseEui
     public override void Closed()
     {
         base.Closed();
+        _noteSelection++; // Arcane
 
         _admins.OnPermsChanged -= OnPermsChanged;
         _notesMan.NoteAdded -= NoteModified;
@@ -66,7 +68,7 @@ public sealed partial class AdminNotesEui : BaseEui
         {
             case CreateNoteRequest request:
                 {
-                    if (!_notesMan.CanCreate(Player))
+                    if (!_notesMan.CanCreate(Player) || request.NoteType is not (NoteType.Note or NoteType.Watchlist or NoteType.Message)) // Arcane-Edit: Permission > Permission and valid creatable type
                     {
                         break;
                     }
@@ -75,6 +77,11 @@ public sealed partial class AdminNotesEui : BaseEui
                     {
                         break;
                     }
+
+                    // Arcane-Start
+                    if (request.NoteType == NoteType.Note && (request.NoteSeverity is not { } severity || !Enum.IsDefined(severity)))
+                        break;
+                    // Arcane-End
 
                     if (request.ExpiryTime is not null && request.ExpiryTime <= DateTime.UtcNow)
                     {
@@ -86,7 +93,7 @@ public sealed partial class AdminNotesEui : BaseEui
                 }
             case DeleteNoteRequest request:
                 {
-                    if (!_notesMan.CanDelete(Player))
+                    if (!_notesMan.CanDelete(Player) || !Notes.ContainsKey((request.Id, request.Type))) // Arcane-Edit: Permission > Permission and selected note
                     {
                         break;
                     }
@@ -96,7 +103,7 @@ public sealed partial class AdminNotesEui : BaseEui
                 }
             case EditNoteRequest request:
                 {
-                    if (!_notesMan.CanEdit(Player))
+                    if (!_notesMan.CanEdit(Player) || !Notes.ContainsKey((request.Id, request.Type))) // Arcane-Edit: Permission > Permission and selected note
                     {
                         break;
                     }
@@ -106,6 +113,11 @@ public sealed partial class AdminNotesEui : BaseEui
                         break;
                     }
 
+                    // Arcane-Start
+                    if (request.Type is not (NoteType.Message or NoteType.Watchlist) &&
+                        (request.NoteSeverity is not { } severity || !Enum.IsDefined(severity)))
+                        break;
+                    // Arcane-End
                     await _notesMan.ModifyAdminRemark(request.Id, request.Type, Player, request.Message, request.NoteSeverity, request.Secret, request.ExpiryTime);
                     break;
                 }
@@ -115,6 +127,10 @@ public sealed partial class AdminNotesEui : BaseEui
     public async Task ChangeNotedPlayer(NetUserId notedPlayer)
     {
         NotedPlayer = notedPlayer;
+        // Arcane-Start
+        Notes.Clear();
+        _noteSelection++;
+        // Arcane-End
         await LoadFromDb();
     }
 
@@ -138,10 +154,17 @@ public sealed partial class AdminNotesEui : BaseEui
 
     private async Task LoadFromDb()
     {
-        var locatedPlayer = await _locator.LookupIdAsync((NetUserId) NotedPlayer);
+        // Arcane-Edit-Start
+        var selected = NotedPlayer;
+        var selection = _noteSelection;
+        var locatedPlayer = await _locator.LookupIdAsync(selected);
+        var remarks = await _notesMan.GetAllAdminRemarks(selected);
+        if (IsShutDown || selection != _noteSelection || !_notesMan.CanView(Player))
+            return;
+        // Arcane-Edit-End
         NotedPlayerName = locatedPlayer?.Username ?? string.Empty;
         HasConnectedBefore = locatedPlayer?.LastAddress is not null;
-        Notes = (from note in await _notesMan.GetAllAdminRemarks(NotedPlayer)
+        Notes = (from note in remarks // Arcane-Edit: Inline lookup > Verified selection snapshot
                  select note.ToShared())
             .ToDictionary(sharedNote => (sharedNote.Id, sharedNote.NoteType));
         StateDirty();

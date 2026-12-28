@@ -65,7 +65,7 @@ public sealed partial class ZombieSystem
         typeof(RespiratorComponent), typeof(BarotraumaComponent), typeof(SatiationComponent),
         typeof(ReproductiveComponent), typeof(ReproductivePartnerComponent), typeof(LegsParalyzedComponent),
         typeof(ComplexInteractionComponent), typeof(SentienceTargetComponent), typeof(ReplacementAccentComponent),
-        typeof(PacifiedComponent), typeof(MeleeWeaponComponent), typeof(EmoteOnDamageComponent),
+        typeof(MeleeWeaponComponent), typeof(EmoteOnDamageComponent),
         typeof(AutoEmoteComponent), typeof(PryingComponent), typeof(TemperatureDamageComponent),
         typeof(HTNComponent), typeof(GhostRoleComponent), typeof(GhostTakeoverAvailableComponent),
     ];
@@ -114,7 +114,8 @@ public sealed partial class ZombieSystem
         }
 
         snapshot.HadCombatMode = HasComp<CombatModeComponent>(target);
-        snapshot.CanDisarm = _combat.GetCanDisarm(target);
+        snapshot.CanDisarm = _pacification.GetBodyCanDisarm(target);
+        snapshot.Pacification = _pacification.CopyBodyPacification(target);
         if (TryComp<PullerComponent>(target, out var puller))
         {
             snapshot.Puller = _zombieSerialization.CreateCopy(puller, notNullableOverride: true);
@@ -322,8 +323,10 @@ public sealed partial class ZombieSystem
             _hands.RestoreAfterZombification(uid, hands, snapshot.HandDefinitions, snapshot.ActiveHand);
         RestoreZombieHeldItems(uid, snapshot);
 
+        if (snapshot.Pacification is { } pacification)
+            _pacification.RestoreBodyPacification(uid, pacification);
         if (snapshot.HadCombatMode)
-            _combat.SetCanDisarm(uid, snapshot.CanDisarm);
+            _pacification.SetBodyCanDisarm(uid, snapshot.CanDisarm);
         else
             RemComp<CombatModeComponent>(uid);
 
@@ -369,6 +372,7 @@ public sealed partial class ZombieRecoveryComponent : Component
     public string? ActiveHand;
     public bool HadCombatMode;
     public bool? CanDisarm;
+    public PacifiedComponent? Pacification;
     public PullerComponent? Puller;
     public HashSet<ProtoId<NpcFactionPrototype>>? Factions;
     public ProtoId<DamageModifierSetPrototype>? Modifier;

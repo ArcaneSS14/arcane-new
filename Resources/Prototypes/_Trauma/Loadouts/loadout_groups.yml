@@ -134,7 +134,7 @@
   - DClassSatchel
   - DClassDuffel
   - DClassMessenger
-  - DClassElectropack
+  # - DClassElectropack # Arcane-Edit: enabled > disabled
 
 - type: loadoutGroup
   id: DClassNeck

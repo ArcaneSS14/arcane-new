@@ -1,5 +1,8 @@
 
-using Content.Shared.Preferences; // Arcane
+// Arcane-Start
+using Content.Shared.Humanoid;
+using Content.Shared.Preferences;
+// Arcane-End
 
 namespace Content.Client.Lobby.UI;
 
@@ -9,6 +12,7 @@ public sealed partial class HumanoidProfileEditor
     {
         if (Profile == null)
         {
+            LegShapeRow.Visible = false; // Arcane
             return;
         }
 
@@ -29,6 +33,29 @@ public sealed partial class HumanoidProfileEditor
     }
 
     // Arcane-Start
+    private void SetLegShape(bool hoofed)
+    {
+        if (Profile?.Species.Id != "Demon")
+            return;
+
+        _markingsModel.SetDemonLegShape(Profile.Appearance, hoofed);
+    }
+
+    private void OnMarkingsReset()
+    {
+        LegShapeRow.Visible = Profile?.Species.Id == "Demon";
+        if (Profile?.Species.Id == "Demon")
+        {
+            var appearance = Profile.Appearance;
+            var selected = DemonLegShape.Apply(_markingsModel.Markings, appearance.SkinColor,
+                appearance.EyeColor, _prototypeManager);
+            LegShapeButton.SelectId(selected ? 1 : 0);
+            Markings.UpdateMarkings();
+        }
+
+        OnMarkingChange();
+    }
+
     private void OnEarsAboveHairChanged(bool value)
     {
         if (Profile == null)

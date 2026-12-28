@@ -60,7 +60,10 @@ public abstract partial class SharedVisualBodySystem
             return;
 
         PrepareCopiedHumanTail(source.Owner, target.Owner); // Arcane
-        CopyDirectionalAppearance(source.Owner, target.Owner); // Arcane
+        // Arcane-Start
+        CopyDirectionalAppearance(source.Owner, target.Owner);
+        CopyArcanaLegAppearance(source.Owner, target.Owner);
+        // Arcane-End
 
         var sourceOrgans = _container.EnsureContainer<Container>(source, BodyComponent.ContainerID);
 
@@ -187,15 +190,37 @@ public abstract partial class SharedVisualBodySystem
     public void ApplyProfileTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile)
     {
         PrepareProfileHumanTail(ent.Owner, profile); // Arcane
+        ApplyCompleteAppearanceTo(ent, profile); // Arcane-Edit: ApplyAppearanceTo > ApplyCompleteAppearanceTo
+    }
+
+    // Arcane-Start: Only a complete appearance application sets the wearer's native form.
+    private void ApplyCompleteAppearanceTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile)
+    {
+        if (!Resolve(ent, ref ent.Comp))
+            return;
+
+        ApplyArcanaLegAppearance((ent.Owner, ent.Comp), profile.Appearance, profile.Species.Id == "Demon");
         ApplyAppearanceTo(ent, profile.Appearance, profile.Sex);
     }
+    // Arcane-End
 
     // Arcane-Start
     /// <summary>
-    /// Applies a profile to selected organs that are currently attached to the body.
+    /// Applies a disguise profile's leg appearance and updates only the selected attached organs.
     /// </summary>
     public void ApplyProfileTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile, IReadOnlySet<EntityUid> organs)
+        => ApplyProfileTo(ent, profile, organs, GetArcanaLegAppearance(profile.Appearance, profile.Species.Id == "Demon"));
+
+    /// <summary>
+    /// Applies the supplied leg appearance, including a null snapshot when restoring a non-Arcana.
+    /// </summary>
+    public void ApplyProfileTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile,
+        IReadOnlySet<EntityUid> organs, ArcanaLegAppearance? arcanaLegs)
     {
+        if (!Resolve(ent, ref ent.Comp))
+            return;
+
+        SetArcanaLegAppearance((ent.Owner, ent.Comp), arcanaLegs);
         ApplyAppearanceTo(ent, profile.Appearance, profile.Sex, organs);
     }
 

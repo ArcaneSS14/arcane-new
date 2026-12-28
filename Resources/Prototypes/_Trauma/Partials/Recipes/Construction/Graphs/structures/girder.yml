@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: constructionGraph
+  id: Girder
+  graph:
+  - node: leadWall
+    entity: WallLead
+    edges:
+    - to: reinforcedGirder
+      completed:
+      - !type:SpawnPrototype
+        prototype: SheetLead1
+        amount: 2
+      steps:
+      - tool: Cutting
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
+        doAfter: 1
+        completed:
+        - !type:VisualizerDataInt
+          key: "enum.LeadWallVisuals.DeconstructionStage"
+          data: 5
+      - tool: Screwing
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
+        doAfter: 1
+      - tool: Welding
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
+        doAfter: 3
+        completed:
+        - !type:VisualizerDataInt
+          key: "enum.LeadWallVisuals.DeconstructionStage"
+          data: 4
+      - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
+        doAfter: 1
+      - tool: Anchoring
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
+        doAfter: 1
+        completed:
+        - !type:VisualizerDataInt
+          key: "enum.LeadWallVisuals.DeconstructionStage"
+          data: 3
+      - tool: Welding
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
+        doAfter: 3
+        completed:
+        - !type:VisualizerDataInt
+          key: "enum.LeadWallVisuals.DeconstructionStage"
+          data: 2
+      - tool: Prying
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
+        doAfter: 1
+        completed:
+        - !type:VisualizerDataInt
+          key: "enum.LeadWallVisuals.DeconstructionStage"
+          data: 1
+      - tool: Screwing
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
+        doAfter: 1
+        completed:
+        - !type:VisualizerDataInt
+          key: "enum.LeadWallVisuals.DeconstructionStage"
+          data: 0
+      - tool: Cutting
+        # Arcane-Start
+        skills:
+          EngineeringKnowledge: 2
+        # Arcane-End
+        doAfter: 1

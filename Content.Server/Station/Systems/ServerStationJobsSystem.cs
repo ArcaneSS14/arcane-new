@@ -45,7 +45,7 @@ public sealed partial class ServerStationJobsSystem : StationJobsSystem
             .Sum();
 
         ent.Comp.OverflowJobs = ent.Comp.SetupAvailableJobs
-            .Where(x => x.Value[0] < 0)
+            .Where(x => x.Value[0] < 0 && (!ProtoMan.TryIndex(x.Key, out var job) || !job.RestrictedDClassOnly)) // Arcane-Edit: Unlimited jobs > Unlimited non-punishment jobs
             .Select(x => x.Key)
             .ToHashSet();
     }
@@ -450,6 +450,7 @@ public sealed partial class ServerStationJobsSystem : StationJobsSystem
                 .Where(p =>
                             p.Value == priority
                             && !disallowedJobs.Contains(p.Key)
+                            && (!ProtoMan.TryIndex(p.Key, out var job) || !job.RestrictedDClassOnly) // Arcane
                             && available.Contains(p.Key))
                 .Select(p => p.Key)
                 .ToList();

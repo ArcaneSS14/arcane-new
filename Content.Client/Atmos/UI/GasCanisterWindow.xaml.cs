@@ -106,20 +106,19 @@ namespace Content.Client.Atmos.UI
 
         public void SetReleasePressure(float pressure)
         {
-            if (MathHelper.CloseTo(pressure, ReleasePressure.Value))
-                return;
-
-            if(!ReleasePressureSlider.Grabbed)
+            // Arcane-Edit-Start: The slider can differ even when the spinbox already matches the server.
+            if (!ReleasePressureSlider.Grabbed)
                 ReleasePressureSlider.SetValueWithoutEvent(pressure);
+            // Arcane-Edit-End
             ReleasePressure.Value = pressure;
         }
 
         public void SetReleaseValve(bool valve)
         {
-            if (valve)
-                ReleaseValveOpenButton.Pressed = true;
-            else
-                ReleaseValveCloseButton.Pressed = true;
+            // Arcane-Edit-Start: Programmatic ButtonGroup changes must reset both buttons.
+            ReleaseValveOpenButton.Pressed = valve;
+            ReleaseValveCloseButton.Pressed = !valve;
+            // Arcane-Edit-End
         }
     }
 }

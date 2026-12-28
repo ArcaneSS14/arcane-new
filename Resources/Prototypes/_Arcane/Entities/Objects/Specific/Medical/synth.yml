@@ -19,9 +19,9 @@
     - Biological
     damage:
       types:
-        Bloodloss: -0.5
-    delay: 1.6
-    modifyBloodLevel: -15
+        Bloodloss: -20
+    delay: 2
+    modifyBloodLevel: -60
     healingBeginSound:
       path: /Audio/Items/Medical/brutepack_begin.ogg
       params:

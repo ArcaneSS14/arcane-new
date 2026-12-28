@@ -1,3 +1,4 @@
+using Content.Shared.Ghost.Roles;
 using Content.Shared.Roles;
 using Robust.Shared.Prototypes;
 
@@ -13,6 +14,12 @@ public sealed partial class GhostRoleComponent
     public ProtoId<JobPrototype>? BanJob;
 
     /// <summary>
+    /// Antagonist prototype checked for eligibility without granting an antagonist mind role.
+    /// </summary>
+    [DataField]
+    public ProtoId<AntagPrototype>? BanAntag;
+
+    /// <summary>
     /// Additional playtime requirements checked directly on this ghost role.
     /// </summary>
     [DataField]
@@ -23,4 +30,10 @@ public sealed partial class GhostRoleComponent
     /// </summary>
     [DataField]
     public EntProtoId? MenuIconPrototype;
+
+    /// <summary>
+    /// Optional category shown only in the ghost role menu, independent of role eligibility and bans.
+    /// </summary>
+    [DataField]
+    public GhostRoleMenuCategory? MenuCategory;
 }

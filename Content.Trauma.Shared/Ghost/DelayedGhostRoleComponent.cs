@@ -42,4 +42,12 @@ public sealed partial class DelayedGhostRoleComponent : Component
     /// </summary>
     [DataField]
     public ProtoId<JobPrototype>? Job;
+
+    // Arcane-Start
+    /// <summary>
+    /// Restricts the eventual ghost role to sessions with a D-class punishment ban.
+    /// </summary>
+    [DataField]
+    public bool RestrictedDClassOnly;
+    // Arcane-End
 }

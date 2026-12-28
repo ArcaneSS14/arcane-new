@@ -47,7 +47,7 @@ public sealed partial class PossessedComponent : Component
     public EntityUid? ActionEntity;
 
     [DataField] // not networked because of engine bug
-    public EntityUid[] HiddenActions = default!;
+    public EntityUid[] HiddenActions = []; // Arcane-Edit: null > no local actions to restore before possession initialization
 
     [DataField]
     public bool PolymorphEntity = true;

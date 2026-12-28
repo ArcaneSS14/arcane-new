@@ -91,6 +91,11 @@ public sealed partial class NoteEdit : FancyWindow
             NoteType = note.NoteType;
             TypeOption.AddItem(Loc.GetString("admin-note-editor-type-server-ban"), (int) NoteType.ServerBan);
             TypeOption.AddItem(Loc.GetString("admin-note-editor-type-role-ban"), (int) NoteType.RoleBan);
+            // Arcane-Start
+            TypeOption.AddItem(Loc.GetString("admin-note-editor-type-dclass-ban"), (int) NoteType.DClassBan);
+            TypeOption.AddItem(Loc.GetString("admin-note-editor-type-pacifism-ban"), (int) NoteType.PacifismBan);
+            TypeOption.AddItem(Loc.GetString("admin-note-editor-type-hard-pacifism-ban"), (int) NoteType.HardPacifismBan);
+            // Arcane-End
             TypeOption.SelectId((int)NoteType);
             TypeOption.Disabled = true;
 
@@ -98,7 +103,7 @@ public sealed partial class NoteEdit : FancyWindow
 
             NoteSeverity = note.NoteSeverity ?? Shared.Database.NoteSeverity.Minor;
             SeverityOption.SelectId((int)NoteSeverity);
-            SeverityOption.Disabled = note.NoteType is not (NoteType.Note or NoteType.ServerBan or NoteType.RoleBan);
+            SeverityOption.Disabled = note.NoteType is not (NoteType.Note or NoteType.ServerBan or NoteType.RoleBan or NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan); // Arcane-Edit: ServerBan/RoleBan > All ban types
 
             IsSecret = note.Secret;
             SecretCheckBox.Pressed = note.Secret;

@@ -35,4 +35,9 @@ public enum NoteType
     ///     A role ban, converted to a shared note
     /// </summary>
     RoleBan = 4,
+    // Arcane-Start
+    DClassBan = 5,
+    PacifismBan = 6,
+    HardPacifismBan = 7,
+    // Arcane-End
 }

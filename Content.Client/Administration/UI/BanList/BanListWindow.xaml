@@ -7,5 +7,6 @@
     <TabContainer Name="TabContainer">
         <bans:BanListControl Name="BanList" Access="Public"/>
         <roleBans:RoleBanListControl Name="RoleBanList" Access="Public"/>
+        <bans:BanListControl Name="PunishmentBanList" Access="Public"/> <!-- Arcane -->
     </TabContainer>
 </controls:BanListWindow>

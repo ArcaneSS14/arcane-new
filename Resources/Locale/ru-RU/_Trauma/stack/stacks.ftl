@@ -15,3 +15,5 @@ stack-rev-engine-parts = детали двигателя
 stack-whetstone = точильный камень
 stack-drillhead = буровая головка
 stack-override-key-components = детали ключа обхода блокировки
+
+stack-lead = свинец

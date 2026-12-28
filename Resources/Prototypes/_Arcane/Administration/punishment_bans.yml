@@ -1,0 +1,7 @@
+- type: punishmentBanConfig
+  id: PunishmentBans
+  hardRestrictedJobs:
+  - ChiefMedicalOfficer
+  - Chemist
+  hardRestrictedDepartments:
+  - Security

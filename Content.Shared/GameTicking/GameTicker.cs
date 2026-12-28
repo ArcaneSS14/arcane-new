@@ -52,9 +52,9 @@ public abstract partial class GameTicker : EntitySystem
     // But this is easier, and at least it isn't hardcoded.
     //TODO: Move these, they really belong in StationJobsSystem or a cvar.
     // <Trauma> Sets overflow job to be DClass
-    public static readonly ProtoId<JobPrototype> FallbackOverflowJob = "DClass";
+    public static readonly ProtoId<JobPrototype> FallbackOverflowJob = "Passenger"; // Arcane-Edit: DClass > Passenger
 
-    public const string FallbackOverflowJobName = "job-name-d-class";
+    public const string FallbackOverflowJobName = "job-name-passenger"; // Arcane-Edit: job-name-d-class > job-name-passenger
     // </Trauma>
 
     // TODO network.

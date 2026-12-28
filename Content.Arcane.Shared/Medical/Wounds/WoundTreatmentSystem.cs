@@ -1,4 +1,6 @@
 using Content.Arcane.Common.Medical.Wounds;
+using Content.Medical.Shared.Body;
+using Content.Medical.Shared.Traumas;
 using Content.Medical.Shared.Wounds;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
@@ -10,11 +12,50 @@ public sealed partial class WoundTreatmentSystem : EntitySystem
 {
     [Dependency] private WoundSystem _wounds = default!;
     [Dependency] private DamageableSystem _damage = default!;
+    [Dependency] private BodyBloodstreamSystem _bloodstream = default!;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<WoundableComponent, MedicalHealingEvent>(OnHealing);
+        SubscribeLocalEvent<WoundableComponent, CheckRepairableWoundsEvent>(OnCheckRepairable);
+        SubscribeLocalEvent<WoundableComponent, RepairWoundBleedingEvent>(OnRepairBleeding);
+    }
+
+    private void OnCheckRepairable(Entity<WoundableComponent> part, ref CheckRepairableWoundsEvent args)
+    {
+        foreach (var wound in _wounds.GetWoundableWounds(part.AsNullable()))
+        {
+            var canStopLeak = args.CanStopBleeding && TryComp<BleedInflicterComponent>(wound, out var bleed)
+                && bleed.IsBleeding && bleed.BleedingAmount > 0;
+            if (!canStopLeak && !(args.Healing.DamageDict.GetValueOrDefault(wound.Comp.DamageType) < 0
+                && wound.Comp.WoundSeverityPoint > 0 && _wounds.CanHealWound(wound)))
+                continue;
+
+            args.Repairable = true;
+            return;
+        }
+    }
+
+    private void OnRepairBleeding(Entity<WoundableComponent> part, ref RepairWoundBleedingEvent args)
+    {
+        foreach (var wound in _wounds.GetWoundableWounds(part.AsNullable()))
+        {
+            if (args.Remaining <= 0)
+                break;
+
+            if (!TryComp<BleedInflicterComponent>(wound, out var bleed))
+                continue;
+
+            var spent = _bloodstream.ReduceWoundBleedingByBudget((wound.Owner, bleed), args.Remaining);
+            args.Remaining -= spent;
+            if (spent > 0 && bleed.BleedingAmount <= 0)
+            {
+                // Healing runs in this same pass, before the next bloodstream update.
+                bleed.IsBleeding = false;
+                DirtyField(wound, bleed, nameof(BleedInflicterComponent.IsBleeding));
+            }
+        }
     }
 
     public DamageSpecifier GetDamage(Entity<WoundableComponent> part, DamageSpecifier? damage = null)

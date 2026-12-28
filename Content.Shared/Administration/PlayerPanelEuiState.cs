@@ -27,6 +27,7 @@ public sealed class PlayerPanelEuiState(
     public readonly int? TotalNotes = totalNotes;
     public readonly int? TotalBans = totalBans;
     public readonly int? TotalRoleBans = totalRoleBans;
+    public int? ActivePunishmentBans { get; set; } // Arcane
     public readonly int SharedConnections = sharedConnections;
     public readonly bool? Whitelisted = whitelisted;
     public readonly bool CanFreeze = canFreeze;

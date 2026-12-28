@@ -42,15 +42,27 @@ namespace Content.Client.UserInterface.Systems.Atmos.GasTank
         {
             base.UpdateState(state);
 
-            if (EntMan.TryGetComponent(Owner, out GasTankComponent? component))
-            {
-                var canConnect = EntMan.System<SharedGasTankSystem>().CanConnectToInternals((Owner, component));
-                _window?.Update(canConnect, component.IsConnected, component.ReleasePressure);
-            }
+            // Arcane-Edit-Start: Component refresh also supports discarding rejected input.
+            RefreshControls();
+            // Arcane-Edit-End
 
             if (state is GasTankBoundUserInterfaceState cast)
                 _window?.UpdateState(cast);
         }
+
+        // Arcane-Start
+        /// <summary>
+        /// Refreshes controls from the component, optionally discarding a rejected pressure edit.
+        /// </summary>
+        public void RefreshControls(bool forcePressure = false)
+        {
+            if (!EntMan.TryGetComponent(Owner, out GasTankComponent? component))
+                return;
+
+            var canConnect = EntMan.System<SharedGasTankSystem>().CanConnectToInternals((Owner, component));
+            _window?.Update(canConnect, component.IsConnected, component.ReleasePressure, forcePressure);
+        }
+        // Arcane-End
 
         protected override void Dispose(bool disposing)
         {

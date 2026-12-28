@@ -9,7 +9,11 @@ using Content.Trauma.Common.Silicons.Borgs;
 using Content.Trauma.Shared.Body.Chips;
 using Content.Trauma.Shared.Knowledge.Components;
 using Content.Trauma.Shared.MartialArts.Components;
-using Content.Trauma.Shared.Silicons.Borgs; // Arcane
+// Arcane-Start
+using Content.Shared.Implants.Components;
+using Content.Trauma.Common.Knowledge.Components;
+using Content.Trauma.Shared.Silicons.Borgs;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
@@ -154,6 +158,52 @@ public abstract partial class SharedKnowledgeSystem
             }
         }
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Restore the equipment part of knowledge from implants that never left this body.
+    /// Their applied state and the character's learned levels are not changed.
+    /// </summary>
+    private void RestoreRetainedImplantKnowledge(EntityUid wearer, bool transferMartialArts)
+    {
+        if (GetContainer(wearer) is not { } brain)
+            return;
+
+        RestoreRetainedImplantKnowledge(wearer, brain, transferMartialArts);
+        if (brain.Owner != wearer)
+            RestoreRetainedImplantKnowledge(brain.Owner, brain, transferMartialArts);
+
+        RefreshBorgLanguages(brain.Comp.Holder ?? wearer);
+    }
+
+    private void RestoreRetainedImplantKnowledge(EntityUid target, Entity<KnowledgeContainerComponent> brain,
+        bool transferMartialArts)
+    {
+        if (!TryComp<ImplantedComponent>(target, out var implants))
+            return;
+
+        foreach (var implant in implants.ImplantContainer.ContainedEntities)
+        {
+            if (!TryComp<KnowledgeGrantOnWearComponent>(implant, out var grant) || !grant.Applied)
+                continue;
+
+            foreach (var (id, level) in grant.Skills)
+            {
+                // Body-bound martial art units were not reset by the transfer.
+                if (!transferMartialArts && IsMartialArtPrototype(id))
+                    continue;
+
+                if (EnsureKnowledge(brain, id, popup: false) is not { } unit)
+                    continue;
+
+                var wasDormant = IsDormantMartialArt(unit);
+                unit.Comp.EquipmentLevel += level;
+                Dirty(unit);
+                RefreshRetainedMartialArt(brain, unit, wasDormant);
+            }
+        }
+    }
+    // Arcane-End
 
     private void RemoveKnowledgeModifiers(EntityUid wearer, Entity<KnowledgeGrantOnWearComponent> ent)
     {

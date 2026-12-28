@@ -1,6 +1,8 @@
+using System.Linq;
 using Content.Arcane.Server.CloneProjector;
 using Content.Arcane.Shared.CloneProjector;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
@@ -12,6 +14,7 @@ using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Emp;
+using Content.Shared.Ghost.Roles;
 using Content.Shared.Inventory;
 using Content.Shared.Mech.Components;
 using Content.Shared.Mech.EntitySystems;
@@ -27,6 +30,8 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class P20GeminiRuntimeTest : InteractionTest
 {
+    private static readonly EntProtoId MonozygoticProjector = "ClothingBeltMonozygoticHoloProjector";
+
     [Test]
     public async Task GeminiRecallsAndReleasesOriginalItemsAndMindOnRemoval()
     {
@@ -85,6 +90,29 @@ public sealed class P20GeminiRuntimeTest : InteractionTest
             var copyStorage = SEntMan.GetComponent<StorageComponent>(copy).Container;
             Assert.That(copyStorage.Count, Is.Zero);
             Assert.That(SEntMan.HasComponent<GhostRoleComponent>(clone), Is.True);
+            var ghostRole = SEntMan.GetComponent<GhostRoleComponent>(clone);
+            var menuInfo = SEntMan.System<GhostRoleSystem>().GetGhostRolesInfo(null)
+                .Single(role => role.Identifier == ghostRole.Identifier);
+            Assert.That(menuInfo.Category, Is.EqualTo(GhostRoleMenuCategory.Station));
+            Assert.That(menuInfo.IconPrototype, Is.EqualTo(new EntProtoId("ClothingBeltGeminiHoloProjector")));
+            Assert.That(menuInfo.Name, Is.EqualTo(Loc.GetString(data.GhostRoleName)));
+            Assert.That(menuInfo.RolePrototypes.Item2, Is.EqualTo(new[] { new ProtoId<AntagPrototype>("TempGeminiGhostRoleAntag") }));
+            Assert.That(menuInfo.Requirements, Has.Count.EqualTo(2));
+            var overall = menuInfo.Requirements!.OfType<OverallPlaytimeRequirement>().Single();
+            Assert.That(overall.Time, Is.EqualTo(TimeSpan.FromHours(5)));
+            var scientist = menuInfo.Requirements!.OfType<RoleTimeRequirement>().Single();
+            Assert.That(scientist.Role.Id, Is.EqualTo("JobScientist"));
+            Assert.That(scientist.Time, Is.EqualTo(TimeSpan.FromHours(5)));
+
+            var monozygotic = ProtoMan.Index(MonozygoticProjector);
+            Assert.That(monozygotic.TryComp<CloneProjectorComponent>(out var mono, SEntMan.ComponentFactory), Is.True);
+            Assert.That(mono!.GhostRoleBanAntag, Is.EqualTo(data.GhostRoleBanAntag));
+            var monoRequirements = mono!.GhostRoleRequirements;
+            Assert.That(monoRequirements, Has.Count.EqualTo(2));
+            Assert.That(monoRequirements!.OfType<OverallPlaytimeRequirement>().Single().Time, Is.EqualTo(overall.Time));
+            var monoScientist = monoRequirements!.OfType<RoleTimeRequirement>().Single();
+            Assert.That(monoScientist.Role, Is.EqualTo(scientist.Role));
+            Assert.That(monoScientist.Time, Is.EqualTo(scientist.Time));
             Assert.That(SEntMan.System<MobThresholdSystem>().TryGetDeadThreshold(clone, out var threshold), Is.True);
             Assert.That((float) threshold!.Value, Is.EqualTo(42f));
 
@@ -92,6 +120,8 @@ public sealed class P20GeminiRuntimeTest : InteractionTest
             var roles = SEntMan.System<SharedRoleSystem>();
             minds.TransferTo(mind.Owner, clone, mind: mind.Comp);
             roles.MindAddRole(mind.Owner, "MindRoleGemini", mind: mind.Comp);
+            Assert.That(roles.MindIsAntagonist(mind.Owner), Is.False);
+            Assert.That(roles.MindIsExclusiveAntagonist(mind.Owner), Is.False);
             Assert.That(containers.Insert(original, copyStorage), Is.True);
 
             // Arcane-Start

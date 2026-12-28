@@ -77,6 +77,13 @@ public sealed partial class InjectorSystem : EntitySystem
         if (args.Handled || !args.CanReach || args.Target is not { Valid: true } target)
             return;
 
+        // Arcane-Start
+        if (BlockPunishmentInjector(injector, args.User, target))
+        {
+            args.Handled = true;
+            return;
+        }
+        // Arcane-End
         // Is the target a mob? If yes, use a do-after to give them time to respond.
         if (HasComp<BloodstreamComponent>(target))
         {
@@ -198,6 +205,10 @@ public sealed partial class InjectorSystem : EntitySystem
     /// </summary>
     private bool TryMobsDoAfter(Entity<InjectorComponent> injector, EntityUid user, EntityUid target)
     {
+        // Arcane-Start
+        if (user != target && _punishment.BlockAction(user))
+            return false;
+        // Arcane-End
         if (_useDelay.IsDelayed(injector.Owner) // Check for Delay.
             || !GetMobsDoAfterTime(injector, user, target, out var doAfterTime, out var amount)) // Get the DoAfter time.
             return false;
@@ -326,6 +337,10 @@ public sealed partial class InjectorSystem : EntitySystem
     #region Container Interaction
     private bool TryContainerDoAfter(Entity<InjectorComponent> injector, EntityUid user, EntityUid target)
     {
+        // Arcane-Start
+        if (BlockPunishmentInjector(injector, user, target))
+            return false;
+        // Arcane-End
         if (!GetContainerDoAfterTime(injector, user, target, out var doAfterTime))
             return false;
 
@@ -397,6 +412,10 @@ public sealed partial class InjectorSystem : EntitySystem
     /// <exception cref="ArgumentOutOfRangeException">The injector has a different <see cref="InjectorBehavior"/>.</exception>
     private bool TryUseInjector(Entity<InjectorComponent> injector, EntityUid user, EntityUid target)
     {
+        // Arcane-Start
+        if (BlockPunishmentInjector(injector, user, target))
+            return false;
+        // Arcane-End
         if (!ProtoMan.Resolve(injector.Comp.ActiveModeProtoId, out var activeMode))
             return false;
 
@@ -466,6 +485,10 @@ public sealed partial class InjectorSystem : EntitySystem
     /// <returns>True if the injection was successful, false if not.</returns>
     private bool TryInject(Entity<InjectorComponent> injector, EntityUid user, EntityUid target, Entity<SolutionComponent> targetSolution, bool asRefill)
     {
+        // Arcane-Start
+        if (user != target && _punishment.BlockAction(user))
+            return false;
+        // Arcane-End
         if (GetSolutionEnt(injector) is not {} solutionEnt || // Trauma - use GetSolutionEnt
             solutionEnt.Comp.Solution.Volume == 0) // Trauma - use solutionEnt above
         {
@@ -515,6 +538,10 @@ public sealed partial class InjectorSystem : EntitySystem
 
         target = selfEv.TargetGettingInjected;
 
+        // Arcane-Start: Injection redirection must not turn a permitted self-injection into an outgoing one.
+        if (user != target && _punishment.BlockAction(user))
+            return false;
+        // Arcane-End
         var ev = new TargetBeforeInjectEvent(user, injector, target);
         RaiseLocalEvent(target, ref ev);
 
@@ -615,6 +642,10 @@ public sealed partial class InjectorSystem : EntitySystem
     /// <returns>True if the drawing was successful, false if not.</returns>
     private bool TryDraw(Entity<InjectorComponent> injector, EntityUid user, Entity<BloodstreamComponent?> target, Entity<SolutionComponent> targetSolution)
     {
+        // Arcane-Start
+        if (user != target.Owner && HasComp<BloodstreamComponent>(target) && _punishment.BlockAction(user))
+            return false;
+        // Arcane-End
         if (GetSolutionEnt(injector) is not {} solutionEnt || solutionEnt.Comp.Solution.AvailableVolume == 0) // Trauma - use GetSolutionEnt
         {
             _popup.PopupEntity(Loc.GetString("injector-component-cannot-toggle-draw-message"), user, user); // Trauma - added Loc.GetString
