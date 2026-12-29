@@ -5,6 +5,11 @@
   description: The original rooty tooty point and shooty.
   abstract: true
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   # <Trauma>
   - type: UnwieldOnShoot
   - type: UseDelayBlockShoot
@@ -66,6 +71,7 @@
     tags:
     - BowImprovised
     - Trash
+    - WideTriggerGuard # Arcane
   # </Trauma>
   - type: Sprite
     layers:

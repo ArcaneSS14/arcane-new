@@ -24,6 +24,7 @@
   - type: Tag
     tags:
     - LaserWeapon
+    - WideTriggerGuard
 
 - type: entity
   parent: RedLaser

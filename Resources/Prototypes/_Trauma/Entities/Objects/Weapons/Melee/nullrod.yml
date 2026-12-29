@@ -6,6 +6,11 @@
   id: WeaponPistolIradomini
   description: A powerful crossbow for the crusader with style.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: WeaponClass
     class: Ranged # Arcane-Edit: class: Pistol > class: Ranged
   - type: Nullrod
