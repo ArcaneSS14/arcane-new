@@ -2,7 +2,7 @@ name: Publish
 
 concurrency:
   group: publish-${{ github.ref }} # Arcane-Edit: publish > publish-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # Arcane-Edit: true > false; do not interrupt delivery
 
 on:
   workflow_dispatch:
@@ -12,23 +12,40 @@ on:
         description: Публиковать ченджлог
         type: boolean
         default: true
+      changelog_source:
+        description: Только восстановить CL той же версии, без новой публикации (ID запуска/попытка)
+        type: string
+        required: false
+      changelog_confirmed:
+        description: Хеши сообщений, наличие которых подтверждено в Discord
+        type: string
+        required: false
+      changelog_retry:
+        description: Хеши сообщений, отсутствие которых подтверждено в Discord
+        type: string
+        required: false
+      changelog_base_run:
+        description: Аварийное восстановление — ID полностью доставленного CL
+        type: string
+        required: false
     # Arcane-Edit-End
 
 jobs:
   build:
     runs-on: [self-hosted, linux, x64, arcane-publish] # Arcane-Edit: ubuntu-latest > [self-hosted, linux, x64, arcane-publish]
     # Arcane-Start
+    if: ${{ !inputs.changelog_source }}
+    outputs:
+      snapshot: ${{ steps.packed.outputs.artifact-id }}
+      attempt: ${{ github.run_attempt }}
     permissions:
-      actions: read
       contents: read
+      pull-requests: read
 
     env:
       ROBUST_CDN_URL: ${{ vars.ROBUST_CDN_URL || 'http://127.0.0.1:8080/' }}
       NO_PROXY: 127.0.0.1,localhost
-      CHANGELOG_FILE: ${{ vars.ARCANE_CHANGELOG_FILE || 'Resources/Changelog/TraumaChangelog.yml' }}
-      CHANGELOG_PUBLISH_ROLE_ID: ${{ vars.CHANGELOG_PUBLISH_ROLE_ID }}
-      CHANGELOG_WEBHOOK_USERNAME: ${{ vars.CHANGELOG_WEBHOOK_USERNAME }}
-      CHANGELOG_WEBHOOK_AVATAR_URL: ${{ vars.CHANGELOG_WEBHOOK_AVATAR_URL }}
+      CHANGELOG_FILE: Resources/Changelog/ArcaneChangelog.yml
     # Arcane-End
 
     steps:
@@ -49,6 +66,21 @@ jobs:
     - name: Check .NET
       run: dotnet --info
     # Arcane-Edit-End
+
+    # Arcane-Start
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 24.x
+
+    - name: Reconcile build changelog
+      working-directory: Tools/changelog
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        CHANGELOG_BRANCH: ${{ github.ref_name }}
+      run: |
+        npm install --ignore-scripts --no-package-lock
+        node changelog.js --reconcile --snapshot "$GITHUB_SHA"
+    # Arcane-End
 
     - name: Install dependencies
       run: dotnet restore
@@ -75,15 +107,88 @@ jobs:
     - name: Package client
       run: dotnet run --project Content.Packaging client --no-wipe-release
 
+    # Arcane-Start
+    - name: Verify packaged changelog
+      env:
+        CHANGELOG_SNAPSHOT: ${{ runner.temp }}/changelog-delivery-${{ github.run_id }}-${{ github.run_attempt }}/ArcaneChangelog.yml
+      run: python3 -m Tools.changelog.snapshot
+
+    - name: Save exact package changelog
+      id: packed
+      if: ${{ inputs.publish_changelog && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: published-changelog-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/changelog-delivery-${{ github.run_id }}-${{ github.run_attempt }}/ArcaneChangelog.yml
+        if-no-files-found: error
+        retention-days: 90
+    # Arcane-End
+
     - name: Publish version
       run: python3 Tools/publish_multi_request.py # Arcane-Edit: Tools/publish_multi_request.py > python3 Tools/publish_multi_request.py
       env:
         PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
         PUBLISH_FORK_ID: ${{ vars.PUBLISH_FORK_ID || 'arctrauma' }} # Arcane-Edit: GITHUB_REPOSITORY > PUBLISH_FORK_ID
 
+  # Arcane-Start
+  changelog:
+    needs: build
+    if: >-
+      ${{ !cancelled() && inputs.publish_changelog && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+          && (needs.build.result == 'success' || (inputs.changelog_source && needs.build.result == 'skipped')) }}
+    runs-on: [self-hosted, linux, x64, arcane-publish]
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    env:
+      HAS_CHANGELOG_WEBHOOK: ${{ secrets.CHANGELOG_DISCORD_WEBHOOK != '' }}
+      ROBUST_CDN_PUBLIC_URL: ${{ vars.ROBUST_CDN_PUBLIC_URL || 'https://cdn.arcane-station.ru/' }}
+      CHANGELOG_PUBLISH_ROLE_ID: ${{ vars.CHANGELOG_PUBLISH_ROLE_ID }}
+      CHANGELOG_WEBHOOK_USERNAME: ${{ vars.CHANGELOG_WEBHOOK_USERNAME }}
+      CHANGELOG_WEBHOOK_AVATAR_URL: ${{ vars.CHANGELOG_WEBHOOK_AVATAR_URL }}
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Resolve original release for recovery
+      if: ${{ inputs.changelog_source != '' }}
+      id: source
+      run: python3 Tools/actions_changelogs_since_last_run.py --release-source
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        CHANGELOG_SOURCE: ${{ inputs.changelog_source }}
+
+    - name: Read exact package changelog
+      uses: actions/download-artifact@v4
+      with:
+        github-token: ${{ github.token }}
+        run-id: ${{ steps.source.outputs.run || github.run_id }}
+        artifact-ids: ${{ steps.source.outputs.snapshot || needs.build.outputs.snapshot || 'missing' }}
+        merge-multiple: true
+        path: ${{ runner.temp }}/changelog-delivery-${{ github.run_id }}-${{ github.run_attempt }}
+
+    - name: Verify published version
+      id: verify-published
+      env:
+        PUBLISH_FORK_ID: ${{ vars.PUBLISH_FORK_ID || 'arctrauma' }}
+      run: python3 -m Tools.changelog.snapshot --manifest
+
+    - name: Retain the snapshot paired with this retry's receipts
+      if: ${{ inputs.changelog_source != '' || github.run_attempt != needs.build.outputs.attempt }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: published-changelog-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/changelog-delivery-${{ github.run_id }}-${{ github.run_attempt }}/ArcaneChangelog.yml
+        if-no-files-found: error
+        retention-days: 90
+  # Arcane-End
+
     - name: Publish changelog (Discord)
       # Arcane-Start
-      if: ${{ inputs.publish_changelog }}
       id: publish-changelog
       continue-on-error: true
       # Arcane-End
@@ -91,12 +196,29 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ github.token }} # Arcane-Edit: secrets.GITHUB_TOKEN > github.token
         DISCORD_WEBHOOK_URL: ${{ secrets.CHANGELOG_DISCORD_WEBHOOK }}
+        CHANGELOG_SNAPSHOT: ${{ runner.temp }}/changelog-delivery-${{ github.run_id }}-${{ github.run_attempt }}/ArcaneChangelog.yml
+        CHANGELOG_DELIVERY_STATE: ${{ runner.temp }}/changelog-delivery-${{ github.run_id }}-${{ github.run_attempt }}/delivery.json
+        CHANGELOG_CONFIRMED_MESSAGES: ${{ inputs.changelog_confirmed }}
+        CHANGELOG_RETRY_MESSAGES: ${{ inputs.changelog_retry }}
+        CHANGELOG_BASE_RUN_ID: ${{ inputs.changelog_base_run }}
+
+    # Arcane-Start
+    - name: Save Discord delivery receipts
+      if: ${{ always() && steps.publish-changelog.outcome != 'skipped' && steps.publish-changelog.outcome != '' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: changelog-delivery-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/changelog-delivery-${{ github.run_id }}-${{ github.run_attempt }}/delivery.json
+        if-no-files-found: ignore
+        retention-days: 90
+    # Arcane-End
 
     # Arcane-Edit-Start
     - name: Notify Discord about server update
-      if: ${{ inputs.publish_changelog }}
+      if: ${{ always() && !cancelled() && !inputs.changelog_source && steps.verify-published.outcome == 'success' && env.HAS_CHANGELOG_WEBHOOK == 'true' }}
       run: python3 Tools/actions_changelogs_since_last_run.py --publish-notification
       env:
+        GITHUB_TOKEN: ${{ github.token }}
         DISCORD_WEBHOOK_URL: ${{ secrets.CHANGELOG_DISCORD_WEBHOOK }}
 
     - name: Fail if changelog notification failed
