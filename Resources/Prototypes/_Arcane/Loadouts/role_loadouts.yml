@@ -30,3 +30,11 @@
   - Underwear
   - Socks
   - Wrists
+
+- type: roleLoadout
+  id: RoleSurvivalERT
+  groups:
+  - SurvivalExtended
+  - GroupSpeciesBreathTool
+  - GroupTankHarness
+  - ERTEmergencyTank

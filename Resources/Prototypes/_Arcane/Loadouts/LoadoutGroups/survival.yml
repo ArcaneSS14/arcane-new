@@ -16,3 +16,11 @@
   - LoadoutSpeciesVoxNitrogen
   - EmergencyWaterVaporMime
   - EmergencySynth
+
+- type: loadoutGroup
+  id: ERTEmergencyTank
+  name: loadout-group-EVA-tank
+  hidden: true
+  loadouts:
+  - ERTEmergencyNitrogenTank
+  - ERTEmergencyOxygenTank
