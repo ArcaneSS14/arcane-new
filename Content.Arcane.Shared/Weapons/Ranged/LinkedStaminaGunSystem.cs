@@ -2,7 +2,6 @@ using System.Numerics;
 using Content.Goobstation.Shared.Weapons.DelayedKnockdown;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
-using Content.Shared.Hands;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
@@ -12,6 +11,7 @@ using Content.Shared.Power.EntitySystems;
 using Content.Shared.Projectiles;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
+using Content.Shared.Toggleable;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Trauma.Shared.Physics.ComplexJoint;
@@ -26,6 +26,7 @@ namespace Content.Arcane.Shared.Weapons.Ranged;
 public sealed partial class LinkedStaminaGunSystem : EntitySystem
 {
     [Dependency] private INetManager _net = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
@@ -44,6 +45,13 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
     private const string RetractWireId = "electrode-retract";
 
     [SubscribeLocalEvent]
+    private void OnGunStartup(Entity<LinkedStaminaGunComponent> gun, ref ComponentStartup args)
+    {
+        if (_net.IsServer)
+            _appearance.SetData(gun.Owner, ToggleableVisuals.Enabled, true);
+    }
+
+    [SubscribeLocalEvent]
     private void OnShootAttempt(Entity<LinkedStaminaGunComponent> gun, ref AttemptShootEvent args)
     {
         if (gun.Comp.Electrode != null)
@@ -58,24 +66,14 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
 
         args.Handled = true;
         if (_net.IsServer)
-        {
-            if (TryComp<LinkedElectrodeComponent>(electrode, out var contact))
-                ShowRetraction((electrode, contact), false);
             Disconnect(electrode);
-        }
     }
 
     [SubscribeLocalEvent]
-    private void OnUnequip(Entity<LinkedStaminaGunComponent> gun, ref GotUnequippedHandEvent args)
+    private void OnInserted(Entity<LinkedStaminaGunComponent> gun, ref EntGotInsertedIntoContainerMessage args)
     {
-        // Selecting the other hand does not remove this one.
-        if (_net.IsClient)
-            return;
-
-        if (!TerminatingOrDeleted(gun))
-            _wire.ClearBeamJoints(gun.Owner, RetractWireId);
-        if (gun.Comp.Electrode is { } electrode)
-            Disconnect(electrode);
+        if (_net.IsServer)
+            ClearIfHidden(gun);
     }
 
     [SubscribeLocalEvent]
@@ -85,9 +83,12 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
             return;
 
         if (!TerminatingOrDeleted(gun))
+        {
             _wire.ClearBeamJoints(gun.Owner, RetractWireId);
+            _appearance.SetData(gun.Owner, ToggleableVisuals.Enabled, true);
+        }
         if (gun.Comp.Electrode is { } electrode)
-            Disconnect(electrode);
+            Disconnect(electrode, showRetraction: false);
     }
 
     [SubscribeLocalEvent]
@@ -114,6 +115,7 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
         ent.Comp.Gun = gun;
         ent.Comp.FlightSpeed = fired.ProjectileSpeedModified;
         Dirty(gun, settings);
+        _appearance.SetData(gun, ToggleableVisuals.Enabled, false);
         // Only an unattached round expires in flight; distance is also checked on the actual impact.
         EnsureComp<TimedDespawnComponent>(ent).Lifetime = settings.Range / fired.ProjectileSpeedModified + (float)_timing.TickPeriod.TotalSeconds;
         SetWire(gun, ent.Owner, settings.Wire, settings.Range);
@@ -132,10 +134,9 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
         if (ent.Comp.Gun is not { } gun || ent.Comp.User is not { } user || user == target ||
             args.Shooter != user || args.Weapon != gun || !TryComp<LinkedStaminaGunComponent>(gun, out var settings) ||
             settings.Electrode != ent.Owner || !HasComp<StaminaComponent>(target) ||
-            !_hands.IsHolding(user, gun) || !InReach(user, target, settings.Range) || AlreadyLinked(target, ent.Owner) ||
+            !InReach(gun, target, settings.Range) || AlreadyLinked(target, ent.Owner) ||
             _battery.GetCharge(gun).Charge <= 0 || !ValidPeriod(settings))
         {
-            ShowRetraction(ent, false);
             Disconnect((ent.Owner, ent.Comp));
             return;
         }
@@ -173,10 +174,29 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
         return false;
     }
 
-    private bool InReach(EntityUid user, EntityUid target, float range) =>
-        !_containers.IsEntityInContainer(user) && !_containers.IsEntityInContainer(target) &&
-        _interaction.InRangeUnobstructed(_transform.GetMapCoordinates(user), _transform.GetMapCoordinates(target),
-            range, CollisionGroup.Opaque, entity => entity == user || entity == target);
+    private bool IsExposed(EntityUid gun, out EntityUid? holder)
+    {
+        return _hands.IsHeld(gun, out holder)
+            ? !_containers.IsEntityOrParentInContainer(holder.Value)
+            : !_containers.IsEntityOrParentInContainer(gun);
+    }
+
+    private bool ClearIfHidden(Entity<LinkedStaminaGunComponent> gun)
+    {
+        if (IsExposed(gun.Owner, out _))
+            return false;
+
+        _wire.ClearBeamJoints(gun.Owner, RetractWireId);
+        if (gun.Comp.Electrode is { } electrode)
+            Disconnect(electrode, showRetraction: false);
+        _appearance.SetData(gun.Owner, ToggleableVisuals.Enabled, true);
+        return true;
+    }
+
+    private bool InReach(EntityUid gun, EntityUid target, float range) =>
+        IsExposed(gun, out var holder) && !_containers.IsEntityInContainer(target) &&
+        _interaction.InRangeUnobstructed(_transform.GetMapCoordinates(gun), _transform.GetMapCoordinates(target),
+            range, CollisionGroup.Opaque, entity => entity == gun || entity == target || entity == holder);
 
     private void SetWire(EntityUid gun, EntityUid electrode, SpriteSpecifier sprite, float maxRange) =>
         _wire.CreateJoint(electrode, gun, new ComplexJointVisualsData(WireId, sprite, maxRange) { ShouldCollide = false });
@@ -184,13 +204,16 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnBeamUpdate(Entity<LinkedStaminaGunComponent> gun, ref ComplexJointUpdateEvent args)
     {
-        if (_net.IsClient)
+        if (_net.IsClient || ClearIfHidden(gun))
             return;
 
         if (gun.Comp.Electrode is not { } electrode)
         {
-            if (args.UpdatedIds.Count == 0)
+            if (!args.UpdatedIds.TryGetValue(RetractWireId, out var returning) || !returning.Contains(gun.Owner))
+            {
                 _wire.ClearBeamJoints(gun.Owner, RetractWireId);
+                _appearance.SetData(gun.Owner, ToggleableVisuals.Enabled, true);
+            }
             return;
         }
 
@@ -198,10 +221,8 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
             return;
 
         // Native beam range cleanup may run before the projectile's own despawn.
-        if (TryComp<LinkedElectrodeComponent>(electrode, out var contact) && contact.Target == null)
-            ShowRetraction((electrode, contact), true);
-
-        Disconnect(electrode);
+        var missed = TryComp<LinkedElectrodeComponent>(electrode, out var contact) && contact.Target == null;
+        Disconnect(electrode, showSparks: missed);
     }
 
     [SubscribeLocalEvent]
@@ -217,10 +238,10 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
 
     private void ShowRetraction(Entity<LinkedElectrodeComponent> ent, bool showSparks)
     {
-        if (ent.Comp.Gun is not { } gun || ent.Comp.User is not { } user ||
-            TerminatingOrDeleted(ent.Owner) || TerminatingOrDeleted(gun) || TerminatingOrDeleted(user) ||
+        if (ent.Comp.Gun is not { } gun ||
+            TerminatingOrDeleted(ent.Owner) || TerminatingOrDeleted(gun) ||
             !TryComp<LinkedStaminaGunComponent>(gun, out var settings) || settings.Electrode != ent.Owner ||
-            !_hands.IsHolding(user, gun) || !float.IsFinite(ent.Comp.FlightSpeed) || ent.Comp.FlightSpeed <= 0)
+            !IsExposed(gun, out _) || !float.IsFinite(ent.Comp.FlightSpeed) || ent.Comp.FlightSpeed <= 0)
             return;
 
         var origin = _transform.GetMapCoordinates(gun);
@@ -289,11 +310,11 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
             if (contact.Target is not { } target || now < contact.NextTick)
                 continue;
 
-            if (contact.Gun is not { } gun || contact.User is not { } user ||
-                TerminatingOrDeleted(uid) || TerminatingOrDeleted(target) || TerminatingOrDeleted(user) ||
+            if (contact.Gun is not { } gun ||
+                TerminatingOrDeleted(uid) || TerminatingOrDeleted(target) || TerminatingOrDeleted(gun) ||
                 !TryComp<LinkedStaminaGunComponent>(gun, out var settings) || settings.Electrode != uid ||
-                !HasComp<StaminaComponent>(target) || !_hands.IsHolding(user, gun) || !TryComp<EmbeddableProjectileComponent>(uid, out var embedded) ||
-                embedded.EmbeddedIntoUid != target || !InReach(user, target, settings.Range))
+                !HasComp<StaminaComponent>(target) || !TryComp<EmbeddableProjectileComponent>(uid, out var embedded) ||
+                embedded.EmbeddedIntoUid != target || !InReach(gun, target, settings.Range))
             {
                 Disconnect((uid, contact));
                 continue;
@@ -309,7 +330,9 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
 
             // At most one pulse per update; do not dump a backlog of damage after a server stall.
             contact.NextTick = now + settings.Interval;
-            _stamina.TakeStaminaDamage(target, settings.StaminaPerTick, source: user, with: gun, visual: false);
+            // Preserve a living source for reflection and attribution without tying the contact to its lifetime.
+            EntityUid? source = contact.User is { } user && !TerminatingOrDeleted(user) ? user : null;
+            _stamina.TakeStaminaDamage(target, settings.StaminaPerTick, source: source, with: gun, visual: false);
             ApplySlow(target, settings);
             UpdateFall(target, contact, settings, now);
             if (_battery.GetCharge(gun).Charge <= 0)
@@ -383,10 +406,14 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
         contact.AppliedHold = null;
     }
 
-    private void Disconnect(Entity<LinkedElectrodeComponent?> ent)
+    private void Disconnect(Entity<LinkedElectrodeComponent?> ent, bool showRetraction = true, bool showSparks = false)
     {
         if (Resolve(ent, ref ent.Comp, false))
+        {
+            if (showRetraction)
+                ShowRetraction((ent.Owner, ent.Comp), showSparks);
             Release((ent.Owner, ent.Comp));
+        }
 
         if (!TerminatingOrDeleted(ent.Owner))
             QueueDel(ent.Owner);
@@ -415,5 +442,10 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
         settings.Electrode = null;
         Dirty(gun, settings);
         _wire.ClearBeamJoints(gun, WireId, ent.Owner);
+
+        // A self-keyed return beam owns the visual until its native expiry.
+        if (!TryComp<ComplexJointVisualsComponent>(gun, out var beams) ||
+            !beams.Data.TryGetValue(GetNetEntity(gun), out var returning) || returning.Id != RetractWireId)
+            _appearance.SetData(gun, ToggleableVisuals.Enabled, true);
     }
 }

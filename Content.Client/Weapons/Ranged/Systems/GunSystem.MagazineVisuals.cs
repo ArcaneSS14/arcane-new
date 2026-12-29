@@ -3,14 +3,25 @@ using Content.Shared.Rounding;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Client.GameObjects;
 
+// Arcane-Start
+using Content.Client.Items.Systems;
+using Content.Shared.Hands;
+// Arcane-End
+
 namespace Content.Client.Weapons.Ranged.Systems;
 
 public sealed partial class GunSystem
 {
+    [Dependency] private ItemSystem _magazineItem = default!; // Arcane
+
     private void InitializeMagazineVisuals()
     {
         SubscribeLocalEvent<MagazineVisualsComponent, ComponentInit>(OnMagazineVisualsInit);
         SubscribeLocalEvent<MagazineVisualsComponent, AppearanceChangeEvent>(OnMagazineVisualsChange);
+        // Arcane-Start
+        SubscribeLocalEvent<MagazineVisualsComponent, GetInhandVisualsEvent>(OnMagazineInhandVisuals,
+            after: [typeof(ItemSystem)]);
+        // Arcane-End
     }
 
     private void OnMagazineVisualsInit(Entity<MagazineVisualsComponent> ent, ref ComponentInit args)
@@ -58,6 +69,8 @@ public sealed partial class GunSystem
             if (ent.Comp.ZeroNoAmmo && step == 0 && (int) current > 0) // Goobstation
                 step = Math.Min(1, ent.Comp.MagSteps - 1);
 
+            UpdateInhandChargeStep(ent, step == 0 && !ent.Comp.ZeroVisible ? null : step); // Arcane
+
             if (step == 0 && !ent.Comp.ZeroVisible)
             {
                 if (_sprite.LayerMapTryGet((ent, sprite), GunVisualLayers.Mag, out _, false))
@@ -87,6 +100,7 @@ public sealed partial class GunSystem
         }
         else
         {
+            UpdateInhandChargeStep(ent, null); // Arcane
             if (_sprite.LayerMapTryGet((ent, sprite), GunVisualLayers.Mag, out _, false))
             {
                 _sprite.LayerSetVisible((ent, sprite), GunVisualLayers.Mag, false);
@@ -98,4 +112,32 @@ public sealed partial class GunSystem
             }
         }
     }
+
+    // Arcane-Start
+    private void UpdateInhandChargeStep(Entity<MagazineVisualsComponent> ent, int? step)
+    {
+        if (!ent.Comp.InhandChargeVisuals || ent.Comp.InhandChargeStep == step)
+            return;
+
+        ent.Comp.InhandChargeStep = step;
+        _magazineItem.VisualsChanged(ent.Owner);
+    }
+
+    private void OnMagazineInhandVisuals(EntityUid uid, MagazineVisualsComponent component, GetInhandVisualsEvent args)
+    {
+        if (!component.InhandChargeVisuals || component.InhandChargeStep is not { } step ||
+            component.MagState is not { } state || args.Layers.Count == 0)
+            return;
+
+        var side = args.Location.ToString().ToLowerInvariant();
+        if (side is not ("left" or "right"))
+            return;
+
+        args.Layers.Add(($"inhand-{side}-arcane-charge", new PrototypeLayerData
+        {
+            State = $"{state}-unshaded-{step}-inhand-{side}",
+            Shader = "unshaded",
+        }));
+    }
+    // Arcane-End
 }

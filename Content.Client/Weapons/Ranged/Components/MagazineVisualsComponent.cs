@@ -25,6 +25,16 @@ public sealed partial class MagazineVisualsComponent : Component
     /// </summary>
     [DataField]
     public bool ZeroVisible;
+
+    // Arcane-Start
+    /// <summary>
+    /// Use the same magazine charge step for an additional unshaded in-hand overlay.
+    /// </summary>
+    [DataField]
+    public bool InhandChargeVisuals;
+
+    public int? InhandChargeStep;
+    // Arcane-End
 }
 
 public enum GunVisualLayers : byte
