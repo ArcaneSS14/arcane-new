@@ -250,3 +250,6 @@
 
 - type: Tag
   id: FoodTinMRE
+
+- type: Tag
+  id: WideTriggerGuard

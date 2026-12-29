@@ -11,6 +11,8 @@ spell-fail-item-destroyed = Ваш филактерий уничтожен!
 spell-fail-item-on-another-plane = Невозможно воскресить! Ваш филактерий находится в другом измерении.
 spell-fail-bind-soul-silicon = Нельзя связать душу в форме робота!
 spell-fail-mutate-silicon = Нельзя мутировать в форме робота!
+# Arcane
+spell-fail-mutate-genetic-hulk = Нельзя применить это заклинание, пока активен ген Халка!
 spell-fail-tesla-blast = Вы теряете контроль над молнией!
 spell-fail-lightning-bolt = Туда нельзя выпустить молнию.
 spell-fail-hands-occupied = Для заклинания нужна свободная рука.

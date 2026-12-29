@@ -13,7 +13,7 @@ public sealed partial class HulkComponent : Component
     /// <summary>
     /// If it's null, hulk is permanent
     /// </summary>
-    [DataField]
+    [DataField, AutoNetworkedField] // Arcane-Edit: DataField > DataField, AutoNetworkedField
     public float? Duration;
 
     [DataField, AutoNetworkedField]
@@ -50,7 +50,7 @@ public sealed partial class HulkComponent : Component
     [DataField]
     public float MaxBonusFistDamage = 50f;
 
-    [DataField]
+    [DataField, AutoNetworkedField] // Arcane-Edit: DataField > DataField, AutoNetworkedField
     public DamageSpecifier? StructuralDamage;
 
     [DataField]
@@ -77,4 +77,30 @@ public sealed partial class HulkComponent : Component
 
     [DataField]
     public bool MartialsBlocked = true;
+
+    // Arcane-Start
+    /// <summary>
+    /// Flat blunt bonus to fists; zero retains the normal Hulk multiplier and cap.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float FlatFistDamage;
+
+    [DataField, AutoNetworkedField]
+    public float FistAttackRateMultiplier = 1f;
+
+    /// <summary>
+    /// Multiplier for freeing oneself from restraints. Zero retains instantaneous breakout.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float BreakoutDurationMultiplier;
+
+    [DataField, AutoNetworkedField]
+    public bool PhysicalShoveImmune;
+
+    [DataField, AutoNetworkedField]
+    public bool SlipImmune = true;
+
+    [DataField, AutoNetworkedField]
+    public bool KnockdownImmune = true;
+    // Arcane-End
 }

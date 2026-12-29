@@ -158,6 +158,11 @@
   components:
   - type: BatterySelfRecharger # Goobstation - S.E.C. cyborg
     autoRechargeRate: 100
+  - type: Tag
+    tags:
+    - Taser
+    - Sidearm
+    - WeaponDisabler
 
 - type: entity
   parent: Stunbaton

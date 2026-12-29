@@ -18,6 +18,8 @@ spell-fail-item-destroyed = Your phylactery is gone!
 spell-fail-item-on-another-plane = Can't resurrect! Your phylactery is on another plane.
 spell-fail-bind-soul-silicon = Can't bind soul while in silicon form!
 spell-fail-mutate-silicon = Can't mutate while in silicon form!
+# Arcane
+spell-fail-mutate-genetic-hulk = You cannot use this spell while the Hulk gene is active!
 spell-fail-tesla-blast = You lose control of the lightning!
 spell-fail-lightning-bolt = Can't shoot lightning there.
 spell-fail-hands-occupied = You need an empty hand for this spell.

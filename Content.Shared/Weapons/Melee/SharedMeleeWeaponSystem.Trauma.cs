@@ -15,6 +15,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.Weapons.Melee; // Arcane
 
 namespace Content.Shared.Weapons.Melee;
 
@@ -65,6 +66,13 @@ public abstract partial class SharedMeleeWeaponSystem
         var targetPos = TransformSystem.ToMapCoordinates(target.ToCoordinates()).Position;
         if (userPos == targetPos)
             return; // no NaN
+
+        // Arcane-Start
+        var attempt = new PhysicalShoveAttemptEvent(user);
+        RaiseLocalEvent(target, ref attempt);
+        if (attempt.Cancelled)
+            return;
+        // Arcane-End
 
         var pushVector = (targetPos - userPos).Normalized() * _shoveRange;
 
