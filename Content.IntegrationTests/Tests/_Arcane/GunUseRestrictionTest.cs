@@ -59,6 +59,29 @@ public sealed class GunUseRestrictionTest : GameTest
     [Test]
     public async Task RestrictionsCombineAndFollowTheirOwnSources()
     {
+        try
+        {
+            await RunRestrictionsScenario();
+        }
+        catch (Exception error)
+        {
+            TestContext.Out.WriteLine($"Gun restriction regression failure: {error}");
+            try
+            {
+                var directory = TestContext.CurrentContext.WorkDirectory;
+                System.IO.Directory.CreateDirectory(directory);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(directory, "gun-restriction-failure.txt"), error.ToString());
+            }
+            catch (Exception outputError)
+            {
+                TestContext.Out.WriteLine($"Unable to write gun restriction diagnostic: {outputError}");
+            }
+            throw;
+        }
+    }
+
+    private async Task RunRestrictionsScenario()
+    {
         var map = await Pair.CreateTestMap();
         EntityUid actor = default;
         EntityUid target = default;
@@ -80,7 +103,7 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(tags.HasTag(secDisabler, WideTriggerGuard), Is.False);
             Assert.That(tags.HasTag(practiceDisabler, WideTriggerGuard), Is.False);
 
-            // Check the effective prototype tags without spawning every mining variant.
+            // Check effective prototype tags without spawning every special weapon variant.
             string[] specialWeapons =
             [
                 "WeaponDisabler",
@@ -105,6 +128,35 @@ public sealed class GunUseRestrictionTest : GameTest
                 "WeaponCrusherGlaiveFilledRandom",
                 "WeaponCrusherHammerFilledRandom",
                 "WeaponCrusherHalberdFilledRandom",
+                "WeaponStaffHealing",
+                "WeaponStaffPolymorphDoor",
+                "WeaponStaffChange",
+                "WeaponStaffChaos",
+                "WeaponStaffSlipping",
+                "WeaponWandLocker",
+                "WeaponWandPolymorphCarp",
+                "WeaponWandPolymorphMonkey",
+                "WeaponWandFireball",
+                "WeaponWandDeath",
+                "WeaponWandPolymorphDoor",
+                "WeaponWandCluwne",
+                "WeaponWandPolymorphBread",
+                "MultiWand",
+                "MultiWandWizard",
+                "ArcaneBarrage",
+                "BloodBoltBarrage",
+                "HolyClaymore",
+                "ScytheCosmicCult",
+                "BowImprovised",
+                "BowHardlight",
+                "WeaponPistolIradomini",
+                "WeaponLaserArm",
+                "DartGunChangeling",
+                "WeaponAlien",
+                "WeaponDecloner",
+                "LauncherCreamPie",
+                "BorgLauncherCreamPie",
+                "LauncherCreamPieRegenerating",
             ];
             foreach (var id in specialWeapons)
             {
@@ -123,12 +175,41 @@ public sealed class GunUseRestrictionTest : GameTest
                 "WeaponDisablerSMG",
                 "WeaponPlasmaRifle",
                 "WeaponPlasmaRifleEmpty",
+                "WeaponEnergyCrossbow",
+                "WeaponBoltActionEnchanted",
+                "WeaponPistolFaith",
+                "WeaponPistolCasul",
+                "WeaponPistolJackal",
+                "WeaponFlareGunSecurity",
+                "WeaponLauncherFulton",
+                "WeaponNailgun",
+                "DartGun",
+                "WeaponImprovisedPneumaticCannonGun",
             ];
             foreach (var id in ordinaryWeapons)
             {
                 var proto = SProtoMan.Index<EntityPrototype>(id);
                 Assert.That(proto.TryComp<TagComponent>(out var tagComponent, SEntMan.ComponentFactory)
                     && tags.HasTag(tagComponent, WideTriggerGuard), Is.False, id);
+            }
+
+            (string Id, ProtoId<TagPrototype> Tag)[] preservedTags =
+            [
+                ("WeaponStaffHealing", "WizardStaff"),
+                ("WeaponWandFireball", "WizardWand"),
+                ("MultiWandWizard", "WizardWand"),
+                ("MultiWandWizard", "GunCanAimShooter"),
+                ("HolyClaymore", "HolyClaymore"),
+                ("BowImprovised", "BowImprovised"),
+                ("BowImprovised", "Trash"),
+                ("WeaponLaserArm", "LaserWeapon"),
+                ("WeaponAlien", Sidearm),
+            ];
+            foreach (var (id, tag) in preservedTags)
+            {
+                var proto = SProtoMan.Index<EntityPrototype>(id);
+                Assert.That(proto.TryComp<TagComponent>(out var tagComponent, SEntMan.ComponentFactory)
+                    && tags.HasTag(tagComponent, tag), Is.True, $"{id} must retain {tag}.");
             }
 
             var cutter = SSpawnAtPosition("WeaponSuperPlasmaCutterEmpty", map.GridCoords);
