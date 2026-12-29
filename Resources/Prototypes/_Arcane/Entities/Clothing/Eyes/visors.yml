@@ -1,3 +1,25 @@
+- type: entity
+  parent: [ClothingEyesBase, BaseNightVisionGoggles, BaseCentcommContraband]
+  id: VisorERTGamma
+  name: Gamma ERT visor
+  description: A night vision visor for Gamma response teams. It displays crew ID assignments and monitors the health of organic personnel and IPCs.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Eyes/Glasses/ert_gamma.rsi
+  - type: Clothing
+    sprite: _Arcane/Clothing/Eyes/Glasses/ert_gamma.rsi
+  - type: NightVision
+    lightingColor: "#80D4FF33"
+    overlayColor: "#80D4FF"
+  - type: FlashImmunity
+  - type: ShowJobIcons
+  - type: ShowMindShieldIcons
+  - type: ShowHealthBars
+    damageContainers:
+    - Biological
+    - SiliconRadiation
+  - type: ShowHealthIcons
+
 # Sponsor
 
 - type: entity
