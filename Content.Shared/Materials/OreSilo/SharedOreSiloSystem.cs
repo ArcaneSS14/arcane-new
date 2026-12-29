@@ -49,9 +49,10 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         SubscribeLocalEvent<OreSiloClientComponent, EntParentChangedMessage>(OnClientParentChanged);
         // Arcane-End
 
-        // Arcane-Start: a linked device that moves inside its grid can leave the silo's range without changing grid.
-        // Only the transition of "can receive from its silo" is reported, not every step.
+        // Arcane-Start: a linked device or a mobile silo (e.g. RevTelesphere) moving inside its grid can change
+        // reachability without changing grid. Only transitions are reported, not every step.
         SubscribeLocalEvent<OreSiloClientComponent, MoveEvent>(OnClientMoved);
+        SubscribeLocalEvent<OreSiloComponent, MoveEvent>(OnSiloMoved);
         // Arcane-End
     }
 
@@ -60,6 +61,55 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
     // - _lastPoolReachHash: hash of pool silos on the grid that can reach the device (drives RefreshPoolUi).
     private readonly Dictionary<EntityUid, bool> _lastInRange = new();
     private readonly Dictionary<EntityUid, int> _lastPoolReachHash = new();
+
+    private int ComputePoolReachHash(EntityUid client, EntityUid grid, string pool, EntityUid knownSilo, bool knownSiloInRange)
+    {
+        var reachHash = 0;
+        if (_gridPoolSilos.TryGetValue((grid, pool), out var poolSilos))
+        {
+            foreach (var otherSilo in poolSilos)
+            {
+                var canReach = otherSilo == knownSilo
+                    ? knownSiloInRange
+                    : CanTransmitMaterials(new Entity<OreSiloComponent?, TransformComponent?>(otherSilo, null, null), client);
+
+                if (canReach)
+                    reachHash ^= HashCode.Combine(otherSilo);
+            }
+        }
+        return reachHash;
+    }
+
+    private void UpdateClientReachability(EntityUid client, EntityUid silo)
+    {
+        var inRange = CanTransmitMaterials(new Entity<OreSiloComponent?, TransformComponent?>(silo, null, null), client);
+        if (!_lastInRange.TryGetValue(client, out var previous))
+        {
+            _lastInRange[client] = inRange;
+        }
+        else if (inRange != previous)
+        {
+            _lastInRange[client] = inRange;
+            NotifyPoolChanged(silo);
+        }
+
+        if (_transform.GetGrid(silo) is not { } grid || !TryComp<OreSiloComponent>(silo, out var siloComp))
+            return;
+
+        var reachHash = ComputePoolReachHash(client, grid, siloComp.PoolId, silo, inRange);
+        if (!_lastPoolReachHash.TryGetValue(client, out var prevHash))
+        {
+            _lastPoolReachHash[client] = reachHash;
+            RefreshPoolUi(silo);
+            return;
+        }
+
+        if (reachHash != prevHash)
+        {
+            _lastPoolReachHash[client] = reachHash;
+            RefreshPoolUi(silo);
+        }
+    }
 
     private void OnClientMoved(Entity<OreSiloClientComponent> ent, ref MoveEvent args)
     {
@@ -70,46 +120,14 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
             return;
         }
 
-        // 1. Check reachability from the linked silo itself (for material access).
-        var inRange = CanTransmitMaterials(new Entity<OreSiloComponent?, TransformComponent?>(silo, null, null), ent.Owner);
-        if (!_lastInRange.TryGetValue(ent.Owner, out var previous))
-        {
-            _lastInRange[ent.Owner] = inRange;
-        }
-        else if (inRange != previous)
-        {
-            _lastInRange[ent.Owner] = inRange;
-            NotifyPoolChanged(silo);
-        }
+        UpdateClientReachability(ent.Owner, silo);
+    }
 
-        // 2. Check reachability from every silo in the same pool on this grid (for silo UI status icons).
-        if (_transform.GetGrid(silo) is not { } grid || !TryComp<OreSiloComponent>(silo, out var siloComp))
-            return;
-
-        var reachHash = 0;
-        if (_gridPoolSilos.TryGetValue((grid, siloComp.PoolId), out var poolSilos))
+    private void OnSiloMoved(Entity<OreSiloComponent> ent, ref MoveEvent args)
+    {
+        foreach (var client in ent.Comp.Clients)
         {
-            foreach (var otherSilo in poolSilos)
-            {
-                var canReach = otherSilo == silo
-                    ? inRange
-                    : CanTransmitMaterials(new Entity<OreSiloComponent?, TransformComponent?>(otherSilo, null, null), ent.Owner);
-
-                if (canReach)
-                    reachHash ^= HashCode.Combine(otherSilo);
-            }
-        }
-
-        if (!_lastPoolReachHash.TryGetValue(ent.Owner, out var prevHash))
-        {
-            _lastPoolReachHash[ent.Owner] = reachHash;
-            return;
-        }
-
-        if (reachHash != prevHash)
-        {
-            _lastPoolReachHash[ent.Owner] = reachHash;
-            RefreshPoolUi(silo);
+            UpdateClientReachability(client, ent.Owner);
         }
     }
     // Arcane-End
@@ -151,9 +169,10 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         var key = (grid.Value, siloComp.PoolId);
         _poolClients.GetOrNew(key).Add(client);
         _clientKey[client] = key;
-        // Arcane: the baseline of "can receive from its silo" is taken at link time, so the first movement is compared.
-        _lastInRange[client] = CanTransmitMaterials(new Entity<OreSiloComponent?, TransformComponent?>(silo, null, null), client);
-        _lastPoolReachHash.Remove(client);
+        // Arcane: baselines are taken at link time so the very first movement compares against them.
+        var inRange = CanTransmitMaterials(new Entity<OreSiloComponent?, TransformComponent?>(silo, null, null), client);
+        _lastInRange[client] = inRange;
+        _lastPoolReachHash[client] = ComputePoolReachHash(client, grid.Value, siloComp.PoolId, silo, inRange);
     }
 
     /// <summary>
@@ -225,20 +244,23 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
             if (_clientKey.TryGetValue(client, out var oldKey))
                 oldKeys.Add(oldKey);
         }
-        foreach (var key in oldKeys)
-        {
-            NotifyGridPool(key.Grid, key.Pool, clients);
-        }
 
+        // Arcane-Start: update indices before notifying old pools so CollectPoolSilos excludes the moved silo from
+        // the old pool's snapshot.
+        FileSilo(silo);
         foreach (var client in clients)
         {
             if (TryComp<OreSiloClientComponent>(client, out var clientComp) && clientComp.Silo == silo)
                 IndexPoolClient(client, silo);
         }
 
-        FileSilo(silo);
+        foreach (var key in oldKeys)
+        {
+            NotifyGridPool(key.Grid, key.Pool, clients);
+        }
+
         NotifyPoolChanged(silo);
-        // Arcane-Start: the silo windows of the old pool still list devices that left it, and the moved silo's own
+        // The silo windows of the old pool still list devices that left it, and the moved silo's own
         // window must show its new pool. Refresh only the silos filed under the old and new pool keys.
         var affected = new HashSet<(EntityUid Grid, string Pool)>(oldKeys);
         if (_siloKey.TryGetValue(silo, out var newKey))
@@ -394,7 +416,7 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
     }
     // Arcane-End
 
-    // Arcane-Start: a link change affects every silo window of the pool, not only the one that was clicked.
+    // Arcane-Start: a link change affects every silo window of the pool, using the O(1) grid-pool silo index.
     private void RefreshPoolUi(EntityUid silo)
     {
         var grid = _transform.GetGrid(silo);
