@@ -1,0 +1,6 @@
+- type: construction
+  parent: BaseWeapon
+  id: LaserMusket
+  graph: LaserMusketGraph
+  targetNode: laserMusket
+  theory: {}

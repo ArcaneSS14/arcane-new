@@ -137,3 +137,59 @@
     damage:
       types:
         Heat: 25
+
+- type: entity
+  abstract: true
+  parent: LaserGunBullet
+  id: BaseLaserMusketBolt
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/laser-musket.rsi
+    layers:
+    - state: laser_musket
+      shader: unshaded
+  - type: Projectile
+    impactEffect: BulletImpactEffectLaserMusket
+    soundHit:
+      path: /Audio/_Trauma/Effects/sear.ogg
+  - type: Tracer
+    color: "#910ADC"
+
+- type: entity
+  parent: BaseLaserMusketBolt
+  id: LaserMusketBolt
+  categories: [ HideSpawnMenu ]
+  name: laser musket bolt
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 28
+  - type: StaminaDamageOnCollide
+    damage: 35
+
+- type: entity
+  parent: BaseLaserMusketBolt
+  id: LaserMusketSyndicateBolt
+  categories: [ HideSpawnMenu ]
+  name: syndicate laser musket bolt
+  components:
+  - type: Projectile
+    damage:
+      armorPenetration: 0.4
+      types:
+        Heat: 30
+
+- type: entity
+  parent: BulletImpactEffect
+  id: BulletImpactEffectLaserMusket
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - shader: unshaded
+      map: ["enum.EffectLayers.Unshaded"]
+      sprite: _Arcane/Objects/Weapons/Guns/Projectiles/laser-musket.rsi
+      state: impact_laser_purple
+  - type: TimedDespawn
+    lifetime: 0.4
