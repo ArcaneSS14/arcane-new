@@ -40,7 +40,6 @@ public sealed partial class RandomHumanoidSystem : EntitySystem
         if (!ProtoMan.TryIndex<RandomHumanoidSettingsPrototype>(prototypeId, out var prototype))
             throw new ArgumentException("Could not get random humanoid settings");
 
-        // <Trauma> - use whitelist instead if it's defined
         // Arcane-Edit-Start
         HumanoidCharacterProfile profile;
         if (prototype.SpeciesWhitelist is { } species)
@@ -50,7 +49,6 @@ public sealed partial class RandomHumanoidSystem : EntitySystem
         else
             profile = HumanoidCharacterProfile.Random(prototype.SpeciesBlacklist);
         // Arcane-Edit-End
-        // </Trauma>
         var speciesProto = ProtoMan.Index<SpeciesPrototype>(profile.Species);
         // Arcane-Start
         if (prototype.HeightRange is { } height)
