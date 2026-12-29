@@ -16,7 +16,7 @@ namespace Content.Trauma.Shared.Genetics.Mutations;
 /// <summary>
 /// Relays some events from the mutated mob to the mutation entities.
 /// </summary>
-public sealed class MutationRelaySystem : EntitySystem
+public sealed partial class MutationRelaySystem : EntitySystem // Arcane-Edit: class > partial class
 {
     [Dependency] private MutationSystem _mutation = default!; // Arcane
 
