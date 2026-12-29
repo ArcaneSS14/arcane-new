@@ -17,6 +17,10 @@ jobs:
     if: github.actor != 'SlopBot' && github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Arcane-Start: Use the same wire serializer as the published server.
+    env:
+      ArcaneOfficial299Serializer: 'true'
+    # Arcane-End
 
     steps:
     - &checkout
@@ -44,7 +48,11 @@ jobs:
 
     - &restore
       name: Install dependencies
-      run: dotnet restore
+      # Arcane-Edit-Start: Validate the compatibility override before restoring packages.
+      run: |
+        bash Tools/check-v299-netserializer.sh
+        dotnet restore
+      # Arcane-Edit-End
 
     - name: Build Project
       run: dotnet build --configuration DebugOpt --no-restore /m
@@ -68,6 +76,10 @@ jobs:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Arcane-Start: Use the same wire serializer as the published server.
+    env:
+      ArcaneOfficial299Serializer: 'true'
+    # Arcane-End
     steps:
     - *checkout
     - *submodule

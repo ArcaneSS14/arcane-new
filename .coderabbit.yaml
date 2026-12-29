@@ -46,6 +46,7 @@ reviews:
         unused inherited Trauma public API or adding redundant direct ProjectReferences already transitively
         available, and skip speculative unreachable edge cases).
         Check module ownership and actual ProjectReference graphs before suggesting moves across projects.
+        In inherited C# files, verify Arcane edit markers per `.agents/rules/arcane-edit-markers.md` (watch especially for unmarked hunks/added `using`s, preceding-line inline markers, and multi-line marker narration); flag redundant attributes only when effective serialization and ViewVariables access remain unchanged, and flag missing EOF newlines.
         For tests, flag heavy, flaky, or trivial CI tests and request new permanent coverage only when
         it meets the high-risk criteria in `.agents/skills/tests-authoring/SKILL.md`.
 
@@ -57,7 +58,10 @@ reviews:
         or `!Remove` overrides) per `.agents/rules/fork-trajectory-priority.md`. Reject manual edits to
         `Resources/Changelog/Parts/*.yml`.
         Require nonblank `ru-RU` name/description for new or newly named/described concrete entity prototypes
-        per `.agents/rules/content-and-localization.md`, without requiring unrelated `ru-RU` edits. For another
+        per `.agents/rules/content-and-localization.md`, without requiring unrelated `ru-RU` edits. In inherited
+        YAML files verify Arcane markers per `.agents/rules/arcane-edit-markers.md` (watch especially for
+        preceding-line inline markers, lowercase prose after `:`, and disabled removals missing column-0 `#`)
+        and trailing EOF newlines. For another
         YAML consumer, report only failures demonstrated by that consumer's schema or loader.
 
     - path: "**/*.xaml"
@@ -82,7 +86,8 @@ reviews:
         Treat en-US as the structural source. Check affected keys, variables, selectors, stale variants,
         and player-facing wording; enforce CI-required nonblank `ru-RU` name/description for new or
         newly named/described concrete entity prototypes per `.agents/rules/content-and-localization.md`
-        without requiring unrelated `ru-RU` updates. Review `ru-RU` quality, `THE(...)` artifacts, and
+        without requiring unrelated `ru-RU` updates. Flag trailing `# Arcane...` comments on `.ftl` value lines
+        (Fluent renders them to players; put on a separate preceding line) and missing EOF newlines. Review `ru-RU` quality, `THE(...)` artifacts, and
         grammar when Russian files are changed or an independent Russian defect is in scope.
 
     - path: "Content.Arcane.*/**"
