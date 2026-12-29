@@ -75,7 +75,7 @@ public abstract partial class SharedPossessionSystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
-    private void OnRemove(Entity<PossessedComponent> possessed, ref ComponentRemove args)
+    private void OnShutdown(Entity<PossessedComponent> possessed, ref ComponentShutdown args) // Arcane-Edit: ComponentRemove > ComponentShutdown
     {
         _actions.RemoveAction(possessed.Owner, possessed.Comp.ActionEntity);
 
