@@ -38,6 +38,19 @@ public sealed partial class MaterialStorageControl : ScrollContainer
         _uiKey = uiKey; // Arcane
     }
 
+    // Arcane-Start: when set, the displayed materials come from the server-provided state (e.g. the pooled total of a
+    // lathe) instead of polling the local storage every frame. Cleared by passing null.
+    private Dictionary<ProtoId<MaterialPrototype>, int>? _externalMaterials;
+
+    /// <summary>
+    /// Shows the given materials, pushed by the server, instead of reading the local storage each frame.
+    /// </summary>
+    public void SetExternalMaterials(Dictionary<ProtoId<MaterialPrototype>, int>? materials)
+    {
+        _externalMaterials = materials;
+    }
+    // Arcane-End
+
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
@@ -52,7 +65,8 @@ public sealed partial class MaterialStorageControl : ScrollContainer
         }
 
         var canEject = materialStorage.CanEjectStoredMaterials;
-        var mats = _materialStorage.GetStoredMaterials((_owner.Value, materialStorage));
+        // Arcane-Edit: use the server-pushed materials when provided, so no per-frame storage query is needed.
+        var mats = _externalMaterials ?? _materialStorage.GetStoredMaterials((_owner.Value, materialStorage));
 
         if (_currentMaterials.Equals(mats))
             return;

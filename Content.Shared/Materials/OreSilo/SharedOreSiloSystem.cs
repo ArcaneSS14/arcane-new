@@ -5,6 +5,12 @@ using Robust.Shared.Utility;
 
 namespace Content.Shared.Materials.OreSilo;
 
+/// <summary>
+/// Raised when the materials of a silo pool on a grid change. Subscribers refresh pool-dependent UIs.
+/// </summary>
+[ByRefEvent] // Arcane
+public readonly record struct OreSilosChangedEvent(EntityUid Grid, string PoolId, IEnumerable<EntityUid> Clients); // Arcane
+
 public abstract partial class SharedOreSiloSystem : EntitySystem
 {
     [Dependency] private SharedMaterialStorageSystem _materialStorage = default!;
@@ -32,8 +38,53 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         // Arcane-Start: every powered silo on a grid shares one material pool.
         SubscribeLocalEvent<OreSiloComponent, GetStoredMaterialsEvent>(OnGetPooledMaterials);
         SubscribeLocalEvent<OreSiloComponent, ConsumeStoredMaterialsEvent>(OnConsumePooledMaterials);
+        // Arcane-Start: a change in any silo of a pool must refresh the pool-dependent UIs (e.g. lathes), not only
+        // the one that changed, otherwise their cached pool total goes stale.
+        SubscribeLocalEvent<OreSiloComponent, MaterialAmountChangedEvent>(OnPoolMaterialChanged);
         // Arcane-End
     }
+
+    // Arcane-Start: index of pool members per grid, kept in sync with OreSiloClientComponent.Silo, so a pool change
+    // touches only the lathes that belong to that pool instead of every lathe on the map.
+    private readonly Dictionary<(EntityUid Grid, string Pool), HashSet<EntityUid>> _poolClients = new();
+
+    /// <summary>
+    /// Registers a device as a member of the pool of the given silo.
+    /// </summary>
+    private void IndexPoolClient(EntityUid client, EntityUid silo)
+    {
+        var grid = _transform.GetGrid(silo);
+        if (grid == null || !TryComp<OreSiloComponent>(silo, out var siloComp))
+            return;
+
+        _poolClients.GetOrNew((grid.Value, siloComp.PoolId)).Add(client);
+    }
+
+    /// <summary>
+    /// Removes a device from the pool index of the given silo.
+    /// </summary>
+    private void UnindexPoolClient(EntityUid client, EntityUid silo)
+    {
+        var grid = _transform.GetGrid(silo);
+        if (grid == null || !TryComp<OreSiloComponent>(silo, out var siloComp))
+            return;
+
+        if (_poolClients.TryGetValue((grid.Value, siloComp.PoolId), out var set))
+        {
+            set.Remove(client);
+            if (set.Count == 0)
+                _poolClients.Remove((grid.Value, siloComp.PoolId));
+        }
+    }
+
+    /// <summary>
+    /// Devices currently linked to any silo of the given pool on the given grid.
+    /// </summary>
+    protected IEnumerable<EntityUid> GetPoolClients(EntityUid grid, string pool)
+    {
+        return _poolClients.TryGetValue((grid, pool), out var set) ? set : Enumerable.Empty<EntityUid>();
+    }
+    // Arcane-End
 
     private void OnToggleOreSiloClient(Entity<OreSiloComponent> ent, ref ToggleOreSiloClientMessage args)
     {
@@ -56,6 +107,7 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
                 Dirty(current, currentSilo);
             }
 
+            UnindexPoolClient(client, current); // Arcane
             clientComp.Silo = null;
             Dirty(client, clientComp);
             RefreshPoolUi(ent);
@@ -78,10 +130,23 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         ent.Comp.Clients.Add(client);
         Dirty(ent);
         clientComp.Silo = ent;
+        IndexPoolClient(client, ent); // Arcane
         Dirty(client, clientComp);
 
         RefreshPoolUi(ent);
     }
+
+    // Arcane-Start: material changes in a silo notify every pool-dependent UI on the same grid, only when it fires.
+    private void OnPoolMaterialChanged(Entity<OreSiloComponent> ent, ref MaterialAmountChangedEvent args)
+    {
+        var grid = _transform.GetGrid(ent.Owner);
+        if (grid == null)
+            return;
+
+        var changed = new OreSilosChangedEvent(grid.Value, ent.Comp.PoolId, GetPoolClients(grid.Value, ent.Comp.PoolId));
+        RaiseLocalEvent(ref changed);
+    }
+    // Arcane-End
 
     // Arcane-Start: a link change affects every silo window of the pool, not only the one that was clicked.
     private void RefreshPoolUi(EntityUid silo)
@@ -108,6 +173,7 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
             if (!_clientQuery.TryComp(client, out var comp))
                 continue;
 
+            UnindexPoolClient(client, ent); // Arcane
             comp.Silo = null;
             Dirty(client, comp);
         }
@@ -269,6 +335,7 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         if (!TryComp<OreSiloComponent>(ent.Comp.Silo, out var silo))
             return;
 
+        UnindexPoolClient(ent, ent.Comp.Silo.Value); // Arcane
         silo.Clients.Remove(ent);
         Dirty(ent.Comp.Silo.Value, silo);
 

@@ -46,6 +46,15 @@ public sealed partial class LatheMenu : FancyWindow
 
     // Arcane-Start: materials available to this lathe, as computed by the server for the whole pool.
     public Dictionary<ProtoId<MaterialPrototype>, int> PooledMaterials = new();
+
+    /// <summary>
+    /// Sets the server-computed pool total, used for the materials list and recipe availability.
+    /// </summary>
+    public void SetPooledMaterials(Dictionary<ProtoId<MaterialPrototype>, int> materials)
+    {
+        PooledMaterials = materials;
+        MaterialsList.SetExternalMaterials(materials);
+    }
     // Arcane-End
 
     public LatheMenu()

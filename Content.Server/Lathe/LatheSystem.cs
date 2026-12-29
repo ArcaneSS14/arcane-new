@@ -21,6 +21,7 @@ using Content.Shared.Emag.Systems;
 using Content.Shared.Lathe;
 using Content.Shared.Lathe.Prototypes;
 using Content.Shared.Materials;
+using Content.Shared.Materials.OreSilo; // Arcane
 using Content.Shared.Power;
 using Content.Shared.ReagentSpeed;
 using Content.Shared.Research.Components;
@@ -77,6 +78,7 @@ namespace Content.Server.Lathe
 
             SubscribeLocalEvent<LatheComponent, BeforeActivatableUIOpenEvent>((u, c, _) => UpdateUserInterfaceState(u, c));
             SubscribeLocalEvent<LatheComponent, MaterialAmountChangedEvent>(OnMaterialAmountChanged);
+            SubscribeLocalEvent<OreSilosChangedEvent>(OnPoolGridChanged); // Arcane
             // Arcane-Start
             SubscribeLocalEvent<LatheComponent, RefreshPartsEvent>(OnPartsRefresh);
             SubscribeLocalEvent<LatheComponent, UpgradeExamineEvent>(OnUpgradeExamine);
@@ -361,6 +363,22 @@ namespace Content.Server.Lathe
         {
             UpdateUserInterfaceState(uid, component);
         }
+
+        // Arcane-Start: the event carries only the devices of the changed pool (from the pool index), so only those
+        // lathes are checked. Lathes whose UI is not open are skipped; they refresh when their UI opens.
+        private void OnPoolGridChanged(ref OreSilosChangedEvent args)
+        {
+            // Copy first: refreshing a lathe must not modify the pool index while it is being enumerated.
+            var targets = args.Clients.ToList();
+            foreach (var client in targets)
+            {
+                if (!TryComp<LatheComponent>(client, out var lathe) || !_uiSys.IsUiOpen(client, LatheUiKey.Key))
+                    continue;
+
+                UpdateUserInterfaceState(client, lathe);
+            }
+        }
+        // Arcane-End
 
         /// <summary>
         /// Initialize the UI and appearance.

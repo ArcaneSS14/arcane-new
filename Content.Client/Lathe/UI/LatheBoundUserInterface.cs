@@ -55,7 +55,7 @@ namespace Content.Client.Lathe.UI
                     if (_menu != null)
                     {
                         _menu.Recipes = msg.Recipes;
-                        _menu.PooledMaterials = msg.Materials; // Arcane
+                        _menu.SetPooledMaterials(msg.Materials); // Arcane: pool total, pushed by server
                     }
                     _menu?.PopulateRecipes();
                     _menu?.UpdateCategories();
