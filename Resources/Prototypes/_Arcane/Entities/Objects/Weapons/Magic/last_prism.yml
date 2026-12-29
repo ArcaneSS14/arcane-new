@@ -1,0 +1,339 @@
+- type: entity
+  name: Last Prism
+  parent: BaseItem
+  id: WeaponLastPrism
+  description: Fire a lifeform disintegration rainbow.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    state: icon
+    scale: 0.55, 0.55
+  - type: Item
+    size: Normal
+  - type: Gun
+    fireRate: 18
+    projectileSpeed: 35
+    minAngle: 0
+    maxAngle: 0
+    selectedMode: FullAuto
+    availableModes:
+    - FullAuto
+    soundGunshot: null
+    soundEmpty: null
+  - type: ConvergingAmmoProvider
+    maxChargeTime: 2.5
+    decayDelay: 0.25
+    decayRate: 2.5
+    maxSpreadDegrees: 35
+    chargeProjectiles:
+    - LastPrismProjectile0
+    - LastPrismProjectile1
+    - LastPrismProjectile2
+    - LastPrismProjectile3
+    - LastPrismProjectile4
+    - LastPrismProjectile5
+    fullChargeProjectiles:
+    - LastPrismMegaProjectile0
+    - LastPrismMegaProjectile1
+    - LastPrismMegaProjectile2
+    - LastPrismMegaProjectile3
+    - LastPrismMegaProjectile4
+    - LastPrismMegaProjectile5
+  - type: PointLight
+    radius: 2.5
+    energy: 1.2
+    color: "#d8b4ff"
+
+- type: entity
+  id: LastPrismProjectileBase
+  parent: BaseBullet
+  abstract: true
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Ammo
+    muzzleFlash: null
+  - type: Projectile
+    deleteOnCollide: false
+    damage: {}
+  - type: WhitelistedProjectileDamage
+    whitelist:
+      components:
+      - MobState
+    pierceWhitelisted: true
+    deleteOnNonWhitelisted: true
+    damage:
+      types:
+        Heat: 1.5
+  - type: TimedDespawn
+    lifetime: 0.4
+
+- type: entity
+  id: LastPrismProjectile0
+  parent: LastPrismProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 0.75, 2.2
+      color: "#ff2a2a45"
+    - state: beam
+      shader: unshaded
+      scale: 0.35, 2.2
+      color: "#ff2a2acc"
+    - state: beam
+      shader: unshaded
+      scale: 0.14, 2.2
+      color: "#ffffffdd"
+
+- type: entity
+  id: LastPrismProjectile1
+  parent: LastPrismProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 0.75, 2.2
+      color: "#ff880045"
+    - state: beam
+      shader: unshaded
+      scale: 0.35, 2.2
+      color: "#ff8800cc"
+    - state: beam
+      shader: unshaded
+      scale: 0.14, 2.2
+      color: "#ffffffdd"
+
+- type: entity
+  id: LastPrismProjectile2
+  parent: LastPrismProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 0.75, 2.2
+      color: "#ffee0045"
+    - state: beam
+      shader: unshaded
+      scale: 0.35, 2.2
+      color: "#ffee00cc"
+    - state: beam
+      shader: unshaded
+      scale: 0.14, 2.2
+      color: "#ffffffdd"
+
+- type: entity
+  id: LastPrismProjectile3
+  parent: LastPrismProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 0.75, 2.2
+      color: "#22ff6645"
+    - state: beam
+      shader: unshaded
+      scale: 0.35, 2.2
+      color: "#22ff66cc"
+    - state: beam
+      shader: unshaded
+      scale: 0.14, 2.2
+      color: "#ffffffdd"
+
+- type: entity
+  id: LastPrismProjectile4
+  parent: LastPrismProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 0.75, 2.2
+      color: "#00ccff45"
+    - state: beam
+      shader: unshaded
+      scale: 0.35, 2.2
+      color: "#00ccffcc"
+    - state: beam
+      shader: unshaded
+      scale: 0.14, 2.2
+      color: "#ffffffdd"
+
+- type: entity
+  id: LastPrismProjectile5
+  parent: LastPrismProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 0.75, 2.2
+      color: "#cc44ff45"
+    - state: beam
+      shader: unshaded
+      scale: 0.35, 2.2
+      color: "#cc44ffcc"
+    - state: beam
+      shader: unshaded
+      scale: 0.14, 2.2
+      color: "#ffffffdd"
+
+- type: entity
+  id: LastPrismMegaProjectileBase
+  parent: LastPrismProjectileBase
+  abstract: true
+  components:
+  - type: WhitelistedProjectileDamage
+    whitelist:
+      components:
+      - MobState
+    pierceWhitelisted: true
+    deleteOnNonWhitelisted: true
+    damage:
+      types:
+        Heat: 16
+  - type: PointLight
+    radius: 3.5
+    energy: 2.0
+    color: "#ffffff"
+
+- type: entity
+  id: LastPrismMegaProjectile0
+  parent: LastPrismMegaProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 2.3, 2.2
+      color: "#ff2a2a40"
+    - state: beam
+      shader: unshaded
+      scale: 1.35, 2.2
+      color: "#ff2a2acc"
+    - state: beam
+      shader: unshaded
+      scale: 0.65, 2.2
+      color: "#ffffffef"
+
+- type: entity
+  id: LastPrismMegaProjectile1
+  parent: LastPrismMegaProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 2.3, 2.2
+      color: "#ff880040"
+    - state: beam
+      shader: unshaded
+      scale: 1.35, 2.2
+      color: "#ff8800cc"
+    - state: beam
+      shader: unshaded
+      scale: 0.65, 2.2
+      color: "#ffffffef"
+
+- type: entity
+  id: LastPrismMegaProjectile2
+  parent: LastPrismMegaProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 2.3, 2.2
+      color: "#ffee0040"
+    - state: beam
+      shader: unshaded
+      scale: 1.35, 2.2
+      color: "#ffee00cc"
+    - state: beam
+      shader: unshaded
+      scale: 0.65, 2.2
+      color: "#ffffffef"
+
+- type: entity
+  id: LastPrismMegaProjectile3
+  parent: LastPrismMegaProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 2.3, 2.2
+      color: "#22ff6640"
+    - state: beam
+      shader: unshaded
+      scale: 1.35, 2.2
+      color: "#22ff66cc"
+    - state: beam
+      shader: unshaded
+      scale: 0.65, 2.2
+      color: "#ffffffef"
+
+- type: entity
+  id: LastPrismMegaProjectile4
+  parent: LastPrismMegaProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 2.3, 2.2
+      color: "#00ccff40"
+    - state: beam
+      shader: unshaded
+      scale: 1.35, 2.2
+      color: "#00ccffcc"
+    - state: beam
+      shader: unshaded
+      scale: 0.65, 2.2
+      color: "#ffffffef"
+
+- type: entity
+  id: LastPrismMegaProjectile5
+  parent: LastPrismMegaProjectileBase
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Magic/last_prism.rsi
+    drawdepth: Effects
+    layers:
+    - state: beam
+      shader: unshaded
+      scale: 2.3, 2.2
+      color: "#cc44ff40"
+    - state: beam
+      shader: unshaded
+      scale: 1.35, 2.2
+      color: "#cc44ffcc"
+    - state: beam
+      shader: unshaded
+      scale: 0.65, 2.2
+      color: "#ffffffef"
