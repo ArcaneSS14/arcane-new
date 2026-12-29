@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Arcane.Common.Temperature;
 using Content.Arcane.Shared.Weapons.Ranged;
+using Content.Server.Gravity;
 using Content.Server.Station.Systems;
 using Content.Server.Temperature.Systems;
 using Content.Shared.Actions;
@@ -541,6 +542,9 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(mutations.RemoveMutation(subject, Hulk), Is.True);
             Assert.That(mutations.RemoveMutation(subject, ThermalWeakness), Is.True);
 
+            var gravity = SEntMan.System<GravitySystem>();
+            gravity.EnableGravity(map.GridCoords.EntityId);
+
             // The real Mutate action must reject an active gene without spending the cast cooldown.
             var caster = SSpawnAtPosition("MobHuman", map.GridCoords);
             var robe = SSpawnAtPosition("ClothingOuterWizardReal", map.GridCoords);
@@ -569,6 +573,7 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(magical.SlipImmune, Is.True);
             Assert.That(magical.KnockdownImmune, Is.True);
             var stun = SEntMan.System<SharedStunSystem>();
+            Assert.That(gravity.IsWeightless(caster), Is.False, "Weightlessness also prevents knockdowns.");
             Assert.That(stun.TryKnockdown(caster, TimeSpan.FromSeconds(2)), Is.False);
             Assert.That(mutations.AddMutation(caster, Hulk), Is.False);
             Assert.That(SComp<HulkComponent>(caster), Is.SameAs(magical));
