@@ -93,7 +93,6 @@
         type: LatheBoundUserInterface
   - type: MaterialStorage
     ignoreColor: true
-    storageLimit: 1000 
     storage:
       Paper: 250
     compositionWhitelist:
