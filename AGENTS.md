@@ -132,7 +132,7 @@ Our own changes carry Arcane markers only:
 * two or more changed lines: `// Arcane-Edit-Start` / `// Arcane-Edit-End`, `# Arcane-Edit-Start` / `# Arcane-Edit-End`; keep active code active (see [large edits](.agents/rules/arcane-edit-markers.md#more-than-five-modified-lines))
 * inherited C# `///` XML-doc lines: never append `// Arcane...` or split `///` with `//`; use XML comments under [Marker syntax](.agents/rules/arcane-edit-markers.md#marker-syntax-as-it-exists)
 * removed or moved inherited C# blocks: follow [deletion handling](.agents/rules/arcane-edit-markers.md#deleted-c-blocks)
-* merge only contiguous Arcane blocks of the same kind into one pair; never bridge unchanged or unrelated content, or merge an `Arcane-Start` block into an `Arcane-Edit-Start` block
+* merge contiguous Arcane blocks of the same kind into one pair, and wrap a cohesively rewritten inherited region (including related in-block additions) in one `Arcane-Edit-Start` / `Arcane-Edit-End`; keep standalone additions in `Arcane-Start` / `Arcane-End`, and never bridge unrelated unchanged code, YAML parents, or untouched foreign markers
 * in inherited files, Arcane imports form one sorted final group under [Added usings](.agents/rules/arcane-edit-markers.md#added-usings); preserve inherited groups
 * never put a bare `-Start` or `-End` on a line instead of a pair
 
@@ -145,7 +145,7 @@ Arcane edits to existing inherited files inside `Content.Trauma.*`, `Resources/_
 Editing a Trauma file is allowed and often correct. Keep it cheap to reconcile:
 
 1. append to the end of a list rather than inserting into sorted position
-2. gather contiguous additions in one file into a single block where practical; never bridge unchanged or unrelated content to do so
+2. gather contiguous additions into one `Arcane-Start` / `Arcane-End` block (and a cohesively rewritten inherited region into one `Arcane-Edit-Start` / `Arcane-Edit-End`) without bridging unrelated unchanged content, YAML parents, or untouched foreign markers
 3. prefer additive over destructive; for inherited prototypes follow [prototype edit placement](.agents/rules/fork-trajectory-priority.md#prefer-an-owner-resource-path-over-a-base-resource-edit)
 4. do not reformat, reorder, re-alphabetize, or tidy neighbouring lines
 5. keep the hunk contiguous
