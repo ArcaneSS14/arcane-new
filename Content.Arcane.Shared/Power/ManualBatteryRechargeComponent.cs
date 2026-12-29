@@ -47,6 +47,12 @@ public sealed partial class ManualBatteryRechargeComponent : Component
     public bool BreakOnDamage = true;
 
     /// <summary>
+    /// Cancel an ongoing cycle when this item fires a shot. Dry fire does not count.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool BreakOnShoot = true;
+
+    /// <summary>
     /// Optional sound played when a cycle successfully adds charge.
     /// </summary>
     [DataField, AutoNetworkedField]

@@ -4,13 +4,19 @@ using Content.Client.Weapons.Ranged.Components;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DoAfter;
+using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Item;
 using Content.Shared.Power;
 using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
+using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
+using Content.Shared.Wieldable;
 using Content.Shared.Wieldable.Components;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
@@ -307,18 +313,29 @@ public sealed class ManualBatteryRechargeTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             AssertAmmoAppearance(SEntMan, item, capacity, capacity);
+            var provider = SEntMan.GetComponent<BatteryAmmoProviderComponent>(item);
+            var bolt = SProtoMan.Index(provider.Prototype);
+            Assert.That(bolt.ID, Is.EqualTo(repeat ? "LaserMusketSyndicateBolt" : "LaserMusketBolt"));
+            Assert.That(bolt.TryComp<ProjectileComponent>(out var projectile, SEntMan.ComponentFactory), Is.True);
+            Assert.That(projectile!.Damage.DamageDict["Heat"], Is.EqualTo((FixedPoint2) 28));
+            Assert.That(projectile.Damage.ArmorPenetration, Is.EqualTo(repeat ? 0.4f : 0f));
+            Assert.That(bolt.TryComp<StaminaDamageOnCollideComponent>(out var stamina, SEntMan.ComponentFactory), Is.True);
+            Assert.That(stamina!.Damage, Is.EqualTo(35f));
+            Assert.That(SEntMan.GetComponent<ManualBatteryRechargeComponent>(item).BreakOnShoot, Is.True);
+            Assert.That(SEntMan.HasComponent<GunRequiresWieldComponent>(item), Is.True);
+            Assert.That(SEntMan.GetComponent<WieldableComponent>(item).Wielded, Is.False);
+            Assert.That(SEntMan.System<SharedItemSystem>().GetItemShape(item), Is.EqualTo(new[] { new Box2i(0, 0, 2, 1) }));
             SEntMan.System<SharedBatterySystem>().SetCharge(item, 0);
             AssertAmmoAppearance(SEntMan, item, 0, capacity);
-
-            if (!repeat)
-            {
-                // The actual ordinary prototype must wield before the first charging cycle.
-                Assert.That(InteractSys.UseInHandInteraction(SPlayer, item), Is.True);
-                Assert.That(SEntMan.GetComponent<WieldableComponent>(item).Wielded, Is.True);
-                Assert.That(ActiveDoAfters, Is.Empty);
-            }
         });
-        await AssertMusketClientVisuals(net, 0, capacity, 0, !repeat);
+        await AssertMusketClientVisuals(net, 0, capacity, 0, !repeat, wielded: false);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(InteractSys.UseInHandInteraction(SPlayer, item), Is.True);
+            Assert.That(SEntMan.GetComponent<WieldableComponent>(item).Wielded, Is.True);
+            Assert.That(ActiveDoAfters, Is.Empty);
+        });
+        await AssertMusketClientVisuals(net, 0, capacity, 0, !repeat, wielded: true);
         await Server.WaitAssertion(() => StartCycle(item));
 
         for (var cycle = 1; cycle <= cycles; cycle++)
@@ -335,21 +352,113 @@ public sealed class ManualBatteryRechargeTest : InteractionTest
             await Advance(remaining);
 
             var count = repeat ? cycle * 2 : cycle / 2;
-            // Native RoundToLevels maps ordinary 0/1 to 0/4, and 2/4/6/8 of 8 to 1/2/3/4.
-            var step = repeat ? cycle : count * 4;
+            // The ordinary musket displays partial battery charge even before a complete shot is available.
+            var step = repeat ? cycle : cycle * 2;
             await Server.WaitAssertion(() =>
             {
                 AssertCharge(item, cycle * 50);
                 AssertAmmoAppearance(SEntMan, item, count, capacity);
                 Assert.That(ActiveDoAfters.Count(), Is.EqualTo(repeat && cycle < cycles ? 1 : 0));
             });
-            await AssertMusketClientVisuals(net, count, capacity, step, !repeat);
+            await AssertMusketClientVisuals(net, count, capacity, step, !repeat, wielded: true);
 
             if (!repeat && cycle < cycles)
-                await Server.WaitAssertion(() => StartCycle(item));
+            {
+                // Both held sprite prefixes must show the intermediate level independently of ready ammo.
+                await Server.WaitAssertion(() =>
+                {
+                    Assert.That(SEntMan.System<SharedWieldableSystem>().TryUnwield(item, SPlayer), Is.True);
+                    Assert.That(SEntMan.GetComponent<WieldableComponent>(item).Wielded, Is.False);
+                });
+                await AssertMusketClientVisuals(net, count, capacity, step, heldCharge: true, wielded: false);
+                await Server.WaitAssertion(() =>
+                {
+                    Assert.That(InteractSys.UseInHandInteraction(SPlayer, item), Is.True);
+                    Assert.That(SEntMan.GetComponent<WieldableComponent>(item).Wielded, Is.True);
+                    Assert.That(ActiveDoAfters, Is.Empty);
+                    StartCycle(item);
+                });
+            }
         }
         await Server.WaitAssertion(() =>
         {
+            Assert.That(InteractSys.UseInHandInteraction(SPlayer, item), Is.True);
+            Assert.That(ActiveDoAfters, Is.Empty);
+            Assert.That(SEntMan.System<SharedWieldableSystem>().TryUnwield(item, SPlayer), Is.True);
+            Assert.That(SEntMan.GetComponent<WieldableComponent>(item).Wielded, Is.False);
+        });
+        await AssertMusketClientVisuals(net, capacity, capacity, 4, !repeat, wielded: false);
+    }
+
+    [Test]
+    public async Task ProductionMusketShotCancelsRepeatWithoutInterruptingDryFire()
+    {
+        var net = await PlaceInHands("WeaponLaserMusketSyndicate");
+        var item = ToServer(net);
+        await SetCombatMode(true);
+        await Advance(1.0);
+        await Server.WaitAssertion(() =>
+        {
+            var gun = SEntMan.GetComponent<GunComponent>(item);
+            Assert.That(gun.NextFire <= SGameTiming.CurTime, Is.True);
+            AssertCharge(item, 200);
+            Assert.That(SGun.AttemptShoot(SPlayer, (item, gun), SEntMan.GetCoordinates(TargetCoords)), Is.False);
+            AssertCharge(item, 200);
+            SEntMan.System<SharedBatterySystem>().SetCharge(item, 0);
+            Assert.That(InteractSys.UseInHandInteraction(SPlayer, item), Is.True);
+            Assert.That(SEntMan.GetComponent<WieldableComponent>(item).Wielded, Is.True);
+            Assert.That(ActiveDoAfters, Is.Empty);
+        });
+
+        ushort cycleId = 0;
+        await Server.WaitAssertion(() =>
+        {
+            StartCycle(item);
+            cycleId = ActiveDoAfters.Single().Index;
+            var gun = SEntMan.GetComponent<GunComponent>(item);
+            Assert.That(gun.NextFire <= SGameTiming.CurTime, Is.True);
+            Assert.That(SGun.AttemptShoot(SPlayer, (item, gun), SEntMan.GetCoordinates(TargetCoords)), Is.False);
+            Assert.That(gun.NextFire > SGameTiming.CurTime, Is.True);
+            AssertCharge(item, 0);
+            Assert.That(ActiveDoAfters.Single().Index, Is.EqualTo(cycleId));
+        });
+        await Advance(1.6);
+        await Server.WaitAssertion(() =>
+        {
+            AssertCharge(item, 50);
+            Assert.That(ActiveDoAfters.Single().Index, Is.EqualTo(cycleId));
+            var gun = SEntMan.GetComponent<GunComponent>(item);
+            Assert.That(SGun.AttemptShoot(SPlayer, (item, gun), SEntMan.GetCoordinates(TargetCoords)), Is.True);
+            AssertCharge(item, 25);
+            Assert.That(ActiveDoAfters, Is.Empty);
+        });
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CEntMan.System<SharedDoAfterSystem>().IsRunning(CPlayer, cycleId), Is.False);
+            Assert.That(CEntMan.System<SharedBatterySystem>().GetCharge(ToClient(net)).Charge, Is.EqualTo(25).Within(1e-4));
+        });
+        await Advance(1.6);
+        await Server.WaitAssertion(() =>
+        {
+            AssertCharge(item, 25);
+            Assert.That(ActiveDoAfters, Is.Empty);
+
+            // A prototype may intentionally opt out; the same successful shot then leaves its cycle running.
+            var recharge = SEntMan.GetComponent<ManualBatteryRechargeComponent>(item);
+            recharge.BreakOnShoot = false;
+            SEntMan.Dirty(item, recharge);
+            StartCycle(item);
+            var gun = SEntMan.GetComponent<GunComponent>(item);
+            Assert.That(SGun.AttemptShoot(SPlayer, (item, gun), SEntMan.GetCoordinates(TargetCoords)), Is.True);
+            AssertCharge(item, 0);
+            Assert.That(ActiveDoAfters.Count(), Is.EqualTo(1));
+        });
+        await Advance(1.6);
+        await Server.WaitAssertion(() =>
+        {
+            AssertCharge(item, 50);
+            Assert.That(ActiveDoAfters.Count(), Is.EqualTo(1));
             Assert.That(InteractSys.UseInHandInteraction(SPlayer, item), Is.True);
             Assert.That(ActiveDoAfters, Is.Empty);
         });
@@ -367,7 +476,7 @@ public sealed class ManualBatteryRechargeTest : InteractionTest
         Assert.That(maximum, Is.EqualTo(capacity));
     }
 
-    private async Task AssertMusketClientVisuals(NetEntity net, int count, int capacity, int step, bool heldCharge)
+    private async Task AssertMusketClientVisuals(NetEntity net, int count, int capacity, int step, bool heldCharge, bool wielded)
     {
         await RunUntilSynced();
         await Client.WaitAssertion(() =>
@@ -386,12 +495,20 @@ public sealed class ManualBatteryRechargeTest : InteractionTest
             Assert.That(hands.TryGetHand(CPlayer, hands.GetActiveHand(CPlayer), out var hand), Is.True);
             var side = hand!.Value.Location.ToString().ToLowerInvariant();
             var playerSprite = CEntMan.GetComponent<SpriteComponent>(CPlayer);
+            var prefix = wielded ? "wielded-" : string.Empty;
+            var baseKey = $"{prefix}inhand-{side}";
+            var oldBaseKey = wielded ? $"inhand-{side}" : $"wielded-inhand-{side}";
+            Assert.That(sprites.LayerMapTryGet((CPlayer, playerSprite), baseKey, out index, false), Is.True);
+            Assert.That(sprites.LayerGetRsiState((CPlayer, playerSprite), index).Name, Is.EqualTo(baseKey));
+            Assert.That(sprites.IsVisible((SpriteComponent.Layer) playerSprite[index]), Is.True);
+            Assert.That(sprites.LayerMapTryGet((CPlayer, playerSprite), oldBaseKey, out _, false), Is.False);
+
             var key = $"inhand-{side}-arcane-charge";
             Assert.That(sprites.LayerMapTryGet((CPlayer, playerSprite), key, out index, false), Is.EqualTo(heldCharge));
             if (heldCharge)
             {
                 Assert.That(sprites.LayerGetRsiState((CPlayer, playerSprite), index).Name,
-                    Is.EqualTo($"mag-unshaded-{step}-inhand-{side}"));
+                    Is.EqualTo($"mag-unshaded-{step}-{prefix}inhand-{side}"));
                 Assert.That(sprites.IsVisible((SpriteComponent.Layer) playerSprite[index]), Is.True);
             }
         });

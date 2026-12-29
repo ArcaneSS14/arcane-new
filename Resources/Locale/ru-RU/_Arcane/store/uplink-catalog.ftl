@@ -13,5 +13,8 @@ uplink-high-caliber-ap-magazine-desc = Тяжёлый магазин на 15 б�
 
 uplink-WSPR-name = WSPR
 uplink-WSPR-desc = Винтовка Cybersun со встроенным глушителем и снаряжённым магазином на 30 безгильзовых патронов калибра 9,5 мм.
-uplink-rifle-caseless-mag-name = магазин WSPR (9,5 мм, экспансивные)
+uplink-rifle-caseless-mag-name = Магазин WSPR (9,5 мм, экспансивные)
 uplink-rifle-caseless-mag-desc = Запасной магазин WSPR на 30 безгильзовых экспансивных патронов.
+
+uplink-m90-ammo-name = Магазин (5,56 мм винтовочные)
+uplink-laser-musket-syndicate-name = Лазерный мушкет Синдиката

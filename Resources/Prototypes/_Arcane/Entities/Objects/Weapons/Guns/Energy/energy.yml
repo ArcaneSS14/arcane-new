@@ -891,6 +891,11 @@
       shader: unshaded
   - type: Item
     size: Large
+    shape:
+    - 0,0,2,1
+  - type: Wieldable
+    unwieldOnUse: false
+  - type: GunRequiresWield
   - type: MagazineVisuals
     magState: mag
     steps: 5
@@ -926,9 +931,8 @@
     sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket.rsi
   - type: MagazineVisuals
     inhandChargeVisuals: true
-  - type: Wieldable
-    wieldedInhandPrefix: null
-  - type: GunRequiresWield
+    batteryStateVisuals: true
+  - type: BatteryVisuals
   - type: BatteryAmmoProvider
     proto: LaserMusketBolt
     fireCost: 100
@@ -950,8 +954,7 @@
   - type: Clothing
     sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket-syndicate.rsi
   - type: Gun
-    soundGunshot:
-      path: /Audio/_Arcane/Weapons/Guns/Energy/laser-musket-syndicate.ogg
+    useChargePitch: true
   - type: Battery
     maxCharge: 200
     startingCharge: 200

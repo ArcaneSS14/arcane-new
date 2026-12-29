@@ -47,6 +47,7 @@
 
 - type: listing
   id: UplinkM90Ammo
+  name: uplink-m90-ammo-name
   productEntity: MagazineRifle
   cost:
     Telecrystal: 5
@@ -76,8 +77,9 @@
 
 - type: listing
   id: UplinkLaserMusketSyndicate
+  name: uplink-laser-musket-syndicate-name
   productEntity: WeaponLaserMusketSyndicate
   cost:
-    Telecrystal: 26
+    Telecrystal: 36
   categories:
   - UplinkWeaponry
