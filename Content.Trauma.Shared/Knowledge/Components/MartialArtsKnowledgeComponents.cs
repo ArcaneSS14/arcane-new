@@ -28,15 +28,21 @@ public sealed partial class MartialArtsKnowledgeComponent : Component
     [DataField, AutoNetworkedField]
     public bool PermanentAccess;
 
-    /// <summary>Availability provided by currently applied equipment grants.</summary>
+    /// <summary>
+    /// Availability provided by currently applied equipment grants.
+    /// </summary>
     [AutoNetworkedField]
     public bool EquipmentAccess;
 
-    /// <summary>Availability provided by currently active physical skill chips.</summary>
+    /// <summary>
+    /// Availability provided by currently active physical skill chips.
+    /// </summary>
     [AutoNetworkedField]
     public bool ChipAccess;
 
-    /// <summary>Server-side source identity and exact signed level contribution, not copied with learned knowledge.</summary>
+    /// <summary>
+    /// Server-side source identity and exact signed level contribution, not copied with learned knowledge.
+    /// </summary>
     [ViewVariables]
     public readonly Dictionary<EntityUid, int> EquipmentSources = new();
     // Arcane-End

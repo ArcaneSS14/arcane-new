@@ -4,6 +4,7 @@ using Content.Medical.Common.Body;
 using Content.Server.Atmos.Components;
 using Content.Server.Gravity;
 using Content.Server.Store.Systems;
+using Content.Shared.Body;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
 using Content.Shared.CombatMode;
@@ -19,6 +20,7 @@ using Content.Shared.Store;
 using Content.Shared.Store.Components;
 using Content.Shared.Stunnable;
 using Content.Shared.Weapons.Melee;
+using Content.Trauma.Shared.Body.Chips;
 using Content.Trauma.Shared.Jobs;
 using Content.Trauma.Shared.Knowledge.Components;
 using Content.Trauma.Shared.MartialArts;
@@ -90,12 +92,13 @@ public sealed partial class NeurodockTest
     [Test]
     public async Task KravMagaPracticeRetainsProficiencyButRequiresAnActiveSource()
     {
+        var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
         {
-            var user = SSpawn("MobHuman");
+            var user = SSpawnAtPosition("MobHuman", map.GridCoords);
             var brain = _knowledge.GetContainer(user)!.Value;
             var inventory = SEntMan.System<InventorySystem>();
-            var gloves = SSpawn("ClothingHandsGlovesKravMaga");
+            var gloves = SSpawnAtPosition("ClothingHandsGlovesKravMaga", map.GridCoords);
             Assert.That(inventory.TryEquip(user, gloves, "gloves", force: true), Is.True);
             var art = _knowledge.GetKnowledge(brain, KravMaga)!.Value;
             Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
@@ -105,7 +108,7 @@ public sealed partial class NeurodockTest
             Assert.That(level, Is.GreaterThan(0));
             Assert.That(_knowledge.HasPermanentMartialArtAccess(art), Is.False);
 
-            var shades = SSpawn("ClothingEyesGlassesDeathsquad");
+            var shades = SSpawnAtPosition("ClothingEyesGlassesDeathsquad", map.GridCoords);
             Assert.That(inventory.TryEquip(user, shades, "eyes", force: true), Is.True);
             var gloveBonus = SComp<KnowledgeGrantOnWearComponent>(gloves).Skills[KravMaga];
             var shadeBonus = SComp<KnowledgeGrantOnWearComponent>(shades).Skills[KravMaga];
@@ -119,6 +122,9 @@ public sealed partial class NeurodockTest
             Assert.That(art.Comp.EquipmentLevel, Is.Zero);
             Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
             Assert.That(_containers.Remove(chip, Chips(Dock(user)).Container), Is.True);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, chip), Is.True);
+            Assert.That(SComp<OrganChipComponent>(chip).Organ, Is.Null);
+            Assert.That(_containers.GetContainer(user, BodyComponent.ContainerID).Contains(chip), Is.False);
             Assert.Multiple(() =>
             {
                 Assert.That(_knowledge.GetKnowledge(brain, KravMaga)?.Owner, Is.EqualTo(art.Owner));

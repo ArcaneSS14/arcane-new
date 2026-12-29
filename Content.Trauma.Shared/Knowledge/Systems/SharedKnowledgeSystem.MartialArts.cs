@@ -207,7 +207,9 @@ public abstract partial class SharedKnowledgeSystem
         => _artQuery.HasComp(unit) && (unit.Comp.NetLevel == KnowledgeComponent.MinSkillLevel ||
                                       !IsMartialArtAccessAvailable(unit));
 
-    /// <summary>Unlocks an art through explicit learning, including when it already has practice mastery.</summary>
+    /// <summary>
+    /// Unlocks an art through explicit learning, including when it already has practice mastery.
+    /// </summary>
     public bool UnlockMartialArt(Entity<KnowledgeContainerComponent> brain, Entity<KnowledgeComponent> unit)
     {
         if (!_artQuery.TryComp(unit, out var art) || art.PermanentAccess)
@@ -220,7 +222,9 @@ public abstract partial class SharedKnowledgeSystem
         return true;
     }
 
-    /// <summary>Sets the learned access separately from physical or current-role grants when copying learned state.</summary>
+    /// <summary>
+    /// Sets the learned access separately from physical or current-role grants when copying learned state.
+    /// </summary>
     public void SetMartialArtPermanentAccess(Entity<KnowledgeContainerComponent> brain, Entity<KnowledgeComponent> unit, bool permanent)
     {
         if (!_artQuery.TryComp(unit, out var art) || art.PermanentAccess == permanent)
@@ -238,7 +242,9 @@ public abstract partial class SharedKnowledgeSystem
         => _artQuery.TryComp(unit, out var art) &&
            (art.EquipmentSources.Count > 0 || art.EquipmentAccess || art.ChipAccess);
 
-    /// <summary>Projects positive live chips independently of the net signed chip modifier.</summary>
+    /// <summary>
+    /// Projects positive live chips independently of the net signed chip modifier.
+    /// </summary>
     public void SetMartialArtChipAccess(Entity<KnowledgeComponent> unit, bool available)
     {
         if (!_artQuery.TryComp(unit, out var art) || art.ChipAccess == available)

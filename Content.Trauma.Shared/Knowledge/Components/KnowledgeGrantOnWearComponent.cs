@@ -52,11 +52,15 @@ public sealed partial class KnowledgeGrantOnWearComponent : Component
     public bool Examinable;
 
     // Arcane-Start
-    /// <summary>Physical recipient of this grant, even when it has no linked brain.</summary>
+    /// <summary>
+    /// Physical recipient of this grant, even when it has no linked brain.
+    /// </summary>
     [ViewVariables]
     public EntityUid? AppliedTarget;
 
-    /// <summary>Brain actually receiving this source's martial-art contribution.</summary>
+    /// <summary>
+    /// Brain actually receiving this source's martial-art contribution.
+    /// </summary>
     [ViewVariables]
     public EntityUid? AppliedMartialArtBrain;
     // Arcane-End

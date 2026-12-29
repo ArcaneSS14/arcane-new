@@ -81,7 +81,9 @@ public partial class MartialArtsSystem
     }
 
     // Arcane-Start
-    /// <summary>Temporary combat momentum is tied to the body that gained it, not to learned knowledge.</summary>
+    /// <summary>
+    /// Temporary combat momentum is tied to the body that gained it, not to learned knowledge.
+    /// </summary>
     public void ClearTransientModifiers(Entity<MartialArtModifiersComponent> ent)
     {
         if (ent.Comp.Data.Count > 0)
