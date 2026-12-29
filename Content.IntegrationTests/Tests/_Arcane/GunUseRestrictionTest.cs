@@ -87,6 +87,8 @@ public sealed class GunUseRestrictionTest : GameTest
         EntityUid target = default;
         EntityUid pistol = default;
         EntityUid disabler = default;
+        EntityUid crusher = default;
+        EntityUid[] taggedGuns = [];
         EntityUid station = default;
         GunUseRestrictionComponent actorRestriction = default!;
         float rateBefore = default;
@@ -215,7 +217,9 @@ public sealed class GunUseRestrictionTest : GameTest
             var cutter = SSpawnAtPosition("WeaponSuperPlasmaCutterEmpty", map.GridCoords);
             var pka = SSpawnAtPosition("WeaponProtoKineticAccelerator", map.GridCoords);
             var grappler = SSpawnAtPosition("WeaponGrapplingGun", map.GridCoords);
-            var crusher = SSpawnAtPosition("WeaponCrusher", map.GridCoords);
+            var wand = SSpawnAtPosition("WeaponWandFireball", map.GridCoords);
+            taggedGuns = [disabler, pka, cutter, grappler, wand];
+            crusher = SSpawnAtPosition("WeaponCrusher", map.GridCoords);
             Assert.That(tags.HasTag(cutter, Sidearm), Is.True);
             Assert.That(tags.HasTag(crusher, Pickaxe), Is.True);
             Assert.That(SEntMan.HasComponent<GunComponent>(crusher), Is.False);
@@ -256,15 +260,13 @@ public sealed class GunUseRestrictionTest : GameTest
             var bonusBefore = GetMeleeBonus(actor, map.GridCoords);
             Assert.That(mutations.AddMutation(actor, Hulk), Is.True);
             Assert.That(IsBlocked(actor, pistol), Is.True);
-            Assert.That(IsBlocked(actor, disabler), Is.False);
             Assert.That(IsBlocked(actor, secDisabler), Is.True);
-            Assert.That(IsBlocked(actor, pka), Is.False);
-            Assert.That(IsBlocked(actor, cutter), Is.False);
-            Assert.That(IsBlocked(actor, grappler), Is.False);
+            foreach (var gun in taggedGuns)
+                Assert.That(IsBlocked(actor, gun), Is.True, SPrettyString(gun));
             // The upgraded crusher has independent wield/map requirements; isolate the actor's restriction.
             var crusherAttempt = MakeShot(actor, crusher);
             SEntMan.EventBus.RaiseLocalEvent(actor, ref crusherAttempt);
-            Assert.That(crusherAttempt.Cancelled, Is.False);
+            Assert.That(crusherAttempt.Cancelled, Is.True);
             Assert.That(SEntMan.GetComponent<GunUseRestrictionComponent>(actor), Is.SameAs(actorRestriction));
             Assert.That(SComp<HulkComponent>(actor).FlatFistDamage, Is.EqualTo(15f));
             Assert.That(SComp<HulkComponent>(actor).BreakoutDurationMultiplier, Is.EqualTo(1f / 3f).Within(0.00001f));
@@ -307,13 +309,6 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(actualPistol.Item2.NextFire, Is.LessThanOrEqualTo(Server.Timing.CurTime));
             Assert.That(shooting.AttemptShoot(actor, actualPistol, destination), Is.False);
             Assert.That(shooterHands.TryDrop(actor, pistol, checkActionBlocker: false), Is.True);
-            // A real shot starts a cooldown on the gun; keep the rule probe unfired.
-            var firingDisabler = SSpawnAtPosition("WeaponDisabler", map.GridCoords);
-            Assert.That(shooterHands.TryPickup(actor, firingDisabler, inactiveHand, checkActionBlocker: false), Is.True);
-            var actualDisabler = (firingDisabler, SComp<GunComponent>(firingDisabler));
-            Assert.That(actualDisabler.Item2.NextFire, Is.LessThanOrEqualTo(Server.Timing.CurTime));
-            Assert.That(shooting.AttemptShoot(actor, actualDisabler, destination), Is.True);
-            Assert.That(shooterHands.TryDrop(actor, firingDisabler, checkActionBlocker: false), Is.True);
 
             var selfUncuff = new ModifyUncuffDurationEvent(actor, actor, 15f);
             SEntMan.EventBus.RaiseLocalEvent(actor, ref selfUncuff);
@@ -371,12 +366,12 @@ public sealed class GunUseRestrictionTest : GameTest
 
             alerts.SetLevel(station, "Red", playSound: false, announce: false, force: true);
             Assert.That(IsBlocked(actor, pistol), Is.True);
-            Assert.That(IsBlocked(actor, disabler), Is.True, "An alert bypass blacklist also vetoes the bypass whitelist.");
+            Assert.That(IsBlocked(actor, disabler), Is.True);
             Assert.That(mutations.RemoveMutation(actor, Hulk), Is.True);
             Assert.That(SEntMan.GetComponent<GunUseRestrictionComponent>(actor), Is.SameAs(actorRestriction));
             Assert.That(restrictions.TryAddRule(actor, "officer", new GunUseRestrictionRule()), Is.False);
             Assert.That(IsBlocked(actor, pistol), Is.False);
-            Assert.That(IsBlocked(actor, disabler), Is.True);
+            Assert.That(IsBlocked(actor, disabler), Is.True, "An alert bypass blacklist also vetoes the bypass whitelist.");
             Assert.That(SEntMan.HasComponent<ColdTemperatureModifierComponent>(actor), Is.False);
 
             var formerHulk = SSpawnAtPosition("MobHuman", map.GridCoords);
@@ -394,11 +389,31 @@ public sealed class GunUseRestrictionTest : GameTest
             equipmentRule.Slots = SlotFlags.GLOVES;
             equipmentRule.Rules.Add("equipment", new GunUseRestrictionRule
             {
-                Blacklist = new EntityWhitelist { Tags = [Sidearm] },
+                Whitelist = new EntityWhitelist { Tags = [WideTriggerGuard] },
             });
             var inventory = SEntMan.System<InventorySystem>();
             Assert.That(inventory.TryEquip(actor, glove, "gloves", force: true), Is.True);
             Assert.That(IsBlocked(actor, pistol), Is.True);
+            foreach (var gun in taggedGuns)
+                Assert.That(IsBlocked(actor, gun), Is.False, SPrettyString(gun));
+            var crusherAttempt = MakeShot(actor, crusher);
+            SEntMan.EventBus.RaiseLocalEvent(actor, ref crusherAttempt);
+            Assert.That(crusherAttempt.Cancelled, Is.False);
+
+            // Keep the rule probes unfired. Only the mutation changes between these two shots.
+            var firingDisabler = SSpawnAtPosition("WeaponDisabler", map.GridCoords);
+            var inactiveHand = hands.EnumerateHands(actor).First(id => id != hands.GetActiveHand(actor));
+            Assert.That(hands.TryPickup(actor, firingDisabler, inactiveHand, checkActionBlocker: false), Is.True);
+            var actualDisabler = (firingDisabler, SComp<GunComponent>(firingDisabler));
+            var shooting = SEntMan.System<SharedGunSystem>();
+            var destination = map.GridCoords.Offset(new Vector2(4, 4));
+            Assert.That(actualDisabler.Item2.NextFire, Is.LessThanOrEqualTo(Server.Timing.CurTime));
+            Assert.That(mutations.AddMutation(actor, Hulk), Is.True);
+            Assert.That(shooting.AttemptShoot(actor, actualDisabler, destination), Is.False);
+            Assert.That(mutations.RemoveMutation(actor, Hulk), Is.True);
+            Assert.That(shooting.AttemptShoot(actor, actualDisabler, destination), Is.True);
+            Assert.That(hands.TryDrop(actor, firingDisabler, checkActionBlocker: false), Is.True);
+            Assert.That(IsBlocked(actor, pistol), Is.True, "Removing the gene must not remove the equipped rule.");
 
             Assert.That(inventory.TryUnequip(actor, "gloves", force: true), Is.True);
             Assert.That(IsBlocked(actor, pistol), Is.False);

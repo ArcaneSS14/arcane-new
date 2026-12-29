@@ -1,0 +1,7 @@
+<Project>
+  <!-- QuietToolbox advertises 299.3.x, whose official client uses the older wire format.
+       Opt in only while building that server or its CI counterpart; remove after engine alignment. -->
+  <ItemGroup Condition="'$(ArcaneOfficial299Serializer)' == 'true'">
+    <PackageVersion Update="SpaceWizards.NetSerializer" Version="1.1.1" />
+  </ItemGroup>
+</Project>
