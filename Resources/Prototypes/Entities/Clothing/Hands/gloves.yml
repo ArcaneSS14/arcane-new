@@ -142,7 +142,7 @@
       - id: ClothingHandsGlovesBoxingRiggedYellow
 
 - type: entity
-  parent: [ClothingHandsBase, BaseCommandContraband]
+  parent: [ClothingHandsBase, BaseCommandContraband, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingHandsGlovesCaptain
   name: captain gloves
   description: Regal blue gloves, with a nice gold trim. Swanky.
@@ -261,6 +261,16 @@
   name: robohands gloves
   description: Beep boop borp!
   components:
+  # Arcane-Start
+  - type: EquippedGunUseRestriction
+    slots:
+    - gloves
+    rules:
+      insulation:
+        whitelist:
+          tags:
+          - WideTriggerGuard
+  # Arcane-End
   - type: Sprite
     sprite: Clothing/Hands/Gloves/robohands.rsi
   - type: Clothing

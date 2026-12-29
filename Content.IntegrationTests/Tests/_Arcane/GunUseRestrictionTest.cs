@@ -159,6 +159,11 @@ public sealed class GunUseRestrictionTest : GameTest
                 "LauncherCreamPie",
                 "BorgLauncherCreamPie",
                 "LauncherCreamPieRegenerating",
+                "WeaponBoltActionEnchanted",
+                "WeaponLauncherFulton",
+                "WeaponNailgun",
+                "WeaponImprovisedPneumaticCannonGun",
+                "WeaponFlareGun",
             ];
             foreach (var id in specialWeapons)
             {
@@ -178,15 +183,13 @@ public sealed class GunUseRestrictionTest : GameTest
                 "WeaponPlasmaRifle",
                 "WeaponPlasmaRifleEmpty",
                 "WeaponEnergyCrossbow",
-                "WeaponBoltActionEnchanted",
                 "WeaponPistolFaith",
                 "WeaponPistolCasul",
                 "WeaponPistolJackal",
                 "WeaponFlareGunSecurity",
-                "WeaponLauncherFulton",
-                "WeaponNailgun",
+                "WeaponLauncherM81",
+                "WeaponLauncherNonLethal",
                 "DartGun",
-                "WeaponImprovisedPneumaticCannonGun",
             ];
             foreach (var id in ordinaryWeapons)
             {
@@ -218,7 +221,8 @@ public sealed class GunUseRestrictionTest : GameTest
             var pka = SSpawnAtPosition("WeaponProtoKineticAccelerator", map.GridCoords);
             var grappler = SSpawnAtPosition("WeaponGrapplingGun", map.GridCoords);
             var wand = SSpawnAtPosition("WeaponWandFireball", map.GridCoords);
-            taggedGuns = [disabler, pka, cutter, grappler, wand];
+            var flareGun = SSpawnAtPosition("WeaponFlareGun", map.GridCoords);
+            taggedGuns = [disabler, pka, cutter, grappler, wand, flareGun];
             crusher = SSpawnAtPosition("WeaponCrusher", map.GridCoords);
             Assert.That(tags.HasTag(cutter, Sidearm), Is.True);
             Assert.That(tags.HasTag(crusher, Pickaxe), Is.True);
@@ -384,13 +388,7 @@ public sealed class GunUseRestrictionTest : GameTest
             combat.SetInCombatMode(formerHulk, false);
 
             alerts.SetLevel(station, "Amber", playSound: false, announce: false, force: true);
-            var glove = SSpawnAtPosition("ClothingHandsGlovesLatex", map.GridCoords);
-            var equipmentRule = SEntMan.AddComponent<EquippedGunUseRestrictionComponent>(glove);
-            equipmentRule.Slots = SlotFlags.GLOVES;
-            equipmentRule.Rules.Add("equipment", new GunUseRestrictionRule
-            {
-                Whitelist = new EntityWhitelist { Tags = [WideTriggerGuard] },
-            });
+            var glove = SSpawnAtPosition("ClothingHandsGlovesColorYellow", map.GridCoords);
             var inventory = SEntMan.System<InventorySystem>();
             Assert.That(inventory.TryEquip(actor, glove, "gloves", force: true), Is.True);
             Assert.That(IsBlocked(actor, pistol), Is.True);
@@ -425,6 +423,11 @@ public sealed class GunUseRestrictionTest : GameTest
             var containers = SEntMan.System<SharedContainerSystem>();
             Assert.That(containers.Insert(glove, SComp<StorageComponent>(backpack).Container), Is.True);
             Assert.That(IsBlocked(actor, pistol), Is.False, "Items in equipped storage do not impose restrictions.");
+
+            var conductiveGloves = SSpawnAtPosition("ClothingHandsGlovesConducting", map.GridCoords);
+            Assert.That(inventory.TryEquip(actor, conductiveGloves, "gloves", force: true), Is.True);
+            Assert.That(IsBlocked(actor, pistol), Is.False);
+            Assert.That(inventory.TryUnequip(actor, "gloves", force: true), Is.True);
 
             var preCancelled = MakeShot(actor, disabler);
             preCancelled.Cancel();

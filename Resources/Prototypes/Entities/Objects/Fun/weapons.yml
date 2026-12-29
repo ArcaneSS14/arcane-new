@@ -7,6 +7,11 @@
   abstract: true
   id: BaseToyGun
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: PacifismAllowedGun # They don't hurt!
   - type: Gun
     clumsyProof: true # Clown proficiency
@@ -95,6 +100,7 @@
     tags:
     - Sidearm
     - ToySidearm
+    - WideTriggerGuard # Arcane
   - type: AmmoCounter
   - type: Gun
     selectedMode: SemiAuto

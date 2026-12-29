@@ -211,6 +211,11 @@
   id: WeaponLauncherTaiwanPond
   description: PLOOP.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: Sprite
     sprite: _Goobstation/Objects/Fun/taiwan_pond.rsi
     layers:

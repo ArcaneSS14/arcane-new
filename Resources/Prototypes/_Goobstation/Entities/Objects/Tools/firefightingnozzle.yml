@@ -21,6 +21,7 @@
   - type: Tag
     tags:
     - Nozzle
+    - WideTriggerGuard # Arcane
   - type: Spray
     transferAmount: 15
     pushbackAmount: 60

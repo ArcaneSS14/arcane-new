@@ -155,7 +155,7 @@
     - Forensics
 
 - type: entity
-  parent: ClothingHandsGlovesEnviroglovesBase
+  parent: [ClothingHandsGlovesEnviroglovesBase, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingHandsGlovesEnviroglovesRoboticist
   name: roboticist envirogloves
   description: Covers up those scandalous boney hands.
@@ -185,7 +185,7 @@
     fiberColor: fibers-orange
 
 - type: entity
-  parent: ClothingHandsGlovesEnviroglovesBase
+  parent: [ClothingHandsGlovesEnviroglovesBase, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingHandsGlovesEnviroglovesJanitor
   name: janitor envirogloves
   description: Covers up those scandalous boney hands.
@@ -244,7 +244,7 @@
     fiberColor: fibers-orange
 
 - type: entity
-  parent: ClothingHandsGlovesEnviroglovesBase
+  parent: [ClothingHandsGlovesEnviroglovesBase, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingHandsGlovesEnviroglovesEngineering
   name: engineering envirogloves
   description: Covers up those scandalous boney hands.
@@ -274,7 +274,7 @@
   - type: Insulated # We dont have as granular of a system as EE so we just make em straight up insuls.
 
 - type: entity
-  parent: ClothingHandsGlovesEnviroglovesBase
+  parent: [ClothingHandsGlovesEnviroglovesBase, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingHandsGlovesEnviroglovesAtmos
   name: atmos envirogloves
   description: Covers up those scandalous boney hands.
@@ -451,7 +451,7 @@
     fiberColor: fibers-blue
 
 - type: entity
-  parent: ClothingHandsGlovesEnviroglovesHoP
+  parent: [ClothingHandsGlovesEnviroglovesHoP, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingHandsGlovesEnviroglovesCaptain
   name: captain's envirogloves
   description: Covers up those scandalous, bony hands in a fancy way.
@@ -463,7 +463,7 @@
     fiberColor: fibers-regal-blue #Goobstation - Captain enviroglove parity
 
 - type: entity
-  parent: ClothingHandsGlovesEnviroglovesBase
+  parent: [ClothingHandsGlovesEnviroglovesBase, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingHandsGlovesEnviroglovesChiefEngineer
   name: chief engineer's envirogloves
   description: Covers up those scandalous boney hands.

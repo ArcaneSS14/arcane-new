@@ -4,6 +4,13 @@
   id: WeaponDislippler
   description: Standard-issue security disabler on Honk! Co. stations. Ultimate proof that God has abandoned us.
   components:
+    # Arcane-Start
+    - type: Tag
+      tags:
+      - Taser
+      - Sidearm
+      - WideTriggerGuard
+    # Arcane-End
     - type: Gun
       fireRate: 3
       soundGunshot:

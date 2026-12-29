@@ -113,7 +113,7 @@
         Shock: 0.75
 
 - type: entity
-  parent: [ ClothingHandModsuitBase, BaseModsuitPieceEngineer ]
+  parent: [ClothingHandModsuitBase, BaseModsuitPieceEngineer, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingModsuitGauntletsEngineer
   name: sapper modsuit gauntlets
   description: Oil stained modular suit gloves for easily pushing buttons on an RCD.
@@ -131,7 +131,7 @@
         Shock: 0.5
 
 - type: entity
-  parent: [ ClothingHandModsuitBase, BaseModsuitPieceAtmos ]
+  parent: [ClothingHandModsuitBase, BaseModsuitPieceAtmos, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingModsuitGauntletsAtmostech
   name: aeolus modsuit gauntlets
   description: Asbestos-lined modular suit gloves for easily pushing buttons on an RPD.
@@ -150,7 +150,7 @@
         Shock: 0.75
 
 - type: entity
-  parent: [ ClothingHandModsuitBase, BaseModsuitPieceRD ]
+  parent: [ClothingHandModsuitBase, BaseModsuitPieceRD, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingModsuitGauntletsResearchDirector
   name: minerva modsuit gauntlets
   description: For keeping your digits at 10 after the artifact goes thermonuclear on you.
@@ -168,7 +168,7 @@
         Shock: 0.75
 
 - type: entity
-  parent: [ ClothingHandModsuitBase, BaseModsuitPieceCaptain ]
+  parent: [ClothingHandModsuitBase, BaseModsuitPieceCaptain, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingModsuitGauntletsCaptain
   name: magnate modsuit gauntlets
   description: Has specialised grooves and cuts for holding dat fukn diiisskk easier.

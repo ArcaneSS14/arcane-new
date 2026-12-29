@@ -150,7 +150,7 @@
     fiberColor: fibers-blue
 
 - type: entity
-  parent: ClothingHandsBase
+  parent: [ClothingHandsBase, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: Inherit the insulation gun rule
   id: ClothingHandsGlovesHeavyGoldenTrim
   name: heavy gold-trimmed gloves
   description: A pair of gold-trimmed gloves made for Central Command staff. These ones are insulated.

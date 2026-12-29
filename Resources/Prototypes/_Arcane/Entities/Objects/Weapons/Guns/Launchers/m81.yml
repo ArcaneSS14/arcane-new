@@ -5,6 +5,8 @@
   description: A lightweight, single-shot grenade launcher used by the UEG.
   suffix: Lethal
   components:
+  - type: Tag
+    tags: []
   - type: WeaponClass
     class: Heavy
   - type: Sprite
