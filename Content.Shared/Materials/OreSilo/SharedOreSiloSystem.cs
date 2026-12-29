@@ -111,6 +111,7 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
             clientComp.Silo = null;
             Dirty(client, clientComp);
             RefreshPoolUi(ent);
+            NotifyPoolChanged(ent); // Arcane: pool membership changed
             return;
         }
         // Arcane-Edit-End
@@ -134,17 +135,16 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         Dirty(client, clientComp);
 
         RefreshPoolUi(ent);
+        NotifyPoolChanged(ent); // Arcane: the pool's member set changed, so pool-dependent lathes refresh too
     }
 
     // Arcane-Start: material changes in a silo notify every pool-dependent UI on the same grid, only when it fires.
     private void OnPoolMaterialChanged(Entity<OreSiloComponent> ent, ref MaterialAmountChangedEvent args)
     {
-        var grid = _transform.GetGrid(ent.Owner);
-        if (grid == null)
-            return;
+        if (_suppressPoolNotify)
+            return; // the withdrawal in progress notifies once when it finishes
 
-        var changed = new OreSilosChangedEvent(grid.Value, ent.Comp.PoolId, GetPoolClients(grid.Value, ent.Comp.PoolId));
-        RaiseLocalEvent(ref changed);
+        NotifyPoolChanged(ent);
     }
     // Arcane-End
 
@@ -301,6 +301,11 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         if (_poolSilos.Count == 0)
             return;
 
+        // Arcane-Start: the pool list is only read here. Each change raises MaterialAmountChangedEvent, which must not
+        // re-enter CollectPoolSilos while we enumerate it. Pool notifications are deferred until after the loop.
+        var withdrawn = false;
+        var silos = _poolSilos.ToList(); // local copy: nested notifications may rebuild the shared list
+        _suppressPoolNotify = true;
         foreach (var mat in args.Materials.Keys.ToList())
         {
             var amount = args.Materials[mat];
@@ -308,7 +313,7 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
                 continue;
 
             var deficit = -amount;
-            foreach (var silo in _poolSilos)
+            foreach (var silo in silos)
             {
                 if (deficit <= 0)
                     break;
@@ -322,11 +327,34 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
                     continue;
 
                 deficit -= take;
+                withdrawn = true;
             }
 
             // The withdrawal is already applied to the pool, so the base storage must not apply it again.
             args.Materials[mat] = 0;
         }
+        _suppressPoolNotify = false;
+
+        if (withdrawn)
+            NotifyPoolChanged(ent);
+        // Arcane-End
+    }
+
+    // Arcane-Start: set while a pool withdrawal runs, so per-silo change events do not refresh the pool mid-operation.
+    private bool _suppressPoolNotify;
+    // Arcane-End
+
+    /// <summary>
+    /// Raises one pool notification for the grid of the given silo, after the operation that changed it has finished.
+    /// </summary>
+    private void NotifyPoolChanged(EntityUid silo)
+    {
+        var grid = _transform.GetGrid(silo);
+        if (grid == null || !TryComp<OreSiloComponent>(silo, out var comp))
+            return;
+
+        var changed = new OreSilosChangedEvent(grid.Value, comp.PoolId, GetPoolClients(grid.Value, comp.PoolId).ToList());
+        RaiseLocalEvent(ref changed);
     }
     // Arcane-End
 
