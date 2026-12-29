@@ -3,7 +3,7 @@ using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Arcane.Shared.Weapons.Ranged;
 
-/// <summary>A battery gun whose projectile can sustain one contact while the gun remains held.</summary>
+/// <summary>A battery gun whose projectile can sustain one contact while the physical item remains exposed and in reach.</summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class LinkedStaminaGunComponent : Component
 {

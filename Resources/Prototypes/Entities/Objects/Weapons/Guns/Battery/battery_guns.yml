@@ -844,6 +844,30 @@
     fireRate: 1
     soundGunshot:
       path: /Audio/_Arcane/Weapons/Guns/Energy/taser-linked.ogg
+  - type: Sprite
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: linked-mag-unshaded-0
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+    - state: linked-electrode
+      map: ["linked-electrode"]
+      shader: unshaded
+  - type: Item
+    heldPrefix: linked
+  - type: MagazineVisuals
+    magState: linked-mag
+    inhandChargeVisuals: true
+  - type: ToggleableVisuals
+    spriteLayer: linked-electrode
+    inhandVisuals:
+      left:
+      - state: linked-electrode-inhand-left
+        shader: unshaded
+      right:
+      - state: linked-electrode-inhand-right
+        shader: unshaded
   - type: LinkedStaminaGun
     slowdown: 0.4
     shockSound:
