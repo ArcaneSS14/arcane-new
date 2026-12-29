@@ -1,4 +1,5 @@
 using System.Linq; // Arcane
+using Content.Shared.Power;
 using Content.Shared.Power.EntitySystems;
 using JetBrains.Annotations;
 using Robust.Shared.Utility;
@@ -41,8 +42,26 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         // Arcane-Start: a change in any silo of a pool must refresh the pool-dependent UIs (e.g. lathes), not only
         // the one that changed, otherwise their cached pool total goes stale.
         SubscribeLocalEvent<OreSiloComponent, MaterialAmountChangedEvent>(OnPoolMaterialChanged);
+        // Arcane-Start: the pool index is rebuilt from the links that survive a map load, and a powered-state change
+        // of a silo changes which silos count toward the pool, so the pool's open UIs must refresh.
+        SubscribeLocalEvent<OreSiloClientComponent, ComponentStartup>(OnClientStartup);
+        SubscribeLocalEvent<OreSiloComponent, PowerChangedEvent>(OnSiloPowerChanged);
         // Arcane-End
     }
+
+    // Arcane-Start: index a device that was already linked when it loaded (e.g. from a saved map).
+    private void OnClientStartup(Entity<OreSiloClientComponent> ent, ref ComponentStartup args)
+    {
+        if (ent.Comp.Silo is { } silo)
+            IndexPoolClient(ent, silo);
+    }
+
+    // Arcane-Start: a silo losing or regaining power changes its pool, so pool-dependent UIs refresh.
+    private void OnSiloPowerChanged(Entity<OreSiloComponent> ent, ref PowerChangedEvent args)
+    {
+        NotifyPoolChanged(ent);
+    }
+    // Arcane-End
 
     // Arcane-Start: index of pool members per grid, kept in sync with OreSiloClientComponent.Silo, so a pool change
     // touches only the lathes that belong to that pool instead of every lathe on the map.
@@ -171,15 +190,29 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
 
     private void OnSiloShutdown(Entity<OreSiloComponent> ent, ref ComponentShutdown args)
     {
+        // Arcane-Start: collect the detached devices first, clear their links, then send one snapshot to them. A
+        // snapshot taken before the links are cleared would still read the old pool.
+        var detached = new List<EntityUid>();
+        var grid = _transform.GetGrid(ent.Owner);
+        var pool = ent.Comp.PoolId;
+
         foreach (var client in ent.Comp.Clients)
         {
             if (!_clientQuery.TryComp(client, out var comp))
                 continue;
 
-            UnindexPoolClient(client, ent); // Arcane
+            detached.Add(client);
+            UnindexPoolClient(client, ent);
             comp.Silo = null;
             Dirty(client, comp);
         }
+
+        if (grid != null && detached.Count > 0)
+        {
+            var changed = new OreSilosChangedEvent(grid.Value, pool, detached);
+            RaiseLocalEvent(ref changed);
+        }
+        // Arcane-End
     }
 
     protected virtual void UpdateOreSiloUi(Entity<OreSiloComponent> ent)
