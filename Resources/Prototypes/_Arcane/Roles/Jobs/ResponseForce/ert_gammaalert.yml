@@ -15,9 +15,10 @@
     belt: ClothingBeltAssaultFilled # Goobstation
     pocket1: WeaponPulsePistol
     pocket2: FlashlightSeclite
+  inhand:
+  - ERTGearWeaponGamma
   storage:
     back:
-    - ERTGearWeaponGamma
     - MedkitCombatStandardFilled # Goobstation - No reason not to.
     - BoxZiptie
     - CrowbarRed
@@ -38,9 +39,10 @@
     id: ERTJanitorPDA
     ears: ClothingHeadsetAltCentCom
     belt: ClothingBeltJanitorFilled
+  inhand:
+  - ERTGearWeaponGamma
   storage:
     back:
-    - ERTGearWeaponGamma
     - LightReplacer
     - BoxLightMixed
     - BoxLightMixed
@@ -65,9 +67,10 @@
     ears: ClothingHeadsetAltCentCom
     belt: ClothingBeltChiefEngineerFilled
     pocket2: GasAnalyzer
+  inhand:
+  - ERTGearWeaponGamma
   storage:
     back:
-    - ERTGearWeaponGamma
     - trayScanner
     - RCD
     - RCDAmmo
@@ -97,9 +100,10 @@
     belt: ClothingBeltAssaultFilled # Goobstation
     pocket1: WeaponRevolverDeckard
     pocket2: FlashlightSeclite
+  inhand:
+  - ERTGearWeaponGamma
   storage:
     back:
-    - ERTGearWeaponGamma
     - MedkitCombatStandardFilled # Goobstation - No reason not to.
     - BoxZiptie
     - CrowbarRed
@@ -126,7 +130,6 @@
     pocket2: Flare
   storage:
     back:
-    - ERTGearWeaponGamma
     - CentCommHypo
     - MedkitAdvancedFilled
     - CrowbarRed
@@ -137,3 +140,4 @@
     - MagazinePistol
   inhand:
   - MedicalBeamGunBattery
+  - ERTGearWeaponGamma

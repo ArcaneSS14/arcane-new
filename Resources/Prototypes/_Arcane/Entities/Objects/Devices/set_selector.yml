@@ -19,7 +19,7 @@
     maxSelectedSets: 1
 
 - type: entity
-  parent: [BaseItem, BaseSetSelector]
+  parent: [BaseItem, BaseSetSelector, BaseCentcommContraband]
   id: ERTGearWeapon
   name: Red alert ERT equipment selector
   description: A handheld terminal for selecting one emergency response team equipment kit.
