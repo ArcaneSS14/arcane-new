@@ -68,12 +68,20 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         }
 
         var inRange = CanTransmitMaterials(new Entity<OreSiloComponent?, TransformComponent?>(silo, null, null), ent.Owner);
-        var previous = _lastInRange.GetValueOrDefault(ent.Owner, inRange);
+        // Without a baseline (never indexed) the first observation is only recorded, not reported as a change.
+        if (!_lastInRange.TryGetValue(ent.Owner, out var previous))
+        {
+            _lastInRange[ent.Owner] = inRange;
+            return;
+        }
+
         _lastInRange[ent.Owner] = inRange;
         if (inRange == previous)
             return;
 
         NotifyPoolChanged(silo);
+        // Arcane: the silo's own window lists which devices it can reach, so it refreshes on the same transition.
+        RefreshPoolUi(silo);
     }
     // Arcane-End
 
@@ -112,6 +120,8 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         var key = (grid.Value, siloComp.PoolId);
         _poolClients.GetOrNew(key).Add(client);
         _clientKey[client] = key;
+        // Arcane: the baseline of "can receive from its silo" is taken at link time, so the first movement is compared.
+        _lastInRange[client] = CanTransmitMaterials(new Entity<OreSiloComponent?, TransformComponent?>(silo, null, null), client);
     }
 
     /// <summary>
