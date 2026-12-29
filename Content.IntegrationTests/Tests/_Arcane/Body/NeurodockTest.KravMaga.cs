@@ -12,6 +12,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.Emp;
 using Content.Shared.Gravity;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Inventory;
 using Content.Shared.Roles;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Store;
@@ -19,6 +20,7 @@ using Content.Shared.Store.Components;
 using Content.Shared.Stunnable;
 using Content.Shared.Weapons.Melee;
 using Content.Trauma.Shared.Jobs;
+using Content.Trauma.Shared.Knowledge.Components;
 using Content.Trauma.Shared.MartialArts;
 using Content.Trauma.Shared.MartialArts.Components;
 using Robust.Shared.ContentPack;
@@ -45,6 +47,7 @@ public sealed partial class NeurodockTest
     {
         foreach (var learned in new[] { 0, 3 })
         {
+            EntityUid[] oldActions = Array.Empty<EntityUid>();
             await Server.WaitAssertion(() =>
             {
                 var user = SSpawn("MobHuman");
@@ -53,6 +56,7 @@ public sealed partial class NeurodockTest
                 var chip = Install(user, "SkillChipKravMaga");
                 var art = _knowledge.GetKnowledge(brain, KravMaga)!.Value;
                 var actions = SComp<ComboActionsComponent>(art).ComboActions.Values.ToArray();
+                oldActions = actions;
                 Assert.Multiple(() =>
                 {
                     Assert.That(unarmed.Comp.LearnedLevel, Is.EqualTo(learned));
@@ -78,7 +82,110 @@ public sealed partial class NeurodockTest
                         Assert.That(SComp<ActionsComponent>(user).Actions, Does.Not.Contain(action));
                 });
             });
+            await Pair.RunTicksSync(1);
+            await Server.WaitAssertion(() => Assert.That(oldActions.All(action => !SEntMan.EntityExists(action)), Is.True));
         }
+    }
+
+    [Test]
+    public async Task KravMagaPracticeRetainsProficiencyButRequiresAnActiveSource()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var user = SSpawn("MobHuman");
+            var brain = _knowledge.GetContainer(user)!.Value;
+            var inventory = SEntMan.System<InventorySystem>();
+            var gloves = SSpawn("ClothingHandsGlovesKravMaga");
+            Assert.That(inventory.TryEquip(user, gloves, "gloves", force: true), Is.True);
+            var art = _knowledge.GetKnowledge(brain, KravMaga)!.Value;
+            Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
+            _knowledge.AddExperience(art.AsNullable(), user, 100);
+            var level = art.Comp.LearnedLevel;
+            var experience = art.Comp.Experience;
+            Assert.That(level, Is.GreaterThan(0));
+            Assert.That(_knowledge.HasPermanentMartialArtAccess(art), Is.False);
+
+            var shades = SSpawn("ClothingEyesGlassesDeathsquad");
+            Assert.That(inventory.TryEquip(user, shades, "eyes", force: true), Is.True);
+            var gloveBonus = SComp<KnowledgeGrantOnWearComponent>(gloves).Skills[KravMaga];
+            var shadeBonus = SComp<KnowledgeGrantOnWearComponent>(shades).Skills[KravMaga];
+            Assert.That(art.Comp.EquipmentLevel, Is.EqualTo(gloveBonus + shadeBonus));
+            Assert.That(inventory.TryUnequip(user, "gloves", force: true), Is.True);
+            Assert.That(art.Comp.EquipmentLevel, Is.EqualTo(shadeBonus));
+            Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
+
+            var chip = Install(user, "SkillChipKravMaga");
+            Assert.That(inventory.TryUnequip(user, "eyes", force: true), Is.True);
+            Assert.That(art.Comp.EquipmentLevel, Is.Zero);
+            Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
+            Assert.That(_containers.Remove(chip, Chips(Dock(user)).Container), Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(_knowledge.GetKnowledge(brain, KravMaga)?.Owner, Is.EqualTo(art.Owner));
+                Assert.That(art.Comp.LearnedLevel, Is.EqualTo(level));
+                Assert.That(art.Comp.Experience, Is.EqualTo(experience));
+                Assert.That(_knowledge.IsMartialArtAccessAvailable(art), Is.False);
+                Assert.That(_knowledge.GetActiveMartialArt(user), Is.Null);
+                Assert.That(SComp<ComboActionsComponent>(art).ComboActions, Is.Empty);
+            });
+            _knowledge.ChangeMartialArts(brain, user, art.Owner);
+            Assert.That(_knowledge.GetActiveMartialArt(user), Is.Null);
+
+            Assert.That(inventory.TryEquip(user, gloves, "gloves", force: true), Is.True);
+            Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
+            art.Comp.TimeToNextExperience = TimeSpan.Zero;
+            _knowledge.AddExperience(art.AsNullable(), user, 1000);
+            Assert.That(art.Comp.LearnedLevel, Is.EqualTo(5));
+            Assert.That(_knowledge.HasPermanentMartialArtAccess(art), Is.False);
+            // Instant manuals and explicit native learning both use EnsureKnowledge with a positive level.
+            Assert.That(_knowledge.EnsureKnowledge(brain, KravMaga, 1)?.Owner, Is.EqualTo(art.Owner));
+            Assert.That(inventory.TryUnequip(user, "gloves", force: true), Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(_knowledge.HasPermanentMartialArtAccess(art), Is.True);
+                Assert.That(art.Comp.LearnedLevel, Is.EqualTo(5));
+                Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
+                Assert.That(SComp<ComboActionsComponent>(art).ComboActions, Has.Count.EqualTo(3));
+            });
+        });
+    }
+
+    [Test]
+    public async Task KravMagaGlovesFollowTheirWearerInsteadOfTheRemovedBrain()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var a = SSpawn("MobHuman");
+            var b = SSpawn("MobHuman");
+            var brainA = _knowledge.GetContainer(a)!.Value;
+            var brainB = _knowledge.GetContainer(b)!.Value;
+            var inventory = SEntMan.System<InventorySystem>();
+            var gloves = SSpawn("ClothingHandsGlovesKravMaga");
+            Assert.That(inventory.TryEquip(a, gloves, "gloves", force: true), Is.True);
+            var art = _knowledge.GetKnowledge(brainA, KravMaga)!.Value;
+            _knowledge.AddExperience(art.AsNullable(), a, 100);
+            Assert.That(art.Comp.LearnedLevel, Is.GreaterThan(0));
+
+            EntProtoId capoeira = "MartialArtCapoeira";
+            var capoeiraArt = _knowledge.EnsureKnowledge(brainA, capoeira, 1)!.Value;
+            _knowledge.ChangeMartialArts(brainA, a, capoeiraArt.Owner);
+            var modifiers = SComp<MartialArtModifiersComponent>(capoeiraArt);
+            SEntMan.System<MartialArtsSystem>().ApplyModifier((capoeiraArt.Owner, modifiers),
+                MartialArtModifierType.MoveSpeed, 1.2f, 0f, TimeSpan.FromSeconds(4), a);
+            Assert.That(modifiers.Data, Has.Count.EqualTo(1));
+            Assert.That(_body.RemoveOrgan(a, brainA.Owner), Is.True);
+            Assert.That(modifiers.Data, Is.Empty);
+            Assert.That(modifiers.User, Is.Null);
+            Assert.That(_knowledge.IsMartialArtAccessAvailable(art), Is.False);
+            Assert.That(_body.RemoveOrgan(b, brainB.Owner), Is.True);
+            Assert.That(_body.InsertOrgan(a, brainB.Owner), Is.True);
+            Assert.That(_knowledge.GetActiveMartialArt(a), Is.EqualTo(_knowledge.GetKnowledge(brainB, KravMaga)?.Owner));
+            Assert.That(_knowledge.GetActiveMartialArt(a), Is.Not.Null);
+            Assert.That(inventory.TryUnequip(a, "gloves", force: true), Is.True);
+            Assert.That(_knowledge.GetKnowledge(brainB, KravMaga), Is.Null);
+            Assert.That(_knowledge.GetKnowledge(brainA, KravMaga)?.Owner, Is.EqualTo(art.Owner));
+            Assert.That(_knowledge.IsMartialArtAccessAvailable(art), Is.False);
+        });
     }
 
     [Test]
@@ -95,7 +202,21 @@ public sealed partial class NeurodockTest
             Assert.That(SComp<ComboActionsComponent>(art).ComboActions, Is.Empty);
 
             _knowledge.ChangeMartialArts(brain, user, art.Owner);
-            Assert.That(SComp<ComboActionsComponent>(art).ComboActions, Has.Count.EqualTo(3));
+            var combos = SComp<ComboActionsComponent>(art);
+            Assert.That(combos.ComboActions, Has.Count.EqualTo(3));
+
+            // A separately granted action with the same combo is not this art's actual action.
+            var actionSystem = SEntMan.System<SharedActionsSystem>();
+            var action = combos.ComboActions[new ProtoId<ComboPrototype>("KravLegSweep")];
+            var duplicate = actionSystem.AddAction(user, SComp<MetaDataComponent>(action).EntityPrototype!.ID)!.Value;
+            Assert.That(duplicate, Is.Not.EqualTo(action));
+            Assert.That(SComp<ActionsComponent>(user).Actions, Does.Contain(duplicate));
+            Assert.That(actionSystem.TryPerformAction(user, new RequestPerformActionEvent(SEntMan.GetNetEntity(duplicate))), Is.False);
+            Assert.That(combos.QueuedPrototype, Is.Null);
+            Assert.That(combos.QueuedAction, Is.Null);
+            actionSystem.SetTemporary(duplicate, true);
+            actionSystem.RemoveAction(user, duplicate);
+
             Assert.That(_containers.Remove(chip, Chips(Dock(user)).Container), Is.True);
             Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, chip), Is.True);
             Assert.That(_knowledge.GetKnowledge(brain, Boxing), Is.EqualTo(boxing));
@@ -142,6 +263,7 @@ public sealed partial class NeurodockTest
                 Assert.That(SEntMan.System<SharedActionsSystem>().TryPerformAction(user,
                     new RequestPerformActionEvent(SEntMan.GetNetEntity(action))), Is.True);
                 Assert.That(combos.QueuedPrototype?.Id, Is.EqualTo(combo));
+                Assert.That(combos.QueuedAction, Is.EqualTo(action));
 
                 var melee = SEntMan.System<SharedMeleeWeaponSystem>();
                 var damage = SEntMan.System<DamageableSystem>();
@@ -152,6 +274,7 @@ public sealed partial class NeurodockTest
                 Assert.That(SEntMan.System<SharedGravitySystem>().IsWeightless(target), Is.False);
                 Assert.That(melee.AttemptLightAttack(user, user, weapon, target), Is.True);
                 Assert.That(combos.QueuedPrototype, Is.Null, "The selected action must execute through the real punch.");
+                Assert.That(combos.QueuedAction, Is.Null);
 
                 switch (combo)
                 {

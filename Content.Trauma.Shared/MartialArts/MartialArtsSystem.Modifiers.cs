@@ -80,6 +80,26 @@ public partial class MartialArtsSystem
             _speed.RefreshMovementSpeedModifiers(mob);
     }
 
+    // Arcane-Start
+    /// <summary>Temporary combat momentum is tied to the body that gained it, not to learned knowledge.</summary>
+    public void ClearTransientModifiers(Entity<MartialArtModifiersComponent> ent)
+    {
+        if (ent.Comp.Data.Count > 0)
+        {
+            ent.Comp.Data.Clear();
+            DirtyField(ent.Owner, ent.Comp, nameof(MartialArtModifiersComponent.Data));
+        }
+
+        if (ent.Comp.User != null)
+        {
+            ent.Comp.User = null;
+            DirtyField(ent.Owner, ent.Comp, nameof(MartialArtModifiersComponent.User));
+        }
+
+        RefreshNextUpdate(ent);
+    }
+    // Arcane-End
+
     private void RefreshNextUpdate(Entity<MartialArtModifiersComponent> ent)
     {
         var next = TimeSpan.MaxValue;
