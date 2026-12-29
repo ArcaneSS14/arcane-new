@@ -60,9 +60,16 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
             args.Cancel();
     }
 
-    private bool IsRetracting(EntityUid gun) =>
-        TryComp<ComplexJointVisualsComponent>(gun, out var beams) &&
-        beams.Data.TryGetValue(GetNetEntity(gun), out var returning) && returning.Id == RetractWireId;
+    private bool IsRetracting(EntityUid gun)
+    {
+        if (!TryComp<ComplexJointVisualsComponent>(gun, out var beams) ||
+            !beams.Data.TryGetValue(GetNetEntity(gun), out var returning) || returning.Id != RetractWireId)
+            return false;
+
+        // The replicated animation deadline, not periodic server cleanup, decides when another shot is possible.
+        return returning.CreationTime is not { } start || returning.Duration is not { } duration ||
+               duration <= TimeSpan.Zero || _timing.CurTime - start < duration;
+    }
 
     [SubscribeLocalEvent]
     private void OnUse(Entity<LinkedStaminaGunComponent> gun, ref UseInHandEvent args)
@@ -200,7 +207,7 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
     private bool InReach(EntityUid gun, EntityUid target, float range) =>
         IsExposed(gun, out var holder) && !_containers.IsEntityInContainer(target) &&
         _interaction.InRangeUnobstructed(_transform.GetMapCoordinates(gun), _transform.GetMapCoordinates(target),
-            range, CollisionGroup.Opaque, entity => entity == gun || entity == target || entity == holder);
+            range, CollisionGroup.InteractImpassable, entity => entity == gun || entity == target || entity == holder);
 
     private bool InFlightRange(EntityUid gun, EntityUid electrode, float range)
     {
