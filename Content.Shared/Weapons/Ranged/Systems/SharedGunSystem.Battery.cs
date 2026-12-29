@@ -150,7 +150,7 @@ public abstract partial class SharedGunSystem
         // </Trauma>
 
         // Update the ammo counter predictively if the change was predicted. On the server this does nothing.
-        UpdateAmmoCount(ent.Owner);
+        UpdateAmmoCount(ent.Owner, prediction: false); // Arcane-Edit: prediction true > false
 
         Dirty(ent); // Dirtying will update the client's ammo counter in an AfterAutoHandleStateEvent subscription in case it was not predicted.
 
@@ -170,7 +170,7 @@ public abstract partial class SharedGunSystem
     // For server side changes the client's ammo counter needs to be updated as well.
     private void OnAfterAutoHandleState(Entity<BatteryAmmoProviderComponent> ent, ref AfterAutoHandleStateEvent args)
     {
-        UpdateAmmoCount(ent); // Need to have prediction set to true because the state is applied repeatedly while prediction is running.
+        UpdateAmmoCount(ent, prediction: false); // Arcane-Edit: prediction true > false
     }
 
     // For when a power cell gets inserted or removed.
