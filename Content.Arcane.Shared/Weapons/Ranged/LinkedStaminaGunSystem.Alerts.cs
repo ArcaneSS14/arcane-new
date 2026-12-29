@@ -35,13 +35,7 @@ public sealed partial class LinkedStaminaGunSystem
         if (args.OldMobState != MobState.Dead)
             return;
 
-        foreach (var projectile in target.Comp.EmbeddedObjects)
-        {
-            if (TryComp<LinkedElectrodeComponent>(projectile, out var linked) && linked.Target == target.Owner)
-            {
-                ShowLinkedAlert(target);
-                return;
-            }
-        }
+        if (HasLinkedContact(target.Owner))
+            ShowLinkedAlert(target);
     }
 }
