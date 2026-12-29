@@ -58,29 +58,6 @@ public sealed class GunUseRestrictionTest : GameTest
     [Test]
     public async Task RestrictionsCombineAndFollowTheirOwnSources()
     {
-        try
-        {
-            await RunRestrictionsScenario();
-        }
-        catch (Exception error)
-        {
-            TestContext.Out.WriteLine($"Gun restriction regression failure: {error}");
-            try
-            {
-                var directory = TestContext.CurrentContext.WorkDirectory;
-                System.IO.Directory.CreateDirectory(directory);
-                System.IO.File.WriteAllText(System.IO.Path.Combine(directory, "gun-restriction-failure.txt"), error.ToString());
-            }
-            catch (Exception outputError)
-            {
-                TestContext.Out.WriteLine($"Unable to write gun restriction diagnostic: {outputError}");
-            }
-            throw;
-        }
-    }
-
-    private async Task RunRestrictionsScenario()
-    {
         var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
         {
@@ -153,10 +130,11 @@ public sealed class GunUseRestrictionTest : GameTest
             var melee = SEntMan.System<SharedMeleeWeaponSystem>();
             var combat = SEntMan.System<SharedCombatModeSystem>();
             SEntMan.System<SharedTransformSystem>().SetCoordinates(target, map.GridCoords.Offset(new Vector2(0.5f, 0f)));
-            combat.SetInCombatMode(target, true);
-            Assert.That(melee.AttemptDisarmAttack(target, target, SComp<MeleeWeaponComponent>(target), actor), Is.True);
+            var shoveAttacker = SSpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(-0.5f, 0f)));
+            combat.SetInCombatMode(shoveAttacker, true);
+            Assert.That(melee.AttemptDisarmAttack(shoveAttacker, shoveAttacker, SComp<MeleeWeaponComponent>(shoveAttacker), actor), Is.True);
             Assert.That(SEntMan.HasComponent<ThrownItemComponent>(actor), Is.False);
-            combat.SetInCombatMode(target, false);
+            combat.SetInCombatMode(shoveAttacker, false);
 
             // A gun in the inactive hand does not incur the hand-selection cooldown.
             // Test the actual firing path without bypassing the gun restriction or changing its rules.
@@ -225,10 +203,14 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(IsBlocked(actor, disabler), Is.True);
             Assert.That(SEntMan.HasComponent<ColdTemperatureModifierComponent>(actor), Is.False);
 
-            combat.SetInCombatMode(actor, true);
-            Assert.That(melee.AttemptDisarmAttack(actor, actor, SComp<MeleeWeaponComponent>(actor), target), Is.True);
-            Assert.That(SEntMan.HasComponent<ThrownItemComponent>(target), Is.True);
-            combat.SetInCombatMode(actor, false);
+            var formerHulk = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var shoveTarget = SSpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0f)));
+            Assert.That(mutations.AddMutation(formerHulk, Hulk), Is.True);
+            Assert.That(mutations.RemoveMutation(formerHulk, Hulk), Is.True);
+            combat.SetInCombatMode(formerHulk, true);
+            Assert.That(melee.AttemptDisarmAttack(formerHulk, formerHulk, SComp<MeleeWeaponComponent>(formerHulk), shoveTarget), Is.True);
+            Assert.That(SEntMan.HasComponent<ThrownItemComponent>(shoveTarget), Is.True);
+            combat.SetInCombatMode(formerHulk, false);
 
             alerts.SetLevel(station, "Amber", playSound: false, announce: false, force: true);
             var glove = SSpawnAtPosition("ClothingHandsGlovesLatex", map.GridCoords);
