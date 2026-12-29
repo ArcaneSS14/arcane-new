@@ -137,6 +137,7 @@ public sealed class LinkedStaminaGunTest : InteractionTest
 
             var battery = SEntMan.System<SharedBatterySystem>();
             var gunComp = SEntMan.GetComponent<GunComponent>(gun);
+            Assert.That(gunComp.FireRate, Is.EqualTo(2f));
             var nextFire = gunComp.NextFire;
             // Do not switch hands here: selection has its own native fire delay unrelated to the electrode.
             Assert.That(nextFire, Is.LessThanOrEqualTo(Server.Timing.CurTime));
@@ -510,6 +511,141 @@ public sealed class LinkedStaminaGunTest : InteractionTest
         });
     }
 
+    [TestCase(1, true)]
+    [TestCase(1, false)]
+    [TestCase(-1, false)]
+    public async Task InFlightRangeFollowsTheMovingGun(int direction, bool hit)
+    {
+        await AddAtmosphere();
+        await AddGravity();
+        var gun = ToServer(await PlaceInHands("WeaponTaser"));
+        var origin = SEntMan.GetCoordinates(PlayerCoords);
+        float range = 0f;
+        await Server.WaitAssertion(() => range = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Range);
+        var movement = direction * range / 2f;
+        var targetOffset = hit ? range * 4f / 3f : range * 2f;
+        for (var x = (int)MathF.Floor(-range / 2f); x <= (int)MathF.Ceiling(range * 2f); x++)
+            await SetTile(Plating, SEntMan.GetNetCoordinates(origin.Offset(new Vector2(x, 0))), MapData.Grid);
+
+        EntityUid? victim = null;
+        if (hit)
+        {
+            await Server.WaitAssertion(() =>
+                victim = SEntMan.SpawnEntity("MobHuman", origin.Offset(new Vector2(targetOffset, 0))));
+        }
+
+        await SetCombatMode(true);
+        await Pair.RunSeconds(1.1f);
+
+        EntityUid electrode = default;
+        TimeSpan oldExpiry = default;
+        float expectedAfterShot = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            var settings = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
+            var gunComp = SEntMan.GetComponent<GunComponent>(gun);
+            expectedAfterShot = SEntMan.System<SharedBatterySystem>().GetCharge(gun).Charge -
+                SEntMan.GetComponent<BatteryAmmoProviderComponent>(gun).FireCost;
+            Assert.That(SGun.AttemptShoot(SPlayer, (gun, gunComp),
+                origin.Offset(new Vector2(targetOffset, 0))), Is.True);
+            electrode = settings.Electrode!.Value;
+            // Only a regression boundary: the previous implementation expired here even if the lead was shorter.
+            oldExpiry = Server.Timing.CurTime + TimeSpan.FromSeconds(settings.Range / gunComp.ProjectileSpeedModified)
+                + Server.Timing.TickPeriod;
+        });
+
+        await Pair.RunSeconds(0.08f);
+        await Server.WaitAssertion(() =>
+        {
+            var settings = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
+            Assert.That(settings.Electrode, Is.EqualTo(electrode));
+            Assert.That(SEntMan.GetComponent<LinkedElectrodeComponent>(electrode).Target, Is.Null);
+            SEntMan.System<SharedTransformSystem>().SetCoordinates(SPlayer, origin.Offset(new Vector2(movement, 0)));
+        });
+
+        if (movement > 0)
+        {
+            // Chase the electrode past the old launch-time cutoff; the gun is now closer to it.
+            await Pair.RunSeconds((float)(oldExpiry - Server.Timing.CurTime + Server.Timing.TickPeriod).TotalSeconds);
+            await Server.WaitAssertion(() =>
+            {
+                var settings = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
+                Assert.That(settings.Electrode, Is.EqualTo(electrode));
+                Assert.That(SEntMan.Deleted(electrode), Is.False);
+                var transform = SEntMan.System<SharedTransformSystem>();
+                Assert.That(Vector2.Distance(transform.GetMapCoordinates(gun).Position,
+                    transform.GetMapCoordinates(electrode).Position), Is.LessThan(settings.Range));
+                Assert.That(Vector2.Distance(transform.ToMapCoordinates(origin).Position,
+                    transform.GetMapCoordinates(electrode).Position), Is.GreaterThan(settings.Range));
+            });
+        }
+
+        if (hit)
+        {
+            await PoolManager.WaitUntil(Server, () =>
+                SEntMan.TryGetComponent<LinkedElectrodeComponent>(electrode, out var contact) && contact.Target == victim,
+                maxTicks: 30);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode, Is.EqualTo(electrode));
+                Assert.That(SEntMan.GetComponent<LinkedElectrodeComponent>(electrode).Target, Is.EqualTo(victim));
+            });
+            return;
+        }
+
+        await PoolManager.WaitUntil(Server,
+            () => SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode == null, maxTicks: 30);
+        await Server.WaitAssertion(() =>
+        {
+            var settings = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
+            var retract = SEntMan.GetComponent<ComplexJointVisualsComponent>(gun).Data[SEntMan.GetNetEntity(gun)];
+            Assert.That(retract.RetractFrom, Is.Not.Null);
+            var transform = SEntMan.System<SharedTransformSystem>();
+            Assert.That(Vector2.Distance(transform.GetMapCoordinates(gun).Position,
+                transform.ToMapCoordinates(retract.RetractFrom!.Value).Position), Is.EqualTo(settings.Range).Within(1e-4));
+            if (movement < 0)
+                Assert.That(Server.Timing.CurTime, Is.LessThan(oldExpiry));
+            Assert.That(SEntMan.System<SharedBatterySystem>().GetCharge(gun).Charge, Is.EqualTo(expectedAfterShot).Within(0.01f));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FlightEndsWhenSourceIsStowedOrDeleted(bool deleted)
+    {
+        await AddAtmosphere();
+        await AddGravity();
+        var gun = ToServer(await PlaceInHands("WeaponTaser"));
+        await SetCombatMode(true);
+        await Pair.RunSeconds(1.1f);
+        EntityUid electrode = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SGun.AttemptShoot(SPlayer, (gun, SEntMan.GetComponent<GunComponent>(gun)),
+                SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(8, 0))), Is.True);
+            electrode = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode!.Value;
+            if (deleted)
+                SEntMan.DeleteEntity(gun);
+            else
+            {
+                var containers = SEntMan.System<SharedContainerSystem>();
+                var slot = containers.EnsureContainer<ContainerSlot>(SPlayer, "flight-test-storage");
+                Assert.That(containers.Insert(gun, slot), Is.True);
+            }
+        });
+
+        await PoolManager.WaitUntil(Server, () => SEntMan.Deleted(electrode), maxTicks: 30);
+        await Server.WaitAssertion(() =>
+        {
+            if (deleted)
+                return;
+
+            Assert.That(SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode, Is.Null);
+            Assert.That(SEntMan.HasComponent<ComplexJointVisualsComponent>(gun), Is.False);
+        });
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task LinkedSlowdownStopsOnlyNonImmuneTargetsFromSprinting(bool immune)
@@ -591,7 +727,7 @@ public sealed class LinkedStaminaGunTest : InteractionTest
             Assert.That(adminAmmo.Prototype.Id, Is.EqualTo("BulletTaserSuper"));
             Assert.That(adminAmmo.FireCost, Is.EqualTo(200f));
             Assert.That(SEntMan.System<SharedBatterySystem>().GetCharge(admin).MaxCharge, Is.EqualTo(1000f));
-            Assert.That(SEntMan.GetComponent<GunComponent>(admin).FireRate, Is.EqualTo(0.5f));
+            Assert.That(SEntMan.GetComponent<GunComponent>(admin).FireRate, Is.EqualTo(2f));
             Assert.That(SEntMan.HasComponent<LinkedStaminaGunComponent>(mech), Is.False);
             Assert.That(mechAmmo.Prototype.Id, Is.EqualTo("BulletTaser"));
             Assert.That(mechAmmo.FireCost, Is.EqualTo(19f));

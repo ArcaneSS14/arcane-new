@@ -70,8 +70,10 @@ public sealed partial class GunSystem
             if (ent.Comp.ZeroNoAmmo && step == 0 && (int) current > 0) // Goobstation
                 step = Math.Min(1, ent.Comp.MagSteps - 1);
 
-            UpdateToggleableChargeVisual(ent, sprite, step); // Arcane
-            UpdateInhandChargeStep(ent, step == 0 && !ent.Comp.ZeroVisible ? null : step); // Arcane
+            // Arcane-Start
+            UpdateToggleableChargeVisual(ent, sprite, step);
+            UpdateInhandChargeStep(ent, step == 0 && !ent.Comp.ZeroVisible ? null : step);
+            // Arcane-End
 
             if (step == 0 && !ent.Comp.ZeroVisible)
             {
@@ -102,8 +104,10 @@ public sealed partial class GunSystem
         }
         else
         {
-            UpdateToggleableChargeVisual(ent, sprite, null); // Arcane
-            UpdateInhandChargeStep(ent, null); // Arcane
+            // Arcane-Start
+            UpdateToggleableChargeVisual(ent, sprite, null);
+            UpdateInhandChargeStep(ent, null);
+            // Arcane-End
             if (_sprite.LayerMapTryGet((ent, sprite), GunVisualLayers.Mag, out _, false))
             {
                 _sprite.LayerSetVisible((ent, sprite), GunVisualLayers.Mag, false);
@@ -159,7 +163,7 @@ public sealed partial class GunSystem
             !Appearance.TryGetData<bool>(uid, ToggleableVisuals.Enabled, out var present) || !present)
             return;
 
-        // Emit exactly one layer: gray when empty, illuminated when charged.
+        // The gray and emissive variants share geometry, so do not stack them.
         var charged = component.InhandChargeStep is > 0;
         args.Layers.Add(($"inhand-{side}-arcane-toggle-charge", new PrototypeLayerData
         {

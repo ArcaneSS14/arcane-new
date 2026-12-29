@@ -3,7 +3,7 @@
 - type: entity
   parent: BaseCartridgeLightRifle
   id: CartridgeLightRifleCaseless
-  # Arcane-Edit-Start: Identify the ED-209's internal ammunition
+  # Arcane-Edit-Start
   name: cartridge (5.45 mm caseless, ED-209)
   description: Caseless ammunition for the ED-209's internal weapon.
   # Arcane-Edit-End

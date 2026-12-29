@@ -92,7 +92,9 @@
   # <Trauma>
   cost:
     Telecrystal: 7 # Arcane-Edit: 10 > 7
-  conditions: [] # Arcane-Edit: conditions: - !type:StoreWhitelistCondition whitelist: tags: - NukeOpsUplink > conditions: []
+  # Arcane-Edit-Start
+  conditions: []
+  # Arcane-Edit-End
   # </Trauma>
   categories:
   - UplinkAmmo

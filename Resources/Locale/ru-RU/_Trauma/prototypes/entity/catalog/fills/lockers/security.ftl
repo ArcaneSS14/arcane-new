@@ -27,7 +27,7 @@ ent-GunSafeHunter = оружейный сейф
 # ent-GunSafeMelee = сейф с оружием ближнего боя
 #     .desc = Стандартный шкаф НаноТрейзен.
 #
-# ent-GunSafePhaser = сейф со станнерами
+# ent-GunSafePhaser = сейф с фазерами
 #     .desc = Стандартный шкаф НаноТрейзен.
 #
 # ent-GunSafeShotguns = сейф с огнестрельным оружием

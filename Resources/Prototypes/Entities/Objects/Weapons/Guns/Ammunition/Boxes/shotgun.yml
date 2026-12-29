@@ -45,7 +45,7 @@
 - type: entity
   parent: AmmoProviderShotgunShell
   id: BoxBeanbag
-  # Arcane-Edit-Start: Gauge naming
+  # Arcane-Edit-Start
   name: ammunition box (12G beanbag)
   description: A cardboard box of 12G shotgun shells. Intended to hold less-than-lethal beanbag ammunition.
   # Arcane-Edit-End
@@ -63,7 +63,7 @@
 - type: entity
   parent: AmmoProviderShotgunShell
   id: BoxLethalshot
-  # Arcane-Edit-Start: Gauge naming
+  # Arcane-Edit-Start
   name: ammunition box (12G pellet)
   description: A cardboard box of 12G shotgun shells. Intended to hold general-purpose kinetic ammunition.
   # Arcane-Edit-End
@@ -81,7 +81,7 @@
 - type: entity
   parent: AmmoProviderShotgunShell
   id: BoxShotgunSlug
-  # Arcane-Edit-Start: Gauge naming
+  # Arcane-Edit-Start
   name: ammunition box (12G slug)
   description: A cardboard box of 12G shotgun shells. Intended to hold long-ranged slug ammunition.
   # Arcane-Edit-End
@@ -103,7 +103,7 @@
 - type: entity
   parent: AmmoProviderShotgunShell
   id: BoxShotgunFlare
-  # Arcane-Edit-Start: Gauge naming
+  # Arcane-Edit-Start
   name: ammunition box (12G flare)
   description: A cardboard box of 12G shotgun shells. Intended to hold illuminating flare ammunition.
   # Arcane-Edit-End
@@ -121,7 +121,7 @@
 - type: entity
   parent: AmmoProviderShotgunShell
   id: BoxShotgunIncendiary
-  # Arcane-Edit-Start: Gauge naming
+  # Arcane-Edit-Start
   name: ammunition box (12G incendiary)
   description: A cardboard box of 12G shotgun shells. Intended to hold self-igniting incendiary ammunition.
   # Arcane-Edit-End
@@ -139,7 +139,7 @@
 - type: entity
   parent: AmmoProviderShotgunShell
   id: BoxShotgunUranium
-  # Arcane-Edit-Start: Gauge naming
+  # Arcane-Edit-Start
   name: ammunition box (12G uranium)
   description: A cardboard box of 12G shotgun shells. Intended to hold exotic uranium-core ammunition.
   # Arcane-Edit-End
@@ -161,7 +161,7 @@
 - type: entity
   parent: AmmoProviderShotgunShell
   id: BoxShotgunPractice
-  # Arcane-Edit-Start: Gauge naming
+  # Arcane-Edit-Start
   name: ammunition box (12G practice)
   description: A cardboard box of 12G shotgun shells. Intended to hold practice ammunition.
   # Arcane-Edit-End
@@ -179,7 +179,7 @@
 - type: entity
   parent: AmmoProviderShotgunShell
   id: BoxShellTranquilizer
-  # Arcane-Edit-Start: Gauge naming
+  # Arcane-Edit-Start
   name: ammunition box (12G tranquilizer)
   description: A cardboard box of 12G shotgun shells. Intended to hold nonlethal tranquilizer ammunition.
   # Arcane-Edit-End

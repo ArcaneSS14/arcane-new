@@ -53,7 +53,7 @@ public abstract partial class SharedMultiMagazineGunSystem : EntitySystem
 
     private void OnMagazineUse(Entity<MultiMagazineAmmoProviderComponent> ent, ref UseInHandEvent args)
     {
-        // Arcane-Edit-Start: Preserve magazine slot identity for appearance updates.
+        // Arcane-Edit-Start
         var magazines = GetMagazineEntities(ent);
         foreach (var magEnt in magazines.Values)
         {
@@ -73,7 +73,7 @@ public abstract partial class SharedMultiMagazineGunSystem : EntitySystem
         if (!args.CanInteract || !args.CanAccess)
             return;
 
-        // Arcane-Edit-Start: Preserve magazine slot identity for appearance updates.
+        // Arcane-Edit-Start
         var magazines = GetMagazineEntities(ent);
         foreach (var magEnt in magazines.Values)
         {
@@ -98,7 +98,7 @@ public abstract partial class SharedMultiMagazineGunSystem : EntitySystem
     private void MagazineSlotChanged(Entity<MultiMagazineAmmoProviderComponent> ent)
     {
         _gun.UpdateAmmoCount(ent);
-        // Arcane-Edit-Start: Publish the magazine appearance once from the actual slots.
+        // Arcane-Edit-Start
         UpdateMagazineAppearance(ent, GetMagazineEntities(ent));
         // Arcane-Edit-End
     }

@@ -802,7 +802,7 @@
   - SecurityNeck
   - SecurityOuterClothing # Goobstation - Why not.
   - SecurityStunWeaponArcane # Arcane
-  # Arcane-Edit-Start: Place auxiliary items after weapon selection
+  # Arcane-Edit-Start
   - AssistiveItems
   - SurvivalSecurity
   # Arcane-Edit-End

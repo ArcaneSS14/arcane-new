@@ -36,8 +36,10 @@
 - type: entity
   parent: BaseMagazineRifle
   id: MagazineRifle
-  name: "magazine (5.56 mm rifle)" # Arcane-Edit: .20 > 5.56 mm
-  description: 30-round double stack magazine for combat rifles. Intended to hold general-purpose kinetic ammunition. # Arcane-Edit: 25 > 30
+  # Arcane-Edit-Start: .20 > 5.56 mm; 25 > 30 cartridges
+  name: "magazine (5.56 mm rifle)"
+  description: 30-round double stack magazine for combat rifles. Intended to hold general-purpose kinetic ammunition.
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRifle
@@ -79,8 +81,10 @@
 - type: entity
   parent: MagazineRifle
   id: MagazineRifleIncendiary
-  name: "magazine (5.56 mm rifle incendiary)" # Arcane-Edit: .20 > 5.56 mm
-  description: 30-round double stack magazine for combat rifles. Intended to hold self-igniting incendiary ammunition. # Arcane-Edit: 25 > 30
+  # Arcane-Edit-Start: .20 > 5.56 mm; 25 > 30 cartridges
+  name: "magazine (5.56 mm rifle incendiary)"
+  description: 30-round double stack magazine for combat rifles. Intended to hold self-igniting incendiary ammunition.
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRifleIncendiary
@@ -106,8 +110,10 @@
 - type: entity
   parent: BaseMagazineRifle
   id: MagazineRiflePractice
-  name: "magazine (5.56 mm rifle practice)" # Arcane-Edit: .20 > 5.56 mm
-  description: 30-round double stack magazine for combat rifles. Intended to hold practice ammunition. # Arcane-Edit: 25 > 30; harmless practice > practice
+  # Arcane-Edit-Start: .20 > 5.56 mm; 25 > 30 cartridges; harmless practice > practice
+  name: "magazine (5.56 mm rifle practice)"
+  description: 30-round double stack magazine for combat rifles. Intended to hold practice ammunition.
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRiflePractice
@@ -133,8 +139,10 @@
 - type: entity
   parent: BaseMagazineRifle
   id: MagazineRifleUranium
-  name: "magazine (5.56 mm rifle uranium)" # Arcane-Edit: .20 > 5.56 mm
-  description: 30-round double stack magazine for combat rifles. Intended to hold exotic uranium-core ammunition. # Arcane-Edit: 25 > 30
+  # Arcane-Edit-Start: .20 > 5.56 mm; 25 > 30 cartridges
+  name: "magazine (5.56 mm rifle uranium)"
+  description: 30-round double stack magazine for combat rifles. Intended to hold exotic uranium-core ammunition.
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeRifleUranium

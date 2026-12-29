@@ -121,12 +121,11 @@ loadout-group-warden-jumpsuit = Смотритель, комбинезон
 loadout-group-warden-outerclothing = Смотритель, верхняя одежда
 loadout-group-security-head = Офицер СБ, голова
 loadout-group-security-jumpsuit = Офицер СБ, комбинезон
-# Arcane-Edit: Офицер СБ > СБ
+# Arcane-Edit-Start
 loadout-group-security-backpack = СБ — рюкзак
-# Arcane-Edit: Офицер СБ > СБ
 loadout-group-security-outerclothing = СБ — верхняя одежда
-# Arcane-Edit: Офицер СБ > СБ
 loadout-group-security-shoes = СБ — обувь
+# Arcane-Edit-End
 loadout-group-security-id = Офицер СБ, ID
 loadout-group-detective-head = Детектив, голова
 loadout-group-detective-neck = Детектив, шея

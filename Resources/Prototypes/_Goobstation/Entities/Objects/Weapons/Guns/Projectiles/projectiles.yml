@@ -63,7 +63,7 @@
   - type: Projectile
     damage:
       types:
-        # Arcane-Edit-Start: Ammunition rebalance
+        # Arcane-Edit-Start
         Ballistic: 45
         Structural: 40
         # Arcane-Edit-End

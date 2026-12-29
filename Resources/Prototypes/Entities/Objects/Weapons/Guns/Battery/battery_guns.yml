@@ -841,7 +841,6 @@
     proto: BulletLinkedElectrode
     fireCost: 50
   - type: Gun
-    fireRate: 1
     soundGunshot:
       path: /Audio/_Arcane/Weapons/Guns/Energy/taser-linked.ogg
   - type: Sprite
@@ -888,7 +887,6 @@
     color: green
   # Arcane-End
   - type: Gun
-    fireRate: 0.5
     soundGunshot:
       path: /Audio/Effects/tesla_collapse.ogg # The wrath of god...
       params:
@@ -986,7 +984,7 @@
 
 - type: entity
   name: C.H.I.M.P. handcannon
-  parent: [BasePistolWhip, BaseWeaponBatterySmall, BaseScienceContraband, BaseSidearmFlashlightMount] # Arcane-Edit
+  parent: [BasePistolWhip, BaseWeaponBatterySmall, BaseScienceContraband, BaseSidearmFlashlightMount] # Arcane-Edit: [BaseWeaponBatterySmall, BaseScienceContraband, BaseSidearmFlashlightMount] > [BasePistolWhip, BaseWeaponBatterySmall, BaseScienceContraband, BaseSidearmFlashlightMount]
   id: WeaponPistolCHIMP
   description: Just because it's a little C.H.I.M.P. doesn't mean it can't punch like an A.P.E.
   components:
@@ -1222,7 +1220,7 @@
     heldPrefix: cooling # Arcane
     shape:
     - 0,0,3,1
-  # Arcane-Start: Native wielded sprite for the default cooling mode.
+  # Arcane-Start
   - type: Wieldable
     wieldedInhandPrefix: cooling-wielded
   # Arcane-End
@@ -1245,14 +1243,14 @@
     fireModes:
     - proto: BulletTemperatureCold # Goobstation
       fireCost: 100
-      # Arcane-Start: Held visuals for this mode.
+      # Arcane-Start
       heldPrefix: cooling
       wieldedInhandPrefix: cooling-wielded
       equippedPrefix: cooling
       # Arcane-End
     - proto: BulletTemperatureHot # Goobstation - im lazy to port shit from wizden so i just use goob prototypes that are already balanced
       fireCost: 100
-      # Arcane-Start: Held visuals for this mode.
+      # Arcane-Start
       heldPrefix: heating
       wieldedInhandPrefix: heating-wielded
       equippedPrefix: heating

@@ -1,5 +1,6 @@
 using Content.Shared.AlertLevel;
 using Robust.Shared.Prototypes;
+using Content.Shared.Access; // Arcane
 
 namespace Content.Shared.Cargo.Prototypes;
 
@@ -16,4 +17,13 @@ public sealed partial class CargoProductPrototype
     /// </summary>
     [DataField]
     public HashSet<ProtoId<AlertLevelPrototype>>? RequiredAlerts;
+
+    // Arcane-Start
+    /// <summary>
+    /// Any one of these access tags bypasses the required alert level. If null or empty, there is no bypass.
+    /// Account approval access is still required.
+    /// </summary>
+    [DataField]
+    public HashSet<ProtoId<AccessLevelPrototype>>? AlertBypassAccess;
+    // Arcane-End
 }

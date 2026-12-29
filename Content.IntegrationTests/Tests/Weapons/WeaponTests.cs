@@ -201,7 +201,7 @@ public sealed class WeaponTests : InteractionTest
         await Server.WaitAssertion(() =>
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(
                 ToServer(bulldog), SharedGunSystem.MagazineSlot, null, out _), Is.True));
-        await RunTicks(5);
+        await RunUntilSynced();
         await Client.WaitAssertion(() => AssertHud(bulldog, 0));
 
         void AssertHud(NetEntity weapon, int count)

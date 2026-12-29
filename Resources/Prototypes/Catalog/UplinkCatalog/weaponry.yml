@@ -233,7 +233,7 @@
     Telecrystal: 61 # Arcane-Edit: 55 > 61
   categories:
   - UplinkWeaponry
-  # Arcane-Edit-Start: Remove the NukeOpsUplink/SpyRule restriction
+  # Arcane-Edit-Start
   conditions: []
   # Arcane-Edit-End
 
@@ -277,7 +277,7 @@
 
 - type: listing
   id: UplinkL6SawBundle
-  # Arcane-Edit-Start: Use standalone L6 names instead of bundle
+  # Arcane-Edit-Start
   name: uplink-l6-saw-name
   description: uplink-l6-saw-desc
   # Arcane-Edit-End

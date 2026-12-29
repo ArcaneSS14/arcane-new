@@ -20,9 +20,6 @@
 - type: loadoutGroup
   parent: SecuritySidearmArcane
   id: HeadOfSecuritySidearmArcane
-  name: loadout-group-arcane-security-sidearm
-  minLimit: 1
-  maxLimit: 1
   loadouts:
   - SecurityGunVP78Arcane
 

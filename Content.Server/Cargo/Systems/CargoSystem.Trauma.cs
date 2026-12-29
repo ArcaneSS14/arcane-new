@@ -37,6 +37,11 @@ public sealed partial class CargoSystem
             && product.RequiredAlerts is {} alerts
             && !(_alertLevel.TryGetLevel(station, out var level) && alerts.Contains(level.Value)))
         {
+            // Arcane-Start
+            if (product.AlertBypassAccess is { Count: > 0 } bypass && bypass.Overlaps(_accessReaderSystem.FindAccessTags(user)))
+                return true;
+            // Arcane-End
+
             _popup.PopupCursor(Loc.GetString("cargo-console-alert-level", ("product", product.Name)), user);
             PlayDenySound(ent, ent.Comp);
             return false;

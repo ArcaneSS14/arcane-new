@@ -80,18 +80,18 @@ public abstract partial class SharedGunSystem
         if (shots < 1f) // Trauma - "== 0" -> "< 1f"
             return;
 
+        // Arcane-Start
+        if (args.SpawnProjectiles && args.CaptureChargePitch)
+        {
+            var capacity = ent.Comp.CapacityFloat / args.FireCostMultiplier;
+            if (capacity >= 2f && capacity < int.MaxValue && float.IsFinite(availableShots) && availableShots >= 1f)
+                args.ChargeAmmoBeforeShot = ((int) Math.Min(availableShots, capacity), (int) capacity);
+        }
+        // Arcane-End
+
         // <Trauma> - wrap loop in if statement
         if (args.SpawnProjectiles)
         {
-            // Arcane-Start: Capture finite pre-shot charge only when requested by the gun.
-            if (args.CaptureChargePitch)
-            {
-                var capacity = ent.Comp.CapacityFloat / args.FireCostMultiplier;
-                if (capacity >= 2f && capacity < int.MaxValue && float.IsFinite(availableShots) && availableShots >= 1f)
-                    args.ChargeAmmoBeforeShot = ((int) Math.Min(availableShots, capacity), (int) capacity);
-            }
-            // Arcane-End
-
             for (var i = 0; i < shots; i++)
             {
                 args.Ammo.Add(GetShootable(ent, args.Coordinates));
@@ -149,8 +149,9 @@ public abstract partial class SharedGunSystem
             ent.Comp.CapacityFloat = newCapacity;
         // </Trauma>
 
-        // Update the ammo counter predictively if the change was predicted. On the server this does nothing.
-        UpdateAmmoCount(ent.Owner, prediction: false); // Arcane-Edit: prediction true > false
+        // Arcane-Edit-Start: Battery updates may arrive outside the first predicted tick.
+        UpdateAmmoCount(ent.Owner, prediction: false);
+        // Arcane-Edit-End
 
         Dirty(ent); // Dirtying will update the client's ammo counter in an AfterAutoHandleStateEvent subscription in case it was not predicted.
 

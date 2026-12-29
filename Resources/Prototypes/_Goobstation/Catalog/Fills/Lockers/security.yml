@@ -14,10 +14,9 @@
 #         - id: BoxGrenadesBaton
 #         - id: BoxGrenadesFlash
 #         - id: BoxGrenadesTeargas
-#
-# # Detective Locker with Hardsuit
 # Arcane-Edit-End
 
+# Detective Locker with Hardsuit
 - type: entityTable
   id: FillLockerDetectiveHardsuit
   table: !type:AllSelector

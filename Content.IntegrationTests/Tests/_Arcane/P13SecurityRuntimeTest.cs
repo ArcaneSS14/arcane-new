@@ -308,7 +308,6 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
                 return (role.Card, Uid: user, Id: card, role.Armory, role.Bypass);
             }).ToArray();
 
-            // Filled safes inherit different alert gates from their concrete base.
             var safes = new[]
             {
                 (Proto: "GunSafePistolSecureBlue", Blue: true),

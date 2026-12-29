@@ -34,8 +34,9 @@ public sealed partial class MagazineVisualsComponent : Component
     public bool InhandChargeVisuals;
 
     /// <summary>
-    /// Optional charge overlay layer/state which is visible only while the toggled item has charge.
-    /// The matching in-hand states are {state}-inhand-{side} and {state}-empty-inhand-{side}.
+    /// The world overlay is visible only when the toggled part is present and charge is nonzero.
+    /// Its in-hand variants share the same geometry: {state}-inhand-{side} when charged,
+    /// {state}-empty-inhand-{side} when depleted. Both are hidden while the part is absent.
     /// </summary>
     [DataField]
     public string? ToggleableChargeState;

@@ -195,10 +195,6 @@
         whitelist:
           tags:
             - CartridgeMagnum
-  - type: MagazineVisuals
-    magState: mag
-    steps: 1
-    zeroVisible: true
 
 - type: entity
   parent: [WeaponWaterPistol]

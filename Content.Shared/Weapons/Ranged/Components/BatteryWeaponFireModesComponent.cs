@@ -54,7 +54,7 @@ public sealed partial class BatteryWeaponFireMode
     [DataField]
     public bool PacifismAllowedMode = false;
 
-    // Arcane-Start: Optional held and equipped visuals for this mode.
+    // Arcane-Start
     [DataField]
     public string? HeldPrefix;
 

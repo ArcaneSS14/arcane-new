@@ -66,7 +66,7 @@
   components:
   - type: Loadout
     prototypes:
-    # Arcane-Edit-Start: Preserve fixed disabler corpse loot
+    # Arcane-Edit-Start
     - SecurityCadetGearFixedDisabler
     - SecurityOfficerGearFixedDisabler
     - DetectiveGearFixedDisabler

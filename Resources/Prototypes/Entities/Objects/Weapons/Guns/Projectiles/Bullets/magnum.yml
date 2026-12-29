@@ -20,7 +20,7 @@
       types:
         Blunt: 10 # Arcane-Edit: 1 > 10
       armorPenetration: -0.5 # Arcane
-  # Arcane-Start: Practice ammunition deals stamina damage
+  # Arcane-Start
   - type: StaminaDamageOnCollide
     damage: 5
   # Arcane-End
@@ -34,12 +34,12 @@
   - type: Projectile
     damage:
       types:
-        # Arcane-Edit-Start: Ammunition rebalance
+        # Arcane-Edit-Start
         Blunt: 10
         Heat: 18
         # Arcane-Edit-End
       armorPenetration: -0.3 # Arcane
-  # Arcane-Start: Per-cartridge ignition
+  # Arcane-Start
   - type: IgniteOnCollide
     fireStacks: 1.25
   # Arcane-End
@@ -66,7 +66,7 @@
   - type: Projectile
     damage:
       types:
-        # Arcane-Edit-Start: Ammunition rebalance
+        # Arcane-Edit-Start
         Ballistic: 19
         Radiation: 4
         # Arcane-Edit-End
