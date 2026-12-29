@@ -876,3 +876,89 @@
     tags:
     - Sidearm
     - LaserWeapon
+
+- type: entity
+  abstract: true
+  parent: BaseWeaponBattery
+  id: BaseWeaponLaserMusket
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-unshaded-4
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Item
+    size: Large
+  - type: MagazineVisuals
+    magState: mag
+    steps: 5
+    zeroVisible: true
+  - type: Appearance
+  - type: Gun
+    projectileSpeed: 30
+  - type: Battery
+    maxCharge: 100
+    startingCharge: 100
+  - type: ManualBatteryRecharge
+    duration: 2
+    chargeFractionPerCycle: 0.5
+    breakOnMove: false
+    breakOnDamage: false
+    rechargeSound: /Audio/_Arcane/Weapons/Guns/Energy/laser-musket-crank.ogg
+  - type: Tag
+    tags:
+    - LaserWeapon
+
+- type: entity
+  parent: [BaseWeaponLaserMusket, BaseGunWieldable, BaseMinorContraband]
+  id: WeaponLaserMusket
+  name: laser musket
+  description: A hand-crafted laser weapon with a crank on its side. It takes two turns of the crank to prepare a shot.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket.rsi
+  - type: Icon
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket.rsi
+    state: icon
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket.rsi
+  - type: MagazineVisuals
+    inhandChargeVisuals: true
+  - type: Wieldable
+    wieldedInhandPrefix: null
+  - type: GunRequiresWield
+  - type: BatteryAmmoProvider
+    proto: LaserMusketBolt
+    fireCost: 100
+  - type: Construction
+    graph: LaserMusketGraph
+    node: laserMusket
+
+- type: entity
+  parent: [BaseWeaponLaserMusket, BaseSyndicateContraband]
+  id: WeaponLaserMusketSyndicate
+  name: syndicate laser musket
+  description: A powerful laser weapon with four tetradimensional capacitors holding two shots each. Touching its control panel produces a strange tingling sensation and replenishes its charge.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket-syndicate.rsi
+  - type: Icon
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket-syndicate.rsi
+    state: icon
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket-syndicate.rsi
+  - type: Gun
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/Energy/laser-musket-syndicate.ogg
+  - type: Battery
+    maxCharge: 200
+    startingCharge: 200
+  - type: BatteryAmmoProvider
+    proto: LaserMusketSyndicateBolt
+    fireCost: 25
+  - type: ManualBatteryRecharge
+    chargeFractionPerCycle: 0.25
+    duration: 1.5
+    repeatUntilFull: true

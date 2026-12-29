@@ -13,17 +13,17 @@ public sealed partial class CargoProductPrototype
     public TimeSpan Cooldown = TimeSpan.Zero;
 
     /// <summary>
-    /// If non-null, the station must be in one of these alert levels for this product to be bought.
+    /// If non-null, any listed station alert satisfies the product restriction as an alternative to <see cref="RequiredAccess"/>. <!-- Arcane-Edit: Mandatory alert > Alternative -->
     /// </summary>
     [DataField]
     public HashSet<ProtoId<AlertLevelPrototype>>? RequiredAlerts;
 
     // Arcane-Start
     /// <summary>
-    /// Any one of these access tags bypasses the required alert level. If null or empty, there is no bypass.
-    /// Account approval access is still required.
+    /// Any listed access tag satisfies the product restriction instead of a matching station alert.
+    /// Null means no access alternative; an empty set matches no access. Account approval access remains separate.
     /// </summary>
     [DataField]
-    public HashSet<ProtoId<AccessLevelPrototype>>? AlertBypassAccess;
+    public HashSet<ProtoId<AccessLevelPrototype>>? RequiredAccess;
     // Arcane-End
 }

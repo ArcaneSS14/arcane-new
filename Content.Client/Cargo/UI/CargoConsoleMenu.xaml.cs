@@ -12,6 +12,12 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using static Robust.Client.UserInterface.Controls.BaseButton;
+// Arcane-Start
+using Content.Client.AlertLevel;
+using Content.Shared.Localizations;
+using Robust.Client.UserInterface.CustomControls;
+using Robust.Shared.Utility;
+// Arcane-End
 
 namespace Content.Client.Cargo.UI
 {
@@ -164,6 +170,13 @@ namespace Content.Client.Cargo.UI
                         PointCost = { Text = Loc.GetString("cargo-console-menu-points-amount", ("amount", ModifyCost(prototype.Cost).ToString())) }, // Trauma - use ModifyCost
                         Icon = { Texture = _spriteSystem.Frame0(prototype.Icon) }
                     };
+                    // Arcane-Start
+                    if (prototype.RequiredAlerts != null || prototype.RequiredAccess != null || prototype.Cooldown > TimeSpan.Zero)
+                    {
+                        button.RestrictionIcon.Visible = true;
+                        button.RestrictionIcon.TooltipSupplier = _ => CreateProductRestrictionTooltip(prototype);
+                    }
+                    // Arcane-End
                     button.MainButton.OnPressed += args =>
                     {
                         OnItemSelected?.Invoke(button);
@@ -172,6 +185,61 @@ namespace Content.Client.Cargo.UI
                 }
             }
         }
+
+        // Arcane-Start
+        private Tooltip CreateProductRestrictionTooltip(CargoProductPrototype product)
+        {
+            var message = new FormattedMessage();
+            var hasAvailabilityRule = product.RequiredAlerts != null || product.RequiredAccess != null;
+
+            if (hasAvailabilityRule)
+            {
+                var alternatives = new List<string>(2);
+                if (product.RequiredAlerts is { Count: > 0 } alerts)
+                    alternatives.Add(AlertLevelText.FormatColoredNames(_protoManager, alerts));
+
+                if (product.RequiredAccess is { Count: > 0 } access)
+                {
+                    var names = access.Select(id => _protoManager.Index(id).GetAccessLevelName())
+                        .Distinct()
+                        .OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase)
+                        .ToList();
+
+                    alternatives.Add(FormattedMessage.EscapeText(ContentLocalizationManager.FormatListToOr(names)));
+                }
+
+                if (alternatives.Count > 0)
+                {
+                    message.AddText(Loc.GetString("cargo-console-product-restriction-available") + " ");
+                    message.AddMessage(FormattedMessage.FromMarkupOrThrow(ContentLocalizationManager.FormatListToOr(alternatives)));
+                }
+                else
+                {
+                    message.AddText(Loc.GetString(product.RequiredAlerts != null && product.RequiredAccess == null
+                        ? "cargo-console-product-restriction-no-alerts"
+                        : "cargo-console-product-restriction-unavailable"));
+                }
+            }
+
+            if (product.Cooldown > TimeSpan.Zero)
+            {
+                if (hasAvailabilityRule)
+                    message.PushNewline();
+
+                var cooldown = product.Cooldown;
+                var duration = cooldown.Ticks % TimeSpan.TicksPerMinute != 0
+                    ? Loc.GetString("cargo-console-product-restriction-duration-seconds", ("seconds", cooldown.TotalSeconds))
+                    : cooldown.TotalHours >= 1
+                        ? ContentLocalizationManager.FormatPlaytime(cooldown)
+                        : Loc.GetString("cargo-console-product-restriction-duration-minutes", ("minutes", cooldown.TotalMinutes));
+                message.AddText(Loc.GetString("cargo-console-product-restriction-cooldown", ("duration", duration)));
+            }
+
+            var tooltip = new Tooltip { MaxWidth = 380, MouseFilter = MouseFilterMode.Ignore };
+            tooltip.SetMessage(message);
+            return tooltip;
+        }
+        // Arcane-End
 
         /// <summary>
         ///     Populates the list of products that will actually be shown, using the current filters.

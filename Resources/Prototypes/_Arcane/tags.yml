@@ -304,3 +304,6 @@
 
 - type: Tag
   id: WeaponLaserGunAssaultUpgradeKit
+
+- type: Tag
+  id: DrinkingGlass

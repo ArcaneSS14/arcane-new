@@ -12,7 +12,7 @@
   - DeltaSling
   - Omicron
   - Octarine
-  alertBypassAccess:
+  requiredAccess:
   - Captain
   - CentralCommand
 

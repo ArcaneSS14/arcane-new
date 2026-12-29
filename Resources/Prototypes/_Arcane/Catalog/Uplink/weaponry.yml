@@ -73,3 +73,11 @@
       - Mind
   - !type:ListingLimitedStockCondition
     stock: 1
+
+- type: listing
+  id: UplinkLaserMusketSyndicate
+  productEntity: WeaponLaserMusketSyndicate
+  cost:
+    Telecrystal: 26
+  categories:
+  - UplinkWeaponry

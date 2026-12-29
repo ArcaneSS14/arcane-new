@@ -31,24 +31,30 @@ public sealed partial class CargoSystem
         return false;
     }
 
-    public bool CheckAlertPopup(Entity<CargoOrderConsoleComponent> ent, EntityUid user, CargoProductPrototype product, EntityUid station)
+    // Arcane-Edit-Start
+    /// <summary>
+    /// Checks the configured product alternatives independently of the account's approval access.
+    /// </summary>
+    public bool CheckProductRestrictionsPopup(Entity<CargoOrderConsoleComponent> ent, EntityUid user, CargoProductPrototype product, EntityUid station)
     {
-        if (!_emag.CheckFlag(ent, EmagType.Interaction)
-            && product.RequiredAlerts is {} alerts
-            && !(_alertLevel.TryGetLevel(station, out var level) && alerts.Contains(level.Value)))
-        {
-            // Arcane-Start
-            if (product.AlertBypassAccess is { Count: > 0 } bypass && bypass.Overlaps(_accessReaderSystem.FindAccessTags(user)))
-                return true;
-            // Arcane-End
+        if (product.RequiredAlerts == null && product.RequiredAccess == null)
+            return true;
 
-            _popup.PopupCursor(Loc.GetString("cargo-console-alert-level", ("product", product.Name)), user);
-            PlayDenySound(ent, ent.Comp);
-            return false;
-        }
+        if (product.RequiredAlerts is { } alerts &&
+            (_emag.CheckFlag(ent, EmagType.Interaction) ||
+             _alertLevel.TryGetLevel(station, out var level) && alerts.Contains(level.Value)))
+            return true;
 
-        return true;
+        if (product.RequiredAccess is { Count: > 0 } access && access.Overlaps(_accessReaderSystem.FindAccessTags(user)))
+            return true;
+
+        _popup.PopupCursor(Loc.GetString(product.RequiredAccess == null
+            ? "cargo-console-alert-level"
+            : "cargo-console-product-restriction-denied"), user);
+        PlayDenySound(ent, ent.Comp);
+        return false;
     }
+    // Arcane-Edit-End
 
     public List<(string, NetEntity)> GetDestinations(EntityUid console)
     {
