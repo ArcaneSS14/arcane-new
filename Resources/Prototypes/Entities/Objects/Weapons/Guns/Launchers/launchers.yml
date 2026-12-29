@@ -337,6 +337,11 @@
           True: { state: base-unshaded }
           False: { state: base-unshaded-off }
   - type: PacifismAllowedGun
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
 
 # Admeme
 - type: entity

@@ -51,6 +51,7 @@ public sealed class GunUseRestrictionTest : GameTest
     private static readonly EntProtoId<MutationComponent> ThermalWeakness = "MutationThermalWeakness";
     private static readonly EntProtoId MutateSpell = "ActionMutateSpell";
     private static readonly ProtoId<TagPrototype> Sidearm = "Sidearm";
+    private static readonly ProtoId<TagPrototype> Pickaxe = "Pickaxe";
     private static readonly ProtoId<TagPrototype> WideTriggerGuard = "WideTriggerGuard";
     private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
     private static readonly ProtoId<DamageTypePrototype> Structural = "Structural";
@@ -71,6 +72,69 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(tags.HasTag(disabler, WideTriggerGuard), Is.True);
             Assert.That(tags.HasTag(secDisabler, WideTriggerGuard), Is.False);
             Assert.That(tags.HasTag(practiceDisabler, WideTriggerGuard), Is.False);
+
+            // Check the effective prototype tags without spawning every mining variant.
+            string[] specialWeapons =
+            [
+                "WeaponDisabler",
+                "WeaponProtoKineticAccelerator",
+                "WeaponProtoKineticShotgun",
+                "WeaponProtoKineticRepeater",
+                "WeaponProtoKineticPistol",
+                "WeaponProtoKineticAcceleratorSpace",
+                "WeaponProtoKineticShotgunSpace",
+                "WeaponProtoKineticRepeaterSpace",
+                "WeaponProtoKineticPistolSpace",
+                "WeaponPlasmaCutter",
+                "WeaponPlasmaCutterEmpty",
+                "WeaponSuperPlasmaCutter",
+                "WeaponSuperPlasmaCutterEmpty",
+                "WeaponGrapplingGun",
+                "WeaponCrusher",
+                "WeaponCrusherGlaive",
+                "WeaponCrusherHammer",
+                "WeaponCrusherHalberd",
+                "WeaponCrusherFilledRandom",
+                "WeaponCrusherGlaiveFilledRandom",
+                "WeaponCrusherHammerFilledRandom",
+                "WeaponCrusherHalberdFilledRandom",
+            ];
+            foreach (var id in specialWeapons)
+            {
+                var proto = SProtoMan.Index<EntityPrototype>(id);
+                Assert.That(proto.TryComp<TagComponent>(out var tagComponent, SEntMan.ComponentFactory)
+                    && tags.HasTag(tagComponent, WideTriggerGuard), Is.True, id);
+            }
+
+            string[] ordinaryWeapons =
+            [
+                "WeaponPistolMk58",
+                "WeaponRifleAk",
+                "WeaponLaserGun",
+                "WeaponDisablerSEC",
+                "WeaponDisablerPractice",
+                "WeaponDisablerSMG",
+                "WeaponPlasmaRifle",
+                "WeaponPlasmaRifleEmpty",
+            ];
+            foreach (var id in ordinaryWeapons)
+            {
+                var proto = SProtoMan.Index<EntityPrototype>(id);
+                Assert.That(proto.TryComp<TagComponent>(out var tagComponent, SEntMan.ComponentFactory)
+                    && tags.HasTag(tagComponent, WideTriggerGuard), Is.False, id);
+            }
+
+            var cutter = SSpawnAtPosition("WeaponSuperPlasmaCutterEmpty", map.GridCoords);
+            var pka = SSpawnAtPosition("WeaponProtoKineticAccelerator", map.GridCoords);
+            var grappler = SSpawnAtPosition("WeaponGrapplingGun", map.GridCoords);
+            var crusher = SSpawnAtPosition("WeaponCrusher", map.GridCoords);
+            Assert.That(tags.HasTag(cutter, Sidearm), Is.True);
+            Assert.That(tags.HasTag(crusher, Pickaxe), Is.True);
+            Assert.That(SEntMan.HasComponent<GunComponent>(crusher), Is.False);
+            var upgrade = SSpawnAtPosition("CrusherUpgradeMainMarker", map.GridCoords);
+            var upgradeContainers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(upgradeContainers.Insert(upgrade, upgradeContainers.GetContainer(crusher, "upgrade_slot_main")), Is.True);
+            Assert.That(SEntMan.HasComponent<GunComponent>(crusher), Is.True);
 
             var restrictions = SEntMan.System<GunUseRestrictionSystem>();
             Assert.That(restrictions.TryAddRule(actor, "officer", new GunUseRestrictionRule
@@ -106,6 +170,13 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(IsBlocked(actor, pistol), Is.True);
             Assert.That(IsBlocked(actor, disabler), Is.False);
             Assert.That(IsBlocked(actor, secDisabler), Is.True);
+            Assert.That(IsBlocked(actor, pka), Is.False);
+            Assert.That(IsBlocked(actor, cutter), Is.False);
+            Assert.That(IsBlocked(actor, grappler), Is.False);
+            // The upgraded crusher has independent wield/map requirements; isolate the actor's restriction.
+            var crusherAttempt = MakeShot(actor, crusher);
+            SEntMan.EventBus.RaiseLocalEvent(actor, ref crusherAttempt);
+            Assert.That(crusherAttempt.Cancelled, Is.False);
             Assert.That(SEntMan.GetComponent<GunUseRestrictionComponent>(actor), Is.SameAs(actorRestriction));
             Assert.That(SComp<HulkComponent>(actor).FlatFistDamage, Is.EqualTo(15f));
             Assert.That(SComp<HulkComponent>(actor).BreakoutDurationMultiplier, Is.EqualTo(1f / 3f).Within(0.00001f));

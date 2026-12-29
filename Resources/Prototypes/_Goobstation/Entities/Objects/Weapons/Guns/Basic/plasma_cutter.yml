@@ -33,6 +33,12 @@
       Steel: 125
       Glass: 75
       Plasma: 75
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - Sidearm
+    - WideTriggerGuard
+  # Arcane-End
 
 - type: entity
   parent: WeaponPlasmaCutter

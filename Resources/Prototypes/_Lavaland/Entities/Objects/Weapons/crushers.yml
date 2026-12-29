@@ -133,6 +133,7 @@
   - type: Tag
     tags:
     - Pickaxe
+    - WideTriggerGuard # Arcane
   - type: CosmicTransmutable
     transmuteTo: ScytheCosmicCult # Similar-ish in function
 
