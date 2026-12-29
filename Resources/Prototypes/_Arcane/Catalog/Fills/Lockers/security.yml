@@ -270,10 +270,10 @@
         tableId: FillGunSafeSpecialEquipment
 
 - type: entity
-  parent: GunSafeSecureAmber
+  parent: GunSafeSecureBlue
   id: GunSafeSpecialEquipmentSecureAmber
   name: special equipment safe
-  suffix: Armory, Amber
+  suffix: Armory, Blue
   components:
   - type: EntityTableContainerFill
     containers:

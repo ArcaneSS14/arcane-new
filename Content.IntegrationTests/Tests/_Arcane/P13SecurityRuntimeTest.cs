@@ -311,7 +311,8 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
             var safes = new[]
             {
                 (Proto: "GunSafePistolSecureBlue", Blue: true),
-                (Proto: "GunSafeSpecialEquipmentSecureAmber", Blue: false),
+                (Proto: "GunSafeSpecialEquipmentSecureAmber", Blue: true),
+                (Proto: "GunSafeSubMachineGunSecureAmber", Blue: false),
             }.Select(safe => (safe.Proto, Uid: SEntMan.SpawnAttachedTo(new EntProtoId(safe.Proto), Center), safe.Blue)).ToArray();
 
             foreach (var safe in safes)
@@ -351,7 +352,7 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
                 }
             }
 
-            var amberSafe = safes[1].Uid;
+            var amberSafe = safes.Single(safe => !safe.Blue).Uid;
             var warden = users.Single(user => user.Card == "WardenIDCard").Uid;
             Assert.That(locks.TryUnlock(amberSafe, warden), Is.True);
             alerts.SetLevel(station, "Green", playSound: false, announce: false, force: true);
