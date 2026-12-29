@@ -21,7 +21,3 @@
 - type: job
   id: Brigmedic
   guides: [SpaceLaw, SOP-Security-Brigmedic, SOP-Security, SOP-Alerts]
-
-- type: job
-  id: SecurityClown
-  guides: [SpaceLaw, SOP-Security-SecurityClown, SOP-Security, SOP-Alerts]
