@@ -197,11 +197,26 @@ public partial class WoundSystem
         if (_woundsToHeal.Count == 0)
             return false;
 
-        var heal = -healAmount / _woundsToHeal.Count;
-        foreach (var wound in _woundsToHeal)
+        // Arcane-Edit-Start: Redistribute unused shares instead of losing healing on smaller wounds.
+        var remainingWounds = _woundsToHeal.Count;
+        IEnumerable<Entity<WoundComponent>> wounds = _woundsToHeal;
+        if (remainingWounds > 1)
+            wounds = wounds.OrderBy(static wound => wound.Comp.WoundSeverityPoint);
+
+        foreach (var wound in wounds)
         {
-            healed += -ChangeWoundSeverity(wound, heal);
+            var remainingHealing = healAmount - healed;
+            if (remainingHealing <= FixedPoint2.Zero)
+                break;
+
+            // Small wounds spend only what they need; later wounds share the remainder,
+            // including any fractional remainder from FixedPoint2 division.
+            var heal = FixedPoint2.Min(wound.Comp.WoundSeverityPoint, remainingHealing / remainingWounds);
+            remainingWounds--;
+            if (heal > FixedPoint2.Zero)
+                healed += -ChangeWoundSeverity(wound, -heal);
         }
+        // Arcane-Edit-End
 
         UpdateWoundableIntegrity(part);
         CheckWoundableSeverityThresholds(part);

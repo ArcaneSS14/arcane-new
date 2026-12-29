@@ -35,7 +35,7 @@ public sealed partial class LungSystem : EntitySystem
 
     private void OnGotUnequipped(Entity<BreathToolComponent> ent, ref GotUnequippedEvent args)
     {
-        _atmos.DisconnectInternals(ent);
+        _atmos.DisconnectInternals(ent, forced: true); // Arcane-Edit: default > forced on unequip
     }
 
     private void OnGotEquipped(Entity<BreathToolComponent> ent, ref GotEquippedEvent args)

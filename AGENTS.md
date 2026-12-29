@@ -129,10 +129,9 @@ Our own changes carry Arcane markers only:
 * one added line: trailing `// Arcane` or `# Arcane`, no `-Start` / `-End`
 * two or more added lines: `// Arcane-Start` / `// Arcane-End`, `# Arcane-Start` / `# Arcane-End`
 * one changed line: trailing `// Arcane-Edit: <old> > <new>` or `# Arcane-Edit: <old> > <new>`; see the [sound-path and C# `///` XML-doc rules](.agents/rules/arcane-edit-markers.md#marker-syntax-as-it-exists)
-* two or more changed lines: `// Arcane-Edit-Start` / `// Arcane-Edit-End`, `# Arcane-Edit-Start` / `# Arcane-Edit-End`
+* two or more changed lines: `// Arcane-Edit-Start` / `// Arcane-Edit-End`, `# Arcane-Edit-Start` / `# Arcane-Edit-End`; keep active code active (see [large edits](.agents/rules/arcane-edit-markers.md#more-than-five-modified-lines))
 * inherited C# `///` XML-doc lines: never append `// Arcane...` or split `///` with `//`; use XML comments under [Marker syntax](.agents/rules/arcane-edit-markers.md#marker-syntax-as-it-exists)
-* over 5 changed lines: keep the active change inside an `Arcane-Edit` block; handle removals under [the marker rule](.agents/rules/arcane-edit-markers.md#more-than-five-modified-lines)
-* removed inherited C# blocks: follow [deletion handling](.agents/rules/arcane-edit-markers.md#deleted-c-blocks)
+* removed or moved inherited C# blocks: follow [deletion handling](.agents/rules/arcane-edit-markers.md#deleted-c-blocks)
 * merge only contiguous Arcane blocks of the same kind into one pair; never bridge unchanged or unrelated content, or merge an `Arcane-Start` block into an `Arcane-Edit-Start` block
 * in inherited files, Arcane imports form one sorted final group under [Added usings](.agents/rules/arcane-edit-markers.md#added-usings); preserve inherited groups
 * never put a bare `-Start` or `-End` on a line instead of a pair
@@ -141,13 +140,13 @@ Never write `Trauma - `, `<Trauma>`, `Goobstation-`, `/* Trauma`, or any other f
 
 Choose ownership before markers using the [placement table](.agents/rules/architecture-and-ownership.md#owner-local-paths). Owner-local paths (including `_Arcane` code, test, migration, and resource directories) take no markers; never wrap any new file whole-file in `Arcane-Start` / `Arcane-End` or copy legacy whole-file wrappers.
 
-Arcane edits to existing inherited files inside `Content.Trauma.*`, `Resources/_Trauma/**`, `*.Trauma.cs`, `Content.Medical.*`, `Resources/_Shitmed/**`, and vanilla root paths (outside `_Arcane`) require an Arcane marker when the file format supports comments. If a valid marker cannot be represented, stop before editing and report the limitation rather than corrupting the file or silently leaving an unmarked change.
+Arcane edits to existing inherited files inside `Content.Trauma.*`, `Resources/_Trauma/**`, `*.Trauma.cs`, `Content.Medical.*`, `Resources/_Shitmed/**`, other fork paths (`Content.Goobstation.*`, `Content.Lavaland.*`, `Content.Factory.*`, `Resources/_Goobstation/**`, `Resources/_Lavaland/**`), and vanilla root paths (outside `_Arcane`) require an Arcane marker when the file format supports comments. If a valid marker cannot be represented, stop before editing and report the limitation rather than corrupting the file or silently leaving an unmarked change.
 
 Editing a Trauma file is allowed and often correct. Keep it cheap to reconcile:
 
 1. append to the end of a list rather than inserting into sorted position
 2. gather contiguous additions in one file into a single block where practical; never bridge unchanged or unrelated content to do so
-3. prefer additive over destructive; achieve removals through a partial or `!Remove`
+3. prefer additive over destructive; for inherited prototypes follow [prototype edit placement](.agents/rules/fork-trajectory-priority.md#prefer-an-owner-resource-path-over-a-base-resource-edit)
 4. do not reformat, reorder, re-alphabetize, or tidy neighbouring lines
 5. keep the hunk contiguous
 6. record changed values using the [marker syntax](.agents/rules/arcane-edit-markers.md#marker-syntax-as-it-exists)
@@ -168,9 +167,9 @@ Do not scan or classify unrelated files.
 
 For changed localization entries, `en-US` is the structural source of truth.
 
-By default, make localization changes in `en-US` only. Add, edit, move, reorder, or remove `ru-RU` entries only when the user explicitly requests Russian localization. Do not create or update Russian counterparts as an automatic consequence of an English structural change.
+By default, make localization changes in `en-US` only, except for the CI-required nonblank `ru-RU` `name` and `description` on new or newly named/described concrete `entity` prototypes (see [content and localization](.agents/rules/content-and-localization.md#english-is-structurally-canonical)). Other `ru-RU` additions, edits, moves, reorders, or removals require an explicit user request.
 
-When Russian localization is explicitly requested, use natural wording and do not use `THE(...)` or equivalent English grammar wrappers. Preserve existing Russian entries during English-only work.
+When Russian localization is in scope, use natural wording and do not use `THE(...)` or equivalent English grammar wrappers. Preserve existing Russian entries during English-only work.
 
 Compare only the affected locale files and directly referenced keys. Do not enumerate the complete locale tree for a local correction.
 

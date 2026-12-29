@@ -896,4 +896,40 @@ public sealed partial class NetworkConfiguratorSystem : SharedNetworkConfigurato
         UpdateListUiState(conf, conf.Comp);
     }
     #endregion
+
+    // Arcane-Start: Refresh configurator saved device keys after cloned devices get new addresses
+    /// <summary>
+    /// Rebuilds saved device entries from the current device network addresses.
+    /// Entries for missing or unconnected devices are dropped.
+    /// </summary>
+    public void RefreshSavedDeviceAddresses(Entity<NetworkConfiguratorComponent> ent)
+    {
+        if (ent.Comp.Devices.Count == 0)
+            return;
+
+        var refreshed = new Dictionary<string, EntityUid>(ent.Comp.Devices.Count);
+        foreach (var device in ent.Comp.Devices.Values)
+        {
+            if (!Exists(device)
+                || !_deviceNetworkQuery.TryGetComponent(device, out var network)
+                || string.IsNullOrEmpty(network.Address))
+            {
+                continue;
+            }
+
+            refreshed.TryAdd(network.Address, device);
+        }
+
+        ent.Comp.Devices = refreshed;
+        UpdateListUiState(ent.Owner, ent.Comp);
+    }
+
+    /// <summary>
+    /// Returns a snapshot of the devices saved in the configurator, keyed by their current addresses.
+    /// </summary>
+    public IReadOnlyDictionary<string, EntityUid> GetSavedDevices(Entity<NetworkConfiguratorComponent> ent)
+    {
+        return new Dictionary<string, EntityUid>(ent.Comp.Devices);
+    }
+    // Arcane-End
 }

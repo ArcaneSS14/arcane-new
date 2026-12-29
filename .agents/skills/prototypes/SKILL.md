@@ -16,7 +16,7 @@ Verify repository identity and edit-marker boundaries before inherited edits.
 ## Правила и границы
 
 Verify type, ID, parent, component fields, typed IDs and every locale, sprite, sound, dataset and map reference. Prototype fields are configuration; runtime state belongs to systems/components.
-Add English display text; change Russian only when explicitly requested.
+Add English display text, plus CI-required nonblank `ru-RU` `name`/`description` for new or newly named/described concrete `entity` prototypes per `.agents/rules/content-and-localization.md`; change other Russian entries only when explicitly requested.
 
 ### Source ledger
 
@@ -37,7 +37,7 @@ Use inheritance for shared defaults, composition for reusable component sets, an
 
 ## Антипаттерны
 
-Do not copy large YAML blocks, duplicate IDs, leave stale references, or use prototype IDs as visible fallback text.
+Do not copy large YAML blocks, duplicate IDs (including new partial prototype overrides), leave stale references, or use prototype IDs as visible fallback text.
 
 ## Проверка
 

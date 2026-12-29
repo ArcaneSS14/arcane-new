@@ -36,7 +36,7 @@
   - /Audio/_Arcane/Voice/Resomi/resomi_chirp5.ogg
 
 - type: soundCollection
-  id: Trill
+  id: ResomiTrill # Arcane: Trill > ResomiTrill
   files:
   - /Audio/_Arcane/Voice/Resomi/trill.ogg
 
@@ -88,7 +88,7 @@
     Weh:
       collection: Weh
     Trill:
-      collection: Trill
+      collection: ResomiTrill # Arcane: Trill > ResomiTrill
     Warble:
       collection: Warble
     Wurble:
@@ -140,7 +140,7 @@
     Weh:
       collection: Weh
     Trill:
-      collection: Trill
+      collection: ResomiTrill # Arcane: Trill > ResomiTrill
     Warble:
       collection: Warble
     Wurble:

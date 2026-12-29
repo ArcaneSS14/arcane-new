@@ -15,7 +15,7 @@ Find the owner from existing owner paths and nearby assets, never a namespace or
 ## Правила и границы
 
 Check case-sensitive paths, RSI metadata/states, audio format/resources, source provenance and attribution. Keep player-visible companions localized as requested.
-Check RSI dimensions, states and frame data; check audio collections, format and volume. Add English player-visible text; change ru-RU only when requested. Apply owner-local/inherited edit-marker rules.
+Check RSI dimensions, states and frame data; check audio collections, format and volume. Follow `.agents/rules/content-and-localization.md` for player-visible text (`en-US` plus CI-required concrete-entity `ru-RU`; other `ru-RU` only on request). Apply owner-local/inherited edit-marker rules.
 
 ### Source ledger
 

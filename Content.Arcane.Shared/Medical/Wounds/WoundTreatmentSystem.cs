@@ -18,8 +18,31 @@ public sealed partial class WoundTreatmentSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<WoundableComponent, MedicalHealingEvent>(OnHealing);
+        SubscribeLocalEvent<WoundableComponent, GetGroupedHealingDamageEvent>(OnGetGroupedHealingDamage);
         SubscribeLocalEvent<WoundableComponent, CheckRepairableWoundsEvent>(OnCheckRepairable);
         SubscribeLocalEvent<WoundableComponent, RepairWoundBleedingEvent>(OnRepairBleeding);
+    }
+
+    private void OnGetGroupedHealingDamage(Entity<WoundableComponent> part, ref GetGroupedHealingDamageEvent args)
+    {
+        if (!part.Comp.AllowWounds || part.Comp.Wounds is not { ContainedEntities.Count: > 0 } container)
+            return;
+
+        var wounds = new DamageSpecifier();
+        foreach (var uid in container.ContainedEntities)
+        {
+            var wound = Comp<WoundComponent>(uid);
+            var type = wound.DamageType;
+            if (wound.IsScar || wound.WoundSeverityPoint <= 0 || !args.Group.DamageTypes.Contains(type)
+                || !_wounds.CanHealWound((uid, wound)))
+                continue;
+
+            wounds.DamageDict[type] = wounds.DamageDict.GetValueOrDefault(type) + wound.WoundSeverityPoint;
+        }
+
+        // A typed heal treats the raw damage and the wounds together, not as two separate costs.
+        foreach (var (type, severity) in wounds.DamageDict)
+            args.Damage.DamageDict[type] = FixedPoint2.Max(args.Damage.DamageDict.GetValueOrDefault(type), severity);
     }
 
     private void OnCheckRepairable(Entity<WoundableComponent> part, ref CheckRepairableWoundsEvent args)

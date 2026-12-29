@@ -196,7 +196,7 @@
 - type: Tag
   id: ShadowkinEmotes
 
-- type: Tag 
+- type: Tag
   id: CigStorage
 
 - type: Tag
@@ -247,6 +247,9 @@
 
 - type: Tag
   id: ArcanePitbikeTrim
+
+- type: Tag
+  id: TajaranEmotes
 
 - type: Tag
   id: FoodTinMRE

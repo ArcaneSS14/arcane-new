@@ -102,19 +102,9 @@ DoWork();
 
 Do not nest more than two levels of control flow. Extract a method instead of adding a brace level.
 
-### Use `field` for trivial accessors
+### Use `field` only when a backing accessor actually needs it
 
-```csharp
-// Acceptable in new code when it removes a pure pass-through
-private int _count;
-public int Count
-{
-    get => field;
-    set => field = value;
-}
-```
-
-Prefer this only where the accessor is trivial. A setter with real logic still needs a backing field, and repository convention is still explicit backing fields, so match the file you are editing. Never introduce a member named `field`; see the diagnostics note in `.agents/skills/csharp-style/SKILL.md`.
+In C# 14, the contextual keyword `field` removes a separate `_backing` declaration when an accessor (such as an `init` guard or `[ViewVariables]` setter) must reference its backing storage. Do not also declare an unused `_field`, do not replace an ordinary auto-property with `get => field; set => field = value;`, and do not add mutation logic to ordinary component setters (see [Property setters](#property-setters)). Match surrounding explicit backing fields when editing existing files, and never introduce a member named `field`; see `.agents/skills/csharp-style/SKILL.md`.
 
 ### Use `extension` blocks only where they add something
 
@@ -162,7 +152,7 @@ GenderLabel.Text = gender.ToString();
 
 ## Property setters
 
-A property setter must assign the given `value` literally. Validation or clamping belongs in a system method, with `[Friend]` on the component restricting mutation to that owner.
+A property setter must assign the given `value` literally. Validation or clamping belongs in a system method, with `[Access]` on the component restricting mutation to that owner.
 
 ```csharp
 // Forbidden
@@ -181,4 +171,4 @@ Treat these as API. Before renaming or reshaping any of them, find every consume
 
 serialized field names, prototype IDs, component and system type names, event names, network message fields, database columns, CVars, and locale keys.
 
-Renum in the repository rather than to upstream. A same-named conflicting type is a different problem; do not resolve it by renaming.
+Rename only owned surfaces within this repository rather than renaming inherited upstream symbols. A same-named conflicting type is a different problem; do not resolve it by renaming.

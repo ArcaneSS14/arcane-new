@@ -215,13 +215,26 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             return;
         }
 
+        ent.Comp.UserId = GenerateUserId();
+    }
+
+    /// <summary>
+    /// Assigns a fresh messenger user ID to a cloned ID card so it does not share the original card's identity.
+    /// </summary>
+    public void AssignFreshId(Entity<PdaMessengerIdComponent> ent)
+    {
+        ent.Comp.UserId = GenerateUserId();
+    }
+
+    private string GenerateUserId()
+    {
         string userId;
         do
         {
             userId = $"{_random.Next(0x10000):X4}-{_random.Next(0x10000):X4}";
         } while (!_usedIds.Add(userId));
 
-        ent.Comp.UserId = userId;
+        return userId;
     }
 
     private void OnIdInserted(Entity<PdaMessengerIdComponent> ent, ref EntGotInsertedIntoContainerMessage args)

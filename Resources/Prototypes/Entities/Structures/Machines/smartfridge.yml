@@ -16,19 +16,24 @@
     sprite: Structures/Machines/smartfridge.rsi
     snapCardinals: true
     layers:
-    - state: "off"
+    # Arcane-Edit-Start
     - state: smartfridge
+    - state: smartfridge-chem-0
+      map: ["enum.StorageFillLayers.Fill"]
+    - state: smartfridge_door
+    - state: smartfridge_powered
       visible: false
-      map: ["powered-base"]
-    - state: smartfridge_open
-      visible: false
-      map: ["powered-open"]
       shader: unshaded
-    - state: smartfridge_door # This state should be toggled off while somebody is accessing the UI. Until that's implemented, we'll just always draw it on top of the "open" sprite.
-      visible: false
-      map: ["powered-closed"]
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+    # Arcane-Edit-End
     - state: panel
+      visible: false # Arcane
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
+  # Arcane-Start
+  - type: StorageFillVisualizer
+    maxFillLevels: 3
+    fillBaseName: smartfridge-chem
+  # Arcane-End
   - type: PointLight
     radius: 1.5
     energy: 1.6
@@ -51,6 +56,7 @@
   - type: ApcPowerReceiver
     powerLoad: 200
   - type: SmartFridge
+    fillItemsPerLevel: 10 # Arcane
     whitelist:
       components:
       - Edible
@@ -121,15 +127,11 @@
   - type: GenericVisualizer
     visuals:
       enum.PowerDeviceVisuals.Powered:
-        powered-base:
+        # Arcane-Edit-Start
+        enum.PowerDeviceVisualLayers.Powered:
           True: { visible: true }
           False: { visible: false }
-        powered-open:
-          True: { visible: true }
-          False: { visible: false }
-        powered-closed:
-          True: { visible: true }
-          False: { visible: false }
+        # Arcane-Edit-End
   - type: AmbientMusicMarkerMedical
 
 - type: entity

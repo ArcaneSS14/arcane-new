@@ -1,0 +1,25 @@
+- type: entity
+  parent: ClothingModsuitChestplateSecurity
+  id: ClothingModsuitChestplateBrigMed
+  name: brigmedic modsuit chestplate
+  description: A reinforced modular chestplate for field medical work.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/OuterClothing/Modsuits/brigmed.rsi
+  - type: ClothingSpeedModifier
+    walkModifier: 0.8
+    sprintModifier: 0.8
+  - type: Armor
+    traumaDeductions:
+      Dismemberment: 0.3
+      OrganDamage: 0.3
+      BoneDamage: 0.3
+    modifiers:
+      coefficients:
+        Blunt: 0.6
+        Slash: 0.6
+        Piercing: 0.6
+        Ballistic: 0.6
+        Heat: 0.6
+        Radiation: 0.6

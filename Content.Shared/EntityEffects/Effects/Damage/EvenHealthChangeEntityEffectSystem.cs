@@ -35,7 +35,7 @@ public sealed partial class EvenHealthChangeEntityEffectSystem : EntityEffectSys
                 if (healing >= 0)
                     continue; // efficiency multiplier was 0? skip
             }
-            _damageable.HealEvenly(entity.AsNullable(), healing, group);
+            _damageable.HealEvenly(entity.AsNullable(), healing, group, includeWounds: true); // Arcane-Edit: Include treatable wounds
             // </Trauma>
         }
     }

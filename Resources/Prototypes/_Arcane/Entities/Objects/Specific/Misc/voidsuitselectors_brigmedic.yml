@@ -1,0 +1,13 @@
+- type: entity
+  id: UndeterminedVoidsuitBrigMed
+  name: brigmedic hardsuit selector
+  description: A small remote that grants a hardsuit or modular hardsuit.
+  parent: [BaseItem, BaseSetSelector, BaseSecurityContraband]
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Objects/Devices/unique_teleporters.rsi
+    state: standard
+  - type: SetSelector
+    possibleSets:
+    - VoidsuitSelectorBrigMedVoidsuit
+    - VoidsuitSelectorBrigMedHardsuit

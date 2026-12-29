@@ -136,6 +136,11 @@
     sprite: Clothing/Shoes/Boots/magboots-ert.rsi
   - type: Clothing
     sprite: Clothing/Shoes/Boots/magboots-ert.rsi
+  # Arcane-Start
+  - type: ClothingSpeedModifier
+    walkModifier: 1
+    sprintModifier: 1
+  # Arcane-End
 
 - type: entity
   parent: BaseToggleAction

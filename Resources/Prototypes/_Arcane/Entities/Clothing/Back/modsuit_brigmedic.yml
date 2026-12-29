@@ -1,0 +1,26 @@
+- type: entity
+  parent: [ClothingModsuitStandard, BaseSecurityContraband]
+  id: ClothingModsuitBrigMed
+  name: brigmedic modsuit control unit
+  description: A modular hardsuit control module unit for treating wounded officers in the field.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Back/Modsuits/brigmed.rsi
+    layers:
+    - state: control
+    - state: control-sealed
+      visible: false
+      shader: unshaded
+      map: [ "sealed" ]
+  - type: MultiToggleableClothing
+    clothingPrototypes:
+      head: ClothingModsuitHelmetBrigMed
+      gloves: ClothingModsuitGauntletsBrigMed
+      outerClothing: ClothingModsuitChestplateBrigMed
+      shoes: ClothingModsuitBootsBrigMed
+  - type: Construction
+    node: security
+
+- type: entity
+  parent: [ClothingModsuitBrigMed, BaseModsuitBattery]
+  id: ClothingModsuitBrigMedPowerCell
