@@ -26,9 +26,9 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
     // Arcane-End
     private readonly HashSet<EntityUid> _silosToAdd = new();
     private readonly HashSet<EntityUid> _silosToRemove = new();
-    // Arcane-Start: silo overrides granted per player, so only those are released when the UI closes.
+    // Arcane-Start: silo overrides granted per player, so only those are released when the UI closes; the session
+    // behind each grant, so overrides can be released even after the actor is gone.
     private readonly Dictionary<NetUserId, HashSet<EntityUid>> _grantedSilos = new();
-    // Arcane-Start: the session behind each grant, so overrides can be released even after the actor is gone.
     private readonly Dictionary<NetUserId, ICommonSession> _grantedSessions = new();
     private readonly HashSet<NetUserId> _staleSessions = new();
     // Arcane-End
@@ -71,7 +71,8 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
         }
         // Arcane-End
 
-        _userInterface.SetUiState(ent.Owner, OreSiloUiKey.Key, new OreSiloBuiState(_clientInformation));
+        // Arcane-Edit: pass a copy, since the shared set is cleared and refilled for the next silo of the pool.
+        _userInterface.SetUiState(ent.Owner, OreSiloUiKey.Key, new OreSiloBuiState(new HashSet<(NetEntity, string, string)>(_clientInformation)));
     }
 
     // Arcane-Start: builds one list entry; a device already in the list (linked to this silo) is not added twice.
@@ -156,6 +157,8 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
                     _silosToRemove.Add(silo);
             }
 
+            // Arcane-End
+
             // Arcane-Start: an open silo UI makes every silo of its pool on the player's grid visible, at any distance,
             // because the pooled total is computed on the client from all of them. The active pools come from the
             // player's own open UIs (GetActorUis), so the cost does not depend on distance or grid size.
@@ -180,6 +183,8 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
                         _silosToAdd.Add(siloUid);
                 }
             }
+            // Arcane-End
+
             // Arcane-Start: release what was granted but is no longer needed (UI closed and out of preload range).
             foreach (var silo in granted)
             {
@@ -211,6 +216,7 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
 
         // Players whose actor is gone (disconnect, or a grid-less body) lose their grants via the engine, not only
         // from our dictionary, so PVS stops sending the silos to them.
+        // Arcane-Start: stale sessions are released via the engine, not just dropped from our dictionary.
         _staleSessions.Clear();
         foreach (var userId in _grantedSilos.Keys)
         {

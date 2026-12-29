@@ -158,6 +158,7 @@ public sealed partial class LatheMenu : FancyWindow
 
         // Arcane-Start: use the server-computed pool total, not the silos this client happens to have received.
         var materials = PooledMaterials;
+        // Arcane-End
 
         int idx = 0;
         foreach (var recipe in sortedRecipesToShow)
