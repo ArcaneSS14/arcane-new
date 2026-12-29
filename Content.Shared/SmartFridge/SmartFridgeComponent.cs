@@ -80,6 +80,12 @@ public sealed partial class SmartFridgeComponent : Component
 
     [DataField, AutoNetworkedField]
     public int Capacity = 50;
+
+    /// <summary>
+    /// Number of stored entities represented by one fill sprite level.
+    /// </summary>
+    [DataField]
+    public int FillItemsPerLevel = 10;
     // Arcane-End
 }
 
