@@ -31,6 +31,36 @@ public sealed partial class GunUseRestrictionSystem : EntitySystem
         SubscribeLocalEvent<MutatableComponent, ShotAttemptedEvent>(OnMutatableShotAttempt);
     }
 
+    /// <summary>
+    /// Registers a dynamic actor rule without replacing a prototype rule or another source's rule.
+    /// Use a unique source-owned ID. Treat the rule as immutable after registering it.
+    /// </summary>
+    public bool TryAddRule(EntityUid actor, string ruleId, GunUseRestrictionRule rule)
+    {
+        if (string.IsNullOrWhiteSpace(ruleId) || TerminatingOrDeleted(actor))
+            return false;
+
+        var component = EnsureComp<GunUseRestrictionComponent>(actor);
+        if (!component.Rules.TryAdd(ruleId, rule))
+            return false;
+
+        Dirty(actor, component);
+        return true;
+    }
+
+    /// <summary>
+    /// Removes only the caller's named actor rule, retaining the component and other sources.
+    /// </summary>
+    public bool RemoveRule(EntityUid actor, string ruleId)
+    {
+        if (TerminatingOrDeleted(actor) || !TryComp<GunUseRestrictionComponent>(actor, out var component) ||
+            !component.Rules.Remove(ruleId))
+            return false;
+
+        Dirty(actor, component);
+        return true;
+    }
+
     private void OnSourceShotAttempt(Entity<GunUseRestrictionComponent> ent, ref ShotAttemptedEvent args)
     {
         if (args.Cancelled)
@@ -43,8 +73,7 @@ public sealed partial class GunUseRestrictionSystem : EntitySystem
         }
 
         // The rule may belong to a relayed active mutation entity rather than the actor itself.
-        if (_mutation.GetMutationTarget(ent.Owner) == args.User &&
-            _mutation.GetMutatable(args.User) is { } target && target.Comp.Mutations.ContainsValue(ent.Owner))
+        if (_mutation.IsActiveMutationSource(args.User, ent.Owner))
             ApplyRules(ent.Comp.Rules, ref args);
     }
 
@@ -59,8 +88,10 @@ public sealed partial class GunUseRestrictionSystem : EntitySystem
 
         // The active mutation IDs are networked even if their source entities have not replicated yet.
         // Static prototype rules allow prediction during that interval; the server always checks the live source.
-        foreach (var (id, source) in ent.Comp.Mutations)
+        var mutations = _mutation.GetActiveMutationEnumerator(ent);
+        while (mutations.MoveNext())
         {
+            var (id, source) = mutations.Current;
             if (_mutation.GetMutationTarget(source) == ent.Owner && _sourceQuery.HasComp(source))
                 continue;
 
@@ -116,7 +147,7 @@ public sealed partial class GunUseRestrictionSystem : EntitySystem
         // Unknown station/alert never permits bypassing on the authoritative server. A client with incomplete
         // replication must not prevent the server from receiving a potentially permitted attempt.
         // Resolve the actual grid, not a possibly stale StationTracker on the shooter.
-        if (!TryComp<TransformComponent>(shooter, out var xform) || xform.GridUid is not { } grid ||
+        if (!EntityManager.TransformQuery.TryComp(shooter, out var xform) || xform.GridUid is not { } grid ||
             TerminatingOrDeleted(grid) || _station.GetOwningStation(grid) is not { } station ||
             !_alerts.TryGetLevel(station, out var level))
             return _net.IsServer;

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using Content.Goobstation.Common.Magic; // Arcane
 using Content.Goobstation.Common.Religion;
 using Content.Goobstation.Shared.Devil;
 using Content.Goobstation.Shared.Religion;
@@ -16,6 +15,7 @@ using Content.Shared.Stunnable;
 using Content.Shared.Suicide;
 using Robust.Shared.Containers;
 using Robust.Shared.Timing;
+using Content.Goobstation.Common.Magic; // Arcane
 
 namespace Content.Goobstation.Shared.Possession;
 

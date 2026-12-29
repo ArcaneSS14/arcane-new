@@ -369,6 +369,21 @@ public sealed partial class MutationSystem : CommonMutationSystem
     public EntityUid? GetMutationTarget(EntityUid uid)
         => _query.CompOrNull(uid)?.Target;
 
+    // Arcane-Start
+    /// <summary>
+    /// Whether a source belongs to the target's active mutations and still points at that target.
+    /// </summary>
+    public bool IsActiveMutationSource(EntityUid target, EntityUid source)
+        => _query.TryComp(source, out var mutation) && mutation.Target == target &&
+            _mutatableQuery.TryComp(target, out var mutatable) && mutatable.Mutations.ContainsValue(source);
+
+    /// <summary>
+    /// Enumerates active mutation IDs and source entities without exposing the mutable dictionary.
+    /// </summary>
+    public Dictionary<EntProtoId<MutationComponent>, EntityUid>.Enumerator GetActiveMutationEnumerator(Entity<MutatableComponent> ent)
+        => ent.Comp.Mutations.GetEnumerator();
+    // Arcane-End
+
     /// <summary>
     /// Tries to add a mutation to an entity, returning true if it succeeded.
     /// Instability increases if the mutation <see cref="IsForeign"/>.

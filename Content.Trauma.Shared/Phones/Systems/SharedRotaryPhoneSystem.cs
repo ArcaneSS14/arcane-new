@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using Content.Shared.Buckle.Components; // Arcane
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Destructible;
 using Content.Shared.DeviceLinking;
@@ -20,11 +19,14 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Physics;
-using Robust.Shared.Physics.Components; // Arcane
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
-using Robust.Shared.Timing; // Arcane
+// Arcane-Start
+using Content.Shared.Buckle.Components;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Timing;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Phones.Systems;
 

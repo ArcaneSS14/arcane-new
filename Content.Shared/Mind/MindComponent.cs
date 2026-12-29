@@ -1,12 +1,12 @@
-// Arcane-Start
-using Content.Shared.Humanoid.Prototypes;
-using Content.Shared.Preferences.Loadouts;
-// Arcane-End
 using Content.Shared.Mind.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.GameStates;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
+// Arcane-Start
+using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Preferences.Loadouts;
+// Arcane-End
 
 namespace Content.Shared.Mind;
 

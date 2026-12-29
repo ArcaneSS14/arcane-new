@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.Bible.Components;
-using Content.Shared.GameTicking.Components; // Arcane
 using Content.Shared.Interaction;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
@@ -10,7 +9,10 @@ using Content.Shared.Roles;
 using Content.Shared.Timing.Systems;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
-using Robust.Shared.Player; // Arcane
+// Arcane-Start
+using Content.Shared.GameTicking.Components;
+using Robust.Shared.Player;
+// Arcane-End
 
 namespace Content.Trauma.Shared.BloodCult.Constructs.SoulShard;
 

@@ -72,14 +72,16 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(tags.HasTag(secDisabler, WideTriggerGuard), Is.False);
             Assert.That(tags.HasTag(practiceDisabler, WideTriggerGuard), Is.False);
 
-            var actorRestriction = SEntMan.AddComponent<GunUseRestrictionComponent>(actor);
-            actorRestriction.Rules.Add("officer", new GunUseRestrictionRule
+            var restrictions = SEntMan.System<GunUseRestrictionSystem>();
+            Assert.That(restrictions.TryAddRule(actor, "officer", new GunUseRestrictionRule
             {
                 Whitelist = new EntityWhitelist { Tags = [Sidearm] },
                 Blacklist = new EntityWhitelist { Tags = [WideTriggerGuard] },
                 BypassAlertWhitelist = ["Amber", "Red"],
                 BypassAlertBlacklist = ["Red"],
-            });
+            }), Is.True);
+            Assert.That(restrictions.TryAddRule(actor, "officer", new GunUseRestrictionRule()), Is.False);
+            var actorRestriction = SComp<GunUseRestrictionComponent>(actor);
 
             // Unknown station on the server keeps the rule active.
             Assert.That(IsBlocked(actor, pistol), Is.False);
@@ -97,6 +99,8 @@ public sealed class GunUseRestrictionTest : GameTest
             var mutations = SEntMan.System<MutationSystem>();
             var rateBefore = GetRate(actor, actor);
             var heldRateBefore = GetRate(actor, pistol);
+            var grabRateBefore = GetRate(actor, actor, MeleeAttackRateContext.Grab);
+            var disarmRateBefore = GetRate(actor, actor, MeleeAttackRateContext.Disarm);
             var bonusBefore = GetMeleeBonus(actor, map.GridCoords);
             Assert.That(mutations.AddMutation(actor, Hulk), Is.True);
             Assert.That(IsBlocked(actor, pistol), Is.True);
@@ -109,6 +113,8 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(SComp<ColdTemperatureModifierComponent>(actor).DamageMultiplier, Is.EqualTo(2f));
             Assert.That(GetRate(actor, actor), Is.EqualTo(rateBefore * 0.8f).Within(0.00001f));
             Assert.That(GetRate(actor, pistol), Is.EqualTo(heldRateBefore).Within(0.00001f));
+            Assert.That(GetRate(actor, actor, MeleeAttackRateContext.Grab), Is.EqualTo(grabRateBefore).Within(0.00001f));
+            Assert.That(GetRate(actor, actor, MeleeAttackRateContext.Disarm), Is.EqualTo(disarmRateBefore).Within(0.00001f));
             var bonusAfter = GetMeleeBonus(actor, map.GridCoords);
             Assert.That(bonusAfter.DamageDict.GetValueOrDefault(Blunt).Double(),
                 Is.EqualTo(bonusBefore.DamageDict.GetValueOrDefault(Blunt).Double() + 15));
@@ -128,6 +134,24 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(melee.AttemptDisarmAttack(target, target, SComp<MeleeWeaponComponent>(target), actor), Is.True);
             Assert.That(SEntMan.HasComponent<ThrownItemComponent>(actor), Is.False);
             combat.SetInCombatMode(target, false);
+
+            // A gun in the inactive hand does not incur the hand-selection cooldown.
+            // Test the actual firing path without bypassing the gun restriction or changing its rules.
+            var shooterHands = SEntMan.System<SharedHandsSystem>();
+            var activeHand = shooterHands.GetActiveHand(actor);
+            var inactiveHand = shooterHands.EnumerateHands(actor).First(id => id != activeHand);
+            var shooting = SEntMan.System<SharedGunSystem>();
+            var destination = map.GridCoords.Offset(new Vector2(4, 4));
+            Assert.That(shooterHands.TryPickup(actor, pistol, inactiveHand, checkActionBlocker: false), Is.True);
+            var actualPistol = (pistol, SComp<GunComponent>(pistol));
+            Assert.That(actualPistol.Item2.NextFire, Is.LessThanOrEqualTo(Server.Timing.CurTime));
+            Assert.That(shooting.AttemptShoot(actor, actualPistol, destination), Is.False);
+            Assert.That(shooterHands.TryDrop(actor, pistol, checkActionBlocker: false), Is.True);
+            Assert.That(shooterHands.TryPickup(actor, disabler, inactiveHand, checkActionBlocker: false), Is.True);
+            var actualDisabler = (disabler, SComp<GunComponent>(disabler));
+            Assert.That(actualDisabler.Item2.NextFire, Is.LessThanOrEqualTo(Server.Timing.CurTime));
+            Assert.That(shooting.AttemptShoot(actor, actualDisabler, destination), Is.True);
+            Assert.That(shooterHands.TryDrop(actor, disabler, checkActionBlocker: false), Is.True);
 
             var selfUncuff = new ModifyUncuffDurationEvent(actor, actor, 15f);
             SEntMan.EventBus.RaiseLocalEvent(actor, ref selfUncuff);
@@ -173,7 +197,7 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(IsBlocked(actor, disabler), Is.True, "An alert bypass blacklist also vetoes the bypass whitelist.");
             Assert.That(mutations.RemoveMutation(actor, Hulk), Is.True);
             Assert.That(SEntMan.GetComponent<GunUseRestrictionComponent>(actor), Is.SameAs(actorRestriction));
-            Assert.That(actorRestriction.Rules.Keys, Is.EquivalentTo(new[] { "officer" }));
+            Assert.That(restrictions.TryAddRule(actor, "officer", new GunUseRestrictionRule()), Is.False);
             Assert.That(IsBlocked(actor, pistol), Is.False);
             Assert.That(IsBlocked(actor, disabler), Is.True);
             Assert.That(SEntMan.HasComponent<ColdTemperatureModifierComponent>(actor), Is.False);
@@ -212,10 +236,10 @@ public sealed class GunUseRestrictionTest : GameTest
             SEntMan.EventBus.RaiseLocalEvent(actor, ref preCancelled);
             Assert.That(preCancelled.Cancelled, Is.True);
 
-            actorRestriction.Rules.Add("unrelated", new GunUseRestrictionRule
+            Assert.That(restrictions.TryAddRule(actor, "unrelated", new GunUseRestrictionRule
             {
                 Blacklist = new EntityWhitelist { Tags = [WideTriggerGuard] },
-            });
+            }), Is.True);
             Assert.That(IsBlocked(actor, disabler), Is.True);
             Assert.That(mutations.AddMutation(actor, Hulk), Is.True);
             Assert.That(IsBlocked(actor, pistol), Is.True);
@@ -227,7 +251,8 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(mutations.HasMutation(actor, Hulk), Is.False);
             Assert.That(mutations.AddMutation(actor, Hulk), Is.False);
             Assert.That(SEntMan.GetComponent<GunUseRestrictionComponent>(actor), Is.SameAs(actorRestriction));
-            Assert.That(actorRestriction.Rules.Keys, Is.EquivalentTo(new[] { "officer", "unrelated" }));
+            Assert.That(restrictions.TryAddRule(actor, "officer", new GunUseRestrictionRule()), Is.False);
+            Assert.That(restrictions.TryAddRule(actor, "unrelated", new GunUseRestrictionRule()), Is.False);
 
             mob.ChangeMobState(actor, MobState.Alive);
             Assert.That(IsBlocked(actor, pistol), Is.False);
@@ -240,7 +265,8 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(IsBlocked(actor, pistol), Is.False);
             Assert.That(IsBlocked(actor, disabler), Is.True);
 
-            actorRestriction.Rules.Remove("unrelated");
+            Assert.That(restrictions.RemoveRule(actor, "unrelated"), Is.True);
+            Assert.That(restrictions.RemoveRule(actor, "unrelated"), Is.False);
             Assert.That(mutations.AddMutation(actor, Ork), Is.True);
             Assert.That(IsBlocked(actor, pistol), Is.False, "Ork must not inherit the Hulk gun restriction.");
             Assert.That(SComp<HulkComponent>(actor).FlatFistDamage, Is.Zero);
@@ -261,11 +287,11 @@ public sealed class GunUseRestrictionTest : GameTest
 
             // A healthy polymorph transfer reattaches the actual gene source, not a second actor component.
             mob.ChangeMobState(target, MobState.Alive);
-            var targetRestriction = SEntMan.AddComponent<GunUseRestrictionComponent>(target);
-            targetRestriction.Rules.Add("independent", new GunUseRestrictionRule
+            Assert.That(restrictions.TryAddRule(target, "independent", new GunUseRestrictionRule
             {
                 Blacklist = new EntityWhitelist { Tags = [WideTriggerGuard] },
-            });
+            }), Is.True);
+            var targetRestriction = SComp<GunUseRestrictionComponent>(target);
             Assert.That(mutations.AddMutation(actor, Hulk), Is.True);
             mutations.TransferMutations(mutations.GetMutatable(actor)!.Value, mutations.GetMutatable(target)!.Value);
             Assert.That(mutations.HasMutation(actor, Hulk), Is.False);
@@ -277,6 +303,9 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(SEntMan.GetComponent<GunUseRestrictionComponent>(target), Is.SameAs(targetRestriction));
             Assert.That(IsBlocked(target, pistol), Is.False);
             Assert.That(IsBlocked(target, disabler), Is.True);
+            Assert.That(restrictions.RemoveRule(target, "independent"), Is.True);
+            Assert.That(SEntMan.GetComponent<GunUseRestrictionComponent>(target), Is.SameAs(targetRestriction));
+            Assert.That(IsBlocked(target, disabler), Is.False);
 
             var subject = SSpawnAtPosition("MobHuman", map.GridCoords);
             var temperature = SEntMan.System<TemperatureSystem>();
@@ -413,10 +442,10 @@ public sealed class GunUseRestrictionTest : GameTest
         return hit.BonusDamage;
     }
 
-    private float GetRate(EntityUid actor, EntityUid weapon)
+    private float GetRate(EntityUid actor, EntityUid weapon, MeleeAttackRateContext context = MeleeAttackRateContext.Strike)
     {
         // An arbitrary base rate of 2 highlights that the Hulk rule is multiplicative, not a fixed attack rate.
-        var rate = new GetMeleeAttackRateEvent(weapon, 2f, 1f, actor);
+        var rate = new GetMeleeAttackRateEvent(weapon, 2f, 1f, actor, context);
         SEntMan.EventBus.RaiseLocalEvent(weapon, ref rate);
         if (actor != weapon)
             SEntMan.EventBus.RaiseLocalEvent(actor, ref rate);

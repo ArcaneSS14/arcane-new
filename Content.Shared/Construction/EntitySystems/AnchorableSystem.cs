@@ -51,13 +51,14 @@ public sealed partial class AnchorableSystem : EntitySystem
         SubscribeLocalEvent<AnchorableComponent, ExaminedEvent>(OnAnchoredExamine);
         SubscribeLocalEvent<AnchorableComponent, ComponentStartup>(OnAnchorStartup);
         SubscribeLocalEvent<AnchorableComponent, AnchorStateChangedEvent>(OnAnchorStateChange);
+        SubscribeLocalEvent<AnchorableComponent, EntParentChangedMessage>(OnPreviewParentChanged); // Arcane
 
         SubscribeLocalEvent<AnchorOnlyOnStationComponent, AnchorAttemptEvent>(OnAnchorOnStation);
     }
 
     private void OnAnchorStartup(EntityUid uid, AnchorableComponent comp, ComponentStartup args)
     {
-        _appearance.SetData(uid, AnchorVisuals.Anchored, Transform(uid).Anchored);
+        SetAnchorAppearance(uid, Transform(uid).Anchored); // Arcane-Edit: SetData > SetAnchorAppearance
     }
 
     private void OnAnchorOnStation(Entity<AnchorOnlyOnStationComponent> ent, ref AnchorAttemptEvent args)
@@ -71,8 +72,34 @@ public sealed partial class AnchorableSystem : EntitySystem
 
     private void OnAnchorStateChange(EntityUid uid, AnchorableComponent comp, AnchorStateChangedEvent args)
     {
-        _appearance.SetData(uid, AnchorVisuals.Anchored, args.Anchored);
+        SetAnchorAppearance(uid, args.Anchored); // Arcane-Edit: SetData > SetAnchorAppearance
     }
+
+    // Arcane-Start
+    private void OnPreviewParentChanged(Entity<AnchorableComponent> ent, ref EntParentChangedMessage args)
+    {
+        if (!ent.Comp.ShowAnchoredInPreview || !IsClientSide(ent.Owner))
+            return;
+
+        SetAnchorAppearance(ent.Owner, args.Transform.Anchored);
+    }
+
+    /// <summary>
+    /// Update the visual anchor state without changing the entity's actual transform.
+    /// Parentless, client-only nullspace previews may display the assembled sprite when configured.
+    /// </summary>
+    public void SetAnchorAppearance(EntityUid uid, bool anchored, AppearanceComponent? appearance = null)
+    {
+        if (!anchored && IsClientSide(uid) && TryComp<AnchorableComponent>(uid, out var anchorable) &&
+            anchorable.ShowAnchoredInPreview)
+        {
+            var transform = Transform(uid);
+            anchored = transform.MapID == MapId.Nullspace && !transform.ParentUid.IsValid();
+        }
+
+        _appearance.SetData(uid, AnchorVisuals.Anchored, anchored, appearance);
+    }
+    // Arcane-End
 
     /// <summary>
     ///     Tries to unanchor the entity.

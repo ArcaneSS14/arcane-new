@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Arcane.Common.Construction.Prototypes; // Arcane
+
 namespace Content.Trauma.Shared.Power;
 
 /// <summary>
@@ -23,6 +25,12 @@ public sealed partial class ApcBatteryChargerComponent : Component
     /// </summary>
     [DataField]
     public float? BaseDrawRate;
+
+    /// <summary>
+    /// Machine part that upgrades the draw rate. Null disables machine-part upgrades.
+    /// </summary>
+    [DataField]
+    public ProtoId<MachinePartPrototype>? ChargePart;
     // Arcane-End
 
     /// <summary>

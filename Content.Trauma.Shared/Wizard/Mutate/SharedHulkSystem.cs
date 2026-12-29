@@ -82,7 +82,7 @@ public abstract partial class SharedHulkSystem : EntitySystem
     // Arcane-Start
     private void OnGetMeleeAttackRate(Entity<HulkComponent> ent, ref GetMeleeAttackRateEvent args)
     {
-        if (args.Weapon == args.User)
+        if (args.Weapon == args.User && args.Context == MeleeAttackRateContext.Strike)
             args.Multipliers *= ent.Comp.FistAttackRateMultiplier;
     }
 

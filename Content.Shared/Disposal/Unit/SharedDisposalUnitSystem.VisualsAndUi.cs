@@ -6,6 +6,8 @@ namespace Content.Shared.Disposal.Unit;
 
 public abstract partial class SharedDisposalUnitSystem
 {
+    [Dependency] private AnchorableSystem _anchorable = default!; // Arcane
+
     private void OnUiButtonPressed(Entity<DisposalUnitComponent> ent, ref DisposalUnitUiButtonPressedMessage args)
     {
         if (args.Actor is not { Valid: true } player)
@@ -60,7 +62,7 @@ public abstract partial class SharedDisposalUnitSystem
             return;
 
         var isAnchored = Transform(ent).Anchored;
-        _appearance.SetData(ent, AnchorVisuals.Anchored, isAnchored, appearance);
+        _anchorable.SetAnchorAppearance(ent, isAnchored, appearance); // Arcane-Edit: SetData > SetAnchorAppearance
 
         if (!isAnchored)
             return;

@@ -34,6 +34,7 @@
     idleLoad: 800
     drawRate: 1000 # charges the battery at 30 W
     efficiency: 0.03 # crazy high 3% efficiency for converting energy to matter
+    chargePart: Capacitor # Arcane
   - type: ApcPowerReceiver
     powerLoad: 800
   - type: ExtensionCableReceiver
