@@ -1,0 +1,146 @@
+- type: entity
+  id: ClothingHandsGlovesColorYellowBase
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingHandsGlovesRobohands
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingHandsGlovesEnviroglovesRoboticist
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingHandsGlovesEnviroglovesJanitor
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingHandsGlovesEnviroglovesEngineering
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingHandsGlovesEnviroglovesAtmos
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingHandsGlovesEnviroglovesCaptain
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingHandsGlovesEnviroglovesChiefEngineer
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingModsuitGauntletsEngineer
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingModsuitGauntletsAtmostech
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingModsuitGauntletsResearchDirector
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingModsuitGauntletsCaptain
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingHandsGlovesCaptain
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+- type: entity
+  id: ClothingHandsGlovesHeavyGoldenTrim
+  components:
+  - type: EquippedGunUseRestriction
+    slots: [gloves]
+    rules:
+      insulation:
+        whitelist:
+          tags: [WideTriggerGuard]
+
+# A conductive imitation does not insulate the wearer.
+- type: entity
+  id: ClothingHandsGlovesConducting
+  components:
+  - type: EquippedGunUseRestriction
+    rules: {}
