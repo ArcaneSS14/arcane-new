@@ -59,36 +59,20 @@ public sealed class GunUseRestrictionTest : GameTest
     [Test]
     public async Task RestrictionsCombineAndFollowTheirOwnSources()
     {
-        try
-        {
-            await RunRestrictionsScenario();
-        }
-        catch (Exception error)
-        {
-            TestContext.Out.WriteLine($"Gun restriction regression failure: {error}");
-            try
-            {
-                var directory = TestContext.CurrentContext.WorkDirectory;
-                System.IO.Directory.CreateDirectory(directory);
-                System.IO.File.WriteAllText(System.IO.Path.Combine(directory, "gun-restriction-failure.txt"), error.ToString());
-            }
-            catch (Exception outputError)
-            {
-                TestContext.Out.WriteLine($"Unable to write gun restriction diagnostic: {outputError}");
-            }
-            throw;
-        }
-    }
-
-    private async Task RunRestrictionsScenario()
-    {
         var map = await Pair.CreateTestMap();
+        EntityUid actor = default;
+        EntityUid target = default;
+        EntityUid pistol = default;
+        EntityUid disabler = default;
+        EntityUid station = default;
+        GunUseRestrictionComponent actorRestriction = default!;
+        float rateBefore = default;
         await Server.WaitAssertion(() =>
         {
-            var actor = SSpawnAtPosition("MobHuman", map.GridCoords);
-            var target = SSpawnAtPosition("MobHuman", map.GridCoords);
-            var pistol = SSpawnAtPosition("WeaponPistolMk58", map.GridCoords);
-            var disabler = SSpawnAtPosition("WeaponDisabler", map.GridCoords);
+            actor = SSpawnAtPosition("MobHuman", map.GridCoords);
+            target = SSpawnAtPosition("MobHuman", map.GridCoords);
+            pistol = SSpawnAtPosition("WeaponPistolMk58", map.GridCoords);
+            disabler = SSpawnAtPosition("WeaponDisabler", map.GridCoords);
             var secDisabler = SSpawnAtPosition("WeaponDisablerSEC", map.GridCoords);
             var practiceDisabler = SSpawnAtPosition("WeaponDisablerPractice", map.GridCoords);
             var tags = SEntMan.System<TagSystem>();
@@ -168,13 +152,13 @@ public sealed class GunUseRestrictionTest : GameTest
                 BypassAlertBlacklist = ["Red"],
             }), Is.True);
             Assert.That(restrictions.TryAddRule(actor, "officer", new GunUseRestrictionRule()), Is.False);
-            var actorRestriction = SComp<GunUseRestrictionComponent>(actor);
+            actorRestriction = SComp<GunUseRestrictionComponent>(actor);
 
             // Unknown station on the server keeps the rule active.
             Assert.That(IsBlocked(actor, pistol), Is.False);
             Assert.That(IsBlocked(actor, disabler), Is.True);
 
-            var station = SEntMan.SpawnEntity(null, map.GridCoords);
+            station = SEntMan.SpawnEntity(null, map.GridCoords);
             SEntMan.AddComponent<StationDataComponent>(station);
             SEntMan.AddComponent<AlertLevelComponent>(station);
             SEntMan.System<ServerStationSystem>().AddGridToStation(station, map.Grid);
@@ -184,7 +168,7 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(IsBlocked(actor, disabler), Is.False);
 
             var mutations = SEntMan.System<MutationSystem>();
-            var rateBefore = GetRate(actor, actor);
+            rateBefore = GetRate(actor, actor);
             var heldRateBefore = GetRate(actor, pistol);
             var grabRateBefore = GetRate(actor, actor, MeleeAttackRateContext.Grab);
             var disarmRateBefore = GetRate(actor, actor, MeleeAttackRateContext.Disarm);
@@ -281,11 +265,25 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(guns.TryGetGun(mech, out var selected), Is.True);
             Assert.That(selected.Owner, Is.EqualTo(mechGun));
             Assert.That(mechs.TryInsert(mech, actor), Is.True);
+            Assert.That(shooterHands.GetEmptyHandCount(actor), Is.Zero);
             Assert.That(guns.AttemptShoot(mech, selected, mechPosition.Offset(new Vector2(4, 0))), Is.True);
             Assert.That(mechs.TryEject(mech), Is.True);
             SEntMan.System<SharedTransformSystem>().SetCoordinates(actor, map.GridCoords);
             Assert.That(IsBlocked(actor, pistol), Is.True);
             SDel(mech);
+        });
+
+        // Mech ejection queues deletion of its virtual hand blockers; let that lifecycle finish.
+        await Pair.RunTicksSync(1);
+        await Server.WaitAssertion(() =>
+        {
+            var hands = SEntMan.System<SharedHandsSystem>();
+            Assert.That(hands.EnumerateHeld(actor), Is.Empty);
+            var alerts = SEntMan.System<AlertLevelSystem>();
+            var mutations = SEntMan.System<MutationSystem>();
+            var restrictions = SEntMan.System<GunUseRestrictionSystem>();
+            var combat = SEntMan.System<SharedCombatModeSystem>();
+            var melee = SEntMan.System<SharedMeleeWeaponSystem>();
 
             alerts.SetLevel(station, "Red", playSound: false, announce: false, force: true);
             Assert.That(IsBlocked(actor, pistol), Is.True);
@@ -320,7 +318,6 @@ public sealed class GunUseRestrictionTest : GameTest
 
             Assert.That(inventory.TryUnequip(actor, "gloves", force: true), Is.True);
             Assert.That(IsBlocked(actor, pistol), Is.False);
-            var hands = SEntMan.System<SharedHandsSystem>();
             Assert.That(hands.TryPickupAnyHand(actor, glove, checkActionBlocker: false), Is.True);
             Assert.That(IsBlocked(actor, pistol), Is.False, "A held item is not equipped.");
 
