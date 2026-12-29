@@ -103,6 +103,21 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
                 melee.Animation = animation;
                 DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Animation));
             }
+            if (mode.MeleeAnimationRotation is { } animationRotation)
+            {
+                melee.AnimationRotation = animationRotation;
+                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.AnimationRotation));
+            }
+            if (mode.MeleeFlipAnimation is { } flipAnimation)
+            {
+                melee.FlipAnimation = flipAnimation;
+                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.FlipAnimation));
+            }
+            if (mode.MeleeMissAnimation is { } missAnimation)
+            {
+                melee.MissAnimation = missAnimation;
+                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.MissAnimation));
+            }
         }
 
         var heldPrefix = mode.Prefix;

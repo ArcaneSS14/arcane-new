@@ -33,6 +33,13 @@ public sealed partial class MagazineVisualsComponent : Component
     [DataField]
     public bool InhandChargeVisuals;
 
+    /// <summary>
+    /// Optional charge overlay layer/state which is visible only while the toggled item has charge.
+    /// The matching in-hand states are {state}-inhand-{side} and {state}-empty-inhand-{side}.
+    /// </summary>
+    [DataField]
+    public string? ToggleableChargeState;
+
     public int? InhandChargeStep;
     // Arcane-End
 }

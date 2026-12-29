@@ -6,6 +6,7 @@ using Robust.Client.GameObjects;
 // Arcane-Start
 using Content.Client.Items.Systems;
 using Content.Shared.Hands;
+using Content.Shared.Toggleable;
 // Arcane-End
 
 namespace Content.Client.Weapons.Ranged.Systems;
@@ -69,6 +70,7 @@ public sealed partial class GunSystem
             if (ent.Comp.ZeroNoAmmo && step == 0 && (int) current > 0) // Goobstation
                 step = Math.Min(1, ent.Comp.MagSteps - 1);
 
+            UpdateToggleableChargeVisual(ent, sprite, step); // Arcane
             UpdateInhandChargeStep(ent, step == 0 && !ent.Comp.ZeroVisible ? null : step); // Arcane
 
             if (step == 0 && !ent.Comp.ZeroVisible)
@@ -100,6 +102,7 @@ public sealed partial class GunSystem
         }
         else
         {
+            UpdateToggleableChargeVisual(ent, sprite, null); // Arcane
             UpdateInhandChargeStep(ent, null); // Arcane
             if (_sprite.LayerMapTryGet((ent, sprite), GunVisualLayers.Mag, out _, false))
             {
@@ -114,6 +117,17 @@ public sealed partial class GunSystem
     }
 
     // Arcane-Start
+    private void UpdateToggleableChargeVisual(Entity<MagazineVisualsComponent> ent, SpriteComponent sprite, int? step)
+    {
+        if (ent.Comp.ToggleableChargeState is not { } state ||
+            !_sprite.LayerMapTryGet((ent, sprite), state, out _, false))
+            return;
+
+        // Missing appearance data keeps the loaded prototype preview intact.
+        var present = !Appearance.TryGetData<bool>(ent.Owner, ToggleableVisuals.Enabled, out var enabled) || enabled;
+        _sprite.LayerSetVisible((ent, sprite), state, present && step is > 0);
+    }
+
     private void UpdateInhandChargeStep(Entity<MagazineVisualsComponent> ent, int? step)
     {
         if (!ent.Comp.InhandChargeVisuals || ent.Comp.InhandChargeStep == step)
@@ -125,18 +139,32 @@ public sealed partial class GunSystem
 
     private void OnMagazineInhandVisuals(EntityUid uid, MagazineVisualsComponent component, GetInhandVisualsEvent args)
     {
-        if (!component.InhandChargeVisuals || component.InhandChargeStep is not { } step ||
-            component.MagState is not { } state || args.Layers.Count == 0)
+        if (!component.InhandChargeVisuals || component.MagState is not { } state || args.Layers.Count == 0)
             return;
 
         var side = args.Location.ToString().ToLowerInvariant();
         if (side is not ("left" or "right"))
             return;
 
-        args.Layers.Add(($"inhand-{side}-arcane-charge", new PrototypeLayerData
+        if (component.InhandChargeStep is { } step)
         {
-            State = $"{state}-unshaded-{step}-inhand-{side}",
-            Shader = "unshaded",
+            args.Layers.Add(($"inhand-{side}-arcane-charge", new PrototypeLayerData
+            {
+                State = $"{state}-unshaded-{step}-inhand-{side}",
+                Shader = "unshaded",
+            }));
+        }
+
+        if (component.ToggleableChargeState is not { } chargeState ||
+            !Appearance.TryGetData<bool>(uid, ToggleableVisuals.Enabled, out var present) || !present)
+            return;
+
+        // Emit exactly one layer: gray when empty, illuminated when charged.
+        var charged = component.InhandChargeStep is > 0;
+        args.Layers.Add(($"inhand-{side}-arcane-toggle-charge", new PrototypeLayerData
+        {
+            State = charged ? $"{chargeState}-inhand-{side}" : $"{chargeState}-empty-inhand-{side}",
+            Shader = charged ? "unshaded" : string.Empty,
         }));
     }
     // Arcane-End

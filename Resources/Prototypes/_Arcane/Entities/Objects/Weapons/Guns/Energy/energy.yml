@@ -687,6 +687,9 @@
         meleeAngle: 0
         meleeWideAnimationRotation: 90
         meleeAnimation: WeaponArcThrust
+        meleeAnimationRotation: 0
+        meleeFlipAnimation: true
+        meleeMissAnimation: WeaponArcPunch
       HoshiBlade:
         prefix: blade
         fireMode: SemiAuto
@@ -696,8 +699,11 @@
             Slash: 17
         meleeHitSound: /Audio/Weapons/bladeslice.ogg
         meleeAngle: 60
-        meleeWideAnimationRotation: 0
-        meleeAnimation: WeaponArcSlash
+        meleeWideAnimationRotation: -135
+        meleeAnimation: WeaponArcThrust
+        meleeAnimationRotation: -135
+        meleeFlipAnimation: false
+        meleeMissAnimation: WeaponArcThrust
       HoshiFlare:
         prefix: flare
         fireMode: SemiAuto
@@ -709,6 +715,9 @@
         meleeAngle: 0
         meleeWideAnimationRotation: 90
         meleeAnimation: WeaponArcThrust
+        meleeAnimationRotation: 0
+        meleeFlipAnimation: true
+        meleeMissAnimation: WeaponArcPunch
       HoshiShotgun:
         prefix: shot
         fireMode: SemiAuto
@@ -719,6 +728,9 @@
         meleeAngle: 0
         meleeWideAnimationRotation: 90
         meleeAnimation: WeaponArcThrust
+        meleeAnimationRotation: 0
+        meleeFlipAnimation: true
+        meleeMissAnimation: WeaponArcPunch
       HoshiDisable:
         prefix: disable
         fireMode: SemiAuto
@@ -729,6 +741,9 @@
         meleeAngle: 0
         meleeWideAnimationRotation: 90
         meleeAnimation: WeaponArcThrust
+        meleeAnimationRotation: 0
+        meleeFlipAnimation: true
+        meleeMissAnimation: WeaponArcPunch
 
 - type: entity
   abstract: true

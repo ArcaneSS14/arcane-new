@@ -67,5 +67,14 @@ public sealed partial class ModularGunMode
     public Angle? MeleeWideAnimationRotation;
 
     [DataField]
+    public Angle? MeleeAnimationRotation;
+
+    [DataField]
+    public bool? MeleeFlipAnimation;
+
+    [DataField]
+    public EntProtoId? MeleeMissAnimation;
+
+    [DataField]
     public EntProtoId? MeleeAnimation;
 }
