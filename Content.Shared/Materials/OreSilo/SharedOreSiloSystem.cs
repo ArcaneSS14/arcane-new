@@ -49,8 +49,8 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         SubscribeLocalEvent<OreSiloClientComponent, EntParentChangedMessage>(OnClientParentChanged);
         // Arcane-End
 
-        // Arcane-Start: a linked device or a mobile silo (e.g. RevTelesphere) moving inside its grid can change
-        // reachability without changing grid. Only transitions are reported, not every step.
+        // Arcane-Start: a linked or unlinked device or silo that moves inside its grid can enter/leave range without
+        // changing grid. Only transitions of reachability are reported, not every step.
         SubscribeLocalEvent<OreSiloClientComponent, MoveEvent>(OnClientMoved);
         SubscribeLocalEvent<OreSiloComponent, MoveEvent>(OnSiloMoved);
         // Arcane-End
@@ -58,16 +58,16 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
 
     // Arcane-Start: last known reachability states without heap allocations on MoveEvent:
     // - _lastInRange: whether the linked device can receive from its own silo (drives NotifyPoolChanged).
-    // - _lastPoolReachHash: hash of pool silos on the grid that can reach the device (drives RefreshPoolUi).
+    // - _lastGridReachHash: hash of all silos on the grid (any pool) that can reach the device (drives RefreshGridSiloUis).
     private readonly Dictionary<EntityUid, bool> _lastInRange = new();
-    private readonly Dictionary<EntityUid, int> _lastPoolReachHash = new();
+    private readonly Dictionary<EntityUid, int> _lastGridReachHash = new();
 
-    private int ComputePoolReachHash(EntityUid client, EntityUid grid, string pool, EntityUid knownSilo, bool knownSiloInRange)
+    private int ComputeGridReachHash(EntityUid client, EntityUid grid, EntityUid? knownSilo = null, bool knownSiloInRange = false)
     {
         var reachHash = 0;
-        if (_gridPoolSilos.TryGetValue((grid, pool), out var poolSilos))
+        if (_gridSilos.TryGetValue(grid, out var gridSilos))
         {
-            foreach (var otherSilo in poolSilos)
+            foreach (var otherSilo in gridSilos)
             {
                 var canReach = otherSilo == knownSilo
                     ? knownSiloInRange
@@ -80,64 +80,86 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         return reachHash;
     }
 
-    private void UpdateClientReachability(EntityUid client, EntityUid silo)
+    private void UpdateClientReachability(EntityUid client, EntityUid? silo, bool suppressUiRefresh = false)
     {
-        var inRange = CanTransmitMaterials(new Entity<OreSiloComponent?, TransformComponent?>(silo, null, null), client);
-        if (!_lastInRange.TryGetValue(client, out var previous))
+        var inRange = false;
+        if (silo != null)
         {
-            _lastInRange[client] = inRange;
+            inRange = CanTransmitMaterials(new Entity<OreSiloComponent?, TransformComponent?>(silo.Value, null, null), client);
+            if (!_lastInRange.TryGetValue(client, out var previous))
+            {
+                _lastInRange[client] = inRange;
+            }
+            else if (inRange != previous)
+            {
+                _lastInRange[client] = inRange;
+                NotifyPoolChanged(silo.Value);
+            }
         }
-        else if (inRange != previous)
+        else
         {
-            _lastInRange[client] = inRange;
-            NotifyPoolChanged(silo);
+            _lastInRange.Remove(client);
         }
 
-        if (_transform.GetGrid(silo) is not { } grid || !TryComp<OreSiloComponent>(silo, out var siloComp))
+        if (_transform.GetGrid(client) is not { } grid)
+        {
+            _lastGridReachHash.Remove(client);
             return;
+        }
 
-        var reachHash = ComputePoolReachHash(client, grid, siloComp.PoolId, silo, inRange);
-        if (!_lastPoolReachHash.TryGetValue(client, out var prevHash))
+        var reachHash = ComputeGridReachHash(client, grid, silo, inRange);
+        if (!_lastGridReachHash.TryGetValue(client, out var prevHash))
         {
-            _lastPoolReachHash[client] = reachHash;
-            RefreshPoolUi(silo);
+            _lastGridReachHash[client] = reachHash;
+            if (!suppressUiRefresh)
+                RefreshGridSiloUis(grid);
             return;
         }
 
         if (reachHash != prevHash)
         {
-            _lastPoolReachHash[client] = reachHash;
-            RefreshPoolUi(silo);
+            _lastGridReachHash[client] = reachHash;
+            if (!suppressUiRefresh)
+                RefreshGridSiloUis(grid);
         }
     }
 
     private void OnClientMoved(Entity<OreSiloClientComponent> ent, ref MoveEvent args)
     {
-        if (ent.Comp.Silo is not { } silo)
-        {
-            _lastInRange.Remove(ent.Owner);
-            _lastPoolReachHash.Remove(ent.Owner);
-            return;
-        }
-
-        UpdateClientReachability(ent.Owner, silo);
+        UpdateClientReachability(ent.Owner, ent.Comp.Silo);
     }
 
     private void OnSiloMoved(Entity<OreSiloComponent> ent, ref MoveEvent args)
     {
-        foreach (var client in ent.Comp.Clients)
+        if (_transform.GetGrid(ent.Owner) is not { } grid)
+            return;
+
+        var anyUiChanged = false;
+        var query = EntityQueryEnumerator<OreSiloClientComponent, TransformComponent>();
+        while (query.MoveNext(out var clientUid, out var clientComp, out var xform))
         {
-            UpdateClientReachability(client, ent.Owner);
+            if (xform.GridUid != grid)
+                continue;
+
+            var hadHash = _lastGridReachHash.TryGetValue(clientUid, out var prevHash);
+            UpdateClientReachability(clientUid, clientComp.Silo, suppressUiRefresh: true);
+            if (_lastGridReachHash.TryGetValue(clientUid, out var newHash) && (!hadHash || newHash != prevHash))
+                anyUiChanged = true;
         }
+
+        if (anyUiChanged)
+            RefreshGridSiloUis(grid);
     }
     // Arcane-End
 
-    // Arcane-Start: index a device that was already linked when it loaded (e.g. from a saved map), and refresh the
-    // pool-dependent UIs; a silo losing or regaining power changes its pool, so those UIs refresh too.
+    // Arcane-Start: index a device that was already linked when it loaded (e.g. from a saved map), and seed its
+    // reachability baseline; a silo losing or regaining power changes its pool, so those UIs refresh too.
     private void OnClientStartup(Entity<OreSiloClientComponent> ent, ref ComponentStartup args)
     {
         if (ent.Comp.Silo is { } silo)
             IndexPoolClient(ent, silo);
+        else if (_transform.GetGrid(ent.Owner) is { } grid)
+            _lastGridReachHash[ent.Owner] = ComputeGridReachHash(ent.Owner, grid);
     }
 
     private void OnSiloPowerChanged(Entity<OreSiloComponent> ent, ref PowerChangedEvent args)
@@ -146,13 +168,12 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
     }
     // Arcane-End
 
-    // Arcane-Start: pool index per grid, kept in sync with OreSiloClientComponent.Silo, so a pool change touches only
-    // the devices of that pool, not every lathe on the map. Each device and silo remembers the key it is filed under,
-    // so a grid change can move it without knowing the old grid (EntParentChangedMessage only gives the old parent).
+    // Arcane-Start: pool and grid indices, kept in sync with OreSiloClientComponent.Silo and silo grid/pool.
     private readonly Dictionary<(EntityUid Grid, string Pool), HashSet<EntityUid>> _poolClients = new();
     private readonly Dictionary<EntityUid, (EntityUid Grid, string Pool)> _clientKey = new();
 
     private readonly Dictionary<(EntityUid Grid, string Pool), HashSet<EntityUid>> _gridPoolSilos = new();
+    private readonly Dictionary<EntityUid, HashSet<EntityUid>> _gridSilos = new();
     private readonly Dictionary<EntityUid, (EntityUid Grid, string Pool)> _siloKey = new();
     // Arcane-End
 
@@ -169,10 +190,10 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         var key = (grid.Value, siloComp.PoolId);
         _poolClients.GetOrNew(key).Add(client);
         _clientKey[client] = key;
-        // Arcane: baselines are taken at link time so the very first movement compares against them.
+        // Arcane: baseline reachability is taken at link time, so the first movement is compared accurately.
         var inRange = CanTransmitMaterials(new Entity<OreSiloComponent?, TransformComponent?>(silo, null, null), client);
         _lastInRange[client] = inRange;
-        _lastPoolReachHash[client] = ComputePoolReachHash(client, grid.Value, siloComp.PoolId, silo, inRange);
+        _lastGridReachHash[client] = ComputeGridReachHash(client, grid.Value, silo, inRange);
     }
 
     /// <summary>
@@ -218,6 +239,10 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         {
             if (ent.Comp.Silo is { } silo)
                 IndexPoolClient(ent, silo);
+            else if (_transform.GetGrid(ent.Owner) is { } newGrid)
+                _lastGridReachHash[ent.Owner] = ComputeGridReachHash(ent.Owner, newGrid);
+            else
+                _lastGridReachHash.Remove(ent.Owner);
             return;
         }
 
@@ -226,6 +251,10 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
 
         if (ent.Comp.Silo is { } linked)
             IndexPoolClient(ent, linked);
+        else if (_transform.GetGrid(ent.Owner) is { } grid)
+            _lastGridReachHash[ent.Owner] = ComputeGridReachHash(ent.Owner, grid);
+        else
+            _lastGridReachHash.Remove(ent.Owner);
     }
     // Arcane-End
 
@@ -245,8 +274,7 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
                 oldKeys.Add(oldKey);
         }
 
-        // Arcane-Start: update indices before notifying old pools so CollectPoolSilos excludes the moved silo from
-        // the old pool's snapshot.
+        // Update indices before notifying oldKeys so CollectPoolSilos excludes the moved silo from the old snapshot.
         FileSilo(silo);
         foreach (var client in clients)
         {
@@ -260,32 +288,17 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         }
 
         NotifyPoolChanged(silo);
-        // The silo windows of the old pool still list devices that left it, and the moved silo's own
-        // window must show its new pool. Refresh only the silos filed under the old and new pool keys.
-        var affected = new HashSet<(EntityUid Grid, string Pool)>(oldKeys);
+        // Arcane-Start: refresh all silo windows on the affected grids (irrespective of pool, because unlinked/other-pool
+        // device rows in nearby silos also reflect grid presence and reachability).
+        var affectedGrids = new HashSet<EntityUid>();
+        foreach (var key in oldKeys)
+            affectedGrids.Add(key.Grid);
         if (_siloKey.TryGetValue(silo, out var newKey))
-            affected.Add(newKey);
-        RefreshPoolSilos(affected);
+            affectedGrids.Add(newKey.Grid);
+        foreach (var grid in affectedGrids)
+            RefreshGridSiloUis(grid);
         // Arcane-End
     }
-
-    // Arcane-Start: refreshes the open windows of silos filed under the given grid and pool keys, using the O(1)
-    // grid-pool silo index instead of walking every silo on the map.
-    private void RefreshPoolSilos(HashSet<(EntityUid Grid, string Pool)> keys)
-    {
-        foreach (var key in keys)
-        {
-            if (!_gridPoolSilos.TryGetValue(key, out var silos))
-                continue;
-
-            foreach (var siloUid in silos)
-            {
-                if (TryComp<OreSiloComponent>(siloUid, out var comp))
-                    UpdateOreSiloUi((siloUid, comp));
-            }
-        }
-    }
-    // Arcane-End
 
     // Arcane-Start: remembers the grid and pool a silo is filed under, so a later grid change can notify the old pool.
     private void FileSilo(EntityUid silo)
@@ -299,6 +312,7 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         var key = (grid.Value, comp.PoolId);
         _siloKey[silo] = key;
         _gridPoolSilos.GetOrNew(key).Add(silo);
+        _gridSilos.GetOrNew(grid.Value).Add(silo);
     }
 
     private void UnfileSilo(EntityUid silo)
@@ -311,6 +325,13 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
             set.Remove(silo);
             if (set.Count == 0)
                 _gridPoolSilos.Remove(key);
+        }
+
+        if (_gridSilos.TryGetValue(key.Grid, out var gridSet))
+        {
+            gridSet.Remove(silo);
+            if (gridSet.Count == 0)
+                _gridSilos.Remove(key.Grid);
         }
     }
     // Arcane-End
@@ -372,6 +393,7 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
             // Arcane-Start: clear the link and unindex before notifying, then include the detached client explicitly
             // so its open UI takes a fresh snapshot without the old pool's materials.
             UnindexPoolClient(client, current);
+            _lastInRange.Remove(client);
             clientComp.Silo = null;
             Dirty(client, clientComp);
 
@@ -416,14 +438,17 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
     }
     // Arcane-End
 
-    // Arcane-Start: a link change affects every silo window of the pool, using the O(1) grid-pool silo index.
+    // Arcane-Start: a link or reachability change affects every silo window on the grid (irrespective of PoolId),
+    // because unlinked devices in range are listed in every nearby silo UI.
     private void RefreshPoolUi(EntityUid silo)
     {
-        var grid = _transform.GetGrid(silo);
-        if (grid == null || !TryComp<OreSiloComponent>(silo, out var siloComp))
-            return;
+        if (_transform.GetGrid(silo) is { } grid)
+            RefreshGridSiloUis(grid);
+    }
 
-        if (!_gridPoolSilos.TryGetValue((grid.Value, siloComp.PoolId), out var silos))
+    private void RefreshGridSiloUis(EntityUid grid)
+    {
+        if (!_gridSilos.TryGetValue(grid, out var silos))
             return;
 
         foreach (var uid in silos)
@@ -455,6 +480,7 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
 
             detached.Add(client);
             UnindexPoolClient(client, ent);
+            _lastInRange.Remove(client);
             comp.Silo = null;
             Dirty(client, comp);
         }
@@ -464,7 +490,10 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         // The silo's filing is forgotten before notifying, so the removed silo is not a recipient of its own change.
         UnfileSilo(ent.Owner);
         if (grid != null)
+        {
             NotifyGridPool(grid.Value, pool, detached);
+            RefreshGridSiloUis(grid.Value);
+        }
         // Arcane-End
     }
 
@@ -666,16 +695,22 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
     private void OnClientShutdown(Entity<OreSiloClientComponent> ent, ref ComponentShutdown args)
     {
         _lastInRange.Remove(ent.Owner); // Arcane
-        _lastPoolReachHash.Remove(ent.Owner); // Arcane
+        _lastGridReachHash.Remove(ent.Owner); // Arcane
+
+        var grid = _transform.GetGrid(ent.Owner);
 
         if (!TryComp<OreSiloComponent>(ent.Comp.Silo, out var silo))
+        {
+            if (grid != null)
+                RefreshGridSiloUis(grid.Value);
             return;
+        }
 
         UnindexPoolClient(ent, ent.Comp.Silo.Value); // Arcane
         silo.Clients.Remove(ent);
         Dirty(ent.Comp.Silo.Value, silo);
 
-        // Arcane-Edit: refresh every open window of the pool after the device is removed from the list.
+        // Arcane-Edit: refresh every open silo window on the grid after the device is removed.
         RefreshPoolUi(ent.Comp.Silo.Value);
     }
 
