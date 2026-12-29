@@ -46,6 +46,9 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         // of a silo changes which silos count toward the pool, so the pool's open UIs must refresh.
         SubscribeLocalEvent<OreSiloClientComponent, ComponentStartup>(OnClientStartup);
         SubscribeLocalEvent<OreSiloComponent, PowerChangedEvent>(OnSiloPowerChanged);
+        // Arcane-Start: a grid change moves the pool entries of a silo and of its devices to the new grid.
+        SubscribeLocalEvent<OreSiloComponent, EntParentChangedMessage>(OnSiloParentChanged);
+        SubscribeLocalEvent<OreSiloClientComponent, EntParentChangedMessage>(OnClientParentChanged);
         // Arcane-End
     }
 
@@ -67,6 +70,10 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
     // touches only the lathes that belong to that pool instead of every lathe on the map.
     private readonly Dictionary<(EntityUid Grid, string Pool), HashSet<EntityUid>> _poolClients = new();
 
+    // Arcane-Start: the key each device is currently filed under, so it can be moved when its grid changes without
+    // knowing the old grid (EntParentChangedMessage only gives the old parent).
+    private readonly Dictionary<EntityUid, (EntityUid Grid, string Pool)> _clientKey = new();
+
     /// <summary>
     /// Registers a device as a member of the pool of the given silo.
     /// </summary>
@@ -76,7 +83,10 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         if (grid == null || !TryComp<OreSiloComponent>(silo, out var siloComp))
             return;
 
-        _poolClients.GetOrNew((grid.Value, siloComp.PoolId)).Add(client);
+        UnfileClient(client);
+        var key = (grid.Value, siloComp.PoolId);
+        _poolClients.GetOrNew(key).Add(client);
+        _clientKey[client] = key;
     }
 
     /// <summary>
@@ -84,16 +94,72 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
     /// </summary>
     private void UnindexPoolClient(EntityUid client, EntityUid silo)
     {
-        var grid = _transform.GetGrid(silo);
-        if (grid == null || !TryComp<OreSiloComponent>(silo, out var siloComp))
+        UnfileClient(client);
+    }
+
+    private void UnfileClient(EntityUid client)
+    {
+        if (!_clientKey.Remove(client, out var key))
             return;
 
-        if (_poolClients.TryGetValue((grid.Value, siloComp.PoolId), out var set))
+        if (_poolClients.TryGetValue(key, out var set))
         {
             set.Remove(client);
             if (set.Count == 0)
-                _poolClients.Remove((grid.Value, siloComp.PoolId));
+                _poolClients.Remove(key);
         }
+    }
+
+    // Arcane-Start: a silo or device that changes grid moves its pool entries to the new grid, then the pool refreshes.
+    private void OnSiloParentChanged(Entity<OreSiloComponent> ent, ref EntParentChangedMessage args)
+    {
+        RefilePool(ent.Owner, ent.Comp.PoolId);
+    }
+
+    private void OnClientParentChanged(Entity<OreSiloClientComponent> ent, ref EntParentChangedMessage args)
+    {
+        if (ent.Comp.Silo is { } silo)
+            IndexPoolClient(ent, silo);
+    }
+
+    /// <summary>
+    /// Re-files every device linked to a silo whose grid changed, and notifies both the old and the new pool.
+    /// </summary>
+    private void RefilePool(EntityUid silo, string pool)
+    {
+        // Notify the old grid first: its open windows still show the devices as members of the old pool.
+        var clients = SiloClients(silo);
+        var oldKeys = new HashSet<(EntityUid Grid, string Pool)>();
+        foreach (var client in clients)
+        {
+            if (_clientKey.TryGetValue(client, out var oldKey))
+                oldKeys.Add(oldKey);
+        }
+        foreach (var key in oldKeys)
+        {
+            NotifyGridPool(key.Grid, key.Pool, clients);
+        }
+
+        foreach (var client in clients)
+        {
+            if (TryComp<OreSiloClientComponent>(client, out var clientComp) && clientComp.Silo == silo)
+                IndexPoolClient(client, silo);
+        }
+
+        NotifyPoolChanged(silo);
+    }
+
+    private List<EntityUid> SiloClients(EntityUid silo)
+    {
+        return TryComp<OreSiloComponent>(silo, out var comp) ? comp.Clients.ToList() : new List<EntityUid>();
+    }
+
+    private void NotifyGridPool(EntityUid grid, string pool, List<EntityUid> extra)
+    {
+        var targets = GetPoolClients(grid, pool).ToList();
+        targets.AddRange(extra);
+        var changed = new OreSilosChangedEvent(grid, pool, targets);
+        RaiseLocalEvent(ref changed);
     }
 
     /// <summary>
@@ -207,11 +273,10 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
             Dirty(client, comp);
         }
 
-        if (grid != null && detached.Count > 0)
-        {
-            var changed = new OreSilosChangedEvent(grid.Value, pool, detached);
-            RaiseLocalEvent(ref changed);
-        }
+        // Arcane-Start: the silo leaves the pool's total even when it had no devices of its own, so the pool always
+        // refreshes. Its devices are included so that they, too, get a snapshot after their links were cleared.
+        if (grid != null)
+            NotifyGridPool(grid.Value, pool, detached);
         // Arcane-End
     }
 
