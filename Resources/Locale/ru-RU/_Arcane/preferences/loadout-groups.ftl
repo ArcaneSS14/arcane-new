@@ -49,6 +49,7 @@ loadout-group-command-maid-backpack = Рюкзак горничной коман
 loadout-group-command-maid-gloves = Перчатки горничной командования
 loadout-group-command-maid-shoes = Обувь горничной командования
 loadout-group-iaa-jumpsuit = Комбинезон агента внутренних дел
+loadout-group-iaa-neck = Аксессуары на шею агента внутренних дел
 loadout-group-chief-medical-officer-backpack = Рюкзак главного врача
 loadout-group-quartermaster-backpack = Рюкзак квартирмейстера
 loadout-group-research-director-backpack = Рюкзак научного руководителя

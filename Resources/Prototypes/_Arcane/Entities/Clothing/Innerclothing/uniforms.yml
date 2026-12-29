@@ -633,3 +633,27 @@
     sprite: _Arcane/Clothing/Innerclothing/bitrunner_jumpsuit.rsi
   - type: Clothing
     sprite: _Arcane/Clothing/Innerclothing/bitrunner_jumpsuit.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformSpiritWarrior
+  name: spirit warrior attire
+  description: Ceremonial attire worn by a steadfast warrior of spirits.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Innerclothing/Sponsor/spirit_warrior.rsi
+  - type: Clothing
+    sprite: _Arcane/Clothing/Innerclothing/Sponsor/spirit_warrior.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformStellaronHunter
+  name: stellaron hunter outfit
+  description: A stylish dark outfit fit for someone who always has a script prepared.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Innerclothing/Sponsor/stellaron_hunter.rsi
+  - type: Clothing
+    sprite: _Arcane/Clothing/Innerclothing/Sponsor/stellaron_hunter.rsi

@@ -341,6 +341,14 @@
   name: loadout-group-iaa-jumpsuit
   loadouts:
   - IAAJumpsuit
+  - StellaronHunterOutfitPatron
+
+- type: loadoutGroup
+  id: IAANeck
+  name: loadout-group-iaa-neck
+  minLimit: 0
+  loadouts:
+  - StellaronHunterCloakPatron
 
 - type: loadoutGroup
   parent: StationEngineerBackpack
