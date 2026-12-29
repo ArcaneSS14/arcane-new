@@ -3,7 +3,7 @@
 - type: entity
   parent: AmmoProviderShotgunShell
   id: BoxShotgunBreaching
-  # Arcane-Edit-Start: Gauge naming
+  # Arcane-Edit-Start
   name: ammunition box (12G breaching)
   description: A cardboard box of 12G shotgun shells. Intended to hold breaching ammunition... they forgot to make the box look different.
   # Arcane-Edit-End

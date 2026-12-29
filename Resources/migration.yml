@@ -1613,7 +1613,8 @@ AsimovCircuitBoard: CrewsimovCircuitBoard
 ClothingShoesTourist: ClothingShoesSandalsBlack
 ClothingShoesWizard: ClothingShoesSandalsBrown
 
-# Arcane-Start: Orion #16 InteQ migrations
+# Arcane-Start
+# Orion #16 InteQ migrations
 InteQLaserShield: EnergyShieldInteQ
 DefaultStationBeaconInteQSizo37: DefaultStationBeaconInteQSizo73
 
@@ -1673,12 +1674,9 @@ RMCOverheadLatticeVertical2: null
 RMCOverheadLatticeVertical2D: null
 RMCOverheadLatticeVertical3: null
 RMCOverheadLatticeVertical3D: null
-# Arcane-End
 
-# Arcane-Start: Unify 5x23 mm ammunition
 CartridgeHeavyMinigun: CartridgeLowCaliber
 BulletHeavyMinigun: BulletLowCaliber
 BulletTurret: BulletLowCaliber
+WeaponBillyClub: PolymerBaton
 # Arcane-End
-
-WeaponBillyClub: PolymerBaton # Arcane

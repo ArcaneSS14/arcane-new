@@ -32,12 +32,12 @@
   - type: Projectile
     damage:
       types:
-        # Arcane-Edit-Start: Ammunition rebalance
+        # Arcane-Edit-Start
         Blunt: 5
         Heat: 10
         # Arcane-Edit-End
       armorPenetration: -0.3 # Arcane
-  # Arcane-Start: Per-cartridge ignition
+  # Arcane-Start
   - type: IgniteOnCollide
     fireStacks: 0.75
   # Arcane-End

@@ -59,8 +59,10 @@
   id: MagazineRiflePractice
   result: MagazineRiflePractice
   materials:
-    Steel: 250 # Arcane-Edit: 175 > 250
-    Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
+    # Arcane-Edit-Start: Steel 175 > 250; Gunpowder > Plastic
+    Steel: 250
+    Plastic: 150
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
@@ -160,8 +162,10 @@
   id: MagazineLightRiflePractice
   result: MagazineLightRiflePractice
   materials:
-    Steel: 280 # Arcane-Edit: 205 > 280
-    Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
+    # Arcane-Edit-Start: Steel 205 > 280; Gunpowder > Plastic
+    Steel: 280
+    Plastic: 150
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
@@ -248,8 +252,10 @@
   id: MagazinePistolPractice
   result: MagazinePistolPractice
   materials:
-    Steel: 110 # Arcane-Edit: 85 > 110
-    Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
+    # Arcane-Edit-Start: Steel 85 > 110; Gunpowder > Plastic
+    Steel: 110
+    Plastic: 150
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
@@ -296,8 +302,10 @@
   id: MagazinePistolSubMachineGunPractice
   result: MagazinePistolSubMachineGunPractice
   materials:
-    Steel: 220 # Arcane-Edit: 150 > 220
-    Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
+    # Arcane-Edit-Start: Steel 150 > 220; Gunpowder > Plastic
+    Steel: 220
+    Plastic: 150
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoRecipe

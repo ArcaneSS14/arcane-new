@@ -42,7 +42,7 @@
   - type: Projectile
     damage:
       types:
-        # Arcane-Edit-Start: Rebalance standard 12-gauge buckshot
+        # Arcane-Edit-Start
         Ballistic: 4
         Structural: 4
         # Arcane-Edit-End
@@ -68,8 +68,10 @@
     damage:
       types:
         Ballistic: 1 # Arcane-Edit: 2 > 1
-        Heat: 2 # Arcane
-      armorPenetration: -0.3 # Arcane
+      # Arcane-Start
+        Heat: 2
+      armorPenetration: -0.3
+      # Arcane-End
   - type: IgnitionSource
     ignited: true
 
@@ -94,7 +96,7 @@
     damage:
       types:
         Blunt: 2 # Arcane-Edit: 1 > 2
-  # Arcane-Start: Add stamina damage to practice pellets
+  # Arcane-Start
   - type: StaminaDamageOnCollide
     damage: 4
   # Arcane-End

@@ -103,7 +103,7 @@ public sealed partial class SelectableAmmoSystem : CommonSelectableAmmoSystem
         if (!ProtoMan.Resolve(proto, out var index))
             return false;
 
-        // Arcane-Start: Allow opt-in mode-specific validation.
+        // Arcane-Start
         var previous = ent.Comp.CurrentlySelected;
         var changed = previous != proto;
         if (changed)

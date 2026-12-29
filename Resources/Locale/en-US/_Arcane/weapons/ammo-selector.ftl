@@ -5,7 +5,7 @@ ammo-selector-hoshi-blade = Blade
     .desc = Deploy the blade for melee combat.
 
 ammo-selector-hoshi-flare = Flare
-    .desc = Ignites a living target or provides temporary illumination on impact.
+    .desc = Ignites a body on impact, even if the target is dead. Otherwise, creates temporary illumination.
 
 ammo-selector-hoshi-shotgun = Shotgun
     .desc = Five short-range plasma bolts in a wide spread.

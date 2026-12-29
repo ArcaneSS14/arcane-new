@@ -30,7 +30,7 @@
 - type: selectableAmmo
   id: HoshiFlare
   modeName: ammo-selector-hoshi-flare
-  desc: Ignites a living target or provides temporary illumination on impact.
+  desc: Ignites a body on impact, even if the target is dead. Otherwise, creates temporary illumination.
   icon:
     sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
     state: flare-icon

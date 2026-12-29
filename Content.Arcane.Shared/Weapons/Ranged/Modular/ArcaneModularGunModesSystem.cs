@@ -22,7 +22,6 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
     [Dependency] private SharedItemSystem _item = default!;
     [Dependency] private ClothingSystem _clothing = default!;
     [Dependency] private UseDelaySystem _delay = default!;
-    [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private INetManager _net = default!;
 
     public override void Initialize()
@@ -138,8 +137,8 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
         if (gun != null)
             _gun.RefreshModifiers((ent.Owner, gun));
 
-        // The native selector scales cached counts. Refresh both the charge and the
-        // next recharge threshold, then publish counts even if the float cache matches.
+        // Changing the mode's fire cost also changes the next recharge threshold.
+        // RefreshChargeRate raises ChargeChangedEvent to recalculate that threshold.
         if (TryComp<BatteryAmmoProviderComponent>(ent, out var battery))
         {
             if (_net.IsServer)
@@ -150,20 +149,6 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
                     _gun.UpdateShots((ent.Owner, battery));
             }
 
-            battery.Shots = (int)battery.ShotsFloat;
-            if (battery.CapacityFloat > 0)
-                battery.Capacity = (int)battery.CapacityFloat;
-            Dirty(ent.Owner, battery);
-            _gun.UpdateAmmoCount(ent.Owner);
-
-            if (TryComp<AppearanceComponent>(ent, out var appearance))
-            {
-                _appearance.SetData(ent, AmmoVisuals.HasAmmo, battery.Shots != 0, appearance);
-                _appearance.SetData(ent, AmmoVisuals.IsFull, battery.Shots == battery.Capacity, appearance);
-                _appearance.SetData(ent, AmmoVisuals.AmmoCount, battery.Shots, appearance);
-                if (battery.Capacity > 0)
-                    _appearance.SetData(ent, AmmoVisuals.AmmoMax, battery.Capacity, appearance);
-            }
         }
     }
 

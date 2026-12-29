@@ -47,9 +47,8 @@ public sealed partial class AmmoSelectorMagazineVisualsComponent : Component
 
     public string? ChargeVisualState;
     public Color ChargeVisualColor = Color.White;
-    // Arcane-End
 
-    // Arcane-Start: Optional cosmetic transition driven by the existing mode switch delay.
+    // Optional cosmetic transition driven by the existing mode switch delay.
     [DataField]
     public string? SwitchAnimationPrefix;
 

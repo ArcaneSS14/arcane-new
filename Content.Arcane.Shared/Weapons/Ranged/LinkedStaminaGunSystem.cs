@@ -18,7 +18,7 @@ using Content.Shared.Weapons.Ranged.Systems;
 using Content.Trauma.Shared.Physics.ComplexJoint;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
-using Robust.Shared.Spawners;
+using Robust.Shared.Map;
 using Robust.Shared.Timing;
 
 namespace Content.Arcane.Shared.Weapons.Ranged;
@@ -120,8 +120,7 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
         ent.Comp.FlightSpeed = fired.ProjectileSpeedModified;
         Dirty(gun, settings);
         _appearance.SetData(gun, ToggleableVisuals.Enabled, false);
-        // Only an unattached round expires in flight; distance is also checked on the actual impact.
-        EnsureComp<TimedDespawnComponent>(ent).Lifetime = settings.Range / fired.ProjectileSpeedModified + (float)_timing.TickPeriod.TotalSeconds;
+        // The lead's range follows the live item and projectile, not the time elapsed since firing.
         SetWire(gun, ent.Owner, settings.Wire, settings.Range);
     }
 
@@ -145,9 +144,6 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
             return;
         }
 
-        RemComp<TimedDespawnComponent>(ent);
-        // B is predicted from the target's list, including when another object was already embedded.
-        Dirty(target, Comp<EmbeddedContainerComponent>(target));
         ent.Comp.Target = target;
         ent.Comp.ConnectedAt = _timing.CurTime;
         ent.Comp.NextTick = ent.Comp.ConnectedAt + settings.Interval;
@@ -206,6 +202,15 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
         _interaction.InRangeUnobstructed(_transform.GetMapCoordinates(gun), _transform.GetMapCoordinates(target),
             range, CollisionGroup.Opaque, entity => entity == gun || entity == target || entity == holder);
 
+    private bool InFlightRange(EntityUid gun, EntityUid electrode, float range)
+    {
+        if (!float.IsFinite(range) || range <= 0f || !IsExposed(gun, out _))
+            return false;
+
+        var origin = _transform.GetMapCoordinates(gun);
+        return origin.MapId != MapId.Nullspace && origin.InRange(_transform.GetMapCoordinates(electrode), range);
+    }
+
     private void SetWire(EntityUid gun, EntityUid electrode, SpriteSpecifier sprite, float maxRange) =>
         _wire.CreateJoint(electrode, gun, new ComplexJointVisualsData(WireId, sprite, maxRange)
         {
@@ -232,20 +237,9 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
         if (args.UpdatedIds.TryGetValue(WireId, out var connected) && connected.Contains(electrode))
             return;
 
-        // Native beam range cleanup may run before the projectile's own despawn.
+        // Native beam range cleanup can run before the next flight or powered-contact check.
         var missed = TryComp<LinkedElectrodeComponent>(electrode, out var contact) && contact.Target == null;
         Disconnect(electrode, showSparks: missed);
-    }
-
-    [SubscribeLocalEvent]
-    private void OnMissTimeout(Entity<LinkedElectrodeComponent> ent, ref TimedDespawnEvent args)
-    {
-        if (_net.IsClient || ent.Comp.Target != null)
-            return;
-
-        ShowRetraction(ent, true);
-        // TimedDespawnSystem queues the projectile's deletion immediately after this event.
-        Release(ent);
     }
 
     private void ShowRetraction(Entity<LinkedElectrodeComponent> ent, bool showSparks)
@@ -262,8 +256,8 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
         var length = delta.Length();
         // Use the same endpoint limit as the active visual, including a miss past maximum range.
         var maxLength = settings.Range;
-        if (origin.MapId != end.MapId || !float.IsFinite(length) || length <= 0.01f ||
-            !float.IsFinite(maxLength) || maxLength <= 0.01f)
+        if (origin.MapId == MapId.Nullspace || origin.MapId != end.MapId ||
+            !float.IsFinite(length) || length <= 0.01f || !float.IsFinite(maxLength) || maxLength <= 0.01f)
             return;
 
         // Snapshot the endpoint in its mover's coordinates. The native beam owns the visual lifetime.
@@ -320,7 +314,20 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
         var query = EntityQueryEnumerator<LinkedElectrodeComponent>();
         while (query.MoveNext(out var uid, out var contact))
         {
-            if (contact.Target is not { } target || now < contact.NextTick)
+            if (contact.Target is not { } target)
+            {
+                // Check the physical lead every simulation update while it is in flight.
+                if (contact.Gun is { } flyingGun &&
+                    (TerminatingOrDeleted(uid) || TerminatingOrDeleted(flyingGun) ||
+                     !TryComp<LinkedStaminaGunComponent>(flyingGun, out var flightSettings) ||
+                     flightSettings.Electrode != uid || !HasComp<ProjectileComponent>(uid) ||
+                     !InFlightRange(flyingGun, uid, flightSettings.Range)))
+                    Disconnect((uid, contact), showSparks: true);
+
+                continue;
+            }
+
+            if (now < contact.NextTick)
                 continue;
 
             if (contact.Gun is not { } gun ||

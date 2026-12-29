@@ -9,7 +9,6 @@ using Content.Shared.Projectiles;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Spawners;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -288,8 +287,10 @@ public sealed class LinkedElectrodeAlertTest : InteractionTest
             attached = SEntMan.GetComponent<LinkedElectrodeComponent>(electrode).Target == victim;
             if (!attached)
             {
-                var lifetime = SEntMan.GetComponent<TimedDespawnComponent>(electrode).Lifetime;
-                ticks = (int) Math.Ceiling(lifetime / Server.Timing.TickPeriod.TotalSeconds) + 1;
+                // The fixtures use a stationary gun; bound the test by its actual range and fired speed.
+                var contact = SEntMan.GetComponent<LinkedElectrodeComponent>(electrode);
+                var flightTime = link.Range / contact.FlightSpeed;
+                ticks = (int) Math.Ceiling(flightTime / Server.Timing.TickPeriod.TotalSeconds) + 2;
             }
         });
 
@@ -305,6 +306,6 @@ public sealed class LinkedElectrodeAlertTest : InteractionTest
             });
         }
 
-        Assert.That(attached, Is.True, "The electrode must attach before its native flight lifetime expires.");
+        Assert.That(attached, Is.True, "The electrode must attach before it reaches the stationary gun's range.");
     }
 }

@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Damage;
 using Content.Shared.Hands.Components;
@@ -8,6 +9,62 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class EmbeddedResistTest : InteractionTest
 {
+    [Test]
+    public async Task AdditionalEmbeddedObjectsReplicateToExistingClient()
+    {
+        NetEntity first = default;
+        NetEntity second = default;
+
+        await Server.WaitAssertion(() => first = Embed());
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+            Assert.That(CEntMan.GetComponent<EmbeddedContainerComponent>(CPlayer).EmbeddedObjects,
+                Is.EquivalentTo(new[] { ToClient(first) })));
+
+        // The target stays in the same PVS; the second attachment changes an existing component.
+        await Server.WaitAssertion(() => second = Embed());
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var embedded = CEntMan.GetComponent<EmbeddedContainerComponent>(CPlayer);
+            Assert.That(embedded.EmbeddedObjects, Is.EquivalentTo(new[] { ToClient(first), ToClient(second) }));
+            foreach (var projectile in embedded.EmbeddedObjects)
+                Assert.That(CEntMan.GetComponent<EmbeddableProjectileComponent>(projectile).RemoveOnResist, Is.True);
+        });
+
+        await Server.WaitAssertion(() =>
+            Assert.That(Server.System<SharedProjectileSystem>().TryResistEmbedded(SPlayer), Is.True));
+        await RunSeconds(1.1f);
+        await RunUntilSynced();
+
+        NetEntity remainingNet = default;
+        await Server.WaitAssertion(() =>
+        {
+            var embedded = SEntMan.GetComponent<EmbeddedContainerComponent>(SPlayer);
+            Assert.That(embedded.EmbeddedObjects, Has.Count.EqualTo(1));
+            var remaining = embedded.EmbeddedObjects.Single();
+            Assert.That(new[] { ToServer(first), ToServer(second) }, Does.Contain(remaining));
+            remainingNet = SEntMan.GetNetEntity(remaining);
+        });
+        await Client.WaitAssertion(() =>
+            Assert.That(CEntMan.GetComponent<EmbeddedContainerComponent>(CPlayer).EmbeddedObjects,
+                Is.EquivalentTo(new[] { ToClient(remainingNet) })));
+
+        NetEntity Embed()
+        {
+            // A native embeddable without LinkedElectrode must participate in the same opt-in resistance.
+            var uid = SEntMan.SpawnAtPosition("SurvivalKnife", SEntMan.GetCoordinates(PlayerCoords));
+            var component = SEntMan.GetComponent<EmbeddableProjectileComponent>(uid);
+            component.RemoveOnResist = true;
+            component.RemovalTime = 1f;
+            SEntMan.Dirty(uid, component);
+            var hit = new ProjectileHitEvent(new DamageSpecifier(), SPlayer);
+            SEntMan.EventBus.RaiseLocalEvent(uid, ref hit);
+            Assert.That(component.EmbeddedIntoUid, Is.EqualTo(SPlayer));
+            return SEntMan.GetNetEntity(uid);
+        }
+    }
+
     [Test]
     public async Task ResistRequiresFreeHandAndDoesNotRestart()
     {

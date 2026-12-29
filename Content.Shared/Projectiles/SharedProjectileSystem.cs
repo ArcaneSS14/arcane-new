@@ -226,7 +226,8 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             Log.Warning($"Entity {ToPrettyString(uid)} was not supposed to be embedded into {ToPrettyString(target)}!");
         // </Trauma>
 
-        embeddedContainer.EmbeddedObjects.Add(uid);
+        if (embeddedContainer.EmbeddedObjects.Add(uid)) // Arcane-Edit: Add(uid) > check successful addition
+            Dirty(target, embeddedContainer); // Arcane
     }
 
     public void EmbedDetach(EntityUid uid, EmbeddableProjectileComponent? component, EntityUid? user = null)

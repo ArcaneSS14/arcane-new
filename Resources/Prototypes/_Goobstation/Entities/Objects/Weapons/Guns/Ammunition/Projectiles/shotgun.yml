@@ -16,7 +16,7 @@
   - type: Projectile
     damage:
       types:
-        # Arcane-Edit-Start: Scale the 12-gauge buckshot
+        # Arcane-Edit-Start
         Ballistic: 6
         Structural: 6
         # Arcane-Edit-End
@@ -47,14 +47,14 @@
     - type: Projectile
       damage:
         types:
-          # Arcane-Edit-Start: Scale the 12-gauge incendiary damage
+          # Arcane-Edit-Start
           Ballistic: 1.5
           Heat: 3
           # Arcane-Edit-End
         armorPenetration: -0.3 # Arcane
     - type: IgnitionSource
       ignited: true
-    # Arcane-Start: Scale the 12-gauge ignition per pellet
+    # Arcane-Start
     - type: IgniteOnCollide
       fireStacks: 0.75
     # Arcane-End
@@ -86,7 +86,7 @@
       damage:
         types:
           Blunt: 3 # Arcane-Edit: 2 > 3
-    # Arcane-Start: Add stamina damage to heavy practice pellets
+    # Arcane-Start
     - type: StaminaDamageOnCollide
       damage: 6
     # Arcane-End
@@ -116,7 +116,7 @@
     - type: Projectile
       damage:
         types:
-          # Arcane-Edit-Start: Scale the 12-gauge uranium damage
+          # Arcane-Edit-Start
           Radiation: 2
           Ballistic: 4
           # Arcane-Edit-End
@@ -130,11 +130,9 @@
   components:
     - type: ProjectileSpread
       proto: HighCaliberPelletShotgunUranium
-      # Arcane-Edit-Start: Match the 12-gauge uranium spread
-      count: 10
+      count: 10 # Arcane-Edit: 6 > 10
       scaleImpactVolume: true # Arcane
       spread: 6
-      # Arcane-Edit-End
 
 ## Slugs
 

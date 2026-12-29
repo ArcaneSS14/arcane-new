@@ -36,7 +36,7 @@ public sealed partial class AmmoSelectorMenuBoundUserInterface(EntityUid owner, 
         {
             var protoId = protos[i];
             var proto = _proto.Index(protoId);
-            // Arcane-Start: Preserve the localized mode title and description.
+            // Arcane-Start
             var tooltip = proto.Desc;
             if (proto.ModeName is { } name)
             {
@@ -49,7 +49,7 @@ public sealed partial class AmmoSelectorMenuBoundUserInterface(EntityUid owner, 
             models[i] = new RadialMenuActionOption<ProtoId<SelectableAmmoPrototype>>(HandleRadialMenuClick, protoId)
             {
                 IconSpecifier = new RadialMenuTextureIconSpecifier(proto.Icon),
-                ToolTip = tooltip, // Arcane-Edit: Localize named modes.
+                ToolTip = tooltip, // Arcane-Edit: proto.Desc > tooltip
             };
         }
 

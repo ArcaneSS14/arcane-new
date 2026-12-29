@@ -77,7 +77,7 @@
   id: BulletLionhunter
   name: bullet (12.7 mm hunter's) # Arcane-Edit: .60 > 12.7 mm
   components:
-  # Arcane-Start: Use the standard bullet sprite with a violet tint
+  # Arcane-Start
   - type: Sprite
     layers:
     - state: piercing

@@ -266,7 +266,7 @@ public abstract partial class SharedGunSystem
 
     private void OnBallisticTakeAmmo(Entity<BallisticAmmoProviderComponent> ent, ref TakeAmmoEvent args)
     {
-        // Arcane-Start: Capture finite energy ammo only when requested by the gun.
+        // Arcane-Start
         if (args.CaptureChargePitch && args.SpawnProjectiles && ent.Comp.Capacity > 1)
         {
             var count = Math.Min(GetBallisticShots(ent.Comp), ent.Comp.Capacity);

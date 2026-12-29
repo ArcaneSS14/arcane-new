@@ -20,7 +20,7 @@ public sealed partial class SaibasanTerminalProjectileComponent : Component
     public string? PayloadTriggerKey;
 
     /// <summary>
-    /// If configured, a hit on a living body triggers this key on the projectile instead of deploying its payload.
+    /// If configured, a hit on a mob's body (including a dead body) triggers this key on the projectile instead of deploying its payload.
     /// </summary>
     [DataField]
     public string? TargetHitKey;

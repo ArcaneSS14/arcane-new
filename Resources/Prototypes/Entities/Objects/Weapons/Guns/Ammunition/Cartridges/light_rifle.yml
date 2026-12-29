@@ -23,7 +23,7 @@
   name: cartridge (5.45 mm rifle) # Arcane-Edit: .30 > 5.45 mm
   description: A classic intermediate cartridge used by many combat rifles and LMGs. Standard kinetic ammunition is common and useful in most situations.
   components:
-  # Arcane-Start: Use the authored casing
+  # Arcane-Start
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi
     layers:
@@ -32,7 +32,7 @@
   # Arcane-End
   - type: CartridgeAmmo
     proto: BulletLightRifle
-  # Arcane-Start: Match the ejected casing
+  # Arcane-Start
   - type: SpentAmmoVisuals
     state: 30combat
   # Arcane-End
@@ -52,7 +52,7 @@
     - state: 30training
       map: [ "enum.AmmoVisualLayers.Base" ]
     # Arcane-Edit-End
-  # Arcane-Start: Match the ejected casing
+  # Arcane-Start
   - type: SpentAmmoVisuals
     state: 30training
   # Arcane-End
@@ -72,7 +72,7 @@
     - state: 30incendiary
       map: [ "enum.AmmoVisualLayers.Base" ]
     # Arcane-Edit-End
-  # Arcane-Start: Match the ejected casing
+  # Arcane-Start
   - type: SpentAmmoVisuals
     state: 30incendiary
   # Arcane-End
@@ -92,7 +92,7 @@
     - state: 30uranium
       map: [ "enum.AmmoVisualLayers.Base" ]
     # Arcane-Edit-End
-  # Arcane-Start: Match the ejected casing
+  # Arcane-Start
   - type: SpentAmmoVisuals
     state: 30uranium
   # Arcane-End

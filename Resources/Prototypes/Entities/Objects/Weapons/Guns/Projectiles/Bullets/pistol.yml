@@ -30,7 +30,7 @@
   - type: Projectile
     damage:
       types:
-        # Arcane-Edit-Start: Ammunition rebalance
+        # Arcane-Edit-Start
         Blunt: 4
         Heat: 9
         # Arcane-Edit-End
@@ -45,7 +45,7 @@
   - type: Projectile
     damage:
       types:
-        # Arcane-Edit-Start: Ammunition rebalance
+        # Arcane-Edit-Start
         Ballistic: 10
         Radiation: 1
         # Arcane-Edit-End
