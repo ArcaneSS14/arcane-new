@@ -19,7 +19,6 @@ public sealed partial class LinkedStaminaGunComponent : Component
     [DataField(required: true)] public SpriteSpecifier Wire = default!;
     [DataField] public SpriteSpecifier? EnergizedWire;
     [DataField] public SoundSpecifier? ShockSound;
-    [DataField] public TimeSpan RetractDuration = TimeSpan.FromSeconds(0.3);
     [DataField] public SpriteSpecifier? RetractTip;
     [DataField] public Color RetractTipColor = Color.White;
     [DataField] public EntProtoId? MissEffect;
@@ -36,6 +35,7 @@ public sealed partial class LinkedElectrodeComponent : Component
     [DataField] public EntityUid? User;
     [DataField] public EntityUid? Target;
     public EntityUid? ShockAudio;
+    public float FlightSpeed;
     [DataField] public EntProtoId? AppliedSlow;
     [DataField] public EntProtoId? AppliedHold;
     [DataField] public bool DroppedTarget;

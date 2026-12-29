@@ -189,24 +189,30 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
     }
 
     [Test]
-    public async Task HeadOfSecuritySidearmOnlyContainsVP78()
+    public async Task HeadOfSecuritySidearmContainsVP78FirstAndOfficerChoices()
     {
         await Server.WaitAssertion(() =>
         {
             var proto = Server.ResolveDependency<IPrototypeManager>();
-            var loadouts = proto.Index(HeadOfSecuritySidearm).Loadouts;
-            Assert.That(loadouts.Select(id => id.Id), Is.EqualTo(new[] { "SecurityGunVP78Arcane" }));
+            var vp78 = new ProtoId<LoadoutPrototype>("SecurityGunVP78Arcane");
+            var officer = proto.Index(new ProtoId<LoadoutGroupPrototype>("SecuritySidearmArcane")).Loadouts;
+            Assert.That(proto.Index(HeadOfSecuritySidearm).Loadouts, Is.EqualTo(new[] { vp78 }.Concat(officer)));
+
+            var selected = new RoleLoadout(new ProtoId<RoleLoadoutPrototype>("JobHeadOfSecurity"));
+            selected.SetDefault(new HumanoidCharacterProfile(), null, proto);
+            Assert.That(selected.SelectedLoadouts[HeadOfSecuritySidearm].Single().Prototype, Is.EqualTo(vp78));
         });
     }
 
-    [TestCase("SecurityCadet", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1")]
-    [TestCase("SecurityOfficer", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1")]
-    [TestCase("Warden", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1")]
-    [TestCase("Detective", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1")]
-    [TestCase("HeadOfSecurity", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1")]
-    [TestCase("Brigmedic", "BrigmedicStunWeaponArcane", "BrigmedicDisablerArcane", "BrigmedicTaserArcane", "pocket2")]
+    [TestCase("SecurityCadet", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1", null, "SecurityOuterClothing")]
+    [TestCase("SecurityOfficer", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1", "SecuritySidearmArcane", "SecurityBelt")]
+    [TestCase("Warden", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1", "SecuritySidearmArcane", "SecurityShoes")]
+    [TestCase("Detective", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1", null, "SecurityShoes")]
+    [TestCase("HeadOfSecurity", "SecurityStunWeaponArcane", "SecurityDisablerArcane", "SecurityTaserArcane", "pocket1", "HeadOfSecuritySidearmArcane", "HeadofSecurityMask")]
+    [TestCase("Brigmedic", "BrigmedicStunWeaponArcane", "BrigmedicDisablerArcane", "BrigmedicTaserArcane", "pocket2", null, "SecurityMelee")]
     public async Task SecurityStunWeaponChoiceUsesTheOriginalPocket(
-        string jobId, string groupId, string disablerId, string taserId, string pocket)
+        string jobId, string groupId, string disablerId, string taserId, string pocket,
+        string? lethalGroupId, string gearAnchorId)
     {
         await Server.WaitAssertion(() =>
         {
@@ -219,7 +225,29 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
             var taser = new ProtoId<LoadoutPrototype>(taserId);
             var slot = new ProtoId<InventorySlotPrototype>(pocket);
 
-            Assert.That(proto.Index(roleId).Groups.Count(id => id == groupIdTyped), Is.EqualTo(1));
+            var groups = proto.Index(roleId).Groups;
+            var anchorIndex = groups.IndexOf(new ProtoId<LoadoutGroupPrototype>(gearAnchorId));
+            var stunIndex = groups.IndexOf(groupIdTyped);
+            Assert.That(anchorIndex, Is.GreaterThanOrEqualTo(0));
+            Assert.That(groups.Count(id => id == groupIdTyped), Is.EqualTo(1));
+            Assert.That(stunIndex, Is.EqualTo(anchorIndex + 1));
+
+            var lastWeaponIndex = stunIndex;
+            if (lethalGroupId != null)
+            {
+                var lethal = new ProtoId<LoadoutGroupPrototype>(lethalGroupId);
+                Assert.That(groups.Count(id => id == lethal), Is.EqualTo(1));
+                lastWeaponIndex = groups.IndexOf(lethal);
+                Assert.That(lastWeaponIndex, Is.EqualTo(stunIndex + 1));
+            }
+            else
+            {
+                Assert.That(groups.Contains(new ProtoId<LoadoutGroupPrototype>("SecuritySidearmArcane")), Is.False);
+                Assert.That(groups.Contains(HeadOfSecuritySidearm), Is.False);
+            }
+
+            foreach (var auxiliary in new[] { "AssistiveItems", "SurvivalSecurity", "Trinkets" })
+                Assert.That(lastWeaponIndex, Is.LessThan(groups.IndexOf(new ProtoId<LoadoutGroupPrototype>(auxiliary))));
             Assert.That(group.MinLimit, Is.EqualTo(1));
             Assert.That(group.MaxLimit, Is.EqualTo(1));
             Assert.That(group.Loadouts, Is.EqualTo(new[] { disabler, taser }));

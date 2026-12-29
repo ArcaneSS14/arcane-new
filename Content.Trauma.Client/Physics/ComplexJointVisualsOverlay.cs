@@ -3,7 +3,10 @@
 using Content.Trauma.Shared.Physics.ComplexJoint;
 using Robust.Shared.Enums;
 using Robust.Shared.Timing;
-using Robust.Shared.Map; // Arcane
+// Arcane-Start
+using Robust.Client.Timing;
+using Robust.Shared.Map;
+// Arcane-End
 
 namespace Content.Trauma.Client.Physics;
 
@@ -62,6 +65,7 @@ public sealed class ComplexJointVisualsOverlay : Overlay
                 var targetPos = targetCoords.Position;
 
                 // Arcane-Start: Animate a fixed endpoint back to its live origin using the beam's native lifetime.
+                var visualTime = curTime;
                 if (data.RetractFrom is { } retractFrom)
                 {
                     if (data.CreationTime is not { } startTime || data.Duration is not { } duration ||
@@ -73,11 +77,21 @@ public sealed class ComplexJointVisualsOverlay : Overlay
                     if (retractCoordinates.MapId != coords.MapId)
                         continue;
 
-                    var progress = (float) Math.Clamp((curTime - startTime) / duration, 0.0, 1.0);
+                    if (_timing is IClientGameTiming clientTiming && clientTiming.LastProcessedTick < _timing.CurTick)
+                    {
+                        // Replicated beams follow the received state timeline, not locally predicted time.
+                        var predictedTicks = (long) _timing.CurTick.Value - clientTiming.LastProcessedTick.Value;
+                        visualTime -= TimeSpan.FromTicks(_timing.TickPeriod.Ticks * predictedTicks);
+                    }
+
+                    var progress = (float) Math.Clamp((visualTime - startTime) / duration, 0.0, 1.0);
                     if (progress >= 1f)
                         continue;
 
                     targetPos = Vector2.Lerp(retractCoordinates.Position, ourPos, progress);
+                    var offset = targetPos - ourPos;
+                    if (data.MaxRange is { } retractRange && offset.LengthSquared() > retractRange * retractRange)
+                        targetPos = ourPos + Vector2.Normalize(offset) * retractRange;
                 }
                 // Arcane-End
 
@@ -87,14 +101,14 @@ public sealed class ComplexJointVisualsOverlay : Overlay
                 var dir = targetPos - ourPos;
                 var dirLength = dir.Length();
                 // Arcane-Start: Do not render a stale out-of-range lead while a server update is in flight.
-                if (data.MaxRange is { } maxRange && dirLength > maxRange)
+                if (data.RetractFrom == null && data.MaxRange is { } maxRange && dirLength > maxRange)
                     continue;
                 // Arcane-End
                 var length = dirLength / data.Scale.Y;
                 if (length <= 0.01f)
                     continue;
 
-                var time = curTime - (data.CreationTime ?? TimeSpan.Zero);
+                var time = visualTime - (data.CreationTime ?? TimeSpan.Zero); // Arcane-Edit: curTime > visualTime
                 if (time < TimeSpan.Zero)
                     time = TimeSpan.Zero;
 
