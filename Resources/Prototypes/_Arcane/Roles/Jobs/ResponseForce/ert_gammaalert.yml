@@ -17,6 +17,7 @@
     pocket2: FlashlightSeclite
   storage:
     back:
+    - ERTGearWeaponGamma
     - MedkitCombatStandardFilled # Goobstation - No reason not to.
     - BoxZiptie
     - CrowbarRed
@@ -39,6 +40,7 @@
     belt: ClothingBeltJanitorFilled
   storage:
     back:
+    - ERTGearWeaponGamma
     - LightReplacer
     - BoxLightMixed
     - BoxLightMixed
@@ -65,6 +67,7 @@
     pocket2: GasAnalyzer
   storage:
     back:
+    - ERTGearWeaponGamma
     - trayScanner
     - RCD
     - RCDAmmo
@@ -96,6 +99,7 @@
     pocket2: FlashlightSeclite
   storage:
     back:
+    - ERTGearWeaponGamma
     - MedkitCombatStandardFilled # Goobstation - No reason not to.
     - BoxZiptie
     - CrowbarRed
@@ -122,6 +126,7 @@
     pocket2: Flare
   storage:
     back:
+    - ERTGearWeaponGamma
     - CentCommHypo
     - MedkitAdvancedFilled
     - CrowbarRed

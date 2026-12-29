@@ -427,6 +427,12 @@
   heightRange:
     min: 160
     max: 200
+  components:
+  - type: TriggerOnSpawn
+  - type: EntityEffectOnTrigger
+    effects:
+    - !type:NestedEffect
+      proto: InstallHypoport
 
 ## ERT RED ALERT
 
