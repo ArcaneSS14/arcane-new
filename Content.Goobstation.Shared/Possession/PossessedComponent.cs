@@ -24,6 +24,11 @@ public sealed partial class PossessedComponent : Component
     [DataField]
     public EntityUid PossessorOriginalEntity;
 
+    // Arcane-Start
+    [DataField(serverOnly: true)]
+    public EntityUid? PossessorPolymorph;
+    // Arcane-End
+
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     [AutoPausedField, AutoNetworkedField]
     public TimeSpan PossessionEndTime;

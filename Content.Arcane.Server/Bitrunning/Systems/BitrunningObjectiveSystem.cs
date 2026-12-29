@@ -46,7 +46,7 @@ public sealed partial class BitrunningObjectiveSystem : EntitySystem
         SubscribeLocalEvent<BitrunningDomainEnemyObjectiveComponent, MobStateChangedEvent>(OnEnemyStateChanged);
         SubscribeLocalEvent<BitrunningDomainEnemyObjectiveComponent, EntityTerminatingEvent>(OnEnemyTerminating);
         SubscribeLocalEvent<BitrunningDespawnOnOpenComponent, StorageAfterOpenEvent>(OnRewardCacheOpened);
-        SubscribeLocalEvent<MetaDataComponent, FishCaughtEvent>(OnFishCaught);
+        SubscribeLocalEvent<FishCaughtEvent>(OnFishCaught);
     }
 
     public override void Update(float frameTime)
@@ -200,7 +200,7 @@ public sealed partial class BitrunningObjectiveSystem : EntitySystem
         _server.AddObjectiveProgress(serverUid, ent.Comp.Points);
     }
 
-    private void OnFishCaught(Entity<MetaDataComponent> ent, ref FishCaughtEvent args)
+    private void OnFishCaught(ref FishCaughtEvent args)
     {
         if (!HasComp<AvatarConnectionComponent>(args.User) ||
             !TryResolveDomainMapUid(args.User, null, out var mapUid))

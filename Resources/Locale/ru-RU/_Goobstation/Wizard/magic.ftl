@@ -27,6 +27,7 @@ spell-fail-mindswap-heretic = Нельзя менять сознание с ер
 spell-fail-mindswap-ghoul = Нельзя менять сознание с гулем!
 spell-fail-mindswap-ghost = Нельзя менять сознание с призраком!
 spell-fail-mindswap-temporary = Нельзя менять сознание с временными существами!
+spell-fail-mindswap-already-possessed = Нельзя менять сознание с телом, которым уже овладели!
 spell-fail-mindswap-dead = Вы не особо хотите быть мёртвым!
 spell-requirements-failed-clothes = Для заклинания нужна мантия и шляпа мага.
 spell-requirements-failed-speech = Заклинание активируется голосом.

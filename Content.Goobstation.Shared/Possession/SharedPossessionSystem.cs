@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Goobstation.Common.Magic; // Arcane
 using Content.Goobstation.Common.Religion;
 using Content.Goobstation.Shared.Devil;
 using Content.Goobstation.Shared.Religion;
@@ -127,6 +128,18 @@ public abstract partial class SharedPossessionSystem : EntitySystem
         args.Message = "already-possessed";
         args.Cancelled = true;
     }
+
+    // Arcane-Start: A temporary possession cannot take part in an overlapping mind swap.
+    [SubscribeLocalEvent]
+    private void OnPossessedMindSwap(Entity<PossessedComponent> ent, ref BeforeMindSwappedEvent args)
+    {
+        if (args.Cancelled || ent.Comp.LifeStage > ComponentLifeStage.Running)
+            return;
+
+        args.Message = "already-possessed";
+        args.Cancelled = true;
+    }
+    // Arcane-End
 
     [SubscribeLocalEvent(before: [typeof(SharedSuicideSystem)])]
     private void OnSuicideAttempt(Entity<PossessedComponent> ent, ref SuicideGhostEvent args)

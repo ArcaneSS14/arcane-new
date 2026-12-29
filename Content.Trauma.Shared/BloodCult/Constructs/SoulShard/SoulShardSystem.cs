@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.Bible.Components;
+using Content.Shared.GameTicking.Components; // Arcane
 using Content.Shared.Interaction;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
@@ -9,6 +10,7 @@ using Content.Shared.Roles;
 using Content.Shared.Timing.Systems;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
+using Robust.Shared.Player; // Arcane
 
 namespace Content.Trauma.Shared.BloodCult.Constructs.SoulShard;
 
@@ -71,6 +73,19 @@ public abstract partial class SoulShardSystem : EntitySystem
         else if (shard.Comp.CultRule is { } rule)
             _cult.ConvertConstruct(rule, shard.Owner);
     }
+
+    // Arcane-Start: A disconnected victim could not receive the construct role at MindAdded.
+    [SubscribeLocalEvent]
+    private void OnShardPlayerAttached(Entity<SoulShardComponent> shard, ref PlayerAttachedEvent args)
+    {
+        if (shard.Comp.IsBlessed || shard.Comp.CultRule is not { } rule || !HasComp<ActiveGameRuleComponent>(rule) ||
+            !_mind.TryGetMind(shard, out var mind, out var mindComp) || mindComp.OwnedEntity != shard.Owner ||
+            mindComp.UserId != args.Player.UserId || _cult.IsMindCultist(mind))
+            return;
+
+        _cult.ConvertConstruct(rule, shard.Owner);
+    }
+    // Arcane-End
 
     [SubscribeLocalEvent]
     private void OnShardMindRemoved(Entity<SoulShardComponent> shard, ref MindRemovedMessage args)

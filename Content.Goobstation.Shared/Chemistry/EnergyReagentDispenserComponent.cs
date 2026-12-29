@@ -60,5 +60,14 @@ public sealed partial class EnergyReagentDispenserComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public float EnergyCostMultiplier = 1f;
+
+    /// <summary>
+    /// Capacity before machine-part upgrades; retained across part refreshes and map saves.
+    /// </summary>
+    [DataField]
+    public float? BaseMaxCharge;
+
+    [DataField]
+    public float MaxChargeTierStep = 0.3f;
     // Arcane-End
 }

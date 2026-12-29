@@ -14,8 +14,16 @@ public sealed partial class ApcBatteryChargerComponent : Component
     /// The target rate to draw power from the APC powernet at.
     /// Only draws while the battery isn't full.
     /// </summary>
-    [DataField(required: true)]
+    [DataField(required: true), AutoNetworkedField] // Arcane-Edit: DataField(required: true) > DataField(required: true), AutoNetworkedField
     public float DrawRate;
+
+    // Arcane-Start
+    /// <summary>
+    /// Draw rate before machine-part upgrades; retained across part refreshes and map saves.
+    /// </summary>
+    [DataField]
+    public float? BaseDrawRate;
+    // Arcane-End
 
     /// <summary>
     /// Constant power usage while not charging, added to <see cref="DrawRate"/> while charging.

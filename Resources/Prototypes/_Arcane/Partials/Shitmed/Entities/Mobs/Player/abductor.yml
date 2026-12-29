@@ -7,3 +7,40 @@
   id: AbductorScientistGear
   equipment:
     outerClothing: ClothingOuterCoatAbductorUnremoveable
+
+# Keep the existing abductor equipment artwork in the ghost role menu.
+- type: entity
+  id: LoneAbductorSpawner
+  components:
+  - type: GhostRole
+    menuIconPrototype: Wonderprod
+
+- type: entity
+  id: AbductorAgentSpawner
+  components:
+  - type: GhostRole
+    menuIconPrototype: Wonderprod
+
+- type: entity
+  id: AbductorScientistSpawner
+  components:
+  - type: GhostRole
+    menuIconPrototype: AbductorTaskTablet
+
+- type: entity
+  id: MobLoneAbductor
+  components:
+  - type: GhostRole
+    menuIconPrototype: Wonderprod
+
+- type: entity
+  id: MobAbductorAgent
+  components:
+  - type: GhostRole
+    menuIconPrototype: Wonderprod
+
+- type: entity
+  id: MobAbductorScientist
+  components:
+  - type: GhostRole
+    menuIconPrototype: AbductorTaskTablet

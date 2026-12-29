@@ -1,11 +1,15 @@
 using System.Collections.Generic;
 using System.Linq;
+using Content.Goobstation.Server.Possession;
+using Content.Goobstation.Shared.Possession;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.Cloning;
 using Content.Server.Cloning.Components;
+using Content.Server.Polymorph.Components;
 using Content.Server.Polymorph.Systems;
 using Content.Shared.Body;
+using Content.Shared.Ghost.Components;
 using Content.Shared.Magic.Events;
 using Content.Shared.Mind;
 using Content.Shared.Polymorph;
@@ -60,6 +64,98 @@ public sealed partial class PracticeExperienceTest
             });
             SDel(target);
         });
+    }
+
+    [Test]
+    public async Task PossessionEndRestoresPossessorLanguagesAndPreservesVictimKnowledge()
+    {
+        var map = await Pair.CreateTestMap();
+        for (var mode = 0; mode < 3; mode++)
+        {
+            EntityUid user = default;
+            EntityUid victim = default;
+            EntityUid shadow = default;
+            EntityUid userMind = default;
+            EntityUid victimMind = default;
+            EntityUid third = default;
+            EntityUid thirdMind = default;
+            await Server.WaitAssertion(() =>
+            {
+                user = SSpawnAtPosition(Human, map.GridCoords);
+                victim = SSpawnAtPosition(Human, map.GridCoords.Offset(new Vector2(1f, 0f)));
+                third = SSpawnAtPosition(Human, map.GridCoords.Offset(new Vector2(2f, 0f)));
+                Learn(user, KarshanSkill, 2);
+                Learn(victim, KarshanSkill, 1);
+                userMind = _minds.CreateMind(null, "devil possession test");
+                victimMind = _minds.CreateMind(null, "possession victim test");
+                _minds.TransferTo(userMind, user);
+                _minds.TransferTo(victimMind, victim);
+                thirdMind = _minds.CreateMind(null, "independent mind test");
+                _minds.TransferTo(thirdMind, third);
+                var possession = SEntMan.System<PossessionSystem>();
+                Assert.That(possession.TryPossessTarget(victim, user, TimeSpan.FromSeconds(mode == 0 ? 20 : 0.1), true), Is.True);
+                var polymorph = SEntMan.System<PolymorphSystem>();
+                shadow = SEntMan.AllEntities<PolymorphedEntityComponent>().Single(e => polymorph.GetPolymorphParent(e.Owner) == user).Owner;
+                Assert.That(_minds.GetMind(victim), Is.EqualTo(userMind));
+                Assert.That(_knowledge.GetKnowledge(_knowledge.GetContainer(shadow)!.Value, KarshanSkill)!.Value.Comp.LearnedLevel, Is.EqualTo(2));
+                var action = SSpawn(MindSwap);
+                var spell = new MindSwapSpellEvent { Action = action, Performer = third, Target = victim };
+                SEntMan.EventBus.RaiseEvent(EventSource.Local, spell);
+                Assert.That(spell.Handled, Is.False);
+                Assert.That(_minds.GetMind(third), Is.EqualTo(thirdMind));
+                Assert.That(_minds.GetMind(victim), Is.EqualTo(userMind));
+                if (mode == 0)
+                    SEntMan.EventBus.RaiseLocalEvent(victim, new EndPossessionEarlyEvent(), true);
+                else if (mode == 2)
+                {
+                    // Another authoritative transfer bypasses the mind swap spell entirely.
+                    _minds.TransferTo(thirdMind, null, createGhost: false);
+                    _minds.TransferTo(userMind, third);
+                    _minds.TransferTo(thirdMind, victim);
+                }
+            });
+
+            await RunSeconds(0.3f);
+            await Server.WaitAssertion(() =>
+            {
+                EntityUid? displacedGhost = null;
+                if (mode == 2)
+                {
+                    Assert.That(_minds.GetMind(user), Is.Null);
+                    Assert.That(_minds.GetMind(third), Is.EqualTo(userMind));
+                    Assert.That(_minds.GetMind(victim), Is.EqualTo(thirdMind));
+                    displacedGhost = SComp<MindComponent>(victimMind).OwnedEntity;
+                    Assert.That(displacedGhost, Is.Not.Null);
+                    Assert.That(SEntMan.HasComponent<GhostComponent>(displacedGhost!.Value), Is.True);
+                }
+                else
+                {
+                    Assert.That(_minds.GetMind(user), Is.EqualTo(userMind));
+                    Assert.That(_minds.GetMind(victim), Is.EqualTo(victimMind));
+                    Assert.That(_minds.GetMind(third), Is.EqualTo(thirdMind));
+                }
+                Assert.Multiple(() =>
+                {
+                    Assert.That(SEntMan.HasComponent<PossessedComponent>(victim), Is.False);
+                    Assert.That(SEntMan.Deleted(shadow), Is.True);
+                    Assert.That(Skill(user, KarshanSkill).Comp.LearnedLevel, Is.EqualTo(2));
+                    Assert.That(Skill(victim, KarshanSkill).Comp.LearnedLevel, Is.EqualTo(1));
+                    Assert.That(_languages.GetSpokenLanguages(user), Does.Contain(Karshan));
+                    Assert.That(_languages.GetSpokenLanguages(victim), Does.Not.Contain(Karshan));
+                });
+                _minds.TransferTo(userMind, null, createGhost: false);
+                _minds.TransferTo(victimMind, null, createGhost: false);
+                _minds.TransferTo(thirdMind, null, createGhost: false);
+                if (displacedGhost is { } ghost)
+                    SDel(ghost);
+                SDel(userMind);
+                SDel(victimMind);
+                SDel(thirdMind);
+                SDel(user);
+                SDel(victim);
+                SDel(third);
+            });
+        }
     }
 
     [Test]
