@@ -16,7 +16,7 @@
     - map: [ "enum.HumanoidVisualLayers.Snout" ]
     - map: [ "enum.HumanoidVisualLayers.Face" ] # Trauma
     - map: [ "enum.HumanoidVisualLayers.Eyes" ]
-    - map: [ "enum.HumanoidVisualLayers.Special" ] # Trauma
+    - map: [ "enum.HumanoidVisualLayers.Special", "eyeMarkingsOverlay" ] # Arcane-Edit: [ Special ] > [ Special, eyeMarkingsOverlay ]
 
     # Limbs
     - map: [ "enum.HumanoidVisualLayers.RArm" ]
