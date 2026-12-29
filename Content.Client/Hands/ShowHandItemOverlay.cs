@@ -1,5 +1,7 @@
-// <Trauma>
+/* // Arcane-Edit-Start
 using Content.Trauma.Common.Weapons.AmmoSelector;
+*/ // Arcane-Edit-End
+// <Trauma>
 using Content.Trauma.Common.MartialArts;
 // </Trauma>
 using System.Numerics;
@@ -15,7 +17,9 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
 using Robust.Shared.Graphics;
 using Robust.Shared.Map;
+/* // Arcane-Edit-Start
 using Robust.Shared.Prototypes;
+*/ // Arcane-Edit-End
 using Robust.Shared.Utility;
 using Direction = Robust.Shared.Maths.Direction;
 
@@ -28,10 +32,14 @@ namespace Content.Client.Hands
         [Dependency] private IClyde _clyde = default!;
         [Dependency] private IEntityManager _entMan = default!;
         [Dependency] private IPlayerManager _player = default!; // Goobstation
+        /* // Arcane-Edit-Start
         [Dependency] private IPrototypeManager _protoMan = default!; // Goobstation
+        */ // Arcane-Edit-End
         [Dependency] private IResourceCache _resourceCache = default!; // Goobstation
 
+        /* // Arcane-Edit-Start
         private readonly SpriteSystem _sprite; // Goobstation
+        */ // Arcane-Edit-End
 
         private static readonly ResPath ComboAttackRsi =
             new ResPath("/Textures/_Goobstation/Interface/Misc/intents.rsi"); // Goobstation
@@ -48,7 +56,9 @@ namespace Content.Client.Hands
         {
             IoCManager.InjectDependencies(this);
 
+            /* // Arcane-Edit-Start
             _sprite = _entMan.System<SpriteSystem>(); // Goobstation
+            */ // Arcane-Edit-End
 
             _renderBackbuffer = _clyde.CreateRenderTarget(
                 (64, 64),
@@ -135,7 +145,9 @@ namespace Content.Client.Hands
 
             if (handEntity == null)
                 return;
+            // Goob edit end
 
+            /* // Arcane-Edit-Start
             if (_entMan.TryGetComponent(handEntity.Value, out AmmoSelectorComponent? ammoSelector) &&
                 ammoSelector.CurrentlySelected is { } selected)
             {
@@ -146,7 +158,9 @@ namespace Content.Client.Hands
                     Color.White.WithAlpha(0.75f));
                 return;
             }
+            */ // Arcane-Edit-End
 
+            // Goob edit start
             if (!_entMan.TryGetComponent(handEntity.Value, out SpriteComponent? sprite))
                 return;
             // Goob edit end

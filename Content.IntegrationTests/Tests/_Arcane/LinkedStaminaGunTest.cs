@@ -5,11 +5,15 @@ using Content.Arcane.Shared.Weapons.Ranged;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Doors.Systems;
+using Content.Shared.Interaction;
+using Content.Shared.Physics;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
 using Content.Shared.Toggleable;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Events;
 using Content.Trauma.Shared.Hands;
 using Content.Trauma.Shared.Physics.ComplexJoint;
 using Robust.Client.GameObjects;
@@ -168,6 +172,108 @@ public sealed class LinkedStaminaGunTest : InteractionTest
     }
 
     [Test]
+    public async Task ReplicatedReturnDeadlineAllowsShotBeforeBeamCleanup()
+    {
+        await AddAtmosphere();
+        await AddGravity();
+        var gunNet = await PlaceInHands("WeaponTaser");
+        var gun = ToServer(gunNet);
+        await SetCombatMode(true);
+        await Pair.RunSeconds(1.1f);
+
+        await Server.WaitAssertion(() =>
+        {
+            // Keep a valid replicated return record in the fixture until both sides can inspect it.
+            // The real return creation and cleanup are covered by CartridgeReturnRejectsShotWithoutAdvancingFireClock.
+            var settings = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
+            SEntMan.System<SharedComplexJointVisualsSystem>().CreateJoint(gun, gun,
+                new ComplexJointVisualsData("electrode-retract", settings.Wire, settings.Range)
+                {
+                    ShouldCollide = false,
+                    Duration = TimeSpan.FromSeconds(1),
+                    RetractFrom = TargetCoords,
+                    RetractTip = settings.RetractTip,
+                    RetractTipColor = settings.RetractTipColor,
+                });
+        });
+        await RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            var item = ToClient(gunNet);
+            Assert.That(CEntMan.GetComponent<LinkedStaminaGunComponent>(item).Electrode, Is.Null);
+            var returning = CEntMan.GetComponent<ComplexJointVisualsComponent>(item).Data[gunNet];
+            var start = returning.CreationTime;
+            var duration = returning.Duration;
+            Assert.That(start, Is.Not.Null);
+            Assert.That(duration, Is.Not.Null);
+
+            // Simulate received-but-not-yet-removed return data at the three deadline boundaries.
+            var now = Client.Timing.CurTime;
+            try
+            {
+                foreach (var offset in new[] { 1L, 0L, -1L })
+                {
+                    returning.CreationTime = now - duration!.Value + TimeSpan.FromTicks(offset);
+                    Assert.That(ShotBlocked(CEntMan, CPlayer, item), Is.EqualTo(offset > 0));
+                }
+
+                returning.CreationTime = null;
+                Assert.That(ShotBlocked(CEntMan, CPlayer, item), Is.True);
+                returning.CreationTime = now;
+                returning.Duration = null;
+                Assert.That(ShotBlocked(CEntMan, CPlayer, item), Is.True);
+                returning.Duration = TimeSpan.Zero;
+                Assert.That(ShotBlocked(CEntMan, CPlayer, item), Is.True);
+            }
+            finally
+            {
+                returning.CreationTime = start;
+                returning.Duration = duration;
+            }
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var beams = SEntMan.GetComponent<ComplexJointVisualsComponent>(gun);
+            var returning = beams.Data[gunNet];
+            var gunComp = SEntMan.GetComponent<GunComponent>(gun);
+            var battery = SEntMan.System<SharedBatterySystem>();
+            var charge = battery.GetCharge(gun).Charge;
+            var nextFire = gunComp.NextFire;
+            var now = Server.Timing.CurTime;
+
+            returning.CreationTime = now - returning.Duration!.Value + TimeSpan.FromTicks(1);
+            Assert.That(SGun.AttemptShoot(SPlayer, (gun, gunComp), SEntMan.GetCoordinates(TargetCoords)), Is.False);
+            Assert.That(battery.GetCharge(gun).Charge, Is.EqualTo(charge));
+            Assert.That(gunComp.NextFire, Is.EqualTo(nextFire));
+
+            returning.CreationTime = now - returning.Duration.Value;
+            Assert.That(SGun.AttemptShoot(SPlayer, (gun, gunComp), SEntMan.GetCoordinates(TargetCoords)), Is.True);
+            var electrode = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode;
+            Assert.That(electrode, Is.Not.Null);
+            Assert.That(battery.GetCharge(gun).Charge,
+                Is.EqualTo(charge - SEntMan.GetComponent<BatteryAmmoProviderComponent>(gun).FireCost));
+            Assert.That(beams.Data.ContainsKey(gunNet), Is.True);
+            Assert.That(beams.Data.ContainsKey(SEntMan.GetNetEntity(electrode!.Value)), Is.True);
+
+            // Expiring a prior return never enables a second shot while the new electrode is active.
+            Assert.That(ShotBlocked(SEntMan, SPlayer, gun), Is.True);
+        });
+    }
+
+    private static bool ShotBlocked(IEntityManager entities, EntityUid user, EntityUid gun)
+    {
+        var attempt = new ShotAttemptedEvent
+        {
+            User = user,
+            Used = (gun, entities.GetComponent<GunComponent>(gun)),
+        };
+        entities.EventBus.RaiseLocalEvent(gun, ref attempt);
+        return attempt.Cancelled;
+    }
+
+    [Test]
     public async Task WallBreaksContactBeforeItCanDealAnotherPulse()
     {
         await AddAtmosphere();
@@ -206,6 +312,136 @@ public sealed class LinkedStaminaGunTest : InteractionTest
             Assert.That(SEntMan.System<SharedStaminaSystem>().GetStaminaDamage(victim), Is.Zero);
             Assert.That(SEntMan.System<SharedBatterySystem>().GetCharge(gun).Charge, Is.EqualTo(450f));
         });
+    }
+
+    [Test]
+    public async Task ContactUsesStructuralFixturesRatherThanOpaqueProps()
+    {
+        await AddAtmosphere();
+        await AddGravity();
+        var origin = SEntMan.GetCoordinates(PlayerCoords);
+        var destination = origin.Offset(new Vector2(5, 0));
+        for (var x = 1; x <= 5; x++)
+            await SetTile(Plating, SEntMan.GetNetCoordinates(origin.Offset(new Vector2(x, 0))), MapData.Grid);
+
+        var gun = ToServer(await PlaceInHands("WeaponTaser"));
+        var barriers = new[]
+        {
+            ("WallSolid", false, false),
+            ("Window", false, false),
+            ("ReinforcedWindow", false, false),
+            ("Grille", false, false),
+            ("WindowDirectional", true, false),
+            ("WindowReinforcedDirectional", true, false),
+            ("Airlock", false, true),
+            ("AirlockGlass", false, true),
+            ("Windoor", true, true),
+            ("WindoorSecure", true, true),
+        };
+
+        // Verify the exact production fixture geometry and door collision transition for each structural family.
+        foreach (var (prototype, directional, door) in barriers)
+        {
+            EntityUid obstacle = default;
+            await Server.WaitAssertion(() =>
+            {
+                obstacle = SEntMan.SpawnAtPosition(prototype, origin.Offset(new Vector2(2, 0)));
+                if (directional)
+                    SEntMan.System<SharedTransformSystem>().SetLocalRotation(obstacle, Angle.Zero);
+            });
+            await RunTicksSync(1);
+            if (directional)
+            {
+                await Server.WaitAssertion(() =>
+                {
+                    Assert.That(RayClear(obstacle, CollisionGroup.InteractImpassable), Is.True, prototype);
+                    SEntMan.System<SharedTransformSystem>().SetLocalRotation(obstacle, Angle.FromDegrees(90));
+                });
+                await RunTicksSync(1);
+            }
+
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(RayClear(obstacle, CollisionGroup.InteractImpassable), Is.False, prototype);
+                if (door)
+                {
+                    var doors = SEntMan.System<SharedDoorSystem>();
+                    doors.StartOpening(obstacle);
+                    doors.OnPartialOpen(obstacle);
+                }
+            });
+            if (door)
+            {
+                await RunTicksSync(1);
+                await Server.WaitAssertion(() =>
+                    Assert.That(RayClear(obstacle, CollisionGroup.InteractImpassable), Is.True, prototype));
+            }
+
+            await Server.WaitAssertion(() => SEntMan.DeleteEntity(obstacle));
+        }
+
+        // Exercise the real linked contact, not just the native ray predicate.
+        await SetCombatMode(true);
+        await Pair.RunSeconds(1.1f);
+        EntityUid victim = default;
+        EntityUid electrode = default;
+        EntityUid shockAudio = default;
+        var props = new[] { "MobHuman", "CrateGeneric", "StorageCanister", "AlwaysPoweredFloorLight" };
+        var propEntities = new EntityUid[props.Length];
+        await Server.WaitAssertion(() =>
+        {
+            victim = SEntMan.SpawnAtPosition("MobHuman", destination);
+            Assert.That(SGun.AttemptShoot(SPlayer, (gun, SEntMan.GetComponent<GunComponent>(gun)), destination), Is.True);
+        });
+        await Pair.RunSeconds(0.3f);
+        await Server.WaitAssertion(() =>
+        {
+            electrode = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode!.Value;
+            var contact = SEntMan.GetComponent<LinkedElectrodeComponent>(electrode);
+            Assert.That(contact.Target, Is.EqualTo(victim));
+            shockAudio = contact.ShockAudio!.Value;
+            for (var i = 0; i < props.Length; i++)
+                propEntities[i] = SEntMan.SpawnAtPosition(props[i], origin.Offset(new Vector2(i + 1, 0)));
+        });
+        await RunTicksSync(1);
+        await Server.WaitAssertion(() =>
+        {
+            // Prove these props really intersect the old Opaque query, rather than merely being nearby.
+            for (var i = 0; i < props.Length; i++)
+                Assert.That(RayClear(propEntities[i], CollisionGroup.Opaque), Is.False, props[i]);
+        });
+        await Pair.RunSeconds(0.62f);
+        EntityUid window = default;
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode, Is.EqualTo(electrode));
+            Assert.That(SEntMan.Deleted(shockAudio), Is.False);
+            Assert.That(SEntMan.System<SharedBatterySystem>().GetCharge(gun).Charge, Is.LessThan(450f));
+            foreach (var prop in propEntities)
+                SEntMan.DeleteEntity(prop);
+            window = SEntMan.SpawnAtPosition("WindowReinforcedDirectional", origin.Offset(new Vector2(2, 0)));
+            SEntMan.System<SharedTransformSystem>().SetLocalRotation(window, Angle.Zero);
+        });
+        await Pair.RunSeconds(0.62f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode, Is.EqualTo(electrode));
+            SEntMan.System<SharedTransformSystem>().SetLocalRotation(window, Angle.FromDegrees(90));
+        });
+        await Pair.RunSeconds(0.62f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode, Is.Null);
+            Assert.That(SEntMan.Deleted(shockAudio), Is.True);
+        });
+
+        bool RayClear(EntityUid obstacle, CollisionGroup layer)
+        {
+            var transform = SEntMan.System<SharedTransformSystem>();
+            return SEntMan.System<SharedInteractionSystem>().InRangeUnobstructed(
+                transform.ToMapCoordinates(origin), transform.ToMapCoordinates(destination),
+                SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Range, layer, entity => entity != obstacle);
+        }
     }
 
     [Test]
