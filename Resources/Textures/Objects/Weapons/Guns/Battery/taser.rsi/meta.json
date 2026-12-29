@@ -83,6 +83,20 @@
       "directions": 4
     },
     {
+      "name": "linked-base"
+    },
+    {
+      "name": "linked-electrode-housing"
+    },
+    {
+      "name": "linked-electrode-empty-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "linked-electrode-empty-inhand-right",
+      "directions": 4
+    },
+    {
       "name": "linked-electrode"
     },
     {

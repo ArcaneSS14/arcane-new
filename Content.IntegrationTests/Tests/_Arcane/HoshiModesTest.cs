@@ -36,42 +36,46 @@ public sealed class HoshiModesTest : InteractionTest
         });
         await RunSeconds(wait);
 
-        await Server.WaitAssertion(() =>
+        ProtoId<SelectableAmmoPrototype>[] returnModes = [normal, "HoshiFlare", "HoshiShotgun", "HoshiDisable"];
+        foreach (var returnMode in returnModes)
         {
-            var component = SEntMan.GetComponent<AmmoSelectorComponent>(uid);
-            Assert.That(selector.TrySetProto((uid, component), blade), Is.True);
-            AssertMode(SEntMan, uid, blade, false);
-        });
-        await RunUntilSynced();
-        await Client.WaitAssertion(() => AssertMode(CEntMan, ToClient(weapon), blade, false));
-        await RunSeconds(wait);
+            await Server.WaitAssertion(() =>
+            {
+                var component = SEntMan.GetComponent<AmmoSelectorComponent>(uid);
+                Assert.That(selector.TrySetProto((uid, component), blade), Is.True);
+                AssertMode(SEntMan, uid, blade, false);
+            });
+            await RunUntilSynced();
+            await Client.WaitAssertion(() => AssertMode(CEntMan, ToClient(weapon), blade, false));
+            await RunSeconds(wait);
 
-        await Server.WaitAssertion(() =>
-        {
-            var gun = SEntMan.GetComponent<GunComponent>(uid);
-            var shot = new ShotAttemptedEvent { User = SPlayer, Used = (uid, gun) };
-            SEntMan.EventBus.RaiseLocalEvent(uid, ref shot);
-            Assert.That(shot.Cancelled, Is.True, "Blade must reject firing even after the switch delay.");
+            await Server.WaitAssertion(() =>
+            {
+                var gun = SEntMan.GetComponent<GunComponent>(uid);
+                var shot = new ShotAttemptedEvent { User = SPlayer, Used = (uid, gun) };
+                SEntMan.EventBus.RaiseLocalEvent(uid, ref shot);
+                Assert.That(shot.Cancelled, Is.True, "Blade must reject firing even after the switch delay.");
 
-            // The input hold may be stale if the player exited combat mode while attacking.
-            var melee = SEntMan.GetComponent<MeleeWeaponComponent>(uid);
-            melee.Attacking = true;
-            var component = SEntMan.GetComponent<AmmoSelectorComponent>(uid);
-            Assert.That(selector.TrySetProto((uid, component), normal), Is.True);
-            Assert.That(melee.Attacking, Is.False);
-            AssertMode(SEntMan, uid, normal, true);
-        });
-        await RunUntilSynced();
-        await Client.WaitAssertion(() => AssertMode(CEntMan, ToClient(weapon), normal, true));
-        await RunSeconds(wait);
+                // The input hold may be stale if the player exited combat mode while attacking.
+                var melee = SEntMan.GetComponent<MeleeWeaponComponent>(uid);
+                melee.Attacking = true;
+                var component = SEntMan.GetComponent<AmmoSelectorComponent>(uid);
+                Assert.That(selector.TrySetProto((uid, component), returnMode), Is.True);
+                Assert.That(melee.Attacking, Is.False);
+                AssertMode(SEntMan, uid, returnMode, true);
+            });
+            await RunUntilSynced();
+            await Client.WaitAssertion(() => AssertMode(CEntMan, ToClient(weapon), returnMode, true));
+            await RunSeconds(wait);
 
-        await Server.WaitAssertion(() =>
-        {
-            var gun = SEntMan.GetComponent<GunComponent>(uid);
-            var shot = new ShotAttemptedEvent { User = SPlayer, Used = (uid, gun) };
-            SEntMan.EventBus.RaiseLocalEvent(uid, ref shot);
-            Assert.That(shot.Cancelled, Is.False, "Normal firing must be available again after the delay.");
-        });
+            await Server.WaitAssertion(() =>
+            {
+                var gun = SEntMan.GetComponent<GunComponent>(uid);
+                var shot = new ShotAttemptedEvent { User = SPlayer, Used = (uid, gun) };
+                SEntMan.EventBus.RaiseLocalEvent(uid, ref shot);
+                Assert.That(shot.Cancelled, Is.False, "Normal firing must be available again after the delay.");
+            });
+        }
     }
 
     private static void AssertMode(IEntityManager entMan, EntityUid uid,
@@ -86,5 +90,9 @@ public sealed class HoshiModesTest : InteractionTest
         Assert.That(melee.Angle, Is.EqualTo(expected.MeleeAngle!.Value));
         Assert.That(melee.WideAnimationRotation, Is.EqualTo(expected.MeleeWideAnimationRotation!.Value));
         Assert.That(melee.Animation, Is.EqualTo(expected.MeleeAnimation!.Value));
+        Assert.That(melee.AnimationRotation, Is.EqualTo(expected.MeleeAnimationRotation!.Value));
+        Assert.That(melee.FlipAnimation, Is.EqualTo(expected.MeleeFlipAnimation!.Value));
+        Assert.That(melee.MissAnimation, Is.EqualTo(expected.MeleeMissAnimation!.Value));
+        Assert.That(melee.WideAnimation.Id, Is.EqualTo("WeaponArcSlash"));
     }
 }

@@ -92,6 +92,71 @@ public sealed class MagazineVisualsSpriteTest : GameTest
 
     // Arcane-Start
     [Test]
+    public async Task OptInToggleableChargeVisuals()
+    {
+        var client = Pair.Client;
+        var appearance = client.System<AppearanceSystem>();
+        var sprites = client.System<SpriteSystem>();
+        await client.WaitAssertion(() =>
+        {
+            var uid = client.EntMan.Spawn("WeaponTaser");
+            try
+            {
+                var sprite = client.EntMan.GetComponent<SpriteComponent>(uid);
+                var entity = (uid, sprite);
+                Assert.That(sprites.TryGetLayer(entity, "linked-electrode-housing", out var housing, false), Is.True);
+                Assert.That(sprites.TryGetLayer(entity, "linked-electrode", out var light, false), Is.True);
+                Assert.That(sprites.TryGetLayer(entity, GunVisualLayers.MagUnshaded, out var gauge, false), Is.True);
+                // The prototype itself renders a complete cartridge without waiting for server state.
+                Assert.That(housing!.Visible, Is.True);
+                Assert.That(light!.Visible, Is.True);
+
+                appearance.SetData(uid, AmmoVisuals.AmmoMax, 10);
+                // Alternate charge-only and presence-only transitions, including recovery from empty.
+                foreach (var (count, present) in new[]
+                {
+                    (10, true), (0, true), (0, false), (1, false), (1, true), (4, true),
+                    (4, false), (7, false), (7, true), (10, true), (10, false), (10, true),
+                })
+                {
+                    appearance.SetData(uid, AmmoVisuals.AmmoCount, count);
+                    appearance.SetData(uid, ToggleableVisuals.Enabled, present);
+                    var step = ContentHelpers.RoundToLevels(count, 10, 5);
+                    appearance.FrameUpdate(0f);
+                    Assert.That(housing.Visible, Is.EqualTo(present));
+                    Assert.That(light.Visible, Is.EqualTo(present && step > 0));
+                    Assert.That(gauge!.Visible, Is.True);
+                    Assert.That(gauge.State.Name, Is.EqualTo($"linked-mag-unshaded-{step}"));
+
+                    foreach (var hand in new[] { HandLocation.Left, HandLocation.Right })
+                    {
+                        var side = hand.ToString().ToLowerInvariant();
+                        var ev = new GetInhandVisualsEvent(uid, hand);
+                        client.EntMan.EventBus.RaiseLocalEvent(uid, ev);
+                        var charge = ev.Layers.Find(x => x.Item1 == $"inhand-{side}-arcane-charge").Item2;
+                        Assert.That(charge, Is.Not.Null);
+                        Assert.That(charge!.State, Is.EqualTo($"linked-mag-unshaded-{step}-inhand-{side}"));
+                        var electrodes = ev.Layers.Where(x => x.Item1 == $"inhand-{side}-arcane-toggle-charge").ToArray();
+                        Assert.That(electrodes.Length, Is.EqualTo(present ? 1 : 0));
+                        if (!present)
+                            continue;
+
+                        var electrode = electrodes[0].Item2;
+                        var state = step > 0 ? $"linked-electrode-inhand-{side}" : $"linked-electrode-empty-inhand-{side}";
+                        Assert.That(electrode.State, Is.EqualTo(state));
+                        Assert.That(electrode.Shader, Is.EqualTo(step > 0 ? "unshaded" : string.Empty));
+                        Assert.That(light.ActualRsi.TryGetState(state, out _), Is.True);
+                    }
+                }
+            }
+            finally
+            {
+                client.EntMan.DeleteEntity(uid);
+            }
+        });
+    }
+
+    [Test]
     public async Task OptInAmmoSelectorChargeVisuals()
     {
         await VerifySelectorChargeRefresh();
