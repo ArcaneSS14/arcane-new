@@ -15,9 +15,9 @@
   femaleFirstNames: NamesTajaranFirst
   lastNames: NamesTajaranLast
   defaultSoundsBySex:
-  - MaleFelinid
-  - FemaleFelinid
-  - MaleFelinid
+  - MaleTajaran
+  - FemaleTajaran
+  - MaleTajaran
   voices:
-  - MaleFelinid
-  - FemaleFelinid
+  - MaleTajaran
+  - FemaleTajaran

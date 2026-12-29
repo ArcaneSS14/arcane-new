@@ -207,7 +207,7 @@
   - type: Stamina
     baseCritThreshold: 75
   - type: TypingIndicator
-    proto: alien
+    proto: felinid
   - type: PseudoItem
     storedOffset: 0,17
     shape:
@@ -217,14 +217,17 @@
   - type: Speech
     speechVerb: Felinid
     speechSounds: Alto
+    allowedEmotes:
+    - Trill
   - type: Vocal
-    emoteSounds: MaleFelinid
+    emoteSounds: MaleTajaran
   - type: Tag
     tags:
     - CanPilot
     - FootstepSound
     - DoorBumpOpener
     - AnomalyHost
+    - TajaranEmotes
     - FelinidEmotes
   - type: NoShoesSilentFootsteps
 

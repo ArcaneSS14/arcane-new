@@ -85,6 +85,7 @@
   - type: PowerProvider
     voltage: Apc
   - type: Apc
+    maxLoad: 50000 # Arcane
     voltage: Apc
   - type: ExtensionCableProvider
   - type: UserInterface
