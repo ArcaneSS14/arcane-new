@@ -37,9 +37,7 @@
   - type: GunUseRestriction
     rules:
       genetic-hulk:
-        whitelist:
-          tags:
-          - WideTriggerGuard
+        whitelist: {} # An empty whitelist denies every gun; omitting it allows them all.
   # Arcane-End
   # TODO: make sure goob hulk is good for this
   # TODO: species lock to human?
