@@ -89,6 +89,9 @@ public sealed class LinkedStaminaGunTest : InteractionTest
             Assert.That(HandSys.TrySetActiveHand(SPlayer, firingHand), Is.True);
             Assert.That(HandSys.TryUseItemInHand(SPlayer), Is.True);
             Assert.That(SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode, Is.Null);
+            var retract = SEntMan.GetComponent<ComplexJointVisualsComponent>(gun).Data[SEntMan.GetNetEntity(gun)];
+            Assert.That(retract.RetractFrom, Is.Not.Null);
+            Assert.That(retract.ShouldCollide, Is.False);
         });
 
         await Pair.RunSeconds(0.65f);
@@ -216,7 +219,6 @@ public sealed class LinkedStaminaGunTest : InteractionTest
                 SEntMan.GetComponent<BatteryAmmoProviderComponent>(gun).FireCost;
             tick = (float) Server.Timing.TickPeriod.TotalSeconds;
             flightTime = settings.Range / gunComp.ProjectileSpeedModified + tick;
-            retractTime = (float) settings.RetractDuration.TotalSeconds;
             Assert.That(SGun.AttemptShoot(SPlayer, (gun, SEntMan.GetComponent<GunComponent>(gun)),
                 origin.Offset(new Vector2(8, 0))), Is.True);
             electrode = settings.Electrode!.Value;
@@ -244,6 +246,13 @@ public sealed class LinkedStaminaGunTest : InteractionTest
             var retract = beams.Data[SEntMan.GetNetEntity(gun)];
             Assert.That(retract.RetractFrom, Is.Not.Null);
             Assert.That(retract.ShouldCollide, Is.False);
+            var transform = SEntMan.System<SharedTransformSystem>();
+            var from = transform.ToMapCoordinates(retract.RetractFrom!.Value);
+            var to = transform.GetMapCoordinates(gun);
+            var expected = Vector2.Distance(from.Position, to.Position) / SEntMan.GetComponent<GunComponent>(gun).ProjectileSpeedModified;
+            Assert.That(retract.Duration, Is.Not.Null);
+            Assert.That(retract.Duration!.Value.TotalSeconds, Is.EqualTo(expected).Within(1e-4));
+            retractTime = (float) retract.Duration.Value.TotalSeconds;
             Assert.That(SEntMan.System<SharedBatterySystem>().GetCharge(gun).Charge, Is.EqualTo(expectedAfterShot).Within(0.01f));
         });
 
