@@ -58,6 +58,19 @@ public sealed class GunUseRestrictionTest : GameTest
     [Test]
     public async Task RestrictionsCombineAndFollowTheirOwnSources()
     {
+        try
+        {
+            await RunRestrictionsScenario();
+        }
+        catch (Exception error)
+        {
+            TestContext.Progress.WriteLine($"Gun restriction regression failure: {error}");
+            throw;
+        }
+    }
+
+    private async Task RunRestrictionsScenario()
+    {
         var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
         {
