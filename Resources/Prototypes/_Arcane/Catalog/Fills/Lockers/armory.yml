@@ -323,6 +323,7 @@
     - id: ClothingBeltSecurityRigGrenadierFilled
     - id: WeaponEnergyDragnet
     - id: WeaponEnergyIonRifle
+    - id: WeaponTemperatureGun
     - id: Terminus
       rolls: 2
       prob: 0.5
