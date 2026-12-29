@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const yaml = require("js-yaml");
-const { main, getChanges, github, parsePullRequest } = require("./changelog");
+const { main, getChanges, github, parsePullRequest, Journals } = require("./changelog");
 const { getMedia } = require("./media");
 
 test("plain, bulleted and uppercase changes retain their types and categories", () => {
@@ -12,6 +12,38 @@ test("plain, bulleted and uppercase changes retain their types and categories", 
         ARCANE: [{ type: "Add", message: "New" }, { type: "Fix", message: "Fixed" }],
         TRAUMA: [{ type: "Tweak", message: "Upstream" }],
     });
+});
+
+test("nested change lines and author order survive parsing and the journal round trip", () => {
+    // Orion-style indented '*' bullets, blank lines, and deeper continuation text.
+    const body = [
+        ":cl: Author", "", " * add: First", "   ", "   * Пистолеты:", "     ",
+        "     * VP-78 (пример)", "     * Desert Eagle", "        Дополнительная строка",
+        " * tweak: Next", " * add: Another", " * fix: Last:",
+        "   * Первый подпункт", "   * Второй подпункт", "## Media",
+        "https://example.org/a.png",
+    ].join("\r\n");
+    const [{ category, entry }] = parsePullRequest({ ...pull(213), body }, "ArcaneSS14/arcane-new");
+    const expected = [
+        { type: "Add", message: "First\n  * Пистолеты:\n    * VP-78 (пример)\n    * Desert Eagle\n       Дополнительная строка" },
+        { type: "Tweak", message: "Next" },
+        { type: "Add", message: "Another" },
+        { type: "Fix", message: "Last:\n  * Первый подпункт\n  * Второй подпункт" },
+    ];
+    assert.deepEqual(entry.changes, expected);
+    assert.deepEqual(getChanges(" - add: Tab example\n   * First\n\t * Nested"), {
+        ARCANE: [{ type: "Add", message: "Tab example\n  * First\n    * Nested" }],
+    });
+    const directory = fixture();
+    try {
+        const journals = new Journals(directory);
+        assert.equal(journals.add(category, entry), true);
+        assert.equal(journals.save(), 1);
+        assert.deepEqual(yaml.load(fs.readFileSync(path.join(directory, "ArcaneChangelog.yml"), "utf8"))
+            .Entries[0].changes, expected);
+    } finally {
+        fs.rmSync(directory, { recursive: true });
+    }
 });
 
 test("media comes only from visible Media sections, including nested headings", () => {
@@ -216,7 +248,7 @@ test("template placeholders are rejected and following Markdown sections are exc
     assert.throws(() => getChanges("- add: Added fun!"), /template/);
     assert.throws(() => getChanges("- add: Добавлено веселье."), /template/);
     assert.deepEqual(getChanges("- add: Реальное изменение\n  Подробность\n## Summary by bot\n- fix: Example"), {
-        ARCANE: [{ type: "Add", message: "Реальное изменение\nПодробность" }],
+        ARCANE: [{ type: "Add", message: "Реальное изменение\n  Подробность" }],
     });
 });
 
@@ -258,7 +290,7 @@ test("comments and fences cannot hide the visible CL or expose example media", (
             + "   :cl: Author\n- add: Visible change\n  Preserved continuation\n<!-- hidden through EOF\n- fix: Hidden";
         const parsed = parsePullRequest(pull(108, body), "ArcaneSS14/arcane-new");
         assert.equal(parsed.length, 1);
-        assert.deepEqual(parsed[0].entry.changes, [{ type: "Add", message: "Visible change\nPreserved continuation" }]);
+        assert.deepEqual(parsed[0].entry.changes, [{ type: "Add", message: "Visible change\n  Preserved continuation" }]);
         assert.deepEqual(parsed[0].entry.media, ["https://example.org/visible.png"]);
     }
 });

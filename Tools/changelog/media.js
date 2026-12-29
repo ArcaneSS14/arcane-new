@@ -148,4 +148,4 @@ function getMedia(body) {
     return [...urls];
 }
 
-module.exports = { getMedia, visibleMarkdown };
+module.exports = { getMedia, visibleMarkdown, indentation };

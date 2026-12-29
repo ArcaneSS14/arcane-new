@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const yaml = require("js-yaml");
-const { getMedia, visibleMarkdown } = require("./media");
+const { getMedia, visibleMarkdown, indentation } = require("./media");
 
 const CategoryPaths = {
     ARCANE: "ArcaneChangelog.yml",
@@ -22,15 +22,19 @@ function getChanges(body) {
     const entries = {};
     let category = "ARCANE";
     let previous;
+    let previousIndent = 0;
     for (const line of body.split(/\r?\n/)) {
         if (/^\s*#{1,6}\s/.test(line) || /^\s*(?::cl:|🆑)/.test(line)) break;
         if (!line.trim()) continue;
+        const margin = /^\s*/.exec(line)[0];
+        const indent = indentation(margin);
         const change = /^\s*[-*]?\s*(add|remove|tweak|fix|bugfix|bug):\s*(.+?)\s*$/i.exec(line);
         if (change) {
             const message = change[2].trim();
             if (/^(?:(Added|Removed|Changed|Fixed) fun!|(Добавлено|Убрано|Изменено|Исправлено) веселье\.)$/i.test(message))
                 throw new Error("Replace the template changelog examples with actual changes");
             previous = { type: Types[change[1].toLowerCase()], message };
+            previousIndent = indent;
             (entries[category] ??= []).push(previous);
             continue;
         }
@@ -41,8 +45,9 @@ function getChanges(body) {
             previous = undefined;
             continue;
         }
-        if (/^\s{2,}\S/.test(line) && previous) {
-            previous.message += "\n" + line.trim();
+        if (indent >= 2 && previous) {
+            // Measure continuation indentation relative to its typed change.
+            previous.message += "\n" + " ".repeat(Math.max(0, indent - previousIndent)) + line.trim();
             continue;
         }
         throw new Error("Invalid changelog line: " + line.slice(0, 160));

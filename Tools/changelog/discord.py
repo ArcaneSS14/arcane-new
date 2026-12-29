@@ -62,6 +62,12 @@ def escape_text(value):
     return re.sub(r"([\\`*_~|<>\[\]])", r"\\\1", str(value)).replace("@", "@\u200b")
 
 
+def escape_change(value):
+    # Discord can collapse ordinary leading spaces or interpret indented Markdown.
+    # Preserve the journal's nesting visually, while escaping all content as before.
+    return re.sub(r"(?m)^[ \t]+", lambda match: "\u00a0" * len(match[0].expandtabs(4)), escape_text(value))
+
+
 def media_urls(entry):
     values = entry.get("media") or []
     if not isinstance(values, list):
@@ -84,16 +90,18 @@ def render_entry(entry):
     except (ValueError, TypeError, OverflowError):
         pass
 
-    grouped = {}
+    grouped = []
     for change in entry.get("changes") or []:
         kind = change.get("type")
         key = kind if kind in TYPES else "Other"
-        grouped.setdefault(key, []).append("• " + escape_text(change.get("message", "")))
+        # Group only consecutive types to retain the author's order of changes.
+        if not grouped or grouped[-1][0] != key:
+            grouped.append((key, []))
+        grouped[-1][1].append("• " + escape_change(change.get("message", "")))
     sections = []
-    for kind in [*TYPES, "Other"]:
-        if kind in grouped:
-            label = TYPES.get(kind, ("📝 Прочее", ACCENT))[0]
-            sections.append(f"### {label}\n" + "\n".join(grouped[kind]))
+    for kind, messages in grouped:
+        label = TYPES.get(kind, ("📝 Прочее", ACCENT))[0]
+        sections.append(f"### {label}\n" + "\n".join(messages))
     if "Intent: Experimental" in (entry.get("labels") or []):
         sections.insert(0, "🧪 **Экспериментальные изменения**")
     if long_author:
@@ -103,7 +111,7 @@ def render_entry(entry):
     links = media_urls(entry)
     galleries = [links[i:i + 10] for i in range(0, len(links), 10)]
     count = max(len(pages), len(galleries))
-    color = TYPES[next(iter(grouped))][1] if len(grouped) == 1 and next(iter(grouped)) in TYPES else ACCENT
+    color = TYPES[grouped[0][0]][1] if len(grouped) == 1 and grouped[0][0] in TYPES else ACCENT
     for index in range(count):
         title = heading if index == 0 else heading + " · продолжение"
         components = [

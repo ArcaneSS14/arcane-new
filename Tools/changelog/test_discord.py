@@ -39,6 +39,58 @@ class DiscordChangelogTest(unittest.TestCase):
         self.assertNotIn("content", card)
         self.assertNotIn("embeds", card)
 
+    def test_category_sections_keep_author_order_and_group_only_neighbors(self):
+        changes = [
+            {"type": "Add", "message": "Сначала новинка"},
+            {"type": "Add", "message": "Вторая новинка"},
+            {"type": "Tweak", "message": "Изменение"},
+            {"type": "Add", "message": "Ещё новинка"},
+            {"type": "Unknown", "message": "Деталь"},
+            {"type": None, "message": "Другая деталь"},
+            {"type": "Fix", "message": "Мелкая правка"},
+            {"type": "Remove", "message": "Удаление"},
+        ]
+        card, = render_entry(entry(changes=changes))
+        box = card["components"][0]
+        self.assertEqual(box["components"][2]["content"],
+                         "### 🆕 Добавлено\n• Сначала новинка\n• Вторая новинка\n\n"
+                         "### 🔧 Изменено\n• Изменение\n\n"
+                         "### 🆕 Добавлено\n• Ещё новинка\n\n"
+                         "### 📝 Прочее\n• Деталь\n• Другая деталь\n\n"
+                         "### 🐛 Исправлено\n• Мелкая правка\n\n"
+                         "### 🗑️ Удалено\n• Удаление")
+        self.assertEqual(box["accent_color"], 0x9882CE)
+        for changes, color in (([changes[0], changes[1]], 0x6ED18D),
+                               ([changes[4], changes[5]], 0x9882CE), ([], 0x9882CE)):
+            with self.subTest(changes=changes):
+                self.assertEqual(next(render_entry(entry(changes=changes)))["components"][0]["accent_color"], color)
+
+    def test_multiline_mixed_changes_keep_exact_text_across_continuations(self):
+        first = "Главное изменение"
+        details = "Список исправлений:\n  * Первый подпункт\n    - " + "Ж😀" * 2500 + "\n  * Последний подпункт @ник"
+        changes = [
+            {"type": "Add", "message": first},
+            {"type": "Fix", "message": details},
+            {"type": "Add", "message": "Следующая новинка"},
+            {"type": "Tweak", "message": "Настройка"},
+        ]
+        cards = list(render_entry(entry(changes=changes)))
+        bodies = []
+        self.assertGreater(len(cards), 1)
+        for i, card in enumerate(cards, 1):
+            components = card["components"][0]["components"]
+            bodies.append(components[2]["content"])
+            self.assertLessEqual(text_length(bodies[-1]), 3000)
+            self.assertLessEqual(sum(text_length(c.get("content", "")) for c in components), 4000)
+            self.assertIn("PR #42", components[0]["content"])
+            self.assertEqual("продолжение" in components[0]["content"], i > 1)
+            self.assertTrue(components[-1]["content"].endswith(f"{i}/{len(cards)}"))
+        self.assertEqual("".join(bodies),
+                         "### 🆕 Добавлено\n• " + first + "\n\n### 🐛 Исправлено\n• Список исправлений:\n"
+                         + "\u00a0" * 2 + r"\* Первый подпункт" + "\n" + "\u00a0" * 4 + "- " + "Ж😀" * 2500
+                         + "\n" + "\u00a0" * 2 + r"\* Последний подпункт " + escape_text("@ник")
+                         + "\n\n### 🆕 Добавлено\n• Следующая новинка\n\n### 🔧 Изменено\n• Настройка")
+
     def test_long_unicode_changes_are_preserved_and_gallery_is_paginated(self):
         message = "Ж😀" * 6000
         media = [f"https://example.org/{i}.png" for i in range(23)]
