@@ -22,7 +22,7 @@ Explain the field contract for YAML authors using the multiline format above.
 public EntProtoId? Entity;
 ```
 
-For a field whose constraint is not obvious from its type or name, say the constraint:
+For a field whose constraint is not obvious from its type or name, state the constraint—including `null` vs empty-list (`[]`) semantics, composition (`OR` vs `AND`), units, or defaults:
 
 ```csharp
 /// <summary>
@@ -36,11 +36,13 @@ public int Delay = 60;
 
 Comment where a reader would otherwise have to reconstruct the reasoning:
 
-- a non-obvious ordering constraint, and why it exists
+- a non-obvious ordering constraint (such as ECS event subscription `after:`/`before:`), and why it exists
 - a deliberate bound or early return, and what breaks without it
 - a workaround for framework behavior, with the behavior named
 - physics or math derivations, with the equations in the comment
 - an invariant that a future edit could silently break
+
+Keep each explanation to one concise line when that conveys the invariant; do not expand a simple rationale into multi-line prose.
 
 From `Content.Trauma.Shared/Containers/ContentContainerSystem.cs`, which shows both the expected and the unwanted shape:
 
@@ -86,9 +88,9 @@ Prefer XML docs on public and `[DataField]` members over a comment above them.
 
 Do not add `// --- Dependencies ---`, `// --- Helpers ---`, or `// Region X`. Member order already communicates grouping: fields and auto-properties before methods.
 
-### Marking ownership
+### Marking ownership and asset origin
 
-Do not add redundant ownership labels in owner-local files. Preserve source attribution and license text; inherited edits still require [Arcane markers](arcane-edit-markers.md). These markers do not replace explanations of non-obvious behavior.
+Do not add redundant ownership labels in owner-local files or narrate port/asset origins (donor fork names, "where sprites came from") inside C# comments—provenance belongs in `attributions.yml`, `meta.json`, or license headers. Inherited edits still require [Arcane markers](arcane-edit-markers.md); keep ownership markers separate from explanatory comments rather than stuffing narrative essays into markers.
 
 ## Handling existing comments
 
