@@ -3,6 +3,11 @@ using Content.Server.Atmos.EntitySystems;
 using Content.Server.Body.Systems;
 using Content.Shared.Preferences;
 using Content.Shared.Station.Systems;
+// Arcane-Start
+using Content.Shared.Atmos.Components;
+using Content.Shared.Body.Components;
+using Content.Shared.Inventory;
+// Arcane-End
 
 namespace Content.IntegrationTests.Tests.Internals;
 
@@ -30,7 +35,13 @@ public sealed class AutoInternalsTests : GameTest
             Assert.That(atmos.HasAtmosphere(testMap.Grid), Is.False, "Test map has atmosphere - test needs adjustment!");
             Assert.That(internals.AreInternalsWorking(dummy), "Internals did not automatically connect!");
 
+            // Arcane-Start: Delete the wearer before the dropped tank's next atmosphere update.
+            var tank = SComp<InternalsComponent>(dummy).GasTankEntity!.Value;
+            Assert.That(SComp<GasTankComponent>(tank).User, Is.EqualTo(dummy));
+            Assert.That(server.System<InventorySystem>().TryUnequip(dummy, "suitstorage", force: true), Is.True);
+            // Arcane-End
             server.EntMan.DeleteEntity(dummy);
+            Assert.That(SComp<GasTankComponent>(tank).User, Is.Null); // Arcane
         });
     }
 
@@ -52,6 +63,14 @@ public sealed class AutoInternalsTests : GameTest
             Assert.That(atmos.HasAtmosphere(testMap.Grid), Is.False, "Test map has atmosphere - test needs adjustment!");
             Assert.That(internals.AreInternalsWorking(dummy), "Internals did not automatically connect!");
 
+            // Arcane-Start: Removing the mask must work during the tank's toggle cooldown.
+            var breathing = SComp<InternalsComponent>(dummy);
+            var tank = SComp<GasTankComponent>(breathing.GasTankEntity!.Value);
+            Assert.That(tank.User, Is.EqualTo(dummy));
+            Assert.That(server.System<InventorySystem>().TryUnequip(dummy, "mask", force: true), Is.True);
+            Assert.That(breathing.GasTankEntity, Is.Null);
+            Assert.That(tank.User, Is.Null);
+            // Arcane-End
             server.EntMan.DeleteEntity(dummy);
         });
     }

@@ -6,6 +6,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.Preferences;
 using Robust.Shared.Map;
 using Robust.Shared.Serialization.Manager;
+using Robust.Shared.Random; // Arcane
 
 namespace Content.Server.Humanoid.Systems;
 
@@ -18,6 +19,7 @@ public sealed partial class RandomHumanoidSystem : EntitySystem
     [Dependency] private ISerializationManager _serialization = default!;
     [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private SharedVisualBodySystem _visualBody = default!;
+    [Dependency] private IRobustRandom _random = default!; // Arcane
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -38,12 +40,27 @@ public sealed partial class RandomHumanoidSystem : EntitySystem
         if (!ProtoMan.TryIndex<RandomHumanoidSettingsPrototype>(prototypeId, out var prototype))
             throw new ArgumentException("Could not get random humanoid settings");
 
-        // <Trauma> - use whitelist instead if it's defined
-        var profile = prototype.SpeciesWhitelist != null
-            ? HumanoidCharacterProfile.RandomWithSpecies(prototype.SpeciesWhitelist)
-            : HumanoidCharacterProfile.Random(prototype.SpeciesBlacklist);
-        // </Trauma>
+        // Arcane-Edit-Start
+        HumanoidCharacterProfile profile;
+        if (prototype.SpeciesWhitelist is { } species)
+            profile = HumanoidCharacterProfile.RandomWithSpecies(species);
+        else if (prototype.AllowedSpecies is { Count: > 0 } allowed)
+            profile = HumanoidCharacterProfile.RandomWithSpecies(_random.Pick(allowed));
+        else
+            profile = HumanoidCharacterProfile.Random(prototype.SpeciesBlacklist);
+        // Arcane-Edit-End
         var speciesProto = ProtoMan.Index<SpeciesPrototype>(profile.Species);
+        // Arcane-Start
+        if (prototype.HeightRange is { } height)
+        {
+            var min = MathF.Max(speciesProto.MinScale, height.Min / speciesProto.AverageHeight);
+            var max = MathF.Min(speciesProto.MaxScale, height.Max / speciesProto.AverageHeight);
+            if (min > max)
+                throw new InvalidOperationException($"No valid height for {profile.Species} in {prototype.ID}.");
+
+            profile = profile.WithScale(_random.NextFloat(min, max));
+        }
+        // Arcane-End
         var humanoid = EntityManager.CreateEntityUninitialized(speciesProto.Prototype, coordinates);
 
         _metaData.SetEntityName(humanoid, prototype.RandomizeName ? profile.Name : name);

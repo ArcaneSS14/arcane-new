@@ -268,3 +268,24 @@
   storage:
     back:
     - BoxSurvivalDeluxeExtendedMeat
+
+- type: loadout
+  id: ERTEmergencyNitrogenTank
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - SlimePerson
+  storage:
+    back:
+    - DoubleEmergencyNitrogenTankFilled
+
+- type: loadout
+  id: ERTEmergencyOxygenTank
+  effects:
+  - !type:SpeciesLoadoutEffect
+    inverted: true
+    species:
+    - SlimePerson
+  storage:
+    back:
+    - DoubleEmergencyOxygenTankFilled

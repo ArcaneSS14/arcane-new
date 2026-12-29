@@ -332,7 +332,7 @@
   components:
   - type: Loadout
     prototypes: [ ERTLeaderAmberAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
 
 - type: randomHumanoidSettings
   parent: NanoTrasenERTJanitor
@@ -340,7 +340,7 @@
   components:
   - type: Loadout
     prototypes: [ ERTJanitorAmberAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
 
 - type: randomHumanoidSettings
   parent: NanoTrasenERTEngineer
@@ -348,7 +348,7 @@
   components:
   - type: Loadout
     prototypes: [ ERTEngineerAmberAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
 
 - type: randomHumanoidSettings
   parent: NanoTrasenERTSecurity
@@ -356,7 +356,7 @@
   components:
   - type: Loadout
     prototypes: [ ERTSecurityAmberAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
 
 - type: randomHumanoidSettings
   parent: NanoTrasenERTMedical
@@ -364,7 +364,7 @@
   components:
   - type: Loadout
     prototypes: [ ERTMedicalAmberAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
 
 - type: entity
   id: RandomHumanoidSpawnerERTLeaderAmberAlert
@@ -416,47 +416,59 @@
   - type: RandomHumanoidSpawner
     settings: NanoTrasenERTMedicalAmber
 
+- type: randomHumanoidSettings
+  abstract: true
+  id: BaseNanoTrasenERTRedGamma
+  allowedSpecies:
+  - Human
+  - Reptilian
+  - SlimePerson
+  - Oni
+  heightRange:
+    min: 160
+    max: 200
+
 ## ERT RED ALERT
 
 - type: randomHumanoidSettings
-  parent: NanoTrasenERTLeader
+  parent: [NanoTrasenERTLeader, BaseNanoTrasenERTRedGamma]
   id: NanoTrasenERTLeaderRed
   components:
   - type: Loadout
     prototypes: [ ERTLeaderRedAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
 
 - type: randomHumanoidSettings
-  parent: NanoTrasenERTJanitor
+  parent: [NanoTrasenERTJanitor, BaseNanoTrasenERTRedGamma]
   id: NanoTrasenERTJanitorRed
   components:
   - type: Loadout
     prototypes: [ ERTJanitorRedAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
 
 - type: randomHumanoidSettings
-  parent: NanoTrasenERTEngineer
+  parent: [NanoTrasenERTEngineer, BaseNanoTrasenERTRedGamma]
   id: NanoTrasenERTEngineerRed
   components:
   - type: Loadout
     prototypes: [ ERTEngineerRedAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
 
 - type: randomHumanoidSettings
-  parent: NanoTrasenERTSecurity
+  parent: [NanoTrasenERTSecurity, BaseNanoTrasenERTRedGamma]
   id: NanoTrasenERTSecurityRed
   components:
   - type: Loadout
     prototypes: [ ERTSecurityRedAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
 
 - type: randomHumanoidSettings
-  parent: NanoTrasenERTMedical
+  parent: [NanoTrasenERTMedical, BaseNanoTrasenERTRedGamma]
   id: NanoTrasenERTMedicalRed
   components:
   - type: Loadout
     prototypes: [ ERTMedicalRedAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
 
 - type: entity
   id: RandomHumanoidSpawnerERTLeaderRedAlert
@@ -511,12 +523,12 @@
 ## ERT GAMMA ALERT
 
 - type: randomHumanoidSettings
-  parent: NanoTrasenERTLeader
+  parent: [NanoTrasenERTLeader, BaseNanoTrasenERTRedGamma]
   id: NanoTrasenERTLeaderGamma
   components:
   - type: Loadout
     prototypes: [ ERTLeaderGammaAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
   - type: SkillLoadout
     roleBonuses:
       ShootingKnowledge: 3
@@ -531,12 +543,12 @@
       Combat: 1
 
 - type: randomHumanoidSettings
-  parent: NanoTrasenERTJanitor
+  parent: [NanoTrasenERTJanitor, BaseNanoTrasenERTRedGamma]
   id: NanoTrasenERTJanitorGamma
   components:
   - type: Loadout
     prototypes: [ ERTJanitorGammaAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
   - type: SkillLoadout
     roleBonuses:
       ShootingKnowledge: 3
@@ -551,12 +563,12 @@
       Combat: 1
 
 - type: randomHumanoidSettings
-  parent: NanoTrasenERTEngineer
+  parent: [NanoTrasenERTEngineer, BaseNanoTrasenERTRedGamma]
   id: NanoTrasenERTEngineerGamma
   components:
   - type: Loadout
     prototypes: [ ERTEngineerGammaAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
   - type: SkillLoadout
     roleBonuses:
       ShootingKnowledge: 3
@@ -571,12 +583,12 @@
       Engineering: 1
 
 - type: randomHumanoidSettings
-  parent: NanoTrasenERTSecurity
+  parent: [NanoTrasenERTSecurity, BaseNanoTrasenERTRedGamma]
   id: NanoTrasenERTSecurityGamma
   components:
   - type: Loadout
     prototypes: [ ERTSecurityGammaAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
   - type: SkillLoadout
     roleBonuses:
       ShootingKnowledge: 3
@@ -591,12 +603,12 @@
       Combat: 1
 
 - type: randomHumanoidSettings
-  parent: NanoTrasenERTMedical
+  parent: [NanoTrasenERTMedical, BaseNanoTrasenERTRedGamma]
   id: NanoTrasenERTMedicalGamma
   components:
   - type: Loadout
     prototypes: [ ERTMedicalGammaAlertGear ]
-    roleLoadout: [ RoleSurvivalExtended ]
+    roleLoadout: [ RoleSurvivalERT ]
   - type: SkillLoadout
     roleBonuses:
       ShootingKnowledge: 3
