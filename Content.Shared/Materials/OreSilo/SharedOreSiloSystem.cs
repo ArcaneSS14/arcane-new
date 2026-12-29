@@ -107,11 +107,14 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
                 Dirty(current, currentSilo);
             }
 
-            UnindexPoolClient(client, current); // Arcane
+            // Arcane-Start: the detached device gets its own snapshot too, since it leaves the pool index here.
+            NotifyPoolChanged(current);
+            UnindexPoolClient(client, current);
             clientComp.Silo = null;
             Dirty(client, clientComp);
             RefreshPoolUi(ent);
-            NotifyPoolChanged(ent); // Arcane: pool membership changed
+            NotifyPoolChanged(ent);
+            // Arcane-End
             return;
         }
         // Arcane-Edit-End
@@ -353,8 +356,15 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         if (grid == null || !TryComp<OreSiloComponent>(silo, out var comp))
             return;
 
-        var changed = new OreSilosChangedEvent(grid.Value, comp.PoolId, GetPoolClients(grid.Value, comp.PoolId).ToList());
+        // Arcane-Start: a silo that is also a lathe (e.g. the revolution telesphere) cannot be a pool client, so it is
+        // added explicitly; otherwise its own open UI would keep a stale pool total.
+        var targets = GetPoolClients(grid.Value, comp.PoolId).ToList();
+        if (!targets.Contains(silo))
+            targets.Add(silo);
+
+        var changed = new OreSilosChangedEvent(grid.Value, comp.PoolId, targets);
         RaiseLocalEvent(ref changed);
+        // Arcane-End
     }
     // Arcane-End
 
