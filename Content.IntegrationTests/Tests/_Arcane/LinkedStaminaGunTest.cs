@@ -115,6 +115,58 @@ public sealed class LinkedStaminaGunTest : InteractionTest
     }
 
     [Test]
+    public async Task CartridgeReturnRejectsShotWithoutAdvancingFireClock()
+    {
+        await AddAtmosphere();
+        await AddGravity();
+        var victim = ToServer(await SpawnTarget("MobHuman"));
+        var gun = ToServer(await PlaceInHands("WeaponTaser"));
+        await SetCombatMode(true);
+        await Pair.RunSeconds(1.1f);
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SGun.AttemptShoot(SPlayer, (gun, SEntMan.GetComponent<GunComponent>(gun)),
+                SEntMan.GetCoordinates(TargetCoords)), Is.True));
+        await Pair.RunSeconds(1.2f);
+
+        await Server.WaitAssertion(() =>
+        {
+            var link = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
+            Assert.That(link.Electrode, Is.Not.Null);
+            Assert.That(SEntMan.GetComponent<LinkedElectrodeComponent>(link.Electrode!.Value).Target, Is.EqualTo(victim));
+
+            var battery = SEntMan.System<SharedBatterySystem>();
+            var gunComp = SEntMan.GetComponent<GunComponent>(gun);
+            var nextFire = gunComp.NextFire;
+            // Do not switch hands here: selection has its own native fire delay unrelated to the electrode.
+            Assert.That(nextFire, Is.LessThanOrEqualTo(Server.Timing.CurTime));
+            Assert.That(HandSys.TryUseItemInHand(SPlayer), Is.True);
+            Assert.That(link.Electrode, Is.Null);
+            var retract = SEntMan.GetComponent<ComplexJointVisualsComponent>(gun).Data[SEntMan.GetNetEntity(gun)];
+            Assert.That(retract.RetractFrom, Is.Not.Null);
+            Assert.That(SEntMan.System<SharedAppearanceSystem>().TryGetData<bool>(gun, ToggleableVisuals.Enabled, out var tips), Is.True);
+            Assert.That(tips, Is.False);
+
+            var chargeBefore = battery.GetCharge(gun).Charge;
+            Assert.That(SGun.AttemptShoot(SPlayer, (gun, gunComp), SEntMan.GetCoordinates(TargetCoords)), Is.False);
+            Assert.That(battery.GetCharge(gun).Charge, Is.EqualTo(chargeBefore));
+            Assert.That(gunComp.NextFire, Is.EqualTo(nextFire));
+        });
+
+        await PoolManager.WaitUntil(Server,
+            () => !SEntMan.HasComponent<ComplexJointVisualsComponent>(gun), maxTicks: 30);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<SharedAppearanceSystem>().TryGetData<bool>(gun, ToggleableVisuals.Enabled, out var tips), Is.True);
+            Assert.That(tips, Is.True);
+            Assert.That(SGun.AttemptShoot(SPlayer, (gun, SEntMan.GetComponent<GunComponent>(gun)),
+                SEntMan.GetCoordinates(TargetCoords)), Is.True);
+            Assert.That(SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode, Is.Not.Null);
+        });
+        await RunTicks(1);
+    }
+
+    [Test]
     public async Task WallBreaksContactBeforeItCanDealAnotherPulse()
     {
         await AddAtmosphere();
@@ -180,14 +232,32 @@ public sealed class LinkedStaminaGunTest : InteractionTest
             Assert.That(link.Electrode, Is.Not.Null);
             electrode = link.Electrode!.Value;
             Assert.That(SEntMan.GetComponent<LinkedElectrodeComponent>(electrode).Target, Is.EqualTo(victim));
+            var wire = SEntMan.GetComponent<ComplexJointVisualsComponent>(gun).Data[SEntMan.GetNetEntity(electrode)];
+            Assert.That(wire.ClipToMaxRange, Is.True);
+            Assert.That(wire.MaxRange, Is.EqualTo(link.Range));
             SEntMan.System<SharedTransformSystem>().SetCoordinates(victim, outOfRange);
         });
-        // Native beam updates every 200 ms; expire it before the first 500 ms paid pulse.
-        await Pair.RunSeconds(0.24f);
+        // Native beam updates every 200 ms. Observe the first cleanup tick, before the first paid pulse.
+        await PoolManager.WaitUntil(Server,
+            () => SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode == null, maxTicks: 30);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.GetComponent<LinkedStaminaGunComponent>(gun).Electrode, Is.Null);
-            SEntMan.System<SharedTransformSystem>().SetCoordinates(victim, SEntMan.GetCoordinates(TargetCoords));
+            var link = SEntMan.GetComponent<LinkedStaminaGunComponent>(gun);
+            Assert.That(link.Electrode, Is.Null);
+            var beam = SEntMan.GetComponent<ComplexJointVisualsComponent>(gun);
+            Assert.That(beam.Data, Has.Count.EqualTo(1));
+            var retract = beam.Data[SEntMan.GetNetEntity(gun)];
+            Assert.That(retract.RetractFrom, Is.Not.Null);
+            Assert.That(retract.MaxRange, Is.EqualTo(link.Range));
+
+            var transform = SEntMan.System<SharedTransformSystem>();
+            var from = transform.ToMapCoordinates(retract.RetractFrom!.Value);
+            var to = transform.GetMapCoordinates(gun);
+            Assert.That(from.MapId, Is.EqualTo(to.MapId));
+            Assert.That(Vector2.Distance(from.Position, to.Position), Is.EqualTo(link.Range).Within(1e-4));
+            var expected = link.Range / SEntMan.GetComponent<GunComponent>(gun).ProjectileSpeedModified;
+            Assert.That(retract.Duration!.Value.TotalSeconds, Is.EqualTo(expected).Within(1e-4));
+            transform.SetCoordinates(victim, SEntMan.GetCoordinates(TargetCoords));
         });
         await Pair.RunSeconds(0.6f);
         await Server.WaitAssertion(() =>
@@ -472,6 +542,8 @@ public sealed class LinkedStaminaGunTest : InteractionTest
             var wire = beams.Data.Values.Single();
             Assert.That(wire.RetractFrom, Is.Null);
             var settings = CEntMan.GetComponent<LinkedStaminaGunComponent>(ToClient(gunNet));
+            Assert.That(wire.ClipToMaxRange, Is.True);
+            Assert.That(wire.MaxRange, Is.EqualTo(settings.Range));
             var expected = (SpriteSpecifier.Rsi) (settings.EnergizedWire ?? settings.Wire);
             var actual = (SpriteSpecifier.Rsi) wire.Sprite;
             Assert.That(actual.RsiPath, Is.EqualTo(expected.RsiPath));

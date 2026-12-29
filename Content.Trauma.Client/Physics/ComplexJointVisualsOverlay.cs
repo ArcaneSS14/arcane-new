@@ -100,9 +100,20 @@ public sealed class ComplexJointVisualsOverlay : Overlay
 
                 var dir = targetPos - ourPos;
                 var dirLength = dir.Length();
-                // Arcane-Start: Do not render a stale out-of-range lead while a server update is in flight.
-                if (data.RetractFrom == null && data.MaxRange is { } maxRange && dirLength > maxRange)
-                    continue;
+                // Arcane-Start: Keep opted-in leads visible at their range boundary until authoritative replacement.
+                if (data.ClipToMaxRange && data.RetractFrom == null &&
+                    data.MaxRange is { } maxRange && dirLength > maxRange)
+                {
+                    if (maxRange <= 0f || !float.IsFinite(dirLength))
+                        continue;
+
+                    dir *= maxRange / dirLength;
+                    dirLength = maxRange;
+                    if (data.ReverseBeam)
+                        ourPos = targetPos - dir;
+                    else
+                        targetPos = ourPos + dir;
+                }
                 // Arcane-End
                 var length = dirLength / data.Scale.Y;
                 if (length <= 0.01f)
