@@ -307,11 +307,13 @@ public sealed class GunUseRestrictionTest : GameTest
             Assert.That(actualPistol.Item2.NextFire, Is.LessThanOrEqualTo(Server.Timing.CurTime));
             Assert.That(shooting.AttemptShoot(actor, actualPistol, destination), Is.False);
             Assert.That(shooterHands.TryDrop(actor, pistol, checkActionBlocker: false), Is.True);
-            Assert.That(shooterHands.TryPickup(actor, disabler, inactiveHand, checkActionBlocker: false), Is.True);
-            var actualDisabler = (disabler, SComp<GunComponent>(disabler));
+            // A real shot starts a cooldown on the gun; keep the rule probe unfired.
+            var firingDisabler = SSpawnAtPosition("WeaponDisabler", map.GridCoords);
+            Assert.That(shooterHands.TryPickup(actor, firingDisabler, inactiveHand, checkActionBlocker: false), Is.True);
+            var actualDisabler = (firingDisabler, SComp<GunComponent>(firingDisabler));
             Assert.That(actualDisabler.Item2.NextFire, Is.LessThanOrEqualTo(Server.Timing.CurTime));
             Assert.That(shooting.AttemptShoot(actor, actualDisabler, destination), Is.True);
-            Assert.That(shooterHands.TryDrop(actor, disabler, checkActionBlocker: false), Is.True);
+            Assert.That(shooterHands.TryDrop(actor, firingDisabler, checkActionBlocker: false), Is.True);
 
             var selfUncuff = new ModifyUncuffDurationEvent(actor, actor, 15f);
             SEntMan.EventBus.RaiseLocalEvent(actor, ref selfUncuff);
@@ -360,6 +362,7 @@ public sealed class GunUseRestrictionTest : GameTest
         {
             var hands = SEntMan.System<SharedHandsSystem>();
             Assert.That(hands.EnumerateHeld(actor), Is.Empty);
+            Assert.That(IsBlocked(target, disabler), Is.False, "An unrestricted shooter must be able to use the rule probe.");
             var alerts = SEntMan.System<AlertLevelSystem>();
             var mutations = SEntMan.System<MutationSystem>();
             var restrictions = SEntMan.System<GunUseRestrictionSystem>();
