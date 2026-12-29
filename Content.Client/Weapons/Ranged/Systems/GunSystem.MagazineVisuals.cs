@@ -6,14 +6,23 @@ using Robust.Client.GameObjects;
 // Arcane-Start
 using Content.Client.Items.Systems;
 using Content.Shared.Hands;
+using Content.Shared.Item;
+using Content.Shared.Power.Components;
+using Content.Shared.Power.EntitySystems;
 using Content.Shared.Toggleable;
+using Robust.Client.ResourceManagement;
+using Robust.Shared.Serialization.TypeSerializers.Implementations;
 // Arcane-End
 
 namespace Content.Client.Weapons.Ranged.Systems;
 
 public sealed partial class GunSystem
 {
-    [Dependency] private ItemSystem _magazineItem = default!; // Arcane
+    // Arcane-Start
+    [Dependency] private ItemSystem _magazineItem = default!;
+    [Dependency] private IResourceCache _magazineResources = default!;
+    [Dependency] private SharedBatterySystem _magazineBattery = default!;
+    // Arcane-End
 
     private void InitializeMagazineVisuals()
     {
@@ -71,6 +80,31 @@ public sealed partial class GunSystem
                 step = Math.Min(1, ent.Comp.MagSteps - 1);
 
             // Arcane-Start
+            if (ent.Comp.BatteryStateVisuals)
+            {
+                BatteryState? batteryState = args.AppearanceData.TryGetValue(BatteryVisuals.State, out var data)
+                    && data is BatteryState value
+                    ? value
+                    : null;
+
+                // A battery starting partially charged may not have emitted a state transition yet.
+                if (batteryState is null)
+                {
+                    var (charge, maxCharge) = _magazineBattery.GetCharge(ent.Owner);
+                    if (maxCharge > 0f)
+                        batteryState = charge <= 0f ? BatteryState.Empty
+                            : charge >= maxCharge ? BatteryState.Full : BatteryState.Neither;
+                }
+
+                step = batteryState switch
+                {
+                    BatteryState.Empty => 0,
+                    BatteryState.Neither => ent.Comp.MagSteps / 2,
+                    BatteryState.Full => ent.Comp.MagSteps - 1,
+                    _ => step,
+                };
+            }
+
             UpdateToggleableChargeVisual(ent, sprite, step);
             UpdateInhandChargeStep(ent, step == 0 && !ent.Comp.ZeroVisible ? null : step);
             // Arcane-End
@@ -152,9 +186,25 @@ public sealed partial class GunSystem
 
         if (component.InhandChargeStep is { } step)
         {
+            var overlayState = $"{state}-unshaded-{step}-inhand-{side}";
+
+            // Prefix-specific art is optional; existing unprefixed overlays remain valid.
+            if (TryComp<ItemComponent>(uid, out var item) && item.HeldPrefix is { } prefix)
+            {
+                var preferredState = $"{state}-unshaded-{step}-{prefix}-inhand-{side}";
+                var rsi = TryComp<SpriteComponent>(uid, out var sprite) ? sprite.BaseRSI : null;
+                if (item.RsiPath is { } path)
+                    rsi = _magazineResources.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / path, out var resource)
+                        ? resource.RSI
+                        : null;
+
+                if (rsi?.TryGetState(preferredState, out _) == true)
+                    overlayState = preferredState;
+            }
+
             args.Layers.Add(($"inhand-{side}-arcane-charge", new PrototypeLayerData
             {
-                State = $"{state}-unshaded-{step}-inhand-{side}",
+                State = overlayState,
                 Shader = "unshaded",
             }));
         }

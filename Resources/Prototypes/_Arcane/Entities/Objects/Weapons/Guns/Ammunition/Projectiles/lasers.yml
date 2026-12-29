@@ -169,7 +169,7 @@
     damage: 35
 
 - type: entity
-  parent: BaseLaserMusketBolt
+  parent: LaserMusketBolt
   id: LaserMusketSyndicateBolt
   categories: [ HideSpawnMenu ]
   name: syndicate laser musket bolt
@@ -178,7 +178,7 @@
     damage:
       armorPenetration: 0.4
       types:
-        Heat: 30
+        Heat: 28
 
 - type: entity
   parent: BulletImpactEffect

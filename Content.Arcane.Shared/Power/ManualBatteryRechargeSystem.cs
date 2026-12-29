@@ -4,6 +4,7 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.PowerCell;
+using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Wieldable;
 using Robust.Shared.Audio.Systems;
 
@@ -26,6 +27,7 @@ public sealed partial class ManualBatteryRechargeSystem : EntitySystem
             after: [typeof(SharedWieldableSystem)]);
         SubscribeLocalEvent<ManualBatteryRechargeComponent, ManualBatteryRechargeDoAfterEvent>(OnDoAfter);
         SubscribeLocalEvent<ManualBatteryRechargeComponent, PowerCellChangedEvent>(OnPowerCellChanged);
+        SubscribeLocalEvent<ManualBatteryRechargeComponent, GunShotEvent>(OnGunShot);
     }
 
     private void OnUseInHand(Entity<ManualBatteryRechargeComponent> ent, ref UseInHandEvent args)
@@ -89,17 +91,30 @@ public sealed partial class ManualBatteryRechargeSystem : EntitySystem
             return;
 
         var holder = Transform(ent).ParentUid;
-        if (!_hands.TryGetActiveItem(holder, out var held) || held != ent.Owner ||
-            !TryComp<DoAfterComponent>(holder, out var doAfters))
+        if (!_hands.TryGetActiveItem(holder, out var held) || held != ent.Owner)
+            return;
+
+        CancelRecharge(ent.Owner, holder);
+    }
+
+    private void OnGunShot(Entity<ManualBatteryRechargeComponent> ent, ref GunShotEvent args)
+    {
+        if (ent.Comp.BreakOnShoot)
+            CancelRecharge(ent.Owner, args.User);
+    }
+
+    private void CancelRecharge(EntityUid item, EntityUid user)
+    {
+        if (!TryComp<DoAfterComponent>(user, out var doAfters))
             return;
 
         foreach (var (id, doAfter) in doAfters.DoAfters)
         {
-            if (doAfter.Cancelled || doAfter.Completed || doAfter.Args.Used != ent.Owner ||
+            if (doAfter.Cancelled || doAfter.Completed || doAfter.Args.Used != item ||
                 doAfter.Args.Event is not ManualBatteryRechargeDoAfterEvent)
                 continue;
 
-            _doAfter.Cancel(holder, id, doAfters);
+            _doAfter.Cancel(user, id, doAfters);
             break;
         }
     }
