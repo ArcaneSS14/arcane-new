@@ -29,6 +29,8 @@
     state: radio
   - type: Item
     size: Small
+    sprite: Objects/Devices/communication.rsi
+    heldPrefix: radio
   - type: SetSelector
     possibleSets:
     - ERTStandardRifle
