@@ -17,7 +17,7 @@ public sealed class CompletionLootTest : GameTest
     private static readonly EntProtoId QuantumServer = "QuantumServer";
     private static readonly EntProtoId Byteforge = "Byteforge";
     private static readonly EntProtoId Cargo = "BitrunningObjectiveCacheStructure";
-    private static readonly EntProtoId Loot = "TestArcaneCompletionLoot";
+    private const string Loot = "TestArcaneCompletionLoot";
 
     [TestPrototypes]
     private const string Prototypes = """
@@ -93,6 +93,6 @@ public sealed class CompletionLootTest : GameTest
 
     private int CountLoot()
     {
-        return SEntMan.AllEntities<MetaDataComponent>().Count(ent => ent.Comp.EntityPrototype?.ID == Loot.Id);
+        return SEntMan.AllEntities<MetaDataComponent>().Count(ent => ent.Comp.EntityPrototype?.ID == Loot);
     }
 }

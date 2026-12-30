@@ -159,6 +159,7 @@
       # Arcane-Start
       partRequirements:
         MatterBin: 1
+        Capacitor: 1
       # Arcane-End
 
 - type: entity

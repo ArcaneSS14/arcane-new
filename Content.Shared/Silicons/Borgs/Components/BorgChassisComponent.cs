@@ -142,7 +142,7 @@ public sealed partial class BorgChassisComponent : Component
     public TimeSpan NextBatteryUpdate = TimeSpan.Zero;
 
     /// <summary>
-    /// If the entity can open own UI.
+    /// Whether the chassis can access its own maintenance controls. <!-- Arcane-Edit: Open own UI > Access own maintenance controls -->
     /// </summary>
     [DataField]
     public bool CanOpenSelfUi;

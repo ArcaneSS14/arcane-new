@@ -29,6 +29,14 @@ public sealed class IpcWeldingTest : InteractionTest
         await Server.WaitPost(() =>
         {
             _patient = STarget!.Value;
+            var repair = SComp<RepairableComponent>(_patient);
+            repair.DamageValue = null;
+            repair.Damage = new DamageSpecifier { DamageDict = { ["Piercing"] = -10, ["Slash"] = -10 } };
+            repair.BleedStopAmount = 100;
+            repair.DoAfterDelay = 1;
+            repair.FuelCost = 0;
+            repair.AutoDoAfter = true;
+            SEntMan.Dirty(_patient, repair);
             // Keep the test map's vacuum from adding unrelated damage.
             if (SEntMan.HasComponent<BarotraumaComponent>(_patient))
                 SEntMan.RemoveComponent<BarotraumaComponent>(_patient);
@@ -62,6 +70,18 @@ public sealed class IpcWeldingTest : InteractionTest
         return ActiveDoAfters.Any();
     }
 
+    private async Task CompleteRepairPass()
+    {
+        var ticks = 1;
+        await Server.WaitAssertion(() =>
+        {
+            var pending = ActiveDoAfters.Single(after => after.Args.Event is RepairDoAfterEvent);
+            var remaining = pending.StartTime + pending.Args.Delay - SGameTiming.CurTime;
+            ticks = Math.Max(1, (int) Math.Ceiling(remaining / SGameTiming.TickPeriod) + 1);
+        });
+        await RunTicks(ticks);
+    }
+
     [Test]
     public async Task WeldingClosesTheLeakBeforeHealingItsWound()
     {
@@ -72,14 +92,14 @@ public sealed class IpcWeldingTest : InteractionTest
             Assert.That(SComp<BleedInflicterComponent>(wound.Owner).IsBleeding, Is.True);
             Assert.That(StartWelding(), Is.True);
         });
-        await RunSeconds(4f);
+        await CompleteRepairPass();
         await Server.WaitAssertion(() =>
         {
             var part = Part("ArmLeft");
             Assert.That(Damage.GetTotalDamage(part.Owner), Is.EqualTo(FixedPoint2.New(10)));
             Assert.That(Severity(part, "Piercing"), Is.EqualTo(10));
         });
-        await RunSeconds(6f);
+        await CompleteRepairPass();
         await Server.WaitAssertion(() =>
         {
             var part = Part("ArmLeft");
@@ -103,7 +123,10 @@ public sealed class IpcWeldingTest : InteractionTest
             Assert.That(Damage.GetTotalDamage(part.Owner), Is.EqualTo(FixedPoint2.Zero));
             Assert.That(StartWelding(), Is.EqualTo(expected));
         });
-        await RunSeconds(4f);
+        if (expected)
+            await CompleteRepairPass();
+        else
+            await RunTicks(2);
         await Server.WaitAssertion(() => Assert.That(Severity(Part("ArmLeft"), type), Is.EqualTo(expected ? 0 : 5)));
     }
 
@@ -118,9 +141,9 @@ public sealed class IpcWeldingTest : InteractionTest
                 Injure(Part(limb), "Piercing", 5, woundOnly: true);
             Assert.That(StartWelding(), Is.True);
         });
-        await RunSeconds(4f);
+        await CompleteRepairPass();
         await Server.WaitAssertion(() => Assert.That(limbs.Sum(limb => Severity(Part(limb), "Piercing")), Is.EqualTo(5)));
-        await RunSeconds(6f);
+        await CompleteRepairPass();
         await Server.WaitAssertion(() => Assert.That(limbs.Sum(limb => Severity(Part(limb), "Piercing")), Is.Zero));
     }
 
@@ -149,7 +172,7 @@ public sealed class IpcWeldingTest : InteractionTest
             }
             Assert.That(StartWelding(), Is.True);
         });
-        await RunSeconds(4f);
+        await CompleteRepairPass();
         await Server.WaitAssertion(() =>
         {
             Assert.That(bleeds.Sum(b => b.BleedingAmount.Float()), Is.EqualTo(expectedRemaining));

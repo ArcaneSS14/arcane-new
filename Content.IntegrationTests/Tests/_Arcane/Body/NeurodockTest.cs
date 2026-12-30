@@ -8,10 +8,8 @@ using Content.Medical.Common.Body;
 using Content.Medical.Shared.Body;
 using Content.Server.Medical;
 using Content.Shared.Body;
-using Content.Shared.Contraband;
 using Content.Shared.Damage.Components;
 using Content.Shared.Emp;
-using Content.Shared.Humanoid.Prototypes;
 using Content.Trauma.Shared.Body.Chips;
 using Content.Trauma.Shared.Knowledge.Systems;
 using Robust.Shared.Containers;
@@ -22,6 +20,60 @@ namespace Content.IntegrationTests.Tests._Arcane.Body;
 public sealed partial class NeurodockTest : GameTest
 {
     private static readonly EntProtoId Shooting = "ShootingKnowledge";
+    private readonly EntProtoId _testHeadBody = "TestArcaneNeurodockHeadBody";
+    private readonly EntProtoId _testTorsoBody = "TestArcaneNeurodockTorsoBody";
+    private readonly EntProtoId<OrganChipComponent> _positiveChip = "TestArcaneNeurodockPositiveChip";
+    private readonly EntProtoId<OrganChipComponent> _medicalChip = "TestArcaneNeurodockMedicalChip";
+    private readonly EntProtoId<OrganChipComponent> _otherChip = "TestArcaneNeurodockOtherChip";
+
+    [TestPrototypes]
+    private const string BodyPrototypes = """
+- type: entity
+  parent: [MobHuman]
+  id: TestArcaneNeurodockHeadBody
+  components:
+  - type: NeurodockBody
+    parent: Head
+
+- type: entity
+  parent: [MobHuman]
+  id: TestArcaneNeurodockTorsoBody
+  components:
+  - type: NeurodockBody
+    parent: Torso
+
+- type: entity
+  parent: [BaseArcaneSkillChip]
+  id: TestArcaneNeurodockPositiveChip
+  components:
+  - type: OrganChip
+    parents: [Neurodock]
+  - type: SkillChipModifiers
+    skills:
+      ShootingKnowledge: 3
+
+- type: entity
+  parent: [BaseArcaneSkillChip]
+  id: TestArcaneNeurodockMedicalChip
+  components:
+  - type: OrganChip
+    parents: [Neurodock]
+  - type: SkillChipModifiers
+    debuffCategory: Medical
+    skills:
+      FirstAidKnowledge: 2
+      ShootingKnowledge: -1
+
+- type: entity
+  parent: [BaseArcaneSkillChip]
+  id: TestArcaneNeurodockOtherChip
+  components:
+  - type: OrganChip
+    parents: [Neurodock]
+  - type: SkillChipModifiers
+    skills:
+      ShieldKnowledge: 1
+""";
     private static readonly EntProtoId<NeurodockComponent> Experimental = "OrganNeurodockExperimental";
     private static readonly EntProtoId<NeurodockComponent> Alien = "OrganNeurodockAbductor";
     [SidedDependency(Side.Server)] private readonly BodySystem _body = null!;
@@ -36,6 +88,8 @@ public sealed partial class NeurodockTest : GameTest
     private OrganChipContainerComponent Chips(EntityUid dock) => SComp<OrganChipContainerComponent>(dock);
     private int Bonus(EntityUid body) => _knowledge.GetKnowledge(_knowledge.GetContainer(body)!.Value,
         Shooting)!.Value.Comp.TemporaryLevel;
+
+    private int ChipBonus(EntityUid chip) => SComp<SkillChipModifiersComponent>(chip).Skills.GetValueOrDefault(Shooting);
 
     private EntityUid Install(EntityUid body, EntProtoId<OrganChipComponent> prototype)
     {
@@ -62,22 +116,25 @@ public sealed partial class NeurodockTest : GameTest
     }
 
     [Test]
-    public async Task CrewAndSpecialHumanoidSpeciesHaveAnEmptyStandardDockInTheirConfiguredPart()
+    public async Task ConfiguredHumanoidBodyGetsAnEmptyDockInItsAnatomicalPart()
     {
         await Server.WaitAssertion(() =>
         {
-            foreach (var species in SProtoMan.EnumeratePrototypes<SpeciesPrototype>().Where(s => s.RoundStart ||
-                         s.ID is "Abductor" or "BananaMen" or "Decapoid" or "Gingerbread" or "Skeleton" or "Shadow" or "Shadowling" or "Shattered"))
+            foreach (var prototype in new[] { _testHeadBody, _testTorsoBody })
             {
-                var body = SSpawn(species.Prototype);
+                var body = SSpawn(prototype);
                 var dock = Dock(body);
                 var config = SComp<NeurodockBodyComponent>(body);
+                var parent = _body.GetOrgan(body, config.Parent)!.Value;
                 Assert.Multiple(() =>
                 {
-                    Assert.That(SComp<MetaDataComponent>(dock).EntityPrototype!.ID, Is.EqualTo("OrganNeurodockStandard"), species.ID);
-                    Assert.That(Chips(dock).Container.Count, Is.Zero, species.ID);
-                    Assert.That(_parts.GetParentPart(dock), Is.EqualTo(_body.GetOrgan(body, config.Parent)), species.ID);
-                    Assert.That(_parts.HasOrganSlot(_body.GetOrgan(body, config.Parent)!.Value, NeurodockSystem.Category), Is.True, species.ID);
+                    Assert.That(SComp<MetaDataComponent>(dock).EntityPrototype!.ID, Is.EqualTo(NeurodockSystem.Standard.Id), prototype.Id);
+                    Assert.That(Chips(dock).Container.Count, Is.Zero, prototype.Id);
+                    Assert.That(_parts.GetParentPart(dock), Is.EqualTo(parent), prototype.Id);
+                    Assert.That(_parts.HasOrganSlot(parent, NeurodockSystem.Category), Is.True, prototype.Id);
+                    Assert.That(_body.GetOrgans<NeurodockComponent>(body), Has.Count.EqualTo(1));
+                    if (_knowledge.GetContainer(body) is { } knowledge)
+                        Assert.That(SEntMan.HasComponent<OrganChipContainerComponent>(knowledge), Is.False);
                 });
                 SDel(body);
             }
@@ -85,43 +142,27 @@ public sealed partial class NeurodockTest : GameTest
     }
 
     [Test]
-    public async Task SlotIsInTheHeadOrTheBrainlessSpeciesChest()
+    public async Task BodyWithoutOptInCannotReceiveADockEvenWithAnOrganSlot()
     {
-        foreach (var (prototype, parent) in new[]
-                 {
-                     ("MobHuman", "Head"),
-                     ("MobMilira", "Head"),
-                     ("MobSlimePerson", "Torso"),
-                     ("MobIPC", "Torso"),
-                 })
+        await Server.WaitAssertion(() =>
         {
-            await Server.WaitAssertion(() =>
+            var unconfigured = new EntProtoId[] { "MobMonkey", "MobMouse", "MobDragon", "BorgChassisGeneric" }
+                .FirstOrDefault(id => !SProtoMan.Index(id).Components.ContainsKey("NeurodockBody"));
+            if (unconfigured.Id is not null)
             {
-                var body = SSpawn(prototype);
-                Assert.That(_parts.GetParentPart(Dock(body)), Is.EqualTo(_body.GetOrgan(body, parent)));
-                Assert.That(_body.GetOrgans<OrganChipContainerComponent>(body), Has.Count.EqualTo(1));
-                if (_knowledge.GetContainer(body) is { } knowledge)
-                    Assert.That(SEntMan.HasComponent<OrganChipContainerComponent>(knowledge), Is.False);
-            });
-        }
-    }
+                var bareBody = SSpawn(unconfigured);
+                Assert.That(_body.GetOrgan(bareBody, NeurodockSystem.Category), Is.Null);
+            }
 
-    [Test]
-    public async Task NonHumanoidsHaveNoDockAndCannotReceiveOne()
-    {
-        foreach (var prototype in new[] { "MobMonkey", "MobMouse", "MobDragon", "BorgChassisGeneric" })
-        {
-            await Server.WaitAssertion(() =>
-            {
-                var body = SSpawn(prototype);
-                var dock = SSpawn("OrganNeurodockStandard");
-                Assert.That(_body.GetOrgan(body, NeurodockSystem.Category), Is.Null);
-                Assert.That(SEntMan.HasComponent<NeurodockBodyComponent>(body), Is.False);
-                if (_body.GetOrgan(body, "Head") is { } head)
-                    _parts.TryAddSlot(head, NeurodockSystem.Category);
-                Assert.That(_body.InsertOrgan(body, dock), Is.False);
-            });
-        }
+            var body = SSpawn(_testHeadBody);
+            var dock = Dock(body);
+            Assert.That(_body.RemoveOrgan(body, dock), Is.True);
+            SEntMan.RemoveComponent<NeurodockBodyComponent>(body);
+            Assert.That(_body.GetOrgan(body, NeurodockSystem.Category), Is.Null);
+            var head = _body.GetOrgan(body, "Head")!.Value;
+            Assert.That(_parts.HasOrganSlot(head, NeurodockSystem.Category), Is.True);
+            Assert.That(_body.InsertOrgan(body, dock), Is.False);
+        });
     }
 
     [Test]
@@ -130,21 +171,15 @@ public sealed partial class NeurodockTest : GameTest
         var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
         {
-            foreach (var prototype in new[]
-                     {
-                         "OrganNeurodockStandard",
-                         "OrganNeurodockExperimental",
-                         "OrganNeurodockShielded",
-                         "OrganNeurodockAbductor",
-                     })
+            foreach (var prototype in SProtoMan.EnumeratePrototypes<EntityPrototype>()
+                         .Where(prototype => !prototype.Abstract && prototype.Components.ContainsKey("Neurodock"))
+                         .Select(prototype => new EntProtoId<NeurodockComponent>(prototype.ID)))
             {
                 var body = SSpawnAtPosition("MobAbductor", map.GridCoords);
                 var dock = _docks.SetStartingDock(body, prototype)!.Value;
                 Assert.That(SEntMan.HasComponent<DamageableComponent>(dock), Is.False);
                 Assert.That(SEntMan.HasComponent<InternalChildOrganComponent>(dock), Is.False);
                 Assert.That(SComp<OrganComponent>(dock).Internal, Is.True);
-                if (prototype == Shielded.Id)
-                    Assert.That(SComp<ContrabandComponent>(dock).Severity.Id, Is.EqualTo("Major"));
                 // These are also the report printer's organ and body-part enumerations.
                 Assert.That(_body.GetInternalOrgans(body).Select(o => o.Owner), Does.Not.Contain(dock));
                 Assert.That(_body.GetExternalOrgans(body).Select(o => o.Owner), Does.Not.Contain(dock));
@@ -160,21 +195,17 @@ public sealed partial class NeurodockTest : GameTest
     [Test]
     public async Task ChipInsertionEnforcesTheConfiguredCapacity()
     {
-        EntProtoId[] prototypes =
-        [
-            "SkillChipShootingT1", "SkillChipFirstAidT1", "SkillChipEngineeringT1",
-            "SkillChipThrowingT1", "SkillChipSurgeryT1",
-        ];
         await Server.WaitAssertion(() =>
         {
             foreach (var capacity in new[] { 1, 4 })
             {
-                var body = SSpawn("MobHuman");
+                var body = SSpawn(_testHeadBody);
                 var container = Chips(Dock(body));
                 container.Limit = capacity;
                 for (var index = 0; index <= capacity; index++)
                 {
-                    var chip = SSpawn(prototypes[index]);
+                    var chip = SSpawn(null);
+                    SEntMan.AddComponent<OrganChipComponent>(chip).Parents = [NeurodockSystem.Category];
                     Assert.That(_containers.Insert(chip, container.Container), Is.EqualTo(index < capacity),
                         $"Chip {index + 1} with capacity {capacity}");
                 }

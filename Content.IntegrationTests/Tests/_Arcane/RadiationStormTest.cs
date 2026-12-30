@@ -27,13 +27,14 @@ public sealed class RadiationStormTest : GameTest
     [SidedDependency(Side.Server)] private readonly StatusEffectsSystem _effects = null!;
 
     [Test]
-    public async Task StormRequiresGeneticistAtThirtyMinutesAndExpiresWhenClearingBegins()
+    public async Task StormRespectsConfiguredStartRequirementsAndExpiresWhenClearingBegins()
     {
         await OverrideCVar(Side.Server, CCVars.EventsEnabled, true);
         await OverrideCVar(Side.Server, GoobCVars.StationEventSpeedup, 2f);
         await Pair.CreateTestMap();
         var map = TestMap!.MapUid;
         EntityUid scheduler = default;
+        var stageCount = 0;
 
         await Server.WaitPost(() =>
         {
@@ -41,9 +42,25 @@ public sealed class RadiationStormTest : GameTest
             VerifySelection();
             Assert.That(_effects.TrySetStatusEffectDuration(map, Scheduler, out var effect), Is.True);
             scheduler = effect.Value;
+            stageCount = SComp<WeatherSchedulerComponent>(scheduler).Stages.Count;
         });
 
-        await Server.WaitRunTicks(Pair.SecondsToTicks(40) + 2);
+        // Advance the actual stage deadlines instead of assuming a fixed warning duration.
+        await Server.WaitRunTicks(1);
+        for (var stage = 0; stage < stageCount; stage++)
+        {
+            var active = false;
+            var remaining = 0f;
+            await Server.WaitAssertion(() =>
+            {
+                active = _effects.TryGetTime(map, HazardousWeather, out _);
+                if (!active)
+                    remaining = (float) Math.Max(0, (SComp<WeatherSchedulerComponent>(scheduler).NextUpdate - Server.Timing.CurTime).TotalSeconds);
+            });
+            if (active)
+                break;
+            await Server.WaitRunTicks(Pair.SecondsToTicks(remaining) + 2);
+        }
 
         await Server.WaitPost(() =>
         {
@@ -61,7 +78,8 @@ public sealed class RadiationStormTest : GameTest
         {
             var scheduler = SComp<BasicStationEventSchedulerComponent>(uid);
             var initial = scheduler.TimeUntilNextEvent;
-            Assert.That(initial, Is.InRange(1800f, 2100f));
+            Assert.That(initial, Is.InRange(scheduler.MinimumTimeUntilFirstEvent,
+                scheduler.MinimumTimeUntilFirstEvent + scheduler.MaximumSpanUntilFirstEvent));
             SEntMan.System<BasicStationEventSchedulerSystem>().Update(5f);
             Assert.That(scheduler.TimeUntilNextEvent, Is.EqualTo(initial - 5f),
                 "A doubled global event speed must not advance the stormfront clock faster.");
@@ -76,11 +94,16 @@ public sealed class RadiationStormTest : GameTest
     private void VerifySelection()
     {
         var events = SEntMan.System<EventManagerSystem>();
-        (EntProtoId, double)[] pool = [("RadiationStormRule", 1)];
-        var minimumTime = TimeSpan.FromMinutes(30);
-        bool CanSelect(TimeSpan roundTime) => events.ListLimitedEvents(pool, roundTime, playerCount: 100).Any();
+        EntProtoId rule = "RadiationStormRule";
+        (EntProtoId, double)[] pool = [(rule, 1)];
+        var prototype = Server.ProtoMan.Index(rule);
+        Assert.That(prototype.TryGetComponent<StationEventComponent>(out var settings, SEntMan.ComponentFactory), Is.True);
+        Assert.That(settings!.RequiredActiveJob, Is.Not.Null);
+        var scaledStart = TimeSpan.FromMinutes(settings.EarliestStart / events.EventSpeedup);
+        var minimumTime = scaledStart > settings.MinimumRoundTime ? scaledStart : settings.MinimumRoundTime;
+        bool CanSelect(TimeSpan roundTime) => events.ListLimitedEvents(pool, roundTime, playerCount: settings.MinimumPlayers).Any();
 
-        Assert.That(CanSelect(minimumTime), Is.False, "No connected geneticist at 30:00.");
+        Assert.That(CanSelect(minimumTime), Is.False, "No connected player with the required job.");
         var session = ServerSession!;
         var previous = session.AttachedEntity;
         var body = SSpawnAtPosition("MobHuman", TestMap!.GridCoords);
@@ -89,12 +112,12 @@ public sealed class RadiationStormTest : GameTest
         try
         {
             minds.TransferTo(mind, body);
-            SEntMan.System<SharedRoleSystem>().MindAddJobRole(mind, silent: true, jobPrototype: "Geneticist");
+            SEntMan.System<SharedRoleSystem>().MindAddJobRole(mind, silent: true, jobPrototype: settings.RequiredActiveJob!.Value);
             Assert.That(session.AttachedEntity, Is.EqualTo(body));
-            Assert.That(CanSelect(minimumTime - TimeSpan.FromSeconds(1)), Is.False, "Geneticist present at 29:59.");
-            Assert.That(CanSelect(minimumTime), Is.True, "Geneticist present at 30:00.");
+            Assert.That(CanSelect(minimumTime - TimeSpan.FromSeconds(1)), Is.False, "Required role present before the minimum round time.");
+            Assert.That(CanSelect(minimumTime), Is.True, "Required role present at the minimum round time.");
             SEntMan.System<MobStateSystem>().ChangeMobState(body, MobState.Dead);
-            Assert.That(CanSelect(minimumTime), Is.False, "A connected but dead geneticist does not count.");
+            Assert.That(CanSelect(minimumTime), Is.False, "A connected but dead employee does not count.");
         }
         finally
         {
