@@ -41,9 +41,6 @@
   id: MagazineAntiMaterielRifle
 
 - type: Tag
-  id: Magazine50BMG
-
-- type: Tag
   id: MagazineHeavyRifleM41
 
 - type: Tag

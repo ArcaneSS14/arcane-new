@@ -1,5 +1,6 @@
 #nullable enable
 using System.Linq;
+using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Resist;
 using Content.Server.Station.Systems;
@@ -45,6 +46,36 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
     private static readonly EntProtoId Human = "MobHuman";
 
     private EntityCoordinates Center => MapData.GridCoords.Offset(new Vector2(0.5f, 0.5f));
+
+    [TestPrototypes]
+    private const string AlertLockPrototypes = """
+        - type: accessLevel
+          id: TestAlertLockRegularAccess
+
+        - type: accessLevel
+          id: TestAlertLockOverrideAccess
+
+        - type: accessLevel
+          id: TestAlertLockSecondOverrideAccess
+
+        - type: entity
+          id: TestAlertLockBroad
+          components:
+          - type: Appearance
+          - type: Lock
+          - type: AccessReader
+            access: [[TestAlertLockRegularAccess], [TestAlertLockOverrideAccess], [TestAlertLockSecondOverrideAccess]]
+          - type: StationAlertLevelLock
+            lockedAlertLevels: [Green]
+            bypassAccess: [TestAlertLockOverrideAccess, TestAlertLockSecondOverrideAccess]
+
+        - type: entity
+          parent: [TestAlertLockBroad]
+          id: TestAlertLockRestricted
+          components:
+          - type: StationAlertLevelLock
+            lockedAlertLevels: [Green, Blue]
+        """;
 
     // Arcane-Start
     [Test]
@@ -192,47 +223,46 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
             var access = SEntMan.System<SharedAccessSystem>();
             var locks = SEntMan.System<LockSystem>();
 
-            var user = SEntMan.SpawnAttachedTo(Human, Center);
-            var id = SEntMan.SpawnAttachedTo("WardenIDCard", Center);
-            Assert.That(SEntMan.System<InventorySystem>().TryEquip(user, id, "id", force: true), Is.True);
+            var user = SPlayer;
+            SEntMan.EnsureComponent<AccessComponent>(user);
+            Assert.That(access.TrySetTags(user, ["TestAlertLockRegularAccess"]), Is.True);
 
-            var blueSafe = SEntMan.SpawnAttachedTo("GunSafeSpecialEquipmentSecureBlue", Center);
-            var amberSafe = SEntMan.SpawnAttachedTo("GunSafeSubMachineGunSecureAmber", Center);
+            var broadSafe = SEntMan.SpawnAttachedTo("TestAlertLockBroad", Center);
+            var restrictedSafe = SEntMan.SpawnAttachedTo("TestAlertLockRestricted", Center);
 
             alerts.SetLevel(station, "Green", playSound: false, announce: false, force: true);
-            Assert.That(locks.TryUnlock(blueSafe, user), Is.False, "Armory access does not bypass a restricted alert.");
+            Assert.That(locks.TryUnlock(broadSafe, user), Is.False, "Ordinary access does not bypass a restricted alert.");
 
             alerts.SetLevel(station, "Blue", playSound: false, announce: false, force: true);
-            Assert.That(locks.TryUnlock(blueSafe, user), Is.True);
-            Assert.That(locks.IsLocked(blueSafe), Is.False);
-            Assert.That(locks.TryUnlock(amberSafe, user), Is.False, "Blue access must not open the Amber safe.");
+            Assert.That(locks.TryUnlock(broadSafe, user), Is.True);
+            Assert.That(locks.IsLocked(broadSafe), Is.False);
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.False, "The same alert can be allowed by one lock and blocked by another.");
 
             alerts.SetLevel(station, "Amber", playSound: false, announce: false, force: true);
-            Assert.That(locks.TryUnlock(amberSafe, user), Is.True);
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.True);
 
             alerts.SetLevel(station, "Green", playSound: false, announce: false, force: true);
-            Assert.That(locks.TryLock(amberSafe, user), Is.True, "An alert downgrade must not prevent securing the safe.");
-            Assert.That(locks.TryUnlock(amberSafe, user), Is.False);
+            Assert.That(locks.TryLock(restrictedSafe, user), Is.True, "An alert downgrade must not prevent securing the safe.");
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.False);
 
-            // Use one tag at a time: actual command IDs can also carry Armory or Captain.
-            Assert.That(access.TrySetTags(id, ["Captain"]), Is.True);
-            var reader = (amberSafe, SComp<AccessReaderComponent>(amberSafe));
-            accessReader.AddDenyTag(reader, "Captain");
-            Assert.That(locks.CanToggleLock(amberSafe, user), Is.True, "The Captain tag bypasses only the alert check.");
-            Assert.That(locks.TryUnlock(amberSafe, user), Is.False, "The ordinary reader can still deny access.");
-            Assert.That(locks.IsLocked(amberSafe), Is.True);
+            Assert.That(access.TrySetTags(user, ["TestAlertLockOverrideAccess"]), Is.True);
+            var reader = (restrictedSafe, SComp<AccessReaderComponent>(restrictedSafe));
+            accessReader.AddDenyTag(reader, "TestAlertLockOverrideAccess");
+            Assert.That(locks.CanToggleLock(restrictedSafe, user), Is.True, "An override bypasses only the alert check.");
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.False, "The ordinary reader can still deny access.");
+            Assert.That(locks.IsLocked(restrictedSafe), Is.True);
 
             accessReader.ClearDenyTags(reader);
-            Assert.That(locks.TryUnlock(amberSafe, user), Is.True);
-            Assert.That(locks.TryLock(amberSafe, user), Is.True);
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.True);
+            Assert.That(locks.TryLock(restrictedSafe, user), Is.True);
 
-            Assert.That(access.TrySetTags(id, ["CentralCommand"]), Is.True);
-            Assert.That(locks.TryUnlock(amberSafe, user), Is.True);
-            Assert.That(locks.TryLock(amberSafe, user), Is.True);
+            Assert.That(access.TrySetTags(user, ["TestAlertLockSecondOverrideAccess"]), Is.True);
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.True);
+            Assert.That(locks.TryLock(restrictedSafe, user), Is.True);
 
-            Assert.That(access.TrySetTags(id, ["Security"]), Is.True);
+            Assert.That(access.TrySetTags(user, []), Is.True);
             alerts.SetLevel(station, "Amber", playSound: false, announce: false, force: true);
-            Assert.That(locks.TryUnlock(amberSafe, user), Is.False, "A suitable alert does not grant ordinary access.");
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.False, "A suitable alert does not grant ordinary access.");
         });
     }
 

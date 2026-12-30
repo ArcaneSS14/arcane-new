@@ -10,6 +10,7 @@ using Robust.Shared.Prototypes;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.IntegrationTests.Tests._Arcane;
 using Content.Shared.CCVar;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Events;
@@ -85,10 +86,10 @@ public sealed class WeaponTests : InteractionTest
         });
     }
 
-    [TestCase("WeaponLaserGunAssault", false)]
-    [TestCase("WeaponLaserGunAssault", true)]
-    [TestCase("WeaponRifleFamas", false)]
-    [TestCase("WeaponRifleFamas", true)]
+    [TestCase(WeaponRegressionPrototypes.EnergyBurst, false)]
+    [TestCase(WeaponRegressionPrototypes.EnergyBurst, true)]
+    [TestCase(WeaponRegressionPrototypes.MagazineBurst, false)]
+    [TestCase(WeaponRegressionPrototypes.MagazineBurst, true)]
     public async Task ReleasedBurstFiresExpectedShotsAndLocalSounds(string prototype, bool continuous)
     {
         await AddAtmosphere();
@@ -106,10 +107,14 @@ public sealed class WeaponTests : InteractionTest
         await SetCombatMode(true);
         await RunTicks(5);
         var startAmmo = SGun.GetAmmoCount(ToServer(weapon));
-        var shotsPerBurst = SComp<GunComponent>(ToServer(weapon)).ShotsPerBurstModified;
+        var gun = SComp<GunComponent>(ToServer(weapon));
+        var shotsPerBurst = gun.ShotsPerBurstModified;
         Assert.That(shotsPerBurst, Is.GreaterThan(1));
+        Assert.That(startAmmo, Is.GreaterThanOrEqualTo(2 * shotsPerBurst));
         var sounds = new HashSet<EntityUid>();
-        var observationTicks = STiming.TickRate * 3 / 2; // Keep 1.5 s between trigger pulls.
+        // Allow one complete burst, its cooldown, and a short synchronization margin.
+        var observationTicks = (int) Math.Ceiling(
+            (shotsPerBurst / gun.BurstFireRateModified + gun.BurstCooldownModified) * STiming.TickRate) + STiming.TickRate / 2;
 
         // The trigger is already released when subsequent client/server ticks complete the burst.
         // Repeat the click to cover both a completed burst and the next trigger pull.
@@ -145,11 +150,11 @@ public sealed class WeaponTests : InteractionTest
                 {
                     await Server.WaitAssertion(() =>
                     {
-                        var gun = SEntMan.GetComponent<GunComponent>(ToServer(weapon));
-                        if (!gun.BurstActivated)
+                        var state = SComp<GunComponent>(ToServer(weapon));
+                        if (!state.BurstActivated)
                             return;
                         sawActiveBurst = true;
-                        Assert.That(gun.ShootCoordinates, Is.EqualTo(SEntMan.GetCoordinates(TargetCoords)),
+                        Assert.That(state.ShootCoordinates, Is.EqualTo(SEntMan.GetCoordinates(TargetCoords)),
                             "Releasing the trigger must preserve the active burst's accepted aim.");
                     });
                 }
@@ -171,8 +176,8 @@ public sealed class WeaponTests : InteractionTest
         await AddAtmosphere();
         TargetCoords = SEntMan.GetNetCoordinates(
             Transform.WithEntityId(SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(8f, 0f)), MapData.MapUid));
-        var wall = await SpawnTarget("WallSolid");
-        var lecter = await PlaceInHands("WeaponRifleLecter");
+        var wall = await SpawnTarget(WeaponRegressionPrototypes.ResistantWall);
+        var lecter = await PlaceInHands(WeaponRegressionPrototypes.Rifle);
         await UseInHand();
         Assert.That(Comp<WieldableComponent>(lecter).Wielded, Is.True);
         await Server.WaitPost(() =>
