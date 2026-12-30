@@ -3,12 +3,17 @@ using Content.Shared.Clothing;
 using Content.Shared.Damage.Components;
 using Content.Shared.Examine;
 using Content.Shared.Inventory;
+using Content.Shared.Inventory.VirtualItem;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Trauma.Common.Carrying;
 
 namespace Content.Arcane.Shared.Flight;
 
 public abstract partial class SharedFlightSystem
 {
     [Dependency] private InventorySystem _inventory = default!;
+
+    private const int MaxCountedFlightHands = 2;
 
     [SubscribeLocalEvent]
     private void OnFlightClothingEquipped(Entity<FlightClothingModifierComponent> ent, ref ClothingGotEquippedEvent args)
@@ -87,9 +92,31 @@ public abstract partial class SharedFlightSystem
         return (speedMod, bestDrainReduction * drainPenalty);
     }
 
+    private int GetOccupiedFlightHands(EntityUid uid)
+    {
+        var count = 0;
+        foreach (var held in _hands.EnumerateHeld(uid))
+        {
+            // Virtual hands count when they support a real load, not when they are blocked by restraints or clothing.
+            if (TryComp<VirtualItemComponent>(held, out var item)
+                && !_hands.IsHolding(uid, item.BlockingEntity)
+                && !(TryComp<PullerComponent>(uid, out var puller) && puller.Pulling == item.BlockingEntity)
+                && !(TryComp<CarryingComponent>(uid, out var carrier) && carrier.Carried == item.BlockingEntity))
+                continue;
+
+            if (++count == MaxCountedFlightHands)
+                break;
+        }
+
+        return count;
+    }
+
     private float GetEffectiveFlightStaminaDrainRate(EntityUid uid, FlightComponent component)
     {
         var rate = component.StaminaDrainRate;
+        if (component.StaminaDrainPerOccupiedHand > 0f)
+            rate += component.StaminaDrainPerOccupiedHand * GetOccupiedFlightHands(uid);
+
         var modifier = 1f;
         var modified = false;
         foreach (var effect in _statusEffects.EnumerateStatusEffects<StaminaModifierStatusEffectComponent>(uid))

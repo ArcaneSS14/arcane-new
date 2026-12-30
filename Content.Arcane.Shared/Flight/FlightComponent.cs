@@ -70,6 +70,12 @@ public sealed partial class FlightComponent : Component
     [DataField, AutoNetworkedField]
     public float StaminaDrainRate;
 
+    /// <summary>
+    ///     Additional flight stamina drained per second for each hand occupied by a carried load.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float StaminaDrainPerOccupiedHand;
+
     [DataField, AutoNetworkedField]
     public float StaminaRegenMultiplier = 1f;
 

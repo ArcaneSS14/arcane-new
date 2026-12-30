@@ -226,7 +226,7 @@
       layer: /Textures/_Arcane/Mobs/Customization/Harpy/harpy_wings.rsi
       animationKey: Flap
       speedModifier: 2.6
-      staminaDrainRate: 8.5
+      staminaDrainRate: 15
 
 - type: entity
   parent: OrganHumanLungs
