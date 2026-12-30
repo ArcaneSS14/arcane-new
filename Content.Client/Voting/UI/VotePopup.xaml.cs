@@ -44,7 +44,7 @@ namespace Content.Client.Voting.UI
             for (var i = 0; i < _voteButtons.Length; i++)
             {
                 // Arcane-Edit-Start: Preserve the full text even if one option is wider than a row.
-                var label = new RichTextLabel { Align = RichTextLabel.AlignMode.Center };
+                var label = new RichTextLabel { HorizontalAlignment = HAlignment.Center };
                 var button = new ContainerButton
                 {
                     StyleClasses = { ContainerButton.StyleClassButton },
