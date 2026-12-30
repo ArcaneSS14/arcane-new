@@ -53,7 +53,7 @@ public sealed partial class BarkAccentSystem : RelayAccentSystem<BarkAccentCompo
             {
                 var bark = m.Length == 3 ? "вуф" : "гав";
                 return m.Value == m.Value.ToUpperInvariant() ? bark.ToUpperInvariant()
-                    : char.IsUpper(m.Value[0]) ? char.ToUpperInvariant(bark[0]) + bark[1..] : bark;
+                    : char.IsUpper(m.Value[0]) ? bark[..1].ToUpperInvariant() + bark[1..] : bark;
             });
         }
         return message.Replace("!", random.Pick(barks))
