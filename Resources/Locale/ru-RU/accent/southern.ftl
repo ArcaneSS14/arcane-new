@@ -11,6 +11,7 @@ accent-southern-words-replace-5 = ain't
 accent-southern-words-6 = are not
 accent-southern-words-replace-6 = ain't
 
+# Arcane-Start
 accent-southern-7 = вы все
 accent-southern-7-replace = вы ж усе
 accent-southern-8 = привет
@@ -35,3 +36,4 @@ accent-southern-17 = почему
 accent-southern-17-replace = чой-то
 accent-southern-18 = хорошо
 accent-southern-18-replace = ладнось
+# Arcane-End

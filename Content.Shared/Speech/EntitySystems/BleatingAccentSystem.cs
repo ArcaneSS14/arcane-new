@@ -5,15 +5,15 @@ namespace Content.Shared.Speech.EntitySystems;
 
 public sealed partial class BleatingAccentSystem : RelayAccentSystem<BleatingAccentComponent>
 {
+    private static readonly Regex RussianBleatRegex = new("([бвгджзклмнпрстфхцчшщ])([аеиуэяёюыо])", RegexOptions.IgnoreCase); // Arcane
+
     private static readonly Regex BleatRegex = new("([mbdlpwhrkcnytfo])([aiu])", RegexOptions.IgnoreCase);
 
     public override string Accentuate(string message, Entity<BleatingAccentComponent>? ent = null)
     {
         // Repeats the vowel in certain consonant-vowel pairs
         // So you taaaalk liiiike thiiiis
-        // Arcane-start:
-        message = Regex.Replace(message, "([бвгджзклмнпрстфхцчшщ])([аеиуэяёюыо])", "$1$2$2$2$2", RegexOptions.IgnoreCase);
-        // Arcane-end.
+        message = RussianBleatRegex.Replace(message, "$1$2$2$2$2"); // Arcane
         return BleatRegex.Replace(message, "$1$2$2$2$2");
     }
 }

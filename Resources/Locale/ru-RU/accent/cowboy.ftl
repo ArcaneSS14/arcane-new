@@ -197,6 +197,7 @@ accent-cowboy-replacement-76 = шерифовой службы
 accent-cowboy-replacement-86 = конокрад
 accent-cowboy-replacement-95 = не в своей тарелке
 
+# Arcane-Start
 accent-cowboy-100 = привет
 accent-cowboy-100-replace = здорово, ковбой
 accent-cowboy-101 = здравствуйте
@@ -227,3 +228,4 @@ accent-cowboy-113 = пошли
 accent-cowboy-113-replace = поскакали
 accent-cowboy-114 = хорошо
 accent-cowboy-114-replace = лады
+# Arcane-End

@@ -14,6 +14,7 @@ accent-russian-words-replace-3 = babushka
 accent-russian-words-6 = cheers
 accent-russian-words-replace-6 = na zdorovje
 
+# Arcane-Start
 accent-russian-7 = да
 accent-russian-7-replace = так точно
 accent-russian-8 = нет
@@ -26,3 +27,4 @@ accent-russian-11 = спасибо
 accent-russian-11-replace = благодарствую
 accent-russian-12 = капитан
 accent-russian-12-replace = товарищ капитан
+# Arcane-End

@@ -37,6 +37,7 @@ accent-skeleton-words-replace-8 = tibia
 accent-skeleton-words-9 = under
 accent-skeleton-words-replace-9 = ulna
 
+# Arcane-Start
 accent-skeleton-10 = hello
 accent-skeleton-10-replace = bone jour
 accent-skeleton-11 = thanks
@@ -45,7 +46,7 @@ accent-skeleton-12 = sorry
 accent-skeleton-12-replace = my bone
 accent-skeleton-13 = funny
 accent-skeleton-13-replace = humerus
-accent-skeleton-14 = scared
+accent-skeleton-14 = terrified
 accent-skeleton-14-replace = rattled
 accent-skeleton-15 = cold
 accent-skeleton-15-replace = bone-chilling
@@ -61,3 +62,4 @@ accent-skeleton-20 = dead
 accent-skeleton-20-replace = bone dry
 accent-skeleton-21 = tired
 accent-skeleton-21-replace = bone tired
+# Arcane-End

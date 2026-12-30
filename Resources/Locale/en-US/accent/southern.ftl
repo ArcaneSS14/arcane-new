@@ -22,7 +22,8 @@ accent-southern-words-replace-5 = ain't
 accent-southern-words-6 = are not
 accent-southern-words-replace-6 = ain't
 
-accent-southern-7 = you all
+# Arcane-Start
+accent-southern-7 = everyone
 accent-southern-7-replace = y'all
 accent-southern-8 = hello
 accent-southern-8-replace = howdy
@@ -46,3 +47,4 @@ accent-southern-17 = why
 accent-southern-17-replace = how come
 accent-southern-18 = good
 accent-southern-18-replace = mighty fine
+# Arcane-End

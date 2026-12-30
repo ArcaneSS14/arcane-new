@@ -68,6 +68,7 @@ accent-pirate-replacement-31 = musket
 accent-pirate-replaced-32 = ammo
 accent-pirate-replacement-32 = gunpowder
 
+# Arcane-Start
 accent-pirate-33 = привет
 accent-pirate-33-replace = йо-хо-хо
 accent-pirate-34 = здравствуй
@@ -98,3 +99,4 @@ accent-pirate-46 = идиот
 accent-pirate-46-replace = сухопутная крыса
 accent-pirate-47 = пока
 accent-pirate-47-replace = попутного ветра
+# Arcane-End

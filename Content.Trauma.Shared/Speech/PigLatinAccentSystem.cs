@@ -74,7 +74,7 @@ public sealed partial class PigLatinAccentSystem : EntitySystem
             return;
         }
 
-        // Arcane-start:
+        // Arcane-Start
         if (word[0] is >= 'а' and <= 'я' or 'ё')
         {
             const string vowels = "аеёиоуыэюя";
@@ -82,7 +82,7 @@ public sealed partial class PigLatinAccentSystem : EntitySystem
             _builder.Append(vowels.Contains(word[0]) ? "вай" : "ай");
             return;
         }
-        // Arcane-end.
+        // Arcane-End
         var first = word[0];
         var second = word[1];
         var firstVowel = Vowels.Contains(first);

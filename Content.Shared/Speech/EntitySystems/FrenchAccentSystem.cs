@@ -8,6 +8,12 @@ namespace Content.Shared.Speech.EntitySystems;
 /// </summary>
 public sealed partial class FrenchAccentSystem : RelayAccentSystem<FrenchAccentComponent>
 {
+    // Arcane-Start
+    private static readonly Regex RussianInitialHRegex = new(@"\b[хХ](?=[аеёиоуыэюяАЕЁИОУЫЭЮЯ])");
+    private static readonly Regex RussianRRegex = new("р+");
+    private static readonly Regex RussianUpperRRegex = new("Р+");
+    // Arcane-End
+
     [Dependency] private ReplacementAccentSystem _replacement = default!;
 
     private static readonly Regex RegexTh = new("th", RegexOptions.IgnoreCase);
@@ -22,11 +28,11 @@ public sealed partial class FrenchAccentSystem : RelayAccentSystem<FrenchAccentC
 
         // replaces h with ' at the start of words.
         msg = RegexStartH.Replace(msg, "'");
-        // Arcane-start:
-        msg = Regex.Replace(msg, @"\b[хХ](?=[аеёиоуыэюяАЕЁИОУЫЭЮЯ])", "'");
-        msg = Regex.Replace(msg, "р+", "рр");
-        msg = Regex.Replace(msg, "Р+", "РР");
-        // Arcane-end.
+        // Arcane-Start
+        msg = RussianInitialHRegex.Replace(msg, "'");
+        msg = RussianRRegex.Replace(msg, "рр");
+        msg = RussianUpperRRegex.Replace(msg, "РР");
+        // Arcane-End
 
         // spaces out ! ? : and ;.
         msg = RegexSpacePunctuation.Replace(msg, " $&");

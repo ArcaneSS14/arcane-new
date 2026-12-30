@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions; // Arcane
 using System.Text;
 using Content.Shared.Random.Helpers;
 using Content.Shared.Speech.Components;
@@ -8,6 +9,8 @@ namespace Content.Shared.Speech.EntitySystems;
 
 public sealed partial class MonkeyAccentSystem : RelayAccentSystem<MonkeyAccentComponent>
 {
+    private static readonly Regex CyrillicRegex = new("[А-Яа-яЁё]"); // Arcane
+
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
 
@@ -57,10 +60,10 @@ public sealed partial class MonkeyAccentSystem : RelayAccentSystem<MonkeyAccentC
 
         accentedMessage.Append('!');
 
-        // Arcane-start:
-        if (System.Text.RegularExpressions.Regex.IsMatch(message, "[А-Яа-яЁё]"))
+        // Arcane-Start
+        if (CyrillicRegex.IsMatch(message))
             accentedMessage.Replace('O', 'У').Replace('K', 'К').Replace('H', 'Г').Replace('A', 'А');
-        // Arcane-end.
+        // Arcane-End
         return accentedMessage.ToString();
     }
 }
