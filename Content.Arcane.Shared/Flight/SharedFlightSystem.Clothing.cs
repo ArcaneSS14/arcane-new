@@ -66,7 +66,8 @@ public abstract partial class SharedFlightSystem
     private (float SpeedModifier, float StaminaDrainModifier) GetFlightClothingModifiers(EntityUid uid)
     {
         var speedMod = 1f;
-        var drainMod = 1f;
+        var bestDrainReduction = 1f;
+        var drainPenalty = 1f;
 
         var slots = _inventory.GetSlotEnumerator(uid, SlotFlags.All);
         while (slots.MoveNext(out var container, out var slot))
@@ -77,10 +78,13 @@ public abstract partial class SharedFlightSystem
                 continue;
 
             speedMod *= mod.SpeedModifier;
-            drainMod *= mod.StaminaDrainModifier;
+            if (mod.StaminaDrainModifier < 1f)
+                bestDrainReduction = MathF.Min(bestDrainReduction, mod.StaminaDrainModifier);
+            else
+                drainPenalty *= mod.StaminaDrainModifier;
         }
 
-        return (speedMod, drainMod);
+        return (speedMod, bestDrainReduction * drainPenalty);
     }
 
     private float GetEffectiveFlightStaminaDrainRate(EntityUid uid, FlightComponent component)
