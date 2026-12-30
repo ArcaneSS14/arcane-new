@@ -1,3 +1,4 @@
+using Content.Arcane.Shared.Weapons.Ranged.Modular;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Timing.Components;
 using Content.Shared.Timing.Systems;
@@ -16,7 +17,7 @@ public sealed class HoshiModesTest : InteractionTest
     [Test]
     public async Task LeavingBladeRestoresMeleeAndTheSelectedProjectile()
     {
-        const string prototype = "WeaponEnergyHoshi";
+        const string prototype = WeaponRegressionPrototypes.ModularGun;
         ProtoId<SelectableAmmoPrototype> blade = "HoshiBlade";
         ProtoId<SelectableAmmoPrototype> ranged = "HoshiDisable";
         var weapon = await PlaceInHands(prototype);
@@ -45,9 +46,17 @@ public sealed class HoshiModesTest : InteractionTest
         {
             var item = ToClient(weapon);
             Assert.That(CComp<GunComponent>(item).UseKey, Is.False);
-            Assert.That(CProtoMan.Index<EntityPrototype>(prototype).TryComp<MeleeWeaponComponent>(out var defaults,
-                CEntMan.ComponentFactory), Is.True);
-            Assert.That(CComp<MeleeWeaponComponent>(item).Damage.DamageDict, Is.Not.EqualTo(defaults!.Damage.DamageDict));
+            var definition = CProtoMan.Index<EntityPrototype>(prototype);
+            Assert.That(definition.TryComp<MeleeWeaponComponent>(out var defaults, CEntMan.ComponentFactory), Is.True);
+            Assert.That(definition.TryComp<ArcaneModularGunModesComponent>(out var modes, CEntMan.ComponentFactory), Is.True);
+            var expected = modes!.Modes[blade];
+            Assert.That(expected.MeleeDamage, Is.Not.Null);
+            Assert.That(expected.MeleeAngle, Is.Not.Null);
+            Assert.That(expected.MeleeDamage!.DamageDict, Is.Not.EqualTo(defaults!.Damage.DamageDict));
+            Assert.That(expected.MeleeAngle, Is.Not.EqualTo(defaults.Angle));
+            var melee = CComp<MeleeWeaponComponent>(item);
+            Assert.That(melee.Damage.DamageDict, Is.EqualTo(expected.MeleeDamage.DamageDict));
+            Assert.That(melee.Angle, Is.EqualTo(expected.MeleeAngle));
         });
 
         await Server.WaitAssertion(() =>
