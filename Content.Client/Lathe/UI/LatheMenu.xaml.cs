@@ -156,9 +156,7 @@ public sealed partial class LatheMenu : FancyWindow
         var oldChildCount = RecipeList.ChildCount;
         _entityManager.TryGetComponent(Entity, out LatheComponent? lathe);
 
-        // Arcane-Start: use the server-computed pool total, not the silos this client happens to have received.
-        var materials = PooledMaterials;
-        // Arcane-End
+        var materials = PooledMaterials; // Arcane-Edit: use server-computed pool total
 
         int idx = 0;
         foreach (var recipe in sortedRecipesToShow)
@@ -236,8 +234,7 @@ public sealed partial class LatheMenu : FancyWindow
             var unit = Loc.GetString(proto.Unit);
             var sheets = adjustedAmount / (float)sheetVolume;
 
-            // Arcane-Edit: the tooltip must agree with CanProduce, so it reads the same server-computed pool total.
-            PooledMaterials.TryGetValue(id, out var availableAmount);
+            PooledMaterials.TryGetValue(id, out var availableAmount); // Arcane-Edit: read server-computed pool total
             var missingAmount = Math.Max(0, adjustedAmount - availableAmount);
             var missingSheets = missingAmount / (float)sheetVolume;
 

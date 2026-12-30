@@ -59,6 +59,8 @@ namespace Content.Server.Lathe
         /// Per-tick cache
         /// </summary>
         private readonly List<GasMixture> _environments = new();
+        private readonly HashSet<EntityUid> _pendingPoolUiRefresh = new(); // Arcane: coalesces multiple pool change events per tick
+        private readonly List<EntityUid> _poolUiRefreshBuffer = new(); // Arcane: avoids collection modification during Update
 
         public override void Initialize()
         {
@@ -89,6 +91,25 @@ namespace Content.Server.Lathe
         }
         public override void Update(float frameTime)
         {
+            // Arcane-Start: refresh each affected open lathe once per tick after all material transfers settle.
+            if (_pendingPoolUiRefresh.Count > 0)
+            {
+                _poolUiRefreshBuffer.Clear();
+                _poolUiRefreshBuffer.AddRange(_pendingPoolUiRefresh);
+                _pendingPoolUiRefresh.Clear();
+
+                foreach (var client in _poolUiRefreshBuffer)
+                {
+                    if (!TryComp<LatheComponent>(client, out var lathe) || !_uiSys.IsUiOpen(client, LatheUiKey.Key))
+                        continue;
+
+                    UpdateUserInterfaceState(client, lathe);
+                }
+
+                _poolUiRefreshBuffer.Clear();
+            }
+            // Arcane-End
+
             var query = EntityQueryEnumerator<LatheProducingComponent, LatheComponent>();
             while (query.MoveNext(out var uid, out var comp, out var lathe))
             {
@@ -364,18 +385,13 @@ namespace Content.Server.Lathe
             UpdateUserInterfaceState(uid, component);
         }
 
-        // Arcane-Start: the event carries only the devices of the changed pool (from the pool index), so only those
-        // lathes are checked. Lathes whose UI is not open are skipped; they refresh when their UI opens.
+        // Arcane-Start: coalesces multiple pool events raised within a single operation into one final UI snapshot.
         private void OnPoolGridChanged(ref OreSilosChangedEvent args)
         {
-            // Copy first: refreshing a lathe must not modify the pool index while it is being enumerated.
-            var targets = args.Clients.ToList();
-            foreach (var client in targets)
+            foreach (var client in args.Clients)
             {
-                if (!TryComp<LatheComponent>(client, out var lathe) || !_uiSys.IsUiOpen(client, LatheUiKey.Key))
-                    continue;
-
-                UpdateUserInterfaceState(client, lathe);
+                if (HasComp<LatheComponent>(client))
+                    _pendingPoolUiRefresh.Add(client);
             }
         }
         // Arcane-End

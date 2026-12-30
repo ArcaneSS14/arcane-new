@@ -25,8 +25,10 @@ public sealed partial class OreSiloComponent : Component
     [DataField, AutoNetworkedField]
     public float Range = 20f;
 
-    // Arcane-Start: silos share materials and clients only with silos of the same pool on the same grid.
-    // Empty means the default station pool; a special silo (e.g. revolution telesphere) sets its own id.
+    // Arcane-Start
+    /// <summary>
+    /// Identifier of the material pool shared by silos on the same grid. Empty string uses the default station pool.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public string PoolId = string.Empty;
     // Arcane-End
