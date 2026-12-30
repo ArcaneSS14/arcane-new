@@ -117,7 +117,7 @@ public sealed partial class KnowledgeGrantSystem : EntitySystem
             if (_knowledge.EnsureKnowledge(brain, id) is not { } skill)
                 continue;
 
-            unlockedArt |= _knowledge.UnlockMartialArt(brain, skill); // Arcane: a completed formal lesson can unlock techniques at maximum mastery.
+            unlockedArt |= _knowledge.UnlockMartialArt(brain, skill); // Arcane
             if (!(!ent.Comp.Skills.TryGetValue(id, out var skillCap) || (skill.Comp.LearnedLevel < skillCap || skillCap < 0)))
                 continue;
 
@@ -126,7 +126,7 @@ public sealed partial class KnowledgeGrantSystem : EntitySystem
         }
 
         args.Repeat = hasLearned;
-        if (!hasLearned && !unlockedArt) // Arcane-Edit: unlocking alone is also successful, but does not repeat the lesson.
+        if (!hasLearned && !unlockedArt) // Arcane-Edit: !hasLearned > !hasLearned && !unlockedArt
             _popup.PopupEntity(Loc.GetString("knowledge-could-not-learn"), args.User, args.User, PopupType.SmallCaution);
     }
 }

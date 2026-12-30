@@ -573,7 +573,7 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         var meta = MetaData(ent);
         var name = meta.EntityName;
         var desc = meta.EntityDescription;
-        // Arcane-Edit-Start: the UI formats a level once per changed row
+        // Arcane-Edit-Start
         var knowledgeInfo = new KnowledgeInfo(name, desc, ent.Comp.Color, ent.Comp.Sprite, ent.Comp.LearnedLevel, ent.Comp.NetLevel, ent.Comp.Experience, ent.Comp.ExperienceCost, meta.EntityPrototype?.ID ?? name, ent.Comp.RoleBonus, ent.Comp.AntagBonus, ent.Comp.TemporaryLevel, ent.Comp.EquipmentLevel, ent.Comp.MaxLevel,
             AccessAvailable: IsMartialArtAccessAvailable(ent));
         // Arcane-Edit-End
@@ -606,6 +606,7 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     /// Increase a knowledge unit's level for a target entity.
     /// This sets the level to max(current, new), NOT adding.
     /// If it does not exist it will be created.
+    /// A positive level grant permanently unlocks martial art access, even if the learned level is already higher. <!-- Arcane -->
     /// </summary>
     /// <returns>
     /// Null if spawning it fails.
@@ -673,6 +674,7 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     /// <summary>
     /// Raises a skill's mastery level by some number.
     /// Adds the skill if it's missing.
+    /// A positive mastery grant permanently unlocks martial art access. <!-- Arcane -->
     /// </summary>
     public Entity<KnowledgeComponent>? RaiseMastery(Entity<KnowledgeContainerComponent> ent, [ForbidLiteral] EntProtoId id, int mastery, bool popup = true)
     {

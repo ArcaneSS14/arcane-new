@@ -220,7 +220,7 @@ public abstract partial class SharedKnowledgeSystem
 
     private void RemoveKnowledgeModifiers(EntityUid wearer, Entity<KnowledgeGrantOnWearComponent> ent)
     {
-        RemoveMartialArtGrantTarget(ent, wearer); // Arcane: revoke from the actual old brain.
+        RemoveMartialArtGrantTarget(ent, wearer); // Arcane
         if (TerminatingOrDeleted(wearer) || !ent.Comp.Applied || GetContainer(wearer) is not { } brain)
             return;
 

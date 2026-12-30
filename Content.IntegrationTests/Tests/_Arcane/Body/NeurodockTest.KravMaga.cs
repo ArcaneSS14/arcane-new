@@ -4,9 +4,9 @@ using Content.Medical.Common.Body;
 using Content.Server.Atmos.Components;
 using Content.Server.Gravity;
 using Content.Server.Store.Systems;
-using Content.Shared.Body;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
+using Content.Shared.Body;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
@@ -20,6 +20,7 @@ using Content.Shared.Store;
 using Content.Shared.Store.Components;
 using Content.Shared.Stunnable;
 using Content.Shared.Weapons.Melee;
+using Content.Trauma.Common.Knowledge.Components;
 using Content.Trauma.Shared.Body.Chips;
 using Content.Trauma.Shared.Jobs;
 using Content.Trauma.Shared.Knowledge.Components;
@@ -37,6 +38,9 @@ public sealed partial class NeurodockTest
     private static readonly EntProtoId KravMaga = "MartialArtKravMaga";
     private static readonly EntProtoId Unarmed = "MeleeKnowledge";
     private static readonly EntProtoId Boxing = "MartialArtBoxing";
+    private static readonly EntProtoId Capoeira = "MartialArtCapoeira";
+    private static readonly EntProtoId KravMagaGloves = "ClothingHandsGlovesKravMaga";
+    private static readonly EntProtoId DeathSquadGlasses = "ClothingEyesGlassesDeathsquad";
     private static readonly string LegacyKravMagaImplant = "KravMagaImplant";
     private static readonly string LegacyKravMagaImplanter = "KravMagaImplanter";
     private static readonly ProtoId<ListingPrototype> KravMagaListing = "UplinkSkillChipKravMaga";
@@ -49,7 +53,7 @@ public sealed partial class NeurodockTest
     {
         foreach (var learned in new[] { 0, 3 })
         {
-            EntityUid[] oldActions = Array.Empty<EntityUid>();
+            EntityUid[] oldActions = [];
             await Server.WaitAssertion(() =>
             {
                 var user = SSpawn("MobHuman");
@@ -98,17 +102,17 @@ public sealed partial class NeurodockTest
             var user = SSpawnAtPosition("MobHuman", map.GridCoords);
             var brain = _knowledge.GetContainer(user)!.Value;
             var inventory = SEntMan.System<InventorySystem>();
-            var gloves = SSpawnAtPosition("ClothingHandsGlovesKravMaga", map.GridCoords);
+            var gloves = SSpawnAtPosition(KravMagaGloves.Id, map.GridCoords);
             Assert.That(inventory.TryEquip(user, gloves, "gloves", force: true), Is.True);
             var art = _knowledge.GetKnowledge(brain, KravMaga)!.Value;
             Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
-            _knowledge.AddExperience(art.AsNullable(), user, 100);
+            _knowledge.AddExperience(art.AsNullable(), user, art.Comp.ExperienceCost);
             var level = art.Comp.LearnedLevel;
             var experience = art.Comp.Experience;
             Assert.That(level, Is.GreaterThan(0));
             Assert.That(_knowledge.HasPermanentMartialArtAccess(art), Is.False);
 
-            var shades = SSpawnAtPosition("ClothingEyesGlassesDeathsquad", map.GridCoords);
+            var shades = SSpawnAtPosition(DeathSquadGlasses.Id, map.GridCoords);
             Assert.That(inventory.TryEquip(user, shades, "eyes", force: true), Is.True);
             var gloveBonus = SComp<KnowledgeGrantOnWearComponent>(gloves).Skills[KravMaga];
             var shadeBonus = SComp<KnowledgeGrantOnWearComponent>(shades).Skills[KravMaga];
@@ -140,18 +144,23 @@ public sealed partial class NeurodockTest
             Assert.That(inventory.TryEquip(user, gloves, "gloves", force: true), Is.True);
             Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
             art.Comp.TimeToNextExperience = TimeSpan.Zero;
-            _knowledge.AddExperience(art.AsNullable(), user, 1000);
-            Assert.That(art.Comp.LearnedLevel, Is.EqualTo(5));
+            var maxLevel = art.Comp.MaxLevel;
+            var experienceToMax = Enumerable.Range(art.Comp.LearnedLevel, maxLevel - art.Comp.LearnedLevel)
+                .Sum(KnowledgeComponent.ExperienceThreshold);
+            _knowledge.AddExperience(art.AsNullable(), user, experienceToMax);
+            Assert.That(art.Comp.LearnedLevel, Is.EqualTo(maxLevel));
             Assert.That(_knowledge.HasPermanentMartialArtAccess(art), Is.False);
             // Instant manuals and explicit native learning both use EnsureKnowledge with a positive level.
-            Assert.That(_knowledge.EnsureKnowledge(brain, KravMaga, 1)?.Owner, Is.EqualTo(art.Owner));
+            Assert.That(_knowledge.EnsureKnowledge(brain, KravMaga, maxLevel)?.Owner, Is.EqualTo(art.Owner));
             Assert.That(inventory.TryUnequip(user, "gloves", force: true), Is.True);
+            var combos = SComp<ComboActionsComponent>(art);
             Assert.Multiple(() =>
             {
                 Assert.That(_knowledge.HasPermanentMartialArtAccess(art), Is.True);
-                Assert.That(art.Comp.LearnedLevel, Is.EqualTo(5));
+                Assert.That(art.Comp.LearnedLevel, Is.EqualTo(maxLevel));
                 Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
-                Assert.That(SComp<ComboActionsComponent>(art).ComboActions, Has.Count.EqualTo(3));
+                Assert.That(combos.ComboActions, Is.Not.Empty);
+                Assert.That(combos.ComboActions.Keys, Is.EquivalentTo(combos.StoredComboActions.Keys));
             });
         });
     }
@@ -166,14 +175,13 @@ public sealed partial class NeurodockTest
             var brainA = _knowledge.GetContainer(a)!.Value;
             var brainB = _knowledge.GetContainer(b)!.Value;
             var inventory = SEntMan.System<InventorySystem>();
-            var gloves = SSpawn("ClothingHandsGlovesKravMaga");
+            var gloves = SSpawn(KravMagaGloves.Id);
             Assert.That(inventory.TryEquip(a, gloves, "gloves", force: true), Is.True);
             var art = _knowledge.GetKnowledge(brainA, KravMaga)!.Value;
-            _knowledge.AddExperience(art.AsNullable(), a, 100);
+            _knowledge.AddExperience(art.AsNullable(), a, art.Comp.ExperienceCost);
             Assert.That(art.Comp.LearnedLevel, Is.GreaterThan(0));
 
-            EntProtoId capoeira = "MartialArtCapoeira";
-            var capoeiraArt = _knowledge.EnsureKnowledge(brainA, capoeira, 1)!.Value;
+            var capoeiraArt = _knowledge.EnsureKnowledge(brainA, Capoeira, 1)!.Value;
             _knowledge.ChangeMartialArts(brainA, a, capoeiraArt.Owner);
             var modifiers = SComp<MartialArtModifiersComponent>(capoeiraArt);
             SEntMan.System<MartialArtsSystem>().ApplyModifier((capoeiraArt.Owner, modifiers),
@@ -209,11 +217,12 @@ public sealed partial class NeurodockTest
 
             _knowledge.ChangeMartialArts(brain, user, art.Owner);
             var combos = SComp<ComboActionsComponent>(art);
-            Assert.That(combos.ComboActions, Has.Count.EqualTo(3));
+            Assert.That(combos.ComboActions, Is.Not.Empty);
+            Assert.That(combos.ComboActions.Keys, Is.EquivalentTo(combos.StoredComboActions.Keys));
 
             // A separately granted action with the same combo is not this art's actual action.
             var actionSystem = SEntMan.System<SharedActionsSystem>();
-            var action = combos.ComboActions[new ProtoId<ComboPrototype>("KravLegSweep")];
+            var action = combos.ComboActions.Values.First();
             var duplicate = actionSystem.AddAction(user, SComp<MetaDataComponent>(action).EntityPrototype!.ID)!.Value;
             Assert.That(duplicate, Is.Not.EqualTo(action));
             Assert.That(SComp<ActionsComponent>(user).Actions, Does.Contain(duplicate));

@@ -197,12 +197,16 @@ public abstract partial class SharedKnowledgeSystem
 
     // Arcane-Start
     /// <summary>
-    /// A martial art's stored proficiency is independent from whether its techniques are available.
+    /// Returns whether an art has an access source regardless of effective proficiency.
+    /// Non-martial knowledge is not restricted.
     /// </summary>
     public bool IsMartialArtAccessAvailable(Entity<KnowledgeComponent> unit)
         => !_artQuery.TryComp(unit, out var art) || art.PermanentAccess || art.EquipmentAccess || art.ChipAccess ||
            unit.Comp.RoleBonus > 0 || unit.Comp.AntagBonus > 0;
 
+    /// <summary>
+    /// An art is dormant if it lacks an access source or its effective level is zero.
+    /// </summary>
     public bool IsDormantMartialArt(Entity<KnowledgeComponent> unit)
         => _artQuery.HasComp(unit) && (unit.Comp.NetLevel == KnowledgeComponent.MinSkillLevel ||
                                       !IsMartialArtAccessAvailable(unit));
@@ -235,9 +239,15 @@ public abstract partial class SharedKnowledgeSystem
         RefreshRetainedMartialArt(brain, unit);
     }
 
+    /// <summary>
+    /// Checks learned access without counting equipment, chips or current role bonuses.
+    /// </summary>
     public bool HasPermanentMartialArtAccess(EntityUid unit)
         => _artQuery.TryComp(unit, out var art) && art.PermanentAccess;
 
+    /// <summary>
+    /// Checks for tracked signed equipment contributions or projected access from equipment or chips.
+    /// </summary>
     public bool HasMartialArtPhysicalSources(EntityUid unit)
         => _artQuery.TryComp(unit, out var art) &&
            (art.EquipmentSources.Count > 0 || art.EquipmentAccess || art.ChipAccess);
@@ -277,6 +287,9 @@ public abstract partial class SharedKnowledgeSystem
     // Arcane-End
 
     // Arcane-Edit-Start
+    /// <summary>
+    /// Returns the selected art only while the target can use its techniques.
+    /// </summary>
     public EntityUid? GetActiveMartialArt(EntityUid target)
         => GetContainer(target)?.Comp.ActiveMartialArt is { } unit && _query.TryComp(unit, out var skill) &&
            _artQuery.HasComp(unit) && !IsDormantMartialArt((unit, skill))

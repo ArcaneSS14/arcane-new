@@ -12,6 +12,7 @@ public sealed class KnowledgeEntry : PanelContainer
 {
     private const int MaxLevel = KnowledgeComponent.MaxSkillLevel;
 
+    private static readonly LocId UnavailableTooltip = "knowledge-entry-unavailable-tooltip";
     private static readonly Color PanelColor = Color.FromHex("#1e1e26");
     private static readonly Color BarBackgroundColor = Color.FromHex("#0f0f14");
     private static readonly Color ExperienceColor = Color.FromHex("#4f8fd6");
@@ -133,7 +134,7 @@ public sealed class KnowledgeEntry : PanelContainer
             ToolTip += $"\n{Loc.GetString("knowledge-entry-equipment-tooltip", ("equipment", Signed(info.EquipmentBonus)))}";
 
         if (!info.AccessAvailable)
-            ToolTip += $"\n{Loc.GetString("knowledge-entry-unavailable-tooltip")}";
+            ToolTip += $"\n{Loc.GetString(UnavailableTooltip)}";
 
         _stripeStyle.BackgroundColor = info.Color;
         _levelStyle.BackgroundColor = info.Color;

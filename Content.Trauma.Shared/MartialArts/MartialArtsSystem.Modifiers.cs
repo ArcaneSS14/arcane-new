@@ -82,7 +82,7 @@ public partial class MartialArtsSystem
 
     // Arcane-Start
     /// <summary>
-    /// Temporary combat momentum is tied to the body that gained it, not to learned knowledge.
+    /// Clears body-bound combat effects. The caller refreshes movement after updating the holder or selection.
     /// </summary>
     public void ClearTransientModifiers(Entity<MartialArtModifiersComponent> ent)
     {
