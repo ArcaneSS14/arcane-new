@@ -90,7 +90,8 @@ public sealed class RingsTest : InteractionTest
         var pda = ToServer(await PlaceInHands("ClearPDA"));
         await Server.WaitAssertion(() =>
         {
-            var unfinished = Server.ProtoMan.Index<EntityPrototype>("EmptyDeskBell");
+            EntProtoId unfinishedPrototype = "EmptyDeskBell";
+            var unfinished = Server.ProtoMan.Index(unfinishedPrototype);
             Assert.That(unfinished.TryGetComponent<RingsBellComponent>(out _, SEntMan.ComponentFactory), Is.False);
             if (SEntMan.GetComponent<PdaComponent>(pda).ContainedId is { } id)
                 SEntMan.DeleteEntity(id);

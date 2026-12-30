@@ -52,7 +52,7 @@ public sealed class P09XenobiologyTest : InteractionTest
             var reactionData = SEntMan.GetComponent<ReactiveComponent>(extract);
             reactionData.Reactions =
             [
-                new ReactiveReagentEffectEntry
+                new Content.Shared.Chemistry.Reaction.ReactiveReagentEffectEntry
                 {
                     Methods = [ReactionMethod.Injection],
                     Reagents = ["Water"],
