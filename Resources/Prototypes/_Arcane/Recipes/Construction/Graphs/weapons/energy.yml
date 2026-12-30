@@ -1,0 +1,70 @@
+- type: constructionGraph
+  id: UpgradeWeaponLaserHellfire
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: upgraded
+      steps:
+      - tag: WeaponLaserHellfireUpgradeKit
+        name: construction-graph-tag-weapon-laser-hellfire-upgrade-kit
+        doAfter: 2
+    - to: carbine
+      steps:
+      - tag: WeaponLaserGunCarbineUpgradeKit
+        name: construction-graph-tag-weapon-laser-gun-carbine-upgrade-kit
+        doAfter: 2
+    - to: assault
+      steps:
+      - tag: WeaponLaserGunAssaultUpgradeKit
+        name: construction-graph-tag-weapon-laser-gun-assault-upgrade-kit
+        doAfter: 2
+  - node: upgraded
+    entity: WeaponLaserHellfire
+  - node: carbine
+    entity: WeaponLaserGunCarbine
+  - node: assault
+    entity: WeaponLaserGunAssault
+
+- type: constructionGraph
+  id: LaserMusketGraph
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: laserMusket
+      steps:
+      - material: WoodPlank
+        amount: 3
+      - tag: ModularReceiver
+        name: construction-graph-tag-modular-receiver
+        icon:
+          sprite: Objects/Misc/modular_receiver.rsi
+          state: icon
+      - machinePart: MicroLaser
+        name: machine-part-name-micro-laser
+        icon:
+          sprite: _Arcane/Objects/Misc/stock_parts.rsi
+          state: micro_laser
+      - machinePart: Capacitor
+        name: machine-part-name-capacitor
+        icon:
+          sprite: _Arcane/Objects/Misc/stock_parts.rsi
+          state: capacitor
+      - material: Cable
+        amount: 10
+      - material: MetalRod
+        amount: 4
+      - tag: DrinkingGlass
+        name: construction-graph-tag-drinking-glass
+        icon:
+          sprite: Objects/Consumable/Drinks/glass_clear.rsi
+          state: icon
+      - tag: DrinkingGlass
+        name: construction-graph-tag-drinking-glass
+        icon:
+          sprite: Objects/Consumable/Drinks/glass_clear.rsi
+          state: icon
+        doAfter: 10
+  - node: laserMusket
+    entity: WeaponLaserMusket

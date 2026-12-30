@@ -140,6 +140,10 @@ public sealed partial class ActivatableUISystem : EntitySystem
             return;
 
         args.Handled = InteractUI(args.User, uid, component);
+        // Arcane-Start
+        if (args.Handled && !component.ApplyUseDelay)
+            args.ApplyDelay = false;
+        // Arcane-End
     }
 
     private void OnActivate(EntityUid uid, ActivatableUIComponent component, ActivateInWorldEvent args)

@@ -6,3 +6,31 @@
     Steel: 1000
     Plastic: 500
     Silver: 150
+
+- type: latheRecipe
+  parent: [BaseWeaponRecipeLong]
+  id: WeaponLaserHellfireUpgradeKit
+  result: WeaponLaserHellfireUpgradeKit
+  materials:
+    Steel: 1000
+    Glass: 700
+    Gold: 500
+    Plasma: 1000
+
+- type: latheRecipe
+  parent: [BaseWeaponRecipeLong]
+  id: WeaponLaserGunCarbineUpgradeKit
+  result: WeaponLaserGunCarbineUpgradeKit
+  materials:
+    Steel: 1000
+    Glass: 700
+    Silver: 300
+
+- type: latheRecipe
+  parent: [BaseWeaponRecipeLong]
+  id: WeaponLaserGunAssaultUpgradeKit
+  result: WeaponLaserGunAssaultUpgradeKit
+  materials:
+    Steel: 1000
+    Glass: 700
+    Silver: 300

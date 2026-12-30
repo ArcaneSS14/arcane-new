@@ -17,7 +17,7 @@ public sealed partial class HandheldLightSystem : SharedHandheldLightSystem
     {
         base.Initialize();
 
-        Subs.ItemStatus<HandheldLightComponent>(ent => new HandheldLightStatus(ent));
+        Subs.ItemStatus<HandheldLightComponent>(ent => ent.Comp.ShowChargeStatus ? new HandheldLightStatus(ent) : null); // Arcane-Edit: new HandheldLightStatus(ent) > ent.Comp.ShowChargeStatus ? new HandheldLightStatus(ent) : null
         SubscribeLocalEvent<HandheldLightComponent, AppearanceChangeEvent>(OnAppearanceChange);
     }
 

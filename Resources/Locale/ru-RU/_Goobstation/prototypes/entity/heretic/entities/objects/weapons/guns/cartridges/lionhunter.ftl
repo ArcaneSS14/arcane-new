@@ -1,2 +1,2 @@
-ent-CartridgeLionhunter = патрон (.60 охотничий)
+ent-CartridgeLionhunter = патрон (12.7 мм охотничий)
     .desc = Мощный патрон для высокоточных винтовок.

@@ -90,6 +90,13 @@ public sealed partial class ProjectileComponent : Component
     [DataField]
     public bool ForceSound = false;
 
+    // Arcane-Start
+    /// <summary>
+    /// Gain offset in decibels for the impact sound of this fired projectile.
+    /// </summary>
+    public float ImpactVolumeOffset;
+    // Arcane-End
+
     /// <summary>
     ///     Whether this projectile must have been shot from a gun before it can collide with entities. <!-- Arcane-Edit: live weapon reference > retained fired state -->
     /// </summary>

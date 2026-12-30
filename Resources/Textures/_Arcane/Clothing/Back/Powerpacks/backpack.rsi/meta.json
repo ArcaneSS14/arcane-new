@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/547852588166c8e091b441e4e67169e156bb09c1 Ported from https://github.com/ArcaneSS14/arcane/tree/ca02b135ce60e3749d7c5dafc7567c98b7b0b7b3/Resources/Textures/_Orion/Clothing/Back/Powerpacks/backpack.rsi; tg-equipped-BACKPACK extracted without pixel changes from https://github.com/tgstation/tgstation/blob/48ebd6fe69d7001e272e0d62c1133947a74e6d2d/icons/mob/clothing/back.dmi (notholstered, four directions), the same frames in Monkestation 91e3250cd382018b694ed134e4116bc4b510dc68. tg-mag-1 derived by isolating, cropping and repositioning the ammunition belt pixels of this RSI’s original mag-1 layer.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "mag-0"
+    },
+    {
+      "name": "mag-1"
+    },
+    {
+      "name": "tg-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "tg-mag-1"
+    }
+  ]
+}

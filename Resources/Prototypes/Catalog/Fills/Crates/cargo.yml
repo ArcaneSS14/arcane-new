@@ -109,7 +109,7 @@
     # <Trauma>
     - id: BoneAxe
       weight: 0.2
-    - id: WeaponBillyClub
+    - id: PolymerBaton # Arcane-Edit: WeaponBillyClub > PolymerBaton
       weight: 0.2
     # </Trauma>
     - id: VehicleClowncarAntag # Goob

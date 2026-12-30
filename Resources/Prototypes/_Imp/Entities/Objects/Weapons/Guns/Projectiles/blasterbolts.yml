@@ -24,6 +24,11 @@
     soundHit:
       path: /Audio/Effects/lightburn.ogg
     forceSound: true
+  # Arcane-Start
+  - type: Tracer
+    color: "#83db2b"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   parent: BulletPlasmaAdder

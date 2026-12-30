@@ -53,19 +53,19 @@ public abstract partial class SharedMultiMagazineGunSystem : EntitySystem
 
     private void OnMagazineUse(Entity<MultiMagazineAmmoProviderComponent> ent, ref UseInHandEvent args)
     {
-        var list = new List<EntityUid>();
-
-        foreach (var magEnt in GetMagazineEntities(ent).Values)
+        // Arcane-Edit-Start
+        var magazines = GetMagazineEntities(ent);
+        foreach (var magEnt in magazines.Values)
         {
             if (magEnt is not { } uid)
                 return;
 
             RaiseLocalEvent(uid, args);
-            list.Add(uid);
         }
+        // Arcane-Edit-End
 
         _gun.UpdateAmmoCount(ent);
-        UpdateMagazineAppearance(ent, list);
+        UpdateMagazineAppearance(ent, magazines); // Arcane-Edit: list > magazines
     }
 
     private void OnMagazineVerb(Entity<MultiMagazineAmmoProviderComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
@@ -73,18 +73,18 @@ public abstract partial class SharedMultiMagazineGunSystem : EntitySystem
         if (!args.CanInteract || !args.CanAccess)
             return;
 
-        var list = new List<EntityUid>();
-
-        foreach (var magEnt in GetMagazineEntities(ent).Values)
+        // Arcane-Edit-Start
+        var magazines = GetMagazineEntities(ent);
+        foreach (var magEnt in magazines.Values)
         {
             if (magEnt is not { } uid)
                 return;
 
             RaiseLocalEvent(uid, args);
-            list.Add(uid);
         }
+        // Arcane-Edit-End
 
-        UpdateMagazineAppearance(ent, list);
+        UpdateMagazineAppearance(ent, magazines); // Arcane-Edit: list > magazines
     }
 
     protected virtual void OnMagazineSlotChange(EntityUid uid, MultiMagazineAmmoProviderComponent component, ContainerModifiedMessage args)
@@ -98,18 +98,9 @@ public abstract partial class SharedMultiMagazineGunSystem : EntitySystem
     private void MagazineSlotChanged(Entity<MultiMagazineAmmoProviderComponent> ent)
     {
         _gun.UpdateAmmoCount(ent);
-        if (!TryComp<AppearanceComponent>(ent, out var appearance))
-            return;
-
-        var list = new List<EntityUid>();
-        foreach (var magEnt in GetMagazineEntities(ent).Values)
-        {
-            if (magEnt is { } uid)
-                list.Add(uid);
-        }
-
-        _appearance.SetData(ent, AmmoVisuals.MagLoaded, list.Count > 0, appearance);
-        UpdateMagazineAppearance(ent, list);
+        // Arcane-Edit-Start
+        UpdateMagazineAppearance(ent, GetMagazineEntities(ent));
+        // Arcane-Edit-End
     }
 
     public Dictionary<string, EntityUid?> GetMagazineEntities(Entity<MultiMagazineAmmoProviderComponent> ent)
@@ -192,26 +183,33 @@ public abstract partial class SharedMultiMagazineGunSystem : EntitySystem
     }
 
     private void UpdateMagazineAppearance(Entity<MultiMagazineAmmoProviderComponent, AppearanceComponent?> ent,
-        List<EntityUid> mags)
+        Dictionary<string, EntityUid?> magazines) // Arcane-Edit: List<EntityUid> mags > Dictionary<string, EntityUid?> magazines
     {
         if (!Resolve(ent, ref ent.Comp2, false))
             return;
 
         var count = 0;
         var capacity = 0;
+        var magLoaded = false; // Arcane
 
-        foreach (var magEnt in mags)
+        // Arcane-Edit-Start: Only a projectile-providing slot installs the visible magazine.
+        foreach (var (slot, magEnt) in magazines)
         {
-            if (!_appearanceQuery.TryComp(magEnt, out var magAppearance))
+            if (magEnt is not { } uid)
                 continue;
 
-            _appearance.TryGetData<int>(magEnt, AmmoVisuals.AmmoCount, out var addCount, magAppearance);
-            _appearance.TryGetData<int>(magEnt, AmmoVisuals.AmmoMax, out var addCapacity, magAppearance);
+            magLoaded |= ent.Comp1.Slots[slot] is null;
+            if (!_appearanceQuery.TryComp(uid, out var magAppearance))
+                continue;
+
+            _appearance.TryGetData<int>(uid, AmmoVisuals.AmmoCount, out var addCount, magAppearance);
+            _appearance.TryGetData<int>(uid, AmmoVisuals.AmmoMax, out var addCapacity, magAppearance);
             count += addCount;
             capacity += addCapacity;
         }
+        // Arcane-Edit-End
 
-        UpdateMagazineAppearance(ent!, true, count, capacity);
+        UpdateMagazineAppearance(ent!, magLoaded, count, capacity); // Arcane-Edit: true > magLoaded
     }
 
     private void UpdateMagazineAppearance(Entity<MultiMagazineAmmoProviderComponent, AppearanceComponent> ent,

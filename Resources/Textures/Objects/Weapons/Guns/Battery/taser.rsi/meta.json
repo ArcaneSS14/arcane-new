@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "Taken from vgstation at https://github.com/vgstation-coders/vgstation13/commit/1cdfb0230cc96d0ba751fa002d04f8aa2f25ad7d",
+  "copyright": "by DVD Player. Source: https://github.com/impstation/imp-station-14/tree/ab8cda3dc0cb25ae239e68e1b0441ed0a5c89d1e/Resources/Textures/_Impstation/Objects/Weapons/Guns/Disablers/taser.rsi. Previous asset credits: Taken from vgstation at https://github.com/vgstation-coders/vgstation13/commit/1cdfb0230cc96d0ba751fa002d04f8aa2f25ad7d. Arcane derivative: extracted electrode and charge illumination into independent states from the original DVD Player sprites, retaining their geometry and palette; held empty indicator uses the existing floor blink timing.",
   "size": {
     "x": 32,
     "y": 32
@@ -80,6 +80,136 @@
     },
 	{
       "name": "equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "linked-base"
+    },
+    {
+      "name": "linked-electrode-housing"
+    },
+    {
+      "name": "linked-electrode-empty-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "linked-electrode-empty-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "linked-electrode"
+    },
+    {
+      "name": "linked-mag-unshaded-0",
+      "delays": [
+        [
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "linked-mag-unshaded-1"
+    },
+    {
+      "name": "linked-mag-unshaded-2"
+    },
+    {
+      "name": "linked-mag-unshaded-3"
+    },
+    {
+      "name": "linked-mag-unshaded-4"
+    },
+    {
+      "name": "linked-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "linked-electrode-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "linked-mag-unshaded-0-inhand-left",
+      "directions": 4,
+      "delays": [
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "linked-mag-unshaded-1-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "linked-mag-unshaded-2-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "linked-mag-unshaded-3-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "linked-mag-unshaded-4-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "linked-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "linked-electrode-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "linked-mag-unshaded-0-inhand-right",
+      "directions": 4,
+      "delays": [
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "linked-mag-unshaded-1-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "linked-mag-unshaded-2-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "linked-mag-unshaded-3-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "linked-mag-unshaded-4-inhand-right",
       "directions": 4
     }
   ]

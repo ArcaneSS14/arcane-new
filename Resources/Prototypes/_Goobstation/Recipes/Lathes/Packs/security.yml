@@ -48,6 +48,11 @@
   - PowerCellXraySniper
   - PowerCellOverchargedSniper
   - MilitaryPowerCellLMG
+  # Arcane-Start
+  - MagazineBoxShotgunBeanbagHighCaliber
+  - MagazineBoxShotgunIncendiaryHighCaliber
+  - MagazineBoxShotgunUraniumHighCaliber
+  # Arcane-End
 
 - type: latheRecipePack
   id: SecurityEquipmentDynamicGoob

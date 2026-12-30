@@ -29,6 +29,7 @@ public abstract partial class SharedHulkSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<HulkComponent, BeforeStaminaDamageEvent>(OnBeforeStaminaDamage);
+        SubscribeLocalEvent<HulkComponent, GetStaminaResistanceMultiplierEvent>(OnGetStaminaResistanceMultiplier); // Arcane
         SubscribeLocalEvent<HulkComponent, BeforeStatusEffectAddedEvent>(OnBeforeStatusEffect);
         SubscribeLocalEvent<HulkComponent, KnockDownAttemptEvent>(OnKnockDownAttempt);
         SubscribeLocalEvent<HulkComponent, SlipAttemptEvent>(OnSlipAttempt);
@@ -85,6 +86,13 @@ public abstract partial class SharedHulkSystem : EntitySystem
         Roar(ent);
         args.Cancelled = true;
     }
+
+    // Arcane-Start
+    private static void OnGetStaminaResistanceMultiplier(Entity<HulkComponent> ent, ref GetStaminaResistanceMultiplierEvent args)
+    {
+        args.Multiplier = 0f;
+    }
+    // Arcane-End
 
     private void OnBeforeStaminaDamage(Entity<HulkComponent> ent, ref BeforeStaminaDamageEvent args)
     {

@@ -40,6 +40,11 @@
   - type: ProjectileThrowOnHit
     distance: 20
     speed: 50
+  # Arcane-Start
+  - type: Tracer
+    color: "#fff008"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   parent: BaseBullet
@@ -77,6 +82,11 @@
   - type: ProjectileThrowOnHit
     distance: 4
     speed: 8
+  # Arcane-Start
+  - type: Tracer
+    color: "#1a5fb4"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   parent: BaseBullet
@@ -114,6 +124,11 @@
   - type: StaminaDamageOnCollide
     damage: 25
     overtime: 15
+  # Arcane-Start
+  - type: Tracer
+    color: "#33cfff"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   parent: BaseBullet
@@ -149,6 +164,11 @@
       types:
         Heat: 17
         Radiation: 2
+  # Arcane-Start
+  - type: Tracer
+    color: "#4de056"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   parent: BaseBullet
@@ -174,9 +194,9 @@
       params:
         volume: 5
   - type: Sprite
-    sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
+    sprite: _Trauma/Objects/Weapons/Guns/Projectiles/laser.rsi # Arcane-Edit: projectiles_tg.rsi > laser.rsi
     layers:
-    - state: heavylaser
+    - state: laser_repeater # Arcane-Edit: heavylaser > laser_repeater
       shader: unshaded
   - type: Projectile
     impactEffect: BulletImpactEffectOrangeDisabler
@@ -186,6 +206,11 @@
         Heat: 2
   - type: IgniteOnCollide
     fireStacks: 2
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff4900"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   parent: BaseBullet
@@ -230,6 +255,11 @@
       - ReagentId: Haloperidol
         Quantity: 1.5
   - type: BlurOnCollide
+  # Arcane-Start
+  - type: Tracer
+    color: "#f41ffb"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   parent: BaseBullet
@@ -258,6 +288,11 @@
         Heat: 2
         Structural: 100
     ignoreResistances: true # This needs ProjectileDamageWhitelistComponent
+  # Arcane-Start
+  - type: Tracer
+    color: "#a0a0a0"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   parent: BaseBullet
@@ -297,3 +332,8 @@
       - ReagentId: MuteToxin
         Quantity: 2
   - type: BlurOnCollide
+  # Arcane-Start
+  - type: Tracer
+    color: "#fff008"
+    length: 1.5
+  # Arcane-End

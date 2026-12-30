@@ -282,7 +282,7 @@
     - id: ClothingBeltSheathKatanaFilled
       amount: 2
     - id: SecBreachingHammer
-    - id: WeaponBillyClub
+    - id: PolymerBaton # Arcane-Edit: WeaponBillyClub > PolymerBaton
       amount: 3
 
 - type: entityTable

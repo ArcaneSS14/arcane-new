@@ -35,6 +35,9 @@
   id: CartridgeRifle762
 
 - type: Tag
+  id: MagazineCaselessRifle
+
+- type: Tag
   id: MagazineAntiMaterielRifle
 
 - type: Tag
@@ -50,6 +53,21 @@
   id: MagazinePulseShotgun
 
 - type: Tag
+  id: MagazineHeavyRifle45
+
+- type: Tag
+  id: MagazinePistol20
+
+- type: Tag
+  id: MagazinePulseRifle
+
+- type: Tag
+  id: MagazinePulseSubMachinePistol
+
+- type: Tag
+  id: MagazineLightRiflePan
+
+- type: Tag
   id: MagazineRifle762
 
 - type: Tag
@@ -60,6 +78,12 @@
 
 - type: Tag
   id: ShellShotgunPulse
+
+- type: Tag
+  id: RiotLauncherAmmo
+
+- type: Tag
+  id: RiotLauncher
 
 - type: Tag
   id: EmergencyWaterVaporTank
@@ -210,6 +234,21 @@
   id: MedicalScannerMutation
 
 - type: Tag
+  id: MagazineSMGVector
+
+- type: Tag
+  id: PowerpackRifle
+
+- type: Tag
+  id: SlotMinigun
+
+- type: Tag
+  id: PowerpackEnergy
+
+- type: Tag
+  id: SlotMinigunEnergy
+
+- type: Tag
   id: HerculeanSpine
 
 - type: Tag
@@ -253,3 +292,15 @@
 
 - type: Tag
   id: FoodTinMRE
+
+- type: Tag
+  id: WeaponLaserHellfireUpgradeKit
+
+- type: Tag
+  id: WeaponLaserGunCarbineUpgradeKit
+
+- type: Tag
+  id: WeaponLaserGunAssaultUpgradeKit
+
+- type: Tag
+  id: DrinkingGlass

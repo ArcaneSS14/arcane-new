@@ -10,6 +10,7 @@
     size: Normal
     shape:
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 5 #high firerate innately bottlenecked by ammo regeneration speed.
     selectedMode: SemiAuto
     minAngle: 0
@@ -53,7 +54,7 @@
   parent: [WeaponEnergyCrossbowBase, BaseSyndicateContraband]
   id: WeaponEnergyCrossbow
   name: mini energy crossbow
-  description: Launches renewable toxic arrows capable of flooring targets instantly.
+  description: A small, quiet Syndicate crossbow that regenerates its shocking bolts. # Arcane-Edit: Launches renewable toxic arrows capable of flooring targets instantly. > A small, quiet Syndicate crossbow that regenerates its shocking bolts.
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/Basic/energy_crossbow.rsi
