@@ -22,7 +22,7 @@
 
   Помимо основной последовательности существуют специальные коды, применяемые в зависимости от характера угрозы:
   - [bold][color=magenta]Гамма код[/color][/bold] — особый режим, вводимый Центральным Командованием для задействования дополнительных сил и средств.
-  - [bold][color=purple]Фиолетовый код[/color][/bold] — биологическая или химическая угроза.
+  - [bold][color=purple]Фиолетовый код[/color][/bold] — биологическая угроза.
   - [bold][color=yellow]Жёлтый код[/color][/bold] — угроза техническому функционированию станции.
 
   ## Принципы применения
@@ -185,14 +185,14 @@
         Кортикальный паразит
       </Box>
     </ColorBox>
+    <ColorBox Color="#138808">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        Зелёный код
+      </Box>
+    </ColorBox>
     <ColorBox Color="#0057cc">
       <Box HorizontalAlignment="Center" VerticalAlignment="Center">
         Синий код
-      </Box>
-    </ColorBox>
-    <ColorBox Color="#7500cc">
-      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
-        Фиолетовый код
       </Box>
     </ColorBox>
     <ColorBox Color="#808080">
@@ -506,9 +506,9 @@
         Синий код
       </Box>
     </ColorBox>
-    <ColorBox Color="#cc7500">
+    <ColorBox Color="#b11e13">
       <Box HorizontalAlignment="Center" VerticalAlignment="Center">
-        Янтарный код
+        Красный код
       </Box>
     </ColorBox>
     <ColorBox Color="#808080">
@@ -735,6 +735,69 @@
     <ColorBox Color="#0057cc">
       <Box HorizontalAlignment="Center" VerticalAlignment="Center">
         Синий код
+      </Box>
+    </ColorBox>
+    <ColorBox Color="#b11e13">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        Красный код
+      </Box>
+    </ColorBox>
+    <ColorBox Color="#808080">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        ★★★★★
+      </Box>
+    </ColorBox>
+
+    <ColorBox Color="#808080">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        Тенеморф (Возвышенный)
+      </Box>
+    </ColorBox>
+    <ColorBox Color="#cc7500">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        Янтарный код
+      </Box>
+    </ColorBox>
+    <ColorBox Color="#b11e13">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        Красный код
+      </Box>
+    </ColorBox>
+    <ColorBox Color="#808080">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        ★★★★★
+      </Box>
+    </ColorBox>
+
+    <ColorBox Color="#808080">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        Культист Нар'Си
+      </Box>
+    </ColorBox>
+    <ColorBox Color="#138808">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        Зелёный код
+      </Box>
+    </ColorBox>
+    <ColorBox Color="#cc7500">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        Янтарный код
+      </Box>
+    </ColorBox>
+    <ColorBox Color="#808080">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        ★★★★★
+      </Box>
+    </ColorBox>
+
+    <ColorBox Color="#808080">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        Сбойный ИИ
+      </Box>
+    </ColorBox>
+    <ColorBox Color="#138808">
+      <Box HorizontalAlignment="Center" VerticalAlignment="Center">
+        Зелёный код
       </Box>
     </ColorBox>
     <ColorBox Color="#b11e13">

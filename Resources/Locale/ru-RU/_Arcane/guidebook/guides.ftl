@@ -97,6 +97,8 @@ guide-entry-sop-science-research_director = Научный руководите�
 guide-entry-sop-security-head_of_security = Глава службы безопасности
 guide-entry-sop-service-head_of_personnel = Глава персонала
 guide-entry-sop-service-service_worker = Сервисный работник
+guide-entry-sop-security-security_clown = Клоун СБ
+guide-entry-sop-service-passenger = Пассажир
 
 guide-entry-arcane-nanochem = Химический терминал NanoChem
 guide-entry-arcane-nanochem-restricted = Нелицензированная картотека
