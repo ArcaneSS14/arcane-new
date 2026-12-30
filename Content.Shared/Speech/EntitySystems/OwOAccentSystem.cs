@@ -38,7 +38,7 @@ public sealed partial class OwOAccentSystem : RelayAccentSystem<OwOAccentCompone
 
         // Arcane-Start
         message = RussianYouRegex.Replace(message,
-            m => m.Value[0] + (m.Value[1] == 'Ы' ? "И" : "и"));
+            m => m.Value[..1] + (m.Value[1] == 'Ы' ? "И" : "и"));
         message = message.Replace('р', 'в').Replace('Р', 'В').Replace('л', 'в').Replace('Л', 'В');
         // Arcane-End
         return message.Replace("!", random.Pick(Faces))
