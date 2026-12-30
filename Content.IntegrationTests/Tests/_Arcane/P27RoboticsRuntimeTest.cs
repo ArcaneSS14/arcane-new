@@ -8,8 +8,13 @@ using Content.Shared.Actions;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Lock;
 using Content.Shared.Mind;
+using Content.Shared.NameModifier.EntitySystems;
+using Content.Shared.PowerCell;
 using Content.Shared.Radio.Components;
+using Content.Shared.Silicons.Borgs;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.Laws;
+using Content.Shared.Silicons.Laws.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station.Components;
 using Content.Shared.Wires;
@@ -27,6 +32,76 @@ namespace Content.IntegrationTests.Tests._Arcane;
 public sealed class P27RoboticsRuntimeTest : InteractionTest
 {
     private EntityCoordinates Center => MapData.GridCoords.Offset(new Vector2(0.5f, 0.5f));
+
+    [Test]
+    public async Task BorgRenameDoesNotAuthorizeSelfService()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var borg = SEntMan.SpawnAttachedTo("PlayerBorgBattery", Center);
+            var chassis = SEntMan.GetComponent<BorgChassisComponent>(borg);
+            var minds = SEntMan.System<SharedMindSystem>();
+            var mind = minds.CreateMind(null, "Borg rename test");
+            minds.TransferTo(mind, borg);
+            Assert.That(chassis.CanRenameSelf, Is.True);
+            Assert.That(chassis.CanOpenSelfUi, Is.False);
+
+            // Exercise the same subscriber and input-validation path as a network BUI message.
+            void Send(EntityUid actor, Enum key, BoundUserInterfaceMessage message)
+            {
+                message.Actor = actor;
+                SUiSys.RaiseUiMessage(borg, key, message);
+            }
+
+            var selection = BorgSwitchableTypeUiKey.SelectBorgType;
+            Assert.That(SUiSys.TryOpenUi(borg, selection, borg), Is.True);
+            Send(borg, selection, new BorgSelectTypeMessage("generic", "generic_default"));
+            var modules = SEntMan.System<SharedBorgSystem>();
+            var module = SEntMan.SpawnAttachedTo("BorgModuleCable", Center);
+            Assert.That(modules.CanInsertModule(borg, module), Is.True);
+            modules.InsertModule((borg, chassis), module);
+            Assert.That(chassis.ModuleContainer.Contains(module), Is.True);
+            var brain = chassis.BrainEntity;
+            Assert.That(brain, Is.Not.Null);
+            var cells = SEntMan.System<PowerCellSystem>();
+            Assert.That(cells.HasBattery(borg), Is.True);
+
+            var panel = SEntMan.GetComponent<WiresPanelComponent>(borg);
+            SEntMan.System<LockSystem>().Unlock(borg, null);
+            Assert.That(SEntMan.System<SharedWiresSystem>().TogglePanel(borg, panel, true), Is.True);
+            var key = BorgUiKey.Key;
+            Assert.That(SUiSys.TryOpenUi(borg, key, borg), Is.True);
+            var names = SEntMan.System<NameModifierSystem>();
+            Send(borg, key, new BorgSetNameBuiMessage("Rename only"));
+            Assert.That(names.GetBaseName(borg), Is.EqualTo("Rename only"));
+            Send(borg, key, new BorgRemoveModuleBuiMessage(SEntMan.GetNetEntity(module)));
+            Send(borg, key, new BorgEjectBatteryBuiMessage());
+            Send(borg, key, new BorgEjectBrainBuiMessage());
+            Assert.That(chassis.ModuleContainer.Contains(module), Is.True);
+            Assert.That(cells.HasBattery(borg), Is.True);
+            Assert.That(chassis.BrainEntity, Is.EqualTo(brain));
+
+            // The law window does not require input validation, but cannot dispatch maintenance messages.
+            var laws = SiliconLawsUiKey.Key;
+            Assert.That(SUiSys.TryOpenUi(borg, laws, borg), Is.True);
+            Send(borg, laws, new BorgEjectBrainBuiMessage());
+            Assert.That(chassis.BrainEntity, Is.EqualTo(brain));
+            SUiSys.CloseUi(borg, laws, borg);
+            SUiSys.CloseUi(borg, key, borg);
+
+            var maintainer = SEntMan.SpawnAttachedTo("MobHuman", Center);
+            Assert.That(SUiSys.TryOpenUi(borg, key, maintainer), Is.True);
+            Send(maintainer, key, new BorgSetNameBuiMessage("Maintained"));
+            Assert.That(names.GetBaseName(borg), Is.EqualTo("Maintained"));
+            Send(maintainer, key, new BorgRemoveModuleBuiMessage(SEntMan.GetNetEntity(module)));
+            Assert.That(chassis.ModuleContainer.Contains(module), Is.False);
+            Send(maintainer, key, new BorgEjectBatteryBuiMessage());
+            Assert.That(cells.HasBattery(borg), Is.False);
+            Send(maintainer, key, new BorgEjectBrainBuiMessage());
+            Assert.That(chassis.BrainEntity, Is.Null);
+            SUiSys.CloseUi(borg, key, maintainer);
+        });
+    }
 
     [Test]
     public async Task BorisRejectsAnotherStationAndOccupiedShellAndReturnsOnBoardRemoval()
