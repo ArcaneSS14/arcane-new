@@ -303,7 +303,7 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
         if (!Resolve(uid, ref component))
             return 0;
 
-        var ev = new GetMeleeAttackRateEvent(uid, component.AttackRate, 1, user, context); // Arcane-Edit: default context > explicit context
+        var ev = new GetMeleeAttackRateEvent(uid, component.AttackRate, 1, user, context); // Arcane-Edit: Default context > explicit context
         RaiseLocalEvent(uid, ref ev);
         if (user != uid) // Goobstation
             RaiseLocalEvent(user, ref ev);
@@ -516,7 +516,7 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
 
         // Windup time checked elsewhere.
         var context = attack is DisarmAttackEvent ? MeleeAttackRateContext.Disarm : MeleeAttackRateContext.Strike; // Arcane
-        var fireRate = TimeSpan.FromSeconds(1f / GetAttackRate(weaponUid, user, weapon, context)); // Arcane-Edit: default context > explicit context
+        var fireRate = TimeSpan.FromSeconds(1f / GetAttackRate(weaponUid, user, weapon, context)); // Arcane-Edit: Default context > explicit context
         var swings = 0;
 
         // TODO: If we get autoattacks then probably need a shotcounter like guns so we can do timing properly.

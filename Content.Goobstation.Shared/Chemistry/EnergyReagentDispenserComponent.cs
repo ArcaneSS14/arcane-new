@@ -67,6 +67,9 @@ public sealed partial class EnergyReagentDispenserComponent : Component
     [DataField]
     public float? BaseMaxCharge;
 
+    /// <summary>
+    /// Fraction of base capacity added per matter-bin tier above the first. The default adds 30% per tier.
+    /// </summary>
     [DataField]
     public float MaxChargeTierStep = 0.3f;
     // Arcane-End

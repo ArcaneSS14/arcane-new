@@ -8,6 +8,9 @@ namespace Content.Arcane.Shared.Weapons.Ranged;
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState, Access(typeof(GunUseRestrictionSystem))]
 public sealed partial class GunUseRestrictionComponent : Component
 {
+    /// <summary>
+    /// Rules keyed by source ID. Every applicable rule must allow the shot; removing one leaves the others in effect.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public Dictionary<string, GunUseRestrictionRule> Rules = new();
 }

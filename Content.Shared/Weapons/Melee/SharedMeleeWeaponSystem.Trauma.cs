@@ -15,7 +15,6 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
-using Content.Arcane.Common.Weapons.Melee; // Arcane
 
 namespace Content.Shared.Weapons.Melee;
 

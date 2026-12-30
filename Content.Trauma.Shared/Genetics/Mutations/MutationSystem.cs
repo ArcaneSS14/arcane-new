@@ -344,6 +344,9 @@ public sealed partial class MutationSystem : CommonMutationSystem
         => _mutatableQuery.Resolve(ent, ref ent.Comp) && ent.Comp.Mutations.ContainsKey(id);
 
     // Arcane-Start
+    /// <summary>
+    /// Whether the target currently has the genetic Hulk mutation, independently of any timed transformation.
+    /// </summary>
     public bool HasGeneticHulk(EntityUid uid)
         => _mutatableQuery.TryComp(uid, out var mutatable) && mutatable.Mutations.ContainsKey(HulkMutation);
 

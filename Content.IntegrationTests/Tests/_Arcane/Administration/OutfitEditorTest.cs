@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Arcane.Client.Administration.Outfits;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server._Arcane.GameTicking;
 using Content.Server.Access.Systems;
 using Content.Server.Administration.Managers;
 using SetOutfitEui = Content.Server.Administration.UI.SetOutfitEui;
@@ -72,7 +73,7 @@ public sealed partial class OutfitEditorTest : InteractionTest
                 var minds = SEntMan.System<SharedMindSystem>();
                 minds.TryGetMind(session.UserId, out previousMind);
                 wearerMind = minds.CreateMind(session.UserId);
-                wearerMind.Value.Comp.SpawnLoadouts = (worn.Species, worn.Loadouts);
+                SEntMan.EnsureComponent<SpawnLoadoutsComponent>(wearerMind.Value.Owner).Selection = (worn.Species, worn.Loadouts);
                 minds.TransferTo(wearerMind.Value.Owner, SEntMan.GetEntity(target));
                 save = preferences.SetProfile(session.UserId, slot, profile);
             });

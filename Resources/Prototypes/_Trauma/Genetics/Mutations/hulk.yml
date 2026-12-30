@@ -29,10 +29,12 @@
       structuralDamage:
         types:
           Structural: 50
+      # Arcane-End
+    # Arcane-Start
     - type: ColdTemperatureModifier
       thresholdOffset: 25
       damageMultiplier: 2
-      # Arcane-End
+    # Arcane-End
   # Arcane-Start
   - type: GunUseRestriction
     rules:

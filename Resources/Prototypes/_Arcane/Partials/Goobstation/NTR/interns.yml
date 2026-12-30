@@ -49,22 +49,3 @@
   id: NTNerdInternGear
   equipment:
     id: NTInternIDCard
-
-# Use the actual summoning items as stable menu portraits.
-- type: entity
-  id: RadioLeadIntern
-  components:
-  - type: GhostRole
-    menuIconPrototype: RadioLeadIntern
-
-- type: entity
-  id: InternCoin
-  components:
-  - type: GhostRole
-    menuIconPrototype: InternCoin
-
-- type: entity
-  id: NerdInternCoin
-  components:
-  - type: GhostRole
-    menuIconPrototype: NerdInternCoin

@@ -74,7 +74,14 @@ public sealed partial class AltTitleSystem : EntitySystem
             || clonePda.ContainedId is not { } cloneId)
             return;
 
-        _idCard.TryChangeJobTitle(cloneId, card.LocalizedJobTitle, alternateTitle: card.AlternateTitle,
-            alternateTitleJob: card.AlternateTitleJob);
+        var officialJob = _records.GetOfficialAlternateTitleJob((originalId, card));
+        if (officialJob is { } job)
+            _idCard.TryChangeJobPrototype(cloneId, job);
+        else
+            _idCard.ClearAlternateTitle(cloneId);
+
+        // Only a valid official title carries its job identity. The clone keeps its own accesses and record key.
+        _idCard.TryChangeJobTitle(cloneId, card.LocalizedJobTitle,
+            alternateTitle: officialJob != null ? card.AlternateTitle : null, alternateTitleJob: officialJob);
     }
 }

@@ -12,7 +12,7 @@ public abstract partial class SharedBorgSystem
 
     public void InitializeUI()
     {
-        // Arcane-Start: Bind the chassis handlers only to the maintenance window.
+        // Arcane-Edit-Start: Bind the chassis handlers only to the maintenance window.
         Subs.BuiEvents<BorgChassisComponent>(BorgUiKey.Key, subs =>
         {
             subs.Event<BorgEjectBrainBuiMessage>(OnEjectBrainBuiMessage);
@@ -20,7 +20,7 @@ public abstract partial class SharedBorgSystem
             subs.Event<BorgSetNameBuiMessage>(OnSetNameBuiMessage);
             subs.Event<BorgRemoveModuleBuiMessage>(OnRemoveModuleBuiMessage);
         });
-        // Arcane-End
+        // Arcane-Edit-End
         SubscribeLocalEvent<BorgChassisComponent, BoundUserInterfaceMessageAttempt>(OnSelfUiMessageAttempt); // Arcane
 
         Subs.CVar(_configuration, CCVars.MaxNameLength, value => _maxNameLength = value, true);

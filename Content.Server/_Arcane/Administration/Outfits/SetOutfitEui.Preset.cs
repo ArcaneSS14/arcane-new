@@ -21,7 +21,9 @@ namespace Content.Server.Administration.UI;
 
 public sealed partial class SetOutfitEui
 {
-    /// <summary>Resolves all wearable, hand and storage choices before creating any of their entities.</summary>
+    /// <summary>
+    /// Resolves all wearable, hand and storage choices before creating any of their entities.
+    /// </summary>
     private bool TryResolvePreset(EntityUid target, IEquipmentLoadout[] layers, List<Replacement> overrides,
         out List<Replacement> plan, out List<(string Slot, EntProtoId Prototype)> contents)
     {

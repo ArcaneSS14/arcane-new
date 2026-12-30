@@ -26,6 +26,8 @@ public sealed partial class GunUseRestrictionSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<GunUseRestrictionComponent, ShotAttemptedEvent>(OnSourceShotAttempt);
         SubscribeLocalEvent<InventoryComponent, ShotAttemptedEvent>(OnInventoryShotAttempt);
         SubscribeLocalEvent<MutatableComponent, ShotAttemptedEvent>(OnMutatableShotAttempt);

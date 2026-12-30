@@ -205,7 +205,7 @@ public sealed partial class PullingSystem
             return true;
 
         var now = _timing.CurTime;
-        var attackRateEv = new GetMeleeAttackRateEvent(puller, meleeWeapon.AttackRate, 1, puller, MeleeAttackRateContext.Grab); // Arcane-Edit: default context > Grab
+        var attackRateEv = new GetMeleeAttackRateEvent(puller, meleeWeapon.AttackRate, 1, puller, MeleeAttackRateContext.Grab); // Arcane-Edit: Default context > Grab
         RaiseLocalEvent(puller, ref attackRateEv);
         meleeWeapon.NextAttack = now + puller.Comp.StageChangeCooldown / attackRateEv.Multipliers;
         DirtyField(puller, meleeWeapon, nameof(MeleeWeaponComponent.NextAttack));

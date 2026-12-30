@@ -349,6 +349,9 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         RefreshControls();
     }
 
+    /// <summary>
+    /// Delivers the server's preview to the pending callback only when its request ID matches.
+    /// </summary>
     public void ShowPresetPreview(OutfitEditorMessage.PreviewData data)
     {
         if (data.RequestId != _previewRequest || _previewReady is not { } onReady)

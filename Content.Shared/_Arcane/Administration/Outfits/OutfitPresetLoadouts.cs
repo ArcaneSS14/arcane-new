@@ -5,7 +5,9 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared._Arcane.Administration.Outfits;
 
-/// <summary>Resolves the same preset layers for the editor preview, validation and issuance.</summary>
+/// <summary>
+/// Resolves the same preset layers for the editor preview, validation and issuance.
+/// </summary>
 public static class OutfitPresetLoadouts
 {
     /// <summary>Returns jobs using this preset in stable precedence order.</summary>
@@ -14,7 +16,9 @@ public static class OutfitPresetLoadouts
             .Where(job => job.StartingGear == preset.ID)
             .OrderBy(job => job.ID, StringComparer.Ordinal);
 
-    /// <summary>Returns the last wearable item for each slot across the already resolved layers.</summary>
+    /// <summary>
+    /// Returns the last wearable item for each slot across the already resolved layers.
+    /// </summary>
     public static Dictionary<string, EntProtoId> GetEquipment(IEnumerable<IEquipmentLoadout> layers)
     {
         var equipment = new Dictionary<string, EntProtoId>(StringComparer.Ordinal);
@@ -26,7 +30,9 @@ public static class OutfitPresetLoadouts
         return equipment;
     }
 
-    /// <summary>Base gear first, then the selected role options in job and group order.</summary>
+    /// <summary>
+    /// Base gear first, then the selected role options in job and group order.
+    /// </summary>
     public static IEnumerable<IEquipmentLoadout> GetLayers(StartingGearPrototype preset,
         IEnumerable<(RoleLoadout Loadout, RoleLoadoutPrototype Role)> roles, IPrototypeManager prototypes)
     {

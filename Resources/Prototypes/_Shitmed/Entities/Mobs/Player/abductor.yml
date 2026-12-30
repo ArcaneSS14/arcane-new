@@ -39,6 +39,7 @@
   id: MobLoneAbductor
   components:
   - type: GhostRole
+    menuIconPrototype: Wonderprod # Arcane
     name: abductor-lone-ghost-role-name
     description: abductor-lone-ghost-role-desc
     mindRoles:
@@ -58,6 +59,7 @@
   name: abductor scientist
   components:
   - type: GhostRole
+    menuIconPrototype: AbductorTaskTablet # Arcane
     name: abductor-scientist-ghost-role-name
     description: abductor-scientist-ghost-role-desc
     mindRoles:
@@ -77,6 +79,7 @@
   name: abductor agent
   components:
   - type: GhostRole
+    menuIconPrototype: Wonderprod # Arcane
     name: abductor-agent-ghost-role-name
     description: abductor-agent-ghost-role-desc
     mindRoles:
@@ -172,6 +175,7 @@
   id: LoneAbductorSpawner
   components:
   - type: GhostRole
+    menuIconPrototype: Wonderprod # Arcane
     name: abductor-lone-ghost-role-name
     description: abductor-lone-ghost-role-desc
     rules: abductors-ghost-role-rules
@@ -192,6 +196,7 @@
   id: AbductorAgentSpawner
   components:
   - type: GhostRole
+    menuIconPrototype: Wonderprod # Arcane
     name: abductor-agent-ghost-role-name
     description: abductor-agent-ghost-role-desc
     rules: abductors-ghost-role-rules
@@ -212,6 +217,7 @@
   id: AbductorScientistSpawner
   components:
   - type: GhostRole
+    menuIconPrototype: AbductorTaskTablet # Arcane
     name: abductor-scientist-ghost-role-name
     description: abductor-scientist-ghost-role-desc
     rules: abductors-ghost-role-rules

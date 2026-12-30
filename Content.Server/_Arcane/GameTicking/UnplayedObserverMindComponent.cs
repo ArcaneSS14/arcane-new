@@ -7,6 +7,9 @@ namespace Content.Server._Arcane.GameTicking;
 [RegisterComponent]
 public sealed partial class UnplayedObserverMindComponent : Component
 {
+    /// <summary>
+    /// True if this observer was created for deferred job admission rather than a voluntary observer join.
+    /// </summary>
     [DataField]
     public bool DeferredJob;
 }

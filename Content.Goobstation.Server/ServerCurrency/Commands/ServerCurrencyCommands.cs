@@ -103,9 +103,7 @@ public sealed partial class GiftServerCurrencyCommand : IConsoleCommand
         shell.WriteLine(giver);
     }
 
-    // Arcane-Edit-Start: Do not disclose player identities through gift completion.
-    public CompletionResult GetCompletion(IConsoleShell shell, string[] args) => CompletionResult.Empty;
-    // Arcane-Edit-End
+    public CompletionResult GetCompletion(IConsoleShell shell, string[] args) => CompletionResult.Empty; // Arcane-Edit: Do not disclose player identities through gift completion.
 }
 
 [AdminCommand(AdminFlags.Host)]

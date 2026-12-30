@@ -56,9 +56,11 @@ public sealed partial class PossessionSystem : SharedPossessionSystem
         if (args.Handled)
             return;
 
-        // Arcane-Edit-Start: Both endings use PossessionEnded to restore the possessor's shadow.
+        /* // Arcane-Edit-Start
+        // if polymorphed, undo
+        _polymorph.Revert(uid);
+        */ // Arcane-Edit-End
         RemCompDeferred(uid, comp);
-        // Arcane-Edit-End
 
         args.Handled = true;
     }

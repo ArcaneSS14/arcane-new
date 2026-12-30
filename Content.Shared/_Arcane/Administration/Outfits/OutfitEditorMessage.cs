@@ -75,7 +75,9 @@ public static class OutfitEditorMessage
         public readonly bool IgnoreLoadout = ignoreLoadout;
     }
 
-    /// <summary>Visible equipment slots and ordered hand items only; null equipment means an unavailable preset.</summary>
+    /// <summary>
+    /// Visible equipment slots and ordered hand items only; null equipment means an unavailable preset.
+    /// </summary>
     [Serializable, NetSerializable]
     public sealed class PreviewData(uint requestId, Dictionary<string, EntProtoId>? equipment, EntProtoId[] inhand) : EuiMessageBase
     {

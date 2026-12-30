@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._Arcane.GameTicking;
 using Content.Shared._Arcane.Administration.Outfits;
 using Content.Shared.Clothing;
 using Content.Shared.Hands.Components;
@@ -32,9 +33,10 @@ public sealed partial class SetOutfitEui
             {
                 // The selected lobby character can change while this mind still owns the original body.
                 if (session == null || session.AttachedEntity != target ||
-                    !_entities.System<SharedMindSystem>().TryGetMind(session.UserId, out _, out var mind) ||
+                    !_entities.System<SharedMindSystem>().TryGetMind(session.UserId, out var mindId, out var mind) ||
                     mind.OriginalOwnerUserId != session.UserId || mind.OwnedEntity != target || mind.IsVisitingEntity ||
-                    mind.SpawnLoadouts is not { } source ||
+                    !_entities.TryGetComponent<SpawnLoadoutsComponent>(mindId, out var spawnLoadouts) ||
+                    spawnLoadouts.Selection is not { } source ||
                     !_entities.TryGetComponent<HumanoidProfileComponent>(target, out var body) || body.Species != source.Species)
                     session = null;
                 else if (!ignoreLoadout)

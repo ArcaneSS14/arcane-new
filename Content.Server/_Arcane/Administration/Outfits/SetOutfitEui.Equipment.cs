@@ -25,7 +25,9 @@ public sealed partial class SetOutfitEui
 {
     private sealed record RemovedItem(string Slot, bool Hand, EntityUid Entity);
 
-    /// <summary>Finds only the gear a swap would disturb. Keep portable hand names across a provider swap.</summary>
+    /// <summary>
+    /// Finds only the gear a swap would disturb. Keep portable hand names across a provider swap.
+    /// </summary>
     private bool TryPrepareInventory(EntityUid target, List<Replacement> plan, out Dictionary<string, int> depths,
         out List<RemovedItem> removal)
     {
@@ -132,7 +134,9 @@ public sealed partial class SetOutfitEui
     private bool IsProtected(EntityUid entity) => _entities.HasComponent<VirtualItemComponent>(entity) ||
         _entities.HasComponent<UnremoveableComponent>(entity) || _entities.IsQueuedForDeletion(entity);
 
-    /// <summary>Issues each final selection once. Only physical incompatibility is a floor placement.</summary>
+    /// <summary>
+    /// Issues each final selection once. Only physical incompatibility is a floor placement.
+    /// </summary>
     private bool ApplyReplacements(EntityUid target, EntityCoordinates floor, List<Replacement> plan, bool dropReplaced,
         out bool changed, out int onFloor, out Dictionary<string, EntityUid> issuedSlots)
     {

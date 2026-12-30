@@ -30,10 +30,15 @@ public sealed partial class IdCardComponent : Component
     public string? LocalizedJobTitle { set => _jobTitle = value; get => _jobTitle ?? (JobTitle != null ? Loc.GetString(JobTitle) : string.Empty); }
 
     // Arcane-Start
+    /// <summary>
+    /// Official alternate title selected for the card, or null for a custom or default job title.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public ProtoId<JobAlternateTitlePrototype>? AlternateTitle;
 
-    // Provenance of the official selection; a linked record can later refer to another job.
+    /// <summary>
+    /// Job for which the alternate title was selected. A linked crew record may later refer to a different job.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public ProtoId<JobPrototype>? AlternateTitleJob;
     // Arcane-End
