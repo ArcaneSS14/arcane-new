@@ -21,8 +21,8 @@ public sealed partial class SmartLinkSystem : EntitySystem
 
         SubscribeLocalEvent<SmartLinkArmComponent, ComponentInit>(OnInit);
         // Arcane-Edit-Start
-        SubscribeLocalEvent<BodyPartComponent, OrganGotInsertedEvent>(OnAttach);
-        SubscribeLocalEvent<BodyPartComponent, OrganGotRemovedEvent>(OnRemove);
+        SubscribeLocalEvent<BodyComponent, OrganInsertedIntoEvent>(OnAttach);
+        SubscribeLocalEvent<BodyComponent, OrganRemovedFromEvent>(OnRemove);
         // Arcane-Edit-End
 
         SubscribeLocalEvent<SmartLinkComponent, AmmoShotUserEvent>(OnShot);
@@ -35,17 +35,17 @@ public sealed partial class SmartLinkSystem : EntitySystem
             UpdateComp(body);
     }
 
-    private void OnAttach(Entity<BodyPartComponent> ent, ref OrganGotInsertedEvent args)
+    private void OnAttach(Entity<BodyComponent> ent, ref OrganInsertedIntoEvent args)
     {
-        // The body pointer on an inserted organ is assigned after this event.
-        if (ent.Comp.PartType == BodyPartType.Hand)
-            UpdateComp(args.Target);
+        // The body container has already changed, even before the organ receives its own event.
+        if (TryComp<BodyPartComponent>(args.Organ, out var part) && part.PartType == BodyPartType.Hand)
+            UpdateComp(ent);
     }
 
-    private void OnRemove(Entity<BodyPartComponent> ent, ref OrganGotRemovedEvent args)
+    private void OnRemove(Entity<BodyComponent> ent, ref OrganRemovedFromEvent args)
     {
-        if (ent.Comp.PartType == BodyPartType.Hand)
-            UpdateComp(args.Target);
+        if (TryComp<BodyPartComponent>(args.Organ, out var part) && part.PartType == BodyPartType.Hand)
+            UpdateComp(ent);
     }
 
     private void UpdateComp(EntityUid body)
