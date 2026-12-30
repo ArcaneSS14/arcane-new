@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using Content.Arcane.Shared.Knowledge;
+using Content.Goobstation.Shared.EntityEffects.Effects;
 using Content.Medical.Common.Body;
 using Content.Server.Atmos.Components;
 using Content.Server.Gravity;
@@ -51,28 +53,39 @@ public sealed partial class NeurodockTest
     [Test]
     public async Task KravMagaChipGivesOnlyTemporaryKnowledgeAndUnarmedBonus()
     {
-        foreach (var learned in new[] { 0, 3 })
+        foreach (var prelearned in new[] { false, true })
         {
             EntityUid[] oldActions = [];
             await Server.WaitAssertion(() =>
             {
                 var user = SSpawn("MobHuman");
                 var brain = _knowledge.GetContainer(user)!.Value;
-                var unarmed = _knowledge.EnsureKnowledge(brain, Unarmed, learned)!.Value;
+                var unarmed = _knowledge.EnsureKnowledge(brain, Unarmed)!.Value;
+                if (prelearned)
+                    _knowledge.EnsureKnowledge(brain, Unarmed, unarmed.Comp.MaxLevel);
+                var learned = unarmed.Comp.LearnedLevel;
+                var originalNetLevel = unarmed.Comp.NetLevel;
                 var chip = Install(user, "SkillChipKravMaga");
+                var chipSkills = SComp<SkillChipModifiersComponent>(chip).Skills;
+                var unarmedBonus = chipSkills.GetValueOrDefault(Unarmed);
                 var art = _knowledge.GetKnowledge(brain, KravMaga)!.Value;
-                var actions = SComp<ComboActionsComponent>(art).ComboActions.Values.ToArray();
+                var combos = SComp<ComboActionsComponent>(art);
+                var actions = combos.ComboActions.Values.ToArray();
                 oldActions = actions;
                 Assert.Multiple(() =>
                 {
                     Assert.That(unarmed.Comp.LearnedLevel, Is.EqualTo(learned));
-                    Assert.That(unarmed.Comp.TemporaryLevel, Is.EqualTo(2));
-                    Assert.That(unarmed.Comp.NetLevel, Is.EqualTo(learned + 2));
+                    Assert.That(unarmed.Comp.TemporaryLevel, Is.EqualTo(unarmedBonus));
+                    Assert.That(unarmed.Comp.NetLevel, Is.EqualTo(Math.Clamp(originalNetLevel + unarmedBonus,
+                        KnowledgeComponent.MinSkillLevel, unarmed.Comp.MaxLevel)));
                     Assert.That(art.Comp.LearnedLevel, Is.Zero);
-                    Assert.That(art.Comp.TemporaryLevel, Is.EqualTo(1));
+                    Assert.That(art.Comp.TemporaryLevel, Is.EqualTo(chipSkills.GetValueOrDefault(KravMaga)));
+                    Assert.That(_knowledge.HasPermanentMartialArtAccess(art), Is.False);
                     Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
+                    Assert.That(actions, Is.Not.Empty);
+                    Assert.That(combos.ComboActions.Keys, Is.EquivalentTo(combos.StoredComboActions.Keys));
                     Assert.That(actions.Select(action => SComp<MetaDataComponent>(action).EntityPrototype!.ID),
-                        Is.EquivalentTo(new[] { "ActionLegSweep", "ActionNeckChop", "ActionLungPunch" }));
+                        Is.EquivalentTo(combos.StoredComboActions.Values.Select(id => id.Id)));
                 });
 
                 Assert.That(_containers.Remove(chip, Chips(Dock(user)).Container), Is.True);
@@ -81,7 +94,7 @@ public sealed partial class NeurodockTest
                 {
                     Assert.That(unarmed.Comp.LearnedLevel, Is.EqualTo(learned));
                     Assert.That(unarmed.Comp.TemporaryLevel, Is.Zero);
-                    Assert.That(unarmed.Comp.NetLevel, Is.EqualTo(learned));
+                    Assert.That(unarmed.Comp.NetLevel, Is.EqualTo(originalNetLevel));
                     Assert.That(_knowledge.GetKnowledge(brain, KravMaga), Is.Null);
                     Assert.That(_knowledge.GetActiveMartialArt(user), Is.Null);
                     foreach (var action in actions)
@@ -304,9 +317,15 @@ public sealed partial class NeurodockTest
                     case "KravLungPunch":
                         var bluntStamina = (damage.GetTotalDamage(target).Float() - beforeDamage) *
                             weapon.BluntStaminaDamageFactor.Float();
-                        Assert.That(stamina.GetStaminaDamage(target) - beforeStamina,
-                            Is.EqualTo(30f + bluntStamina).Within(0.02f),
-                            "The explicit 30 stamina damage stays fixed at both effective Unarmed levels 2 and 5.");
+                        var opponentEffects = SProtoMan.Index<ComboPrototype>(combo).OpponentEffects;
+                        var configuredStamina = opponentEffects?.OfType<TakeStaminaDamage>().Sum(effect => effect.Amount) ?? 0;
+                        var expectedStamina = Math.Max(0f, beforeStamina +
+                            (configuredStamina + bluntStamina) * stamina.UniversalStaminaDamageModifier);
+                        var targetStamina = SComp<StaminaComponent>(target);
+                        if (targetStamina.Critical)
+                            expectedStamina = Math.Min(expectedStamina, targetStamina.CritThreshold);
+                        Assert.That(stamina.GetStaminaDamage(target), Is.EqualTo(expectedStamina).Within(0.02f),
+                            "The configured stamina damage is independent of learned Unarmed proficiency.");
                         break;
                 }
             });
