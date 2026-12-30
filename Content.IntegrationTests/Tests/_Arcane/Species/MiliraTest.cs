@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Robust.Client.UserInterface;
 using Content.Arcane.Client.Flight;
@@ -11,15 +12,25 @@ using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage.Components;
+using Content.Shared.Hands.Components;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Inventory;
+using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Preferences;
 using Content.Shared.Traits;
+using Content.Shared.Wieldable;
+using Content.Trauma.Common.Carrying;
+using Content.Trauma.Common.Heretic;
+using Content.Trauma.Server.Heretic.Systems;
+using Content.Trauma.Shared.Carrying;
+using Content.Trauma.Shared.Heretic.Components.Side;
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Physics.Components;
@@ -35,6 +46,13 @@ public sealed class MiliraTest : InteractionTest
     private static readonly ProtoId<SpeciesPrototype> Milira = "Milira";
     private static readonly ProtoId<ReagentPrototype> StimulantsReagent = "Stimulants";
     private static readonly ProtoId<ReagentPrototype> AranespReagent = "Aranesp";
+    private static readonly EntProtoId FlightUniform = "ClothingUniformJumpsuitMiliraLight";
+    private static readonly EntProtoId FlightArmor = "ClothingOuterArmorMiliraSecShort";
+    private static readonly EntProtoId FlightTool = "Crowbar";
+    private static readonly EntProtoId FlightSecondTool = "Wrench";
+    private static readonly EntProtoId FlightTwoHandedItem = "FireAxe";
+    private static readonly EntProtoId FlightHandBlock = "Handcuffs";
+    private static readonly EntProtoId FlightPullTarget = "MobHuman";
 
     [Test]
     public async Task EyeMarkingsAreAvailableInTheProfileEditor()
@@ -358,6 +376,216 @@ public sealed class MiliraTest : InteractionTest
     }
 
     [Test]
+    public async Task FlightClothingUsesOneStaminaDiscount()
+    {
+        await TriggerFlight();
+        await AwaitDoAfters();
+        await Server.WaitAssertion(() =>
+        {
+            var flight = SComp<FlightComponent>(SPlayer);
+            var stamina = SComp<StaminaComponent>(SPlayer);
+            var movement = SComp<MovementSpeedModifierComponent>(SPlayer);
+            var inventory = SEntMan.System<InventorySystem>();
+            var uniform = SSpawnAtPosition(FlightUniform.Id, MapData.GridCoords);
+            var armor = SSpawnAtPosition(FlightArmor.Id, MapData.GridCoords);
+            var baseAcceleration = movement.WeightlessAcceleration;
+            var uniformMod = SComp<FlightClothingModifierComponent>(uniform);
+            var armorDrain = SComp<FlightClothingModifierComponent>(armor).StaminaDrainModifier;
+            void AssertDrain(float multiplier) =>
+                Assert.That(stamina.ActiveDrains[flight.StaminaDrainKey].DrainRate,
+                    Is.EqualTo(flight.StaminaDrainRate * multiplier).Within(0.001f));
+
+            Assert.That(uniformMod.StaminaDrainModifier, Is.LessThan(1f));
+            Assert.That(armorDrain, Is.LessThan(1f));
+            AssertDrain(1f);
+            Assert.That(inventory.TryEquip(SPlayer, uniform, "jumpsuit"), Is.True);
+            AssertDrain(uniformMod.StaminaDrainModifier);
+            Assert.That(movement.WeightlessAcceleration,
+                Is.EqualTo(baseAcceleration * uniformMod.SpeedModifier).Within(0.001f));
+            Assert.That(inventory.TryEquip(SPlayer, armor, "outerClothing"), Is.True);
+            AssertDrain(MathF.Min(uniformMod.StaminaDrainModifier, armorDrain));
+            Assert.That(inventory.TryUnequip(SPlayer, "jumpsuit", out _), Is.True);
+            AssertDrain(armorDrain);
+            Assert.That(inventory.TryUnequip(SPlayer, "outerClothing", out _), Is.True);
+            AssertDrain(1f);
+        });
+    }
+
+    [Test]
+    public async Task FlightDrainTracksOccupiedHandsAndIgnoresTechnicalBlocks()
+    {
+        EntityUid tool = default;
+        EntityUid other = default;
+        EntityUid axe = default;
+        EntityUid cuffs = default;
+        EntityUid pulled = default;
+        await Server.WaitAssertion(() =>
+        {
+            tool = SSpawnAtPosition(FlightTool.Id, MapData.GridCoords);
+            other = SSpawnAtPosition(FlightSecondTool.Id, MapData.GridCoords);
+            axe = SSpawnAtPosition(FlightTwoHandedItem.Id, MapData.GridCoords);
+            cuffs = SSpawnAtPosition(FlightHandBlock.Id, MapData.GridCoords);
+            pulled = SSpawnAtPosition(FlightPullTarget.Id, MapData.GridCoords);
+            Assert.That(HandSys.TryPickupAnyHand(SPlayer, tool), Is.True);
+        });
+
+        await TriggerFlight();
+        await AwaitDoAfters();
+
+        await AssertFlightDrainForHands(1);
+        await Server.WaitAssertion(() => HandSys.SwapHands(SPlayer));
+        await AssertFlightDrainForHands(1);
+        await Server.WaitAssertion(() => Assert.That(HandSys.TryPickupAnyHand(SPlayer, other), Is.True));
+        await AssertFlightDrainForHands(2);
+
+        const string extraHand = "flight_test_extra_hand";
+        await Server.WaitAssertion(() =>
+        {
+            HandSys.AddHand(SPlayer, extraHand, HandLocation.Middle);
+            Assert.That(HandSys.TryPickup(SPlayer, axe, extraHand), Is.True);
+        });
+        await AssertFlightDrainForHands(2);
+        await Server.WaitAssertion(() => HandSys.RemoveHand(SPlayer, extraHand));
+        await AssertFlightDrainForHands(2);
+
+        var clothing = 1f;
+        await Server.WaitAssertion(() =>
+        {
+            var inventory = SEntMan.System<InventorySystem>();
+            var uniform = SSpawnAtPosition(FlightUniform.Id, MapData.GridCoords);
+            var armor = SSpawnAtPosition(FlightArmor.Id, MapData.GridCoords);
+            Assert.That(inventory.TryEquip(SPlayer, uniform, "jumpsuit"), Is.True);
+            Assert.That(inventory.TryEquip(SPlayer, armor, "outerClothing"), Is.True);
+            var uniformDiscount = SComp<FlightClothingModifierComponent>(uniform).StaminaDrainModifier;
+            var armorDiscount = SComp<FlightClothingModifierComponent>(armor).StaminaDrainModifier;
+            Assert.That(uniformDiscount, Is.LessThan(1f));
+            Assert.That(armorDiscount, Is.LessThan(1f));
+            clothing = MathF.Min(uniformDiscount, armorDiscount);
+        });
+        await AssertFlightDrainForHands(2, clothing);
+        await Server.WaitAssertion(() => Assert.That(HandSys.TryDrop(SPlayer, tool), Is.True));
+        await AssertFlightDrainForHands(1, clothing);
+        await Server.WaitAssertion(() => Assert.That(HandSys.TryDrop(SPlayer, other), Is.True));
+        await AssertFlightDrainForHands(0, clothing);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HandSys.TryPickupAnyHand(SPlayer, axe), Is.True);
+            Assert.That(SEntMan.System<SharedWieldableSystem>().TryWield(axe, SPlayer), Is.True);
+        });
+        await AssertFlightDrainForHands(2, clothing);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HandSys.TryDrop(SPlayer, axe), Is.True);
+        });
+        await AssertFlightDrainForHands(0, clothing);
+
+        await Server.WaitAssertion(() =>
+        {
+            var pulling = SEntMan.System<PullingSystem>();
+            Assert.That(pulling.TryStartPull(SPlayer, pulled), Is.True);
+        });
+        await AssertFlightDrainForHands(1, clothing);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<PullingSystem>().TryStopPull(pulled, SComp<PullableComponent>(pulled), SPlayer), Is.True));
+        await AssertFlightDrainForHands(0, clothing);
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<CarryingSystem>().TryCarry(SPlayer, pulled), Is.True));
+        await AssertFlightDrainForHands(2, clothing);
+        await Server.WaitAssertion(() =>
+            SEntMan.System<CarryingSystem>().DropCarried(SPlayer, pulled));
+        await AssertFlightDrainForHands(0, clothing);
+
+        await Server.WaitAssertion(() =>
+        {
+            // A restraint's virtual hand block is not a carried load.
+            var virtuals = SEntMan.System<SharedVirtualItemSystem>();
+            Assert.That(virtuals.TrySpawnVirtualItemInHand(cuffs, SPlayer), Is.True);
+            Assert.That(virtuals.TrySpawnVirtualItemInHand(SPlayer, SPlayer), Is.True);
+        });
+        await AssertFlightDrainForHands(0, clothing);
+    }
+
+    [Test]
+    public async Task FlightDrainTracksRelayedPullAndCarryTargets()
+    {
+        EntityUid target = default;
+        EntityUid proxy = default;
+        await Server.WaitAssertion(() =>
+        {
+            target = SSpawnAtPosition(FlightPullTarget.Id, MapData.GridCoords);
+            SEntMan.EnsureComponent<ShadowCloakedComponent>(target);
+            var cloak = SEntMan.System<ShadowCloakSystem>().GetShadowCloakEntity(target);
+            Assert.That(cloak, Is.Not.Null);
+            proxy = cloak!.Value.Owner;
+            var relay = SComp<TargetInteractionRelayComponent>(proxy);
+            Assert.That(relay.RelayEntity, Is.EqualTo(target));
+            Assert.That(relay.RelayPulls, Is.True);
+        });
+
+        await TriggerFlight();
+        await AwaitDoAfters();
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<PullingSystem>().TryStartPull(SPlayer, target), Is.True);
+            Assert.That(SComp<PullerComponent>(SPlayer).Pulling, Is.EqualTo(target));
+            Assert.That(HandSys.EnumerateHeld(SPlayer).Select(held => SComp<VirtualItemComponent>(held).BlockingEntity),
+                Is.EqualTo(new[] { proxy }));
+        });
+        await AssertFlightDrainForHands(1);
+
+        async Task SetRelay(bool enabled, EntityUid? relayTarget)
+        {
+            await Server.WaitAssertion(() =>
+            {
+                var relay = SComp<TargetInteractionRelayComponent>(proxy);
+                relay.RelayPulls = enabled;
+                relay.RelayEntity = relayTarget;
+                SEntMan.Dirty(proxy, relay);
+            });
+        }
+
+        await SetRelay(false, target);
+        await AssertFlightDrainForHands(0);
+        await SetRelay(true, null);
+        await AssertFlightDrainForHands(0);
+        await SetRelay(true, SPlayer);
+        await AssertFlightDrainForHands(0);
+        await SetRelay(true, target);
+        await AssertFlightDrainForHands(1);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<PullingSystem>().TryStopPull(target, SComp<PullableComponent>(target), SPlayer), Is.True);
+            Assert.That(SComp<PullerComponent>(SPlayer).Pulling, Is.Null);
+        });
+        await AssertFlightDrainForHands(0);
+
+        // A relayed virtual item can remain after a raw-target release; clear it before the carry scenario.
+        await Server.WaitAssertion(() => SEntMan.System<SharedVirtualItemSystem>().DeleteInHandsMatching(SPlayer, proxy));
+        await RunTicks(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HandSys.EnumerateHeld(SPlayer), Is.Empty);
+            Assert.That(SEntMan.System<CarryingSystem>().TryCarry(SPlayer, target), Is.True);
+            Assert.That(SComp<CarryingComponent>(SPlayer).Carried, Is.EqualTo(target));
+            Assert.That(HandSys.EnumerateHeld(SPlayer).Select(held => SComp<VirtualItemComponent>(held).BlockingEntity),
+                Is.EqualTo(new[] { proxy, proxy }));
+        });
+        await AssertFlightDrainForHands(2);
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.System<CarryingSystem>().DropCarried(SPlayer, target);
+            Assert.That(SEntMan.HasComponent<CarryingComponent>(SPlayer), Is.False);
+        });
+        await AssertFlightDrainForHands(0);
+        await Server.WaitAssertion(() => SEntMan.System<SharedVirtualItemSystem>().DeleteInHandsMatching(SPlayer, proxy));
+        await RunTicks(2);
+    }
+
+    [Test]
     public async Task FlightKeepsMovementPenaltiesFromHeavyClothing()
     {
         await TriggerFlight();
@@ -491,6 +719,20 @@ public sealed class MiliraTest : InteractionTest
             var flight = SComp<FlightComponent>(SPlayer);
             Assert.That(flight.On, Is.False);
             Assert.That(SComp<StaminaComponent>(SPlayer).ActiveDrains.ContainsKey("flight"), Is.False);
+        });
+    }
+
+    private async Task AssertFlightDrainForHands(int occupiedHands, float clothing = 1f)
+    {
+        await RunTicks(2);
+        await Server.WaitAssertion(() =>
+        {
+            var flight = SComp<FlightComponent>(SPlayer);
+            Assert.That(flight.On, Is.True);
+            Assert.That(flight.StaminaDrainRate, Is.GreaterThan(0f));
+            Assert.That(flight.StaminaDrainPerOccupiedHand, Is.GreaterThan(0f));
+            Assert.That(SComp<StaminaComponent>(SPlayer).ActiveDrains[flight.StaminaDrainKey].DrainRate,
+                Is.EqualTo((flight.StaminaDrainRate + occupiedHands * flight.StaminaDrainPerOccupiedHand) * clothing).Within(0.001f));
         });
     }
 
