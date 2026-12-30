@@ -120,8 +120,9 @@ public sealed partial class PracticeExperienceTest : GameTest
             var brain = _knowledge.GetContainer(user)!.Value;
             var art = _knowledge.EnsureKnowledge(brain, Capoeira)!.Value;
             var parry = SComp<CapoeiraParryComponent>(art);
-            art.Comp.LearnedLevel = Math.Max(parry.MinLevel, KnowledgeComponent.MinSkillLevel + 1);
+            _knowledge.EnsureKnowledge(brain, Capoeira, Math.Max(parry.MinLevel, KnowledgeComponent.MinSkillLevel + 1));
             _knowledge.ChangeMartialArts(brain, user, art.Owner);
+            Assert.That(brain.Comp.ActiveMartialArt, Is.EqualTo(art.Owner));
 
             var hands = SComp<MeleeWeaponComponent>(user);
             var cooldown = hands.NextAttack;
