@@ -35,6 +35,8 @@ public sealed class MiliraTest : InteractionTest
     private static readonly ProtoId<SpeciesPrototype> Milira = "Milira";
     private static readonly ProtoId<ReagentPrototype> StimulantsReagent = "Stimulants";
     private static readonly ProtoId<ReagentPrototype> AranespReagent = "Aranesp";
+    private static readonly EntProtoId FlightUniform = "ClothingUniformJumpsuitMiliraLight";
+    private static readonly EntProtoId FlightArmor = "ClothingOuterArmorMiliraSecShort";
 
     [Test]
     public async Task EyeMarkingsAreAvailableInTheProfileEditor()
@@ -368,8 +370,8 @@ public sealed class MiliraTest : InteractionTest
             var stamina = SComp<StaminaComponent>(SPlayer);
             var movement = SComp<MovementSpeedModifierComponent>(SPlayer);
             var inventory = SEntMan.System<InventorySystem>();
-            var uniform = SSpawnAtPosition("ClothingUniformJumpsuitMiliraLight", MapData.GridCoords);
-            var armor = SSpawnAtPosition("ClothingOuterArmorMiliraSecShort", MapData.GridCoords);
+            var uniform = SSpawnAtPosition(FlightUniform.Id, MapData.GridCoords);
+            var armor = SSpawnAtPosition(FlightArmor.Id, MapData.GridCoords);
             var baseAcceleration = movement.WeightlessAcceleration;
             void AssertDrain(float multiplier) =>
                 Assert.That(stamina.ActiveDrains[flight.StaminaDrainKey].DrainRate,

@@ -3,12 +3,15 @@ using Content.Client.Actions;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane.Species;
 
 public sealed class HarpyFlightTest : InteractionTest
 {
-    protected override string PlayerPrototype => "MobHarpy";
+    private static readonly EntProtoId Harpy = "MobHarpy";
+
+    protected override string PlayerPrototype => Harpy.Id;
 
     [Test]
     public async Task SustainedFlightExhaustsStaminaAndLands()
