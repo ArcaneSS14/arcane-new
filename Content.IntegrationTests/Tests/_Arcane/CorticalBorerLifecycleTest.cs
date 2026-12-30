@@ -1,45 +1,48 @@
 using System.Linq;
-using Content.Arcane.Shared.Ghost;
+using Content.Arcane.Server.CorticalBorer;
+using Content.Arcane.Server.CorticalBorer.Objectives;
 using Content.Arcane.Shared.CorticalBorer;
-using Content.Shared.Actions;
-using Content.Server.Ghost.Roles.Components;
-using Content.Shared.Players.PlayTimeTracking;
-using Content.Shared.Roles;
+using Content.Arcane.Shared.CorticalBorer.Components;
+using Content.Arcane.Shared.Ghost;
 using Content.Client.StatusIcon;
+using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Tests.Helpers;
+using Content.Medical.Common.Body;
+using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.GameTicking;
+using Content.Server.Ghost.Roles.Components;
+using Content.Server.Medical.Components;
+using Content.Server.Objectives;
+using Content.Server.Objectives.Components;
+using Content.Server.Polymorph.Systems;
 using Content.Server.Resist;
 using Content.Server.Station.Systems;
 using Content.Server.StationEvents;
+using Content.Shared.Actions;
 using Content.Shared.Atmos;
+using Content.Shared.Body;
+using Content.Shared.CCVar;
+using Content.Shared.Chat;
 using Content.Shared.EntityTable;
+using Content.Shared.GameTicking;
 using Content.Shared.Ghost.Roles.Components;
+using Content.Shared.Interaction.Components;
+using Content.Shared.MedicalScanner;
 using Content.Shared.Mind;
+using Content.Shared.Players.PlayTimeTracking;
+using Content.Shared.Polymorph;
+using Content.Shared.Roles;
+using Content.Shared.Speech;
 using Content.Shared.Station.Components;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.StatusIcon;
 using Content.Shared.StatusIcon.Components;
+using Content.Trauma.Common.Medical.HealthAnalyzer;
+using Robust.Shared.Containers;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
-using Content.Arcane.Server.CorticalBorer;
-using Content.Arcane.Server.CorticalBorer.Objectives;
-using Content.Server.Objectives;
-using Content.Server.Objectives.Components;
-using Content.Shared.GameTicking;
-using Content.Arcane.Shared.CorticalBorer.Components;
-using Content.IntegrationTests.Fixtures;
-using Content.Server.Atmos.Components;
-using Content.Shared.Speech;
-using Content.Shared.StatusEffectNew;
-using Robust.Shared.GameObjects;
-using Content.Medical.Common.Body;
-using Content.Server.Medical.Components;
-using Content.Shared.Body;
-using Content.Shared.MedicalScanner;
-using Content.Trauma.Common.Medical.HealthAnalyzer;
-using Content.Server.Polymorph.Systems;
-using Content.Shared.Interaction.Components;
-using Content.Shared.Polymorph;
-using Robust.Shared.Containers;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -252,6 +255,68 @@ public sealed class CorticalBorerLifecycleTest : GameTest
             ui.OpenUi(worm, key, worm);
             Assert.That(ui.IsUiOpen(worm, key), Is.False, "Closing consumes this activation even while the cooldown is active.");
         });
+    }
+
+    private static PoolSettings ForceSpeechPair => new() { Connected = true, Fresh = true, Destructive = true };
+
+    [Test]
+    [PairConfig(nameof(ForceSpeechPair))]
+    public async Task ForceSpeechConsumesAuthorChatBudget()
+    {
+        await OverrideCVar(Side.Server, CCVars.ChatRateLimitCount, 1);
+        await OverrideCVar(Side.Server, CCVars.ChatRateLimitPeriod, 60f);
+        await OverrideCVar(Side.Server, CCVars.ChatRateLimitAnnounceAdminsDelay, -1);
+
+        var map = await Pair.CreateTestMap();
+        var session = ServerSession!;
+        var previousAttachment = session.AttachedEntity;
+        Entity<MindComponent>? borerMind = null;
+        try
+        {
+            await Server.WaitAssertion(() =>
+            {
+                var worm = SSpawnAtPosition("MobCorticalBorer", map.GridCoords);
+                var host = SSpawnAtPosition("MobHuman", map.GridCoords);
+                var system = Server.System<CorticalBorerSystem>();
+                var minds = Server.System<SharedMindSystem>();
+                borerMind = minds.CreateMind(session.UserId);
+                minds.TransferTo(borerMind.Value, worm, mind: borerMind.Value.Comp);
+                Assert.That(session.AttachedEntity, Is.EqualTo(worm));
+                Assert.That(system.InfestTarget(SEntity<CorticalBorerComponent>(worm), host), Is.True);
+
+                var listener = SEntMan.AddComponent<TestListenerComponent>(host);
+                var actions = Server.System<SharedActionsSystem>();
+                var ui = Server.System<SharedUserInterfaceSystem>();
+                var key = CorticalBorerForceSpeakUiKey.Key;
+                Assert.That(actions.TryGetActionById(worm, "ActionBorerForceSpeakHost", out var action), Is.True);
+
+                Speak("Hello");
+                Assert.That(listener.Events.GetValueOrDefault(typeof(EntitySpokeEvent))?.Count, Is.EqualTo(1));
+
+                // Isolate the shared chat budget from the ability's independent cooldown.
+                actions.RemoveCooldown(action!.Value);
+                Speak("Repeated");
+                Assert.That(listener.Events.GetValueOrDefault(typeof(EntitySpokeEvent))?.Count, Is.EqualTo(1));
+
+                void Speak(string message)
+                {
+                    Assert.That(actions.PerformAction(worm, action!.Value), Is.True);
+                    Assert.That(ui.IsUiOpen(worm, key, worm), Is.True);
+                    ui.RaiseUiMessage(worm, key, new CorticalBorerForceSpeakMessage(message) { Actor = worm });
+                    Assert.That(ui.IsUiOpen(worm, key, worm), Is.False);
+                }
+            });
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                if (borerMind is { } mind)
+                    Server.System<SharedMindSystem>().WipeMind(mind);
+
+                Server.PlayerMan.SetAttachedEntity(session, previousAttachment);
+            });
+        }
     }
 
     [Test]

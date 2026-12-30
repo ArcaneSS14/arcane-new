@@ -61,7 +61,7 @@
     prototype: InvisibleSpawner
 
 - type: entity
-  parent: BaseGameRule
+  parent: [BaseGameRule]
   id: CorticalBorerInfestation
   components:
   - type: StationEvent

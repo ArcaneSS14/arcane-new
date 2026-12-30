@@ -3,23 +3,23 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using Content.Shared.FixedPoint;
 using Content.Arcane.Shared.CorticalBorer.Components;
 using Content.Medical.Common.Targeting;
 using Content.Shared.Actions;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
-using Content.Shared.MedicalScanner;
-using Content.Shared.Popups;
-using Content.Shared.StatusEffectNew;
-using Content.Shared.Speech;
 using Content.Shared.Coordinates;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
-using Content.Shared.Damage.Systems;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Eui;
+using Content.Shared.FixedPoint;
+using Content.Shared.MedicalScanner;
+using Content.Shared.Popups;
+using Content.Shared.Speech;
+using Content.Shared.StatusEffectNew;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
@@ -71,17 +71,14 @@ public partial class SharedCorticalBorerSystem : EntitySystem
     {
         var (uid, comp) = ent;
 
-        // Make sure the infected person is infected right
         var infestedComp = EnsureComp<CorticalBorerInfestedComponent>(target);
 
-        // Make sure they get into the target
         if (!Container.Insert(uid, infestedComp.InfestationContainer))
         {
-            RemCompDeferred<CorticalBorerInfestedComponent>(target); // Oh, no it didn't work somehow so remove the comp you just added...
+            RemCompDeferred<CorticalBorerInfestedComponent>(target);
             return false;
         }
 
-        // Set up the Borer
         infestedComp.Borer = ent;
         comp.Host = target;
         BorerSpeech.SetSpeech(uid, true);
@@ -226,23 +223,6 @@ public sealed class CorticalBorerDispenserSetInjectAmountMessage : BoundUserInte
     public CorticalBorerDispenserSetInjectAmountMessage(int amount)
     {
         CorticalBorerDispenserDispenseAmount = amount;
-    }
-
-    public CorticalBorerDispenserSetInjectAmountMessage(string s)
-    {
-        CorticalBorerDispenserDispenseAmount = s switch
-        {
-            "1" => 1,
-            "5" => 5,
-            "10" => 10,
-            "15" => 15,
-            "20" => 20,
-            "25" => 25,
-            "30" => 30,
-            "50" => 50,
-            "100" => 100,
-            _ => throw new Exception($"Cannot convert the string `{s}` into a valid DispenseAmount"),
-        };
     }
 }
 

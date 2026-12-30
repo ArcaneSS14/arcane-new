@@ -1,5 +1,5 @@
 - type: entity
-  parent: SurgeryStepBase
+  parent: [SurgeryStepBase]
   id: SurgeryStepRemoveCorticalBorer
   name: Remove the Cortical Borer
   categories: [ HideSpawnMenu ]

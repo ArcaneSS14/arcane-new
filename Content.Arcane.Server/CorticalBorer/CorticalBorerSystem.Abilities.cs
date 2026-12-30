@@ -5,21 +5,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Diagnostics.CodeAnalysis;
-using Content.Goobstation.Shared.Devil;
-using Content.Goobstation.Shared.SlaughterDemon;
-using Content.Shared.Medical;
-using Content.Trauma.Shared.Silicon.Components;
 using Content.Arcane.Shared.CorticalBorer;
 using Content.Arcane.Shared.CorticalBorer.Components;
-using Content.Trauma.Shared.Morph;
-using Content.Trauma.Shared.Xenomorphs.Xenomorph;
+using Content.Goobstation.Shared.Devil;
+using Content.Goobstation.Shared.SlaughterDemon;
 using Content.Shared.Body.Components;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Medical;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
+using Content.Trauma.Shared.Morph;
+using Content.Trauma.Shared.Silicon.Components;
+using Content.Trauma.Shared.Xenomorphs.Xenomorph;
 
 namespace Content.Arcane.Server.CorticalBorer;
 

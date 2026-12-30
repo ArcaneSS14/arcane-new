@@ -3,10 +3,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using Content.Shared.FixedPoint;
 using Content.Shared.Alert;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.FixedPoint;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 
@@ -126,31 +126,33 @@ public sealed partial class CorticalBorerComponent : Component
     [DataField]
     public int MaxForceSpeakLength = 360;
 
+    /// <summary>
+    ///     Whether the borer currently controls the host body.
+    /// </summary>
     [DataField]
     public bool ControllingHost;
 
+    /// <summary>
+    ///     Components added to the borer on infestation and removed on ejection.
+    /// </summary>
     [DataField]
     public ComponentRegistry? AddOnInfest;
 
+    /// <summary>
+    ///     Components removed from the borer on infestation and restored on ejection.
+    /// </summary>
     [DataField]
     public ComponentRegistry? RemoveOnInfest;
 
+    /// <summary>
+    ///     Alert displaying the borer's chemical reserve.
+    /// </summary>
     [DataField]
     public ProtoId<AlertPrototype> ChemicalAlert = "Chemicals";
 
+    /// <summary>
+    ///     Alert shown while the current host is protected against borer abilities.
+    /// </summary>
     [DataField]
     public ProtoId<AlertPrototype> SugarAlert = "BorerSugar";
-
-    public readonly List<EntProtoId> InitialCorticalBorerActions = new()
-    {
-        "ActionBorerInfest",
-        "ActionBorerEject",
-        "ActionBorerInject",
-        "ActionBorerCheckBlood",
-        "ActionBorerLayEggHost",
-        "ActionBorerControlHost",
-        "ActionBorerForceSpeakHost",
-        "ActionBorerParalyzeHost",
-        "ActionBorerWillingHost",
-    };
 }

@@ -45,7 +45,7 @@
       map: [ "base" ]
 
 - type: entity
-  parent: MarkerBase
+  parent: [MarkerBase]
   id: SpawnPointGhostCorticalBorer
   name: ghost role spawn point
   suffix: cortical borer

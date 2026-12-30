@@ -232,14 +232,14 @@ public sealed partial class ChatSystem : SharedChatSystem
 
         message = SanitizeInGameICMessage(source, message, out var emoteStr, shouldCapitalize, shouldPunctuate, shouldCapitalizeTheWordI);
 
-        // Arcane-Start: route explicitly addressed speech before emotes and radio processing.
+        // Arcane-Start
         var targetEv = new CheckTargetedSpeechEvent();
-        RaiseLocalEvent(source, targetEv);
+        RaiseLocalEvent(source, ref targetEv);
         var targetedType = language.SpeechOverride.ChatTypeOverride ?? desiredType;
-        if ((targetEv.Handled || targetEv.Targets.Count > 0) && !targetEv.ChatTypeIgnore.Contains(targetedType))
+        if ((targetEv.Handled || targetEv.Targets is { Count: > 0 }) && targetEv.ChatTypeIgnore?.Contains(targetedType) != true)
         {
-            if (targetEv.Targets.Count > 0 && !string.IsNullOrEmpty(message))
-                SendEntityDirect(source, message, range, nameOverride, language, targetEv.Targets, hideLog, ignoreActionBlocker);
+            if (targetEv.Targets is { Count: > 0 } targets && !string.IsNullOrEmpty(message))
+                SendEntityDirect(source, message, range, nameOverride, language, targets, hideLog, ignoreActionBlocker);
             return;
         }
         // Arcane-End
@@ -415,11 +415,26 @@ public sealed partial class ChatSystem : SharedChatSystem
 }
 
 // Arcane-Start
-public sealed class CheckTargetedSpeechEvent : EntityEventArgs
+/// <summary>
+/// Allows a speaker's systems to replace ordinary speech with explicitly addressed recipients.
+/// </summary>
+[ByRefEvent]
+public struct CheckTargetedSpeechEvent
 {
+    /// <summary>
+    /// Suppress ordinary speech even when there are no recipients.
+    /// </summary>
     public bool Handled;
-    public readonly List<InGameICChatType> ChatTypeIgnore = [];
-    public readonly List<EntityUid> Targets = [];
+
+    /// <summary>
+    /// Chat types that bypass addressed speech routing.
+    /// </summary>
+    public List<InGameICChatType>? ChatTypeIgnore;
+
+    /// <summary>
+    /// Recipients of addressed speech; null means none.
+    /// </summary>
+    public List<EntityUid>? Targets;
 }
 // Arcane-End
 

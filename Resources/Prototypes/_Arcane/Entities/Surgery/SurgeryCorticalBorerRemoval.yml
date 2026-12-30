@@ -1,5 +1,5 @@
 - type: entity
-  parent: SurgeryBase
+  parent: [SurgeryBase]
   id: SurgeryCorticalBorerRemoval
   name: Remove Cortical Borer
   description: Removal the Cortical Borer infestation from the body.

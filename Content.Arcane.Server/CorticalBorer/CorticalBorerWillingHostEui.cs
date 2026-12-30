@@ -1,7 +1,7 @@
-using Content.Server.EUI;
 using Content.Arcane.Shared.CorticalBorer;
-using Content.Shared.Eui;
 using Content.Arcane.Shared.CorticalBorer.Components;
+using Content.Server.EUI;
+using Content.Shared.Eui;
 
 namespace Content.Arcane.Server.CorticalBorer;
 

@@ -1,8 +1,8 @@
 - type: entity
-  parent: MobStatusEffectBase
+  parent: [MobStatusEffectBase]
   id: CorticalBorerProtection
   name: cortical borer protection
 
 - type: entity
-  parent: StatusEffectPressureImmunity
+  parent: [StatusEffectPressureImmunity]
   id: StatusEffectPressureImmunityCorticalBorer

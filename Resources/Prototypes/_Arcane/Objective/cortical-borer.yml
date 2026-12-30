@@ -3,7 +3,7 @@
   name: objective-issuer-cortical-borer
 
 - type: entity
-  parent: BaseObjective
+  parent: [BaseObjective]
   id: BaseCorticalBorerObjective
   abstract: true
   components:
@@ -22,7 +22,7 @@
   id: CorticalBorerSurviveObjective
 
 - type: entity
-  parent: BaseCorticalBorerObjective
+  parent: [BaseCorticalBorerObjective]
   id: CorticalBorerWillingHostsObjective
   components:
   - type: Objective
@@ -31,7 +31,7 @@
     target: 3
 
 - type: entity
-  parent: BaseCorticalBorerObjective
+  parent: [BaseCorticalBorerObjective]
   id: CorticalBorerEggsObjective
   components:
   - type: Objective

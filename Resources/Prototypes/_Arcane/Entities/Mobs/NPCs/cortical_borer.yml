@@ -1,5 +1,5 @@
 - type: entity
-  parent: SimpleSpaceMobBase
+  parent: [SimpleSpaceMobBase]
   id: MobCorticalBorer
   name: cortical borer
   description: Worm that burrows into brains.
@@ -86,6 +86,17 @@
     lightRadius: 15
     activateSound: null
     deactivateSound: null
+  - type: ActionGrant
+    actions:
+    - ActionBorerInfest
+    - ActionBorerEject
+    - ActionBorerInject
+    - ActionBorerCheckBlood
+    - ActionBorerLayEggHost
+    - ActionBorerControlHost
+    - ActionBorerForceSpeakHost
+    - ActionBorerParalyzeHost
+    - ActionBorerWillingHost
   - type: CorticalBorer
     eggProto: CorticalBorerEgg
     objectives:
@@ -121,7 +132,7 @@
   - type: UniversalLanguageSpeaker
 
 - type: entity
-  parent: BaseItem
+  parent: [BaseItem]
   id: CorticalBorerEgg
   name: cortical borer egg
   description: This egg is so nice, wet and soft...

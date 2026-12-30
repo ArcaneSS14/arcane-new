@@ -6,7 +6,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using Content.Shared.Body.Systems;
+using Content.Arcane.Shared.CorticalBorer;
+using Content.Arcane.Shared.CorticalBorer.Components;
 using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
 using Content.Server.DoAfter;
@@ -18,12 +19,11 @@ using Content.Server.Medical.Components;
 using Content.Server.Objectives;
 using Content.Server.Polymorph.Components;
 using Content.Server.Stunnable;
-using Content.Arcane.Shared.CorticalBorer;
-using Content.Arcane.Shared.CorticalBorer.Components;
 using Content.Shared.Actions.Components;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Alert;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Systems;
 using Content.Shared.Chat;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
@@ -37,6 +37,7 @@ using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Nutrition.Components;
+using Content.Shared.Players.RateLimiting;
 using Content.Shared.Popups;
 using Content.Shared.Roles;
 using Content.Trauma.Common.Polymorph;
@@ -119,12 +120,6 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
 
     private void OnStartup(Entity<CorticalBorerComponent> ent, ref ComponentStartup args)
     {
-        // Add actions
-        foreach (var actionId in ent.Comp.InitialCorticalBorerActions)
-        {
-            Actions.AddAction(ent, actionId);
-        }
-
         _alerts.ShowAlert(ent.Owner, ent.Comp.ChemicalAlert);
     }
 
@@ -176,9 +171,9 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
         }
     }
 
-    private void OnSpeakEvent(EntityUid uid, CorticalBorerComponent comp, CheckTargetedSpeechEvent args)
+    private void OnSpeakEvent(EntityUid uid, CorticalBorerComponent comp, ref CheckTargetedSpeechEvent args)
     {
-        args.ChatTypeIgnore.Add(InGameICChatType.CollectiveMind);
+        (args.ChatTypeIgnore ??= []).Add(InGameICChatType.CollectiveMind);
         args.Handled = true;
 
         if (comp.Host is not { } host || TerminatingOrDeleted(host) ||
@@ -186,8 +181,9 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
             infested.Borer.Owner != uid)
             return;
 
-        args.Targets.Add(uid);
-        args.Targets.Add(host);
+        var targets = args.Targets ??= [];
+        targets.Add(uid);
+        targets.Add(host);
     }
 
     public void UpdateChemicals(Entity<CorticalBorerComponent> ent, int change)
@@ -640,7 +636,8 @@ public sealed partial class CorticalBorerSystem : SharedCorticalBorerSystem
 
         // The text belongs to the borer's player, but the speaker remains the host.
         if (!_actor.TryGetSession(ent.Owner, out var author) || author is null ||
-            !_chatSystem.CanSendInGame(message, player: author))
+            !_chatSystem.CanSendInGame(message, player: author) ||
+            _chat.HandleRateLimit(author) != RateLimitStatus.Allowed)
             return;
 
         _chatSystem.TrySendInGameICMessage(host.Value,

@@ -1,5 +1,5 @@
-using Content.Client.UserInterface.Controls;
 using Content.Arcane.Shared.CorticalBorer;
+using Content.Client.UserInterface.Controls;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
 
