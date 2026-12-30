@@ -71,7 +71,8 @@ public sealed partial class FlightComponent : Component
     public float StaminaDrainRate;
 
     /// <summary>
-    ///     Additional flight stamina drained per second for each hand occupied by a carried load.
+    ///     Additional flight stamina drained per second for each hand occupied by a carried load, up to two hands.
+    ///     Requires a positive <see cref="StaminaDrainRate"/>.
     /// </summary>
     [DataField, AutoNetworkedField]
     public float StaminaDrainPerOccupiedHand;

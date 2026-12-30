@@ -2,10 +2,12 @@ using System;
 using Content.Shared.Clothing;
 using Content.Shared.Damage.Components;
 using Content.Shared.Examine;
+using Content.Shared.Hands.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Trauma.Common.Carrying;
+using Content.Trauma.Common.Heretic;
 
 namespace Content.Arcane.Shared.Flight;
 
@@ -94,14 +96,19 @@ public abstract partial class SharedFlightSystem
 
     private int GetOccupiedFlightHands(EntityUid uid)
     {
+        if (!TryComp<HandsComponent>(uid, out var hands))
+            return 0;
+
         var count = 0;
-        foreach (var held in _hands.EnumerateHeld(uid))
+        foreach (var hand in hands.SortedHands)
         {
+            if (_hands.GetHeldItem((uid, hands), hand) is not { } held)
+                continue;
+
             // Virtual hands count when they support a real load, not when they are blocked by restraints or clothing.
             if (TryComp<VirtualItemComponent>(held, out var item)
-                && !_hands.IsHolding(uid, item.BlockingEntity)
-                && !(TryComp<PullerComponent>(uid, out var puller) && puller.Pulling == item.BlockingEntity)
-                && !(TryComp<CarryingComponent>(uid, out var carrier) && carrier.Carried == item.BlockingEntity))
+                && !_hands.IsHolding((uid, hands), item.BlockingEntity)
+                && !IsActiveFlightLoad(uid, item.BlockingEntity))
                 continue;
 
             if (++count == MaxCountedFlightHands)
@@ -109,6 +116,21 @@ public abstract partial class SharedFlightSystem
         }
 
         return count;
+    }
+
+    private bool IsActiveFlightLoad(EntityUid uid, EntityUid blocker)
+    {
+        var pulled = CompOrNull<PullerComponent>(uid)?.Pulling;
+        var carried = CompOrNull<CarryingComponent>(uid)?.Carried;
+        if (blocker == pulled || blocker == carried)
+            return true;
+
+        // A virtual item can represent an interaction proxy instead of the real load.
+        return TryComp<TargetInteractionRelayComponent>(blocker, out var relay)
+            && relay.RelayPulls
+            && relay.RelayEntity is { } target
+            && Exists(target)
+            && (target == pulled || target == carried);
     }
 
     private float GetEffectiveFlightStaminaDrainRate(EntityUid uid, FlightComponent component)
