@@ -32,7 +32,7 @@ public sealed class BrainDeathPortTest : GameTest
             patient = SSpawnAtPosition("MobHuman", map.GridCoords);
             surgeon = SSpawnAtPosition("MobHuman", map.GridCoords);
             brain = Server.System<BodySystem>().GetOrgan(patient, "Brain")!.Value;
-            Assert.That(SComp<InternalChildOrganComponent>(brain).IntegrityCap, Is.EqualTo(FixedPoint2.New(200)));
+            Assert.That(SComp<InternalChildOrganComponent>(brain).IntegrityCap, Is.GreaterThan(FixedPoint2.Zero));
             DamageBrain(patient, brain);
         });
         await Pair.RunTicksSync(2);

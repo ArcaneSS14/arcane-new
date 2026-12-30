@@ -36,7 +36,9 @@ public sealed class PaintImageImportTest
         Assert.That(PaintImageDownloader.IsAllowedUri(new Uri("https://example.com/image.png")), Is.True);
 
         using var data = new MemoryStream();
-        using (var oversized = new Image<Rgba32>(2049, 2048))
+        var width = (int) Math.Min(PaintImageImporter.MaxSourceDimension, Math.Sqrt(PaintImageImporter.MaxSourcePixels));
+        var height = (int) (PaintImageImporter.MaxSourcePixels / width + 1);
+        using (var oversized = new Image<Rgba32>(width, height))
             oversized.SaveAsPng(data);
         Assert.Throws<InvalidImageContentException>(() =>
             PaintImageImporter.Import(data.ToArray(), new Vector2i(33, 33), Color.White));

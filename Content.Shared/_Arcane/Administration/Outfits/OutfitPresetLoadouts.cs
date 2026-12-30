@@ -1,13 +1,13 @@
 using System.Linq;
-using Content.Shared.Clothing;
-using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Roles;
 using Robust.Shared.Prototypes;
 
 namespace Content.Shared._Arcane.Administration.Outfits;
 
-/// <summary>Resolves the same standard preset layers for the editor preview, validation and issuance.</summary>
+/// <summary>
+/// Resolves the same preset layers for the editor preview, validation and issuance.
+/// </summary>
 public static class OutfitPresetLoadouts
 {
     /// <summary>Returns jobs using this preset in stable precedence order.</summary>
@@ -16,27 +16,28 @@ public static class OutfitPresetLoadouts
             .Where(job => job.StartingGear == preset.ID)
             .OrderBy(job => job.ID, StringComparer.Ordinal);
 
-    /// <summary>Resolves each matching job's standard role loadout without using private player preferences.</summary>
-    public static IEnumerable<(RoleLoadout Loadout, RoleLoadoutPrototype Role)> GetRoles(StartingGearPrototype preset,
-        HumanoidCharacterProfile profile, IPrototypeManager prototypes)
+    /// <summary>
+    /// Returns the last wearable item for each slot across the already resolved layers.
+    /// </summary>
+    public static Dictionary<string, EntProtoId> GetEquipment(IEnumerable<IEquipmentLoadout> layers)
     {
-        foreach (var job in GetJobs(preset, prototypes))
+        var equipment = new Dictionary<string, EntProtoId>(StringComparer.Ordinal);
+        foreach (var layer in layers)
         {
-            if (!prototypes.TryIndex<RoleLoadoutPrototype>(LoadoutSystem.GetJobPrototype(job.ID), out var role))
-                continue;
-
-            var loadout = new RoleLoadout(role.ID);
-            loadout.SetDefault(profile, null, prototypes);
-            yield return (loadout, role);
+            foreach (var (slot, item) in layer.Equipment)
+                equipment[slot.Id] = item;
         }
+        return equipment;
     }
 
-    /// <summary>Returns the base gear, then standard role options in job and group order. Later layers override equipment slots.</summary>
-    public static IEnumerable<IEquipmentLoadout> GetLayers(StartingGearPrototype preset, HumanoidCharacterProfile profile,
-        IPrototypeManager prototypes)
+    /// <summary>
+    /// Base gear first, then the selected role options in job and group order.
+    /// </summary>
+    public static IEnumerable<IEquipmentLoadout> GetLayers(StartingGearPrototype preset,
+        IEnumerable<(RoleLoadout Loadout, RoleLoadoutPrototype Role)> roles, IPrototypeManager prototypes)
     {
         yield return preset;
-        foreach (var (loadout, role) in GetRoles(preset, profile, prototypes))
+        foreach (var (loadout, role) in roles)
         {
             foreach (var group in role.Groups)
             {

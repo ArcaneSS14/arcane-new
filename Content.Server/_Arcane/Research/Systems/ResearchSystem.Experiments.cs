@@ -8,7 +8,6 @@ using Content.Shared.Atmos.Piping.Unary.Components;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Chat;
-using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Construction.Components;
 using Content.Shared.Damage;
@@ -399,13 +398,10 @@ public sealed partial class ResearchSystem
         if (string.IsNullOrWhiteSpace(objective.RequiredReagent))
             return true;
 
-        if (!TryComp<SolutionManagerComponent>(subject, out var solutionComp))
-            return false;
-
         var required = FixedPoint2.Zero;
         var other = FixedPoint2.Zero;
 
-        foreach (var (_, solution) in _solution.EnumerateSolutions((subject, solutionComp), includeSelf: true))
+        foreach (var (_, solution) in _solution.EnumerateSolutions(subject, includeSelf: true))
         {
             foreach (var reagent in solution.Comp.Solution.Contents)
             {

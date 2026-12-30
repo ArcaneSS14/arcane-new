@@ -43,6 +43,7 @@ public sealed partial class EnergyReagentDispenserWindow : FancyWindow
     private HashSet<ProtoId<ReagentPrototype>> _displayedReagents = [];
     private FixedPoint2 _cardAmount = -1;
     private float _cardEnergyMultiplier;
+    private float _batteryMaxCharge = -1;
     private float _highestAffordableCost = float.NegativeInfinity;
     private float _lowestUnaffordableCost = float.PositiveInfinity;
     // Arcane-End
@@ -93,7 +94,7 @@ public sealed partial class EnergyReagentDispenserWindow : FancyWindow
 
     private void UpdateBatteryPercent()
     {
-        var max = _batteryComp.MaxCharge;
+        var max = _batteryMaxCharge = _batteryComp.MaxCharge; // Arcane-Edit: _batteryComp.MaxCharge > cache the current maximum for capacity upgrades
         var batteryPercent = max > 0
             ? _batteryCharge * 100 / max
             : 0;
@@ -236,7 +237,7 @@ public sealed partial class EnergyReagentDispenserWindow : FancyWindow
 
         // dont care if 1000J becomes 1000.1
         // Arcane-Edit-Start: Refresh labels separately from affordability
-        if ((int) oldCharge != (int) _batteryCharge)
+        if ((int) oldCharge != (int) _batteryCharge || _batteryMaxCharge != _batteryComp.MaxCharge)
             UpdateBatteryPercent();
         // Arcane-Edit-End
 

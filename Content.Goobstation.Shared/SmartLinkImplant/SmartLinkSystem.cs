@@ -20,37 +20,59 @@ public sealed partial class SmartLinkSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<SmartLinkArmComponent, ComponentInit>(OnInit);
-        SubscribeLocalEvent<SmartLinkArmComponent, OrganGotInsertedEvent>(OnAttach);
-        SubscribeLocalEvent<SmartLinkArmComponent, OrganGotRemovedEvent>(OnRemove);
+        // Arcane-Edit-Start
+        SubscribeLocalEvent<BodyComponent, OrganInsertedIntoEvent>(OnAttach);
+        SubscribeLocalEvent<BodyComponent, OrganRemovedFromEvent>(OnRemove);
+        // Arcane-Edit-End
 
         SubscribeLocalEvent<SmartLinkComponent, AmmoShotUserEvent>(OnShot);
     }
 
-    private void OnInit(Entity<SmartLinkArmComponent> ent, ref ComponentInit args) => UpdateComp(ent);
-
-    private void OnAttach(Entity<SmartLinkArmComponent> ent, ref OrganGotInsertedEvent args) => UpdateComp(ent);
-
-    private void OnRemove(Entity<SmartLinkArmComponent> ent, ref OrganGotRemovedEvent args) => UpdateComp(ent);
-
-    private void UpdateComp(Entity<SmartLinkArmComponent> ent)
+    // Arcane-Edit-Start
+    private void OnInit(Entity<SmartLinkArmComponent> ent, ref ComponentInit args)
     {
-        if (_body.GetBody(ent.Owner) is not {} body)
+        if (_body.GetBody(ent.Owner) is { } body)
+            UpdateComp(body);
+    }
+
+    private void OnAttach(Entity<BodyComponent> ent, ref OrganInsertedIntoEvent args)
+    {
+        // The body container has already changed, even before the organ receives its own event.
+        if (TryComp<BodyPartComponent>(args.Organ, out var part) && part.PartType == BodyPartType.Hand)
+            UpdateComp(ent);
+    }
+
+    private void OnRemove(Entity<BodyComponent> ent, ref OrganRemovedFromEvent args)
+    {
+        if (TryComp<BodyPartComponent>(args.Organ, out var part) && part.PartType == BodyPartType.Hand)
+            UpdateComp(ent);
+    }
+
+    private void UpdateComp(EntityUid body)
+    {
+        if (TerminatingOrDeleted(body) || _timing.ApplyingState)
             return;
 
-        var arms = 0;
-        var linked = 0;
-        foreach (var part in _part.GetBodyParts(body, BodyPartType.Arm))
+        var hands = _part.GetBodyParts(body, BodyPartType.Hand);
+        // An ordinary replacement hand must revoke the effect, even when it has no SmartLink marker.
+        if (hands.Count == 0)
         {
-            arms++;
-            if (HasComp<SmartLinkArmComponent>(part))
-                linked++;
-        }
-        // all arms must be smart linked, and you need at least 1 arm
-        if (linked < 1 || linked < arms)
             RemComp<SmartLinkComponent>(body);
-        else
-            EnsureComp<SmartLinkComponent>(body);
+            return;
+        }
+
+        foreach (var hand in hands)
+        {
+            if (HasComp<SmartLinkArmComponent>(hand))
+                continue;
+
+            RemComp<SmartLinkComponent>(body);
+            return;
+        }
+
+        EnsureComp<SmartLinkComponent>(body);
     }
+    // Arcane-Edit-End
 
     private void OnShot(Entity<SmartLinkComponent> ent, ref AmmoShotUserEvent args)
     {

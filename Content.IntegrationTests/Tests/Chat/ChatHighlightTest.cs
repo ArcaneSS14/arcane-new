@@ -31,7 +31,7 @@ public sealed class ChatHighlightTest : GameTest
     public async Task TestCustomHighlightsPreserved()
     {
         var chatController = _uiManager.GetUIController<ChatUIController>();
-        var (role, abbreviation) = GetCaptainHighlightPatterns(); // Arcane
+        var defaultPatterns = GetCaptainHighlightPatterns(); // Arcane
 
         // 1. Enable auto-fill highlights
         _configManager.SetCVar(CCVars.ChatAutoFillHighlights, true);
@@ -87,9 +87,9 @@ public sealed class ChatHighlightTest : GameTest
         Assert.That(activeHighlights, Contains.Item("ling"));
         Assert.That(activeHighlights, Contains.Item("rev"));
         // Auto:
-        // Arcane-Edit-Start: the full job name and abbreviation are localized.
-        Assert.That(activeHighlights, Contains.Item(role));
-        Assert.That(activeHighlights, Contains.Item(abbreviation));
+        // Arcane-Edit-Start: the default job highlights are localized.
+        foreach (var pattern in defaultPatterns)
+            Assert.That(activeHighlights, Contains.Item(pattern));
         // Arcane-Edit-End
 
         // 5. Disable auto-fill highlights and verify auto-filled highlights are removed
@@ -98,7 +98,10 @@ public sealed class ChatHighlightTest : GameTest
         activeHighlights = (List<string>)highlightsField.GetValue(chatController)!;
         Assert.That(activeHighlights, Contains.Item("ling"));
         Assert.That(activeHighlights, Contains.Item("rev"));
-        Assert.That(activeHighlights, Does.Not.Contain(role)); // Arcane-Edit: use the localized highlight
+        // Arcane-Edit-Start
+        foreach (var pattern in defaultPatterns)
+            Assert.That(activeHighlights, Does.Not.Contain(pattern));
+        // Arcane-Edit-End
     }
 
     [Test]
@@ -106,7 +109,7 @@ public sealed class ChatHighlightTest : GameTest
     public async Task TestEnablingAutoFillPreservesCustomHighlights()
     {
         var chatController = _uiManager.GetUIController<ChatUIController>();
-        var (role, abbreviation) = GetCaptainHighlightPatterns(); // Arcane
+        var defaultPatterns = GetCaptainHighlightPatterns(); // Arcane
 
         // 1. Start with auto-fill disabled
         _configManager.SetCVar(CCVars.ChatAutoFillHighlights, false);
@@ -164,21 +167,33 @@ public sealed class ChatHighlightTest : GameTest
         activeHighlights = (List<string>)highlightsField.GetValue(chatController)!;
         Assert.That(activeHighlights, Contains.Item("ling"));
         Assert.That(activeHighlights, Contains.Item("rev"));
-        // Arcane-Edit-Start: the full job name and abbreviation are localized.
-        Assert.That(activeHighlights, Contains.Item(role));
-        Assert.That(activeHighlights, Contains.Item(abbreviation));
+        // Arcane-Edit-Start: the default job highlights are localized.
+        foreach (var pattern in defaultPatterns)
+            Assert.That(activeHighlights, Contains.Item(pattern));
         // Arcane-Edit-End
     }
 
     // Arcane-Start: compare against the expected localized patterns, not the English words.
-    private (string Role, string Abbreviation) GetCaptainHighlightPatterns()
+    private List<string> GetCaptainHighlightPatterns()
     {
         var defaults = _localization.GetString(RoleHighlightDefaults.GetKey(Captain.Id));
-        var entries = defaults.Split(',',
+        var entries = RoleHighlightDefaults.Normalize(defaults).Split('\n',
             StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        Assert.That(entries.Length, Is.GreaterThanOrEqualTo(2));
-        Assert.That(entries[1], Does.StartWith("\"").And.EndWith("\""));
-        return (Regex.Escape(entries[0]), $"(?<!\\w){Regex.Escape(entries[1][1..^1])}(?!\\w)");
+        Assert.That(entries, Is.Not.Empty);
+        var patterns = new List<string>();
+        foreach (var entry in entries)
+        {
+            // These are merge/preservation tests, not a second implementation of mention-aware regex syntax.
+            var pairedQuotes = entry.Length >= 2 && entry[0] == '"' && entry[^1] == '"';
+            if (entry.StartsWith('@') || (entry.Contains('"') && !pairedQuotes))
+                continue;
+
+            var escaped = Regex.Escape(entry.Replace(@"\", @"\\")).Replace(@"\[", @"\\\[");
+            patterns.Add(pairedQuotes
+                ? $"(?<!\\w){escaped[1..^1]}(?!\\w)"
+                : escaped);
+        }
+        return patterns;
     }
     // Arcane-End
 }

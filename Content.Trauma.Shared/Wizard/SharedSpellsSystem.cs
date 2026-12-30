@@ -81,6 +81,7 @@ using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Content.Trauma.Shared.Genetics.Mutations; // Arcane
 
 namespace Content.Trauma.Shared.Wizard;
 
@@ -117,6 +118,7 @@ public abstract partial class SharedSpellsSystem : EntitySystem
     [Dependency] private SharedJitteringSystem _jitter = default!;
     [Dependency] private StutteringSystem _stutter = default!;
     [Dependency] private SharedMagicSystem _magic = default!;
+    [Dependency] private MutationSystem _mutation = default!; // Arcane
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedGunSystem _gun = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -500,7 +502,17 @@ public abstract partial class SharedSpellsSystem : EntitySystem
             return;
         }
 
-        EnsureComp<HulkComponent>(user).Duration = ev.Duration;
+        // Arcane-Edit-Start
+        if (_mutation.HasGeneticHulk(user))
+        {
+            Popup(user, "spell-fail-mutate-genetic-hulk");
+            return;
+        }
+
+        var hulk = EnsureComp<HulkComponent>(user);
+        hulk.Duration = ev.Duration;
+        Dirty(user, hulk);
+        // Arcane-Edit-End
 
         ev.Handled = true;
     }

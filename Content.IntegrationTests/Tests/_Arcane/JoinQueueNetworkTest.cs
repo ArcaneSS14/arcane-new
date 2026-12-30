@@ -3,16 +3,25 @@ using System.Linq;
 using System.Diagnostics;
 using System.Text.Json.Nodes;
 using Content.Arcane.Client.JoinQueue;
+using Content.Arcane.Common.CCVar;
+using Content.Arcane.Common.GameTicking;
+using Content.Arcane.Server.Ghost;
+using Content.Arcane.Shared.Ghost;
 using Content.Arcane.Shared.JoinQueue;
 using Content.Goobstation.Common.CCVar;
 using Content.IntegrationTests.Fixtures;
+using Content.Server._Arcane.GameTicking;
+using Content.Server.Administration.Managers;
 using Content.Server.Connection;
 using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Server.Station.Systems;
 using Content.Shared.CCVar;
 using Content.Shared.GameTicking;
+using Content.Shared.Ghost.Components;
+using Content.Shared.Mind;
 using Content.Shared.Players;
+using Content.Shared.Roles;
 using Content.Shared.Station.Components;
 using Content.Trauma.Client.UserActions;
 using Moq;
@@ -25,6 +34,7 @@ using Robust.Server.Player;
 using Robust.Server.ServerStatus;
 using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -251,6 +261,92 @@ public sealed class JoinQueueNetworkTest : GameTest
             Assert.That(session.Status, Is.EqualTo(SessionStatus.Connected));
             Assert.That(SEntMan.System<ServerQueue>().PlayerInQueueCount, Is.EqualTo(1));
             SEntMan.DeleteEntity(ghost);
+        });
+    }
+
+    [Test]
+    public async Task PureObserverMayJoinWithSameProfileButPlayedCharacterMayNot()
+    {
+        await Server.WaitPost(() =>
+        {
+            Server.ResolveDependency<IConfigurationManager>().SetCVar(CCVars.GameLobbyEnabled, true);
+            var ticker = SEntMan.System<ServerGameTicker>();
+            ticker.RestartRound();
+            ticker.PauseStart();
+        });
+
+        var (_, session) = await ConnectQueued(waitForQueueUi: false);
+        await Server.WaitPost(() => Server.ResolveDependency<IConfigurationManager>().SetCVar(CCVars.SoftMaxPlayers, 1));
+        await WaitServer(() => session.Status == SessionStatus.InGame);
+
+        await Server.WaitAssertion(() =>
+        {
+            var ticker = SEntMan.System<ServerGameTicker>();
+            ticker.SetGamePreset(ticker.FindGamePreset("sandbox")!);
+            ticker.StartRound(force: true);
+            Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
+            Assert.That(session.GetMind(), Is.Null);
+            Assert.That(Server.ResolveDependency<IAdminManager>().IsAdmin(session), Is.False);
+            var cfg = Server.ResolveDependency<IConfigurationManager>();
+            cfg.SetCVar(ArcaneCVars.GhostRespawnMaxPlayers, 100);
+
+            var jobs = SEntMan.System<ServerStationJobsSystem>();
+            var station = SEntMan.System<ServerStationSystem>().GetStations().Single(s =>
+                SEntMan.HasComponent<StationJobsComponent>(s) && jobs.TryGetJobSlot(s, "Passenger", out var slots) && slots != 0);
+
+            ticker.JoinAsObserver(session);
+            var name = ticker.GetPlayerProfile(session).Name;
+            ReturnFromGhost();
+            Assert.That(session.GetMind(), Is.Null);
+            ticker.MakeJoinGame(session, station.Owner, "Passenger");
+            Assert.That(session.AttachedEntity, Is.Not.Null, "A purely observed profile is not a played character.");
+            var body = session.AttachedEntity!.Value;
+            Assert.That(SEntMan.HasComponent<GhostComponent>(body), Is.False);
+            Assert.That(SEntMan.GetComponent<MindComponent>(session.GetMind()!.Value).CharacterName, Is.EqualTo(name));
+
+            // Spawning an observer for an existing mind must never mark a played life as unplayed.
+            ticker.SpawnObserver(session);
+            ReturnFromGhost();
+            Assert.That(session.GetMind(), Is.Null);
+
+            // Check the actual latejoin gate, independently of remaining job slots.
+            var attempt = new LateJoinAttemptEvent(session, name);
+            SEntMan.EventBus.RaiseEvent(EventSource.Local, ref attempt);
+            Assert.That(attempt.Cancelled, Is.True, "A character already played this round must still be rejected.");
+
+            // Exercise the same observer mind acquiring a real body, rather than a new job mind.
+            ticker.JoinAsObserver(session);
+            var observer = session.GetMind()!.Value;
+            Assert.That(SEntMan.HasComponent<UnplayedObserverMindComponent>(observer), Is.True);
+            SEntMan.System<SharedMindSystem>().TransferTo(observer, body);
+            Assert.That(session.AttachedEntity, Is.EqualTo(body));
+            Assert.That(session.GetMind(), Is.EqualTo(observer));
+            Assert.That(SEntMan.HasComponent<UnplayedObserverMindComponent>(observer), Is.False);
+            ticker.SpawnObserver(session);
+            Assert.That(SEntMan.HasComponent<UnplayedObserverMindComponent>(observer), Is.False);
+
+            // A real non-observer role also ends the exemption before any body transfer.
+            ticker.Respawn(session);
+            ticker.JoinAsObserver(session);
+            observer = session.GetMind()!.Value;
+            Assert.That(SEntMan.HasComponent<UnplayedObserverMindComponent>(observer), Is.True);
+            Assert.That(SEntMan.HasComponent<GhostComponent>(session.AttachedEntity!.Value), Is.True);
+            SEntMan.System<SharedRoleSystem>().MindAddRole(observer, "MindRoleGhostRoleNeutral", silent: true);
+            Assert.That(SEntMan.HasComponent<UnplayedObserverMindComponent>(observer), Is.False);
+
+            void ReturnFromGhost()
+            {
+                var ghost = session.AttachedEntity!.Value;
+                Assert.That(SEntMan.HasComponent<GhostComponent>(ghost), Is.True);
+                var respawn = SEntMan.GetComponent<GhostRespawnComponent>(ghost);
+                var returns = SEntMan.System<GhostReturnToRoundSystem>();
+                // Test the ordinary deadline without waiting in wall-clock time.
+                respawn.RespawnAt = TimeSpan.MaxValue;
+                Assert.That(returns.TryReturnToRound(ghost, session), Is.False);
+                Assert.That(session.AttachedEntity, Is.EqualTo(ghost));
+                respawn.RespawnAt = TimeSpan.Zero;
+                Assert.That(returns.TryReturnToRound(ghost, session), Is.True);
+            }
         });
     }
 

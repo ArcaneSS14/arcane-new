@@ -2,6 +2,7 @@ using System;
 using Content.Goobstation.Server.Bloodtrak;
 using Content.Goobstation.Shared.Bloodtrak;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.IntegrationTests.Fixtures;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Fluids;
@@ -15,6 +16,16 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class BloodtrakSampleTest : InteractionTest
 {
+    [TestPrototypes]
+    private const string Prototypes = """
+- type: entity
+  parent: [BloodTrak]
+  id: TestArcaneBloodTrak
+  components:
+  - type: Bloodtrak
+    requiresAnalyzedSample: true
+    maximumTrackingDuration: 600
+""";
     [TestCase(false)]
     [TestCase(true)]
     public async Task TrackerOnlyAcceptsFreshAnalyzedBloodSamples(bool archived)
@@ -29,7 +40,7 @@ public sealed class BloodtrakSampleTest : InteractionTest
         {
             var blood = new Solution();
             original = Server.ResolveDependency<IGameTiming>().CurTime -
-                (archived ? TimeSpan.FromHours(1) : TimeSpan.FromSeconds(20));
+                (archived ? TimeSpan.FromSeconds(601) : TimeSpan.Zero);
             blood.AddReagent(new ReagentId("Blood", [new DnaData { DNA = signature, Freshness = original }]), 10);
             Assert.That(SEntMan.System<SharedPuddleSystem>().TrySpillAt(MapData.Tile, blood, out puddle, false), Is.True);
             Assert.That(SEntMan.System<ForensicsSystem>().GetSolutionsDNA(puddle), Does.Contain((signature, original)));
@@ -40,7 +51,7 @@ public sealed class BloodtrakSampleTest : InteractionTest
 
         await Interact();
         await Drop();
-        var trackerNet = await PlaceInHands("BloodTrak");
+        var trackerNet = await PlaceInHands("TestArcaneBloodTrak");
         var tracker = ToServer(trackerNet);
         await Server.WaitAssertion(() =>
         {
@@ -55,7 +66,6 @@ public sealed class BloodtrakSampleTest : InteractionTest
         await Drop();
         await PlaceInHands("ArcaneAdvancedForensicScanner");
         await Interact(collector, SEntMan.GetCoordinates(PlayerCoords));
-        await RunTicks(120);
         await Pickup(trackerNet);
         await Server.WaitAssertion(() =>
         {

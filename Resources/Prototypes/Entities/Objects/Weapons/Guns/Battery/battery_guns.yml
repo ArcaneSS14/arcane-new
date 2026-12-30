@@ -744,6 +744,7 @@
     - Taser
     - Sidearm
     - WeaponDisabler
+    - WideTriggerGuard # Arcane
   # Goobstation end
 
 - type: entity

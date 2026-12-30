@@ -14,6 +14,7 @@ using Content.Trauma.Common.Cuffs;
 using Content.Trauma.Common.Knockdown;
 using Content.Trauma.Common.Wizard;
 using Content.Trauma.Shared.MartialArts;
+using Content.Shared.Cuffs.Components; // Arcane
 
 namespace Content.Trauma.Shared.Wizard.Mutate;
 
@@ -23,6 +24,7 @@ public abstract partial class SharedHulkSystem : EntitySystem
 
     public static readonly EntProtoId StatusEffectStunned = "StatusEffectStunned";
     public static readonly ProtoId<DamageTypePrototype> Structural = "Structural";
+    private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt"; // Arcane
 
     public override void Initialize()
     {
@@ -39,6 +41,11 @@ public abstract partial class SharedHulkSystem : EntitySystem
         SubscribeLocalEvent<HulkComponent, EnsnareBrokenEvent>(OnEnsnareBreak);
         SubscribeLocalEvent<HulkComponent, EnsnareModifyFreeDurationEvent>(OnEnsnareModifyDuration);
         SubscribeLocalEvent<HulkComponent, KnockdownOnCollideAttemptEvent>(OnKnockDownAttempt);
+        // Arcane-Start
+        SubscribeLocalEvent<HulkComponent, ModifyUncuffDurationEvent>(OnModifyUncuffDuration);
+        SubscribeLocalEvent<HulkComponent, GetMeleeAttackRateEvent>(OnGetMeleeAttackRate);
+        SubscribeLocalEvent<HulkComponent, PhysicalShoveAttemptEvent>(OnPhysicalShoveAttempt);
+        // Arcane-End
     }
 
     private void OnStartup(Entity<HulkComponent> ent, ref ComponentStartup args)
@@ -49,10 +56,19 @@ public abstract partial class SharedHulkSystem : EntitySystem
 
     private void OnMeleeHit(Entity<HulkComponent> ent, ref MeleeHitEvent args)
     {
-        args.BonusDamage += args.BaseDamage * ent.Comp.FistDamageMultiplier;
-        var total = args.BonusDamage.GetTotal();
-        if (total > 0 && total > ent.Comp.MaxBonusFistDamage)
-            args.BonusDamage *= ent.Comp.MaxBonusFistDamage / total;
+        // Arcane-Edit-Start
+        if (ent.Comp.FlatFistDamage > 0f)
+        {
+            args.BonusDamage += new DamageSpecifier(ProtoMan.Index(Blunt), ent.Comp.FlatFistDamage);
+        }
+        else
+        {
+            args.BonusDamage += args.BaseDamage * ent.Comp.FistDamageMultiplier;
+            var total = args.BonusDamage.GetTotal();
+            if (total > 0 && total > ent.Comp.MaxBonusFistDamage)
+                args.BonusDamage *= ent.Comp.MaxBonusFistDamage / total;
+        }
+        // Arcane-Edit-End
 
         if (ent.Comp.StructuralDamage != null)
             args.BonusDamage += ent.Comp.StructuralDamage;
@@ -60,6 +76,19 @@ public abstract partial class SharedHulkSystem : EntitySystem
         if (args.HitEntities.Count > 0)
             Roar(ent, 0.2f);
     }
+
+    // Arcane-Start
+    private void OnGetMeleeAttackRate(Entity<HulkComponent> ent, ref GetMeleeAttackRateEvent args)
+    {
+        if (args.Weapon == args.User && args.Context == MeleeAttackRateContext.Strike)
+            args.Multipliers *= ent.Comp.FistAttackRateMultiplier;
+    }
+
+    private void OnPhysicalShoveAttempt(Entity<HulkComponent> ent, ref PhysicalShoveAttemptEvent args)
+    {
+        args.Cancelled |= ent.Comp.PhysicalShoveImmune;
+    }
+    // Arcane-End
 
     [SubscribeLocalEvent]
     private void OnComboAttempt(Entity<HulkComponent> ent, ref ComboAttemptEvent args)
@@ -69,7 +98,7 @@ public abstract partial class SharedHulkSystem : EntitySystem
 
     private void OnSlipAttempt(Entity<HulkComponent> ent, ref SlipAttemptEvent args)
     {
-        args.NoSlip = true;
+        args.NoSlip |= ent.Comp.SlipImmune; // Arcane-Edit: true > configured immunity
     }
 
     private void OnBeforeStatusEffect(Entity<HulkComponent> ent, ref BeforeStatusEffectAddedEvent args)
@@ -83,6 +112,10 @@ public abstract partial class SharedHulkSystem : EntitySystem
 
     private void OnKnockDownAttempt(Entity<HulkComponent> ent, ref KnockDownAttemptEvent args)
     {
+        // Arcane-Start
+        if (!ent.Comp.KnockdownImmune)
+            return;
+        // Arcane-End
         Roar(ent);
         args.Cancelled = true;
     }
@@ -99,9 +132,21 @@ public abstract partial class SharedHulkSystem : EntitySystem
         args.Cancelled = true;
     }
 
+    // Arcane-Start
+    private void OnModifyUncuffDuration(Entity<HulkComponent> ent, ref ModifyUncuffDurationEvent args)
+    {
+        if (args.User == args.Target && ent.Comp.BreakoutDurationMultiplier > 0f)
+            args.Duration *= ent.Comp.BreakoutDurationMultiplier;
+    }
+    // Arcane-End
+
     private void OnUncuff(Entity<HulkComponent> ent, ref InstantUncuffEvent args)
     {
         Roar(ent);
+        // Arcane-Start
+        if (ent.Comp.BreakoutDurationMultiplier > 0f)
+            return;
+        // Arcane-End
         _cuffs.Uncuff(args.Target, ent, args.Cuff);
     }
 
@@ -114,11 +159,15 @@ public abstract partial class SharedHulkSystem : EntitySystem
     private void OnEnsnareModifyDuration(Entity<HulkComponent> ent, ref EnsnareModifyFreeDurationEvent args)
     {
         if (ent.Owner == args.Target)
-            args.FreeTime = 0;
+            args.FreeTime *= ent.Comp.BreakoutDurationMultiplier; // Arcane-Edit: 0 > configured multiplier
     }
 
     private void OnKnockDownAttempt(Entity<HulkComponent> ent, ref KnockdownOnCollideAttemptEvent args)
     {
+        // Arcane-Start
+        if (!ent.Comp.KnockdownImmune)
+            return;
+        // Arcane-End
         Roar(ent);
         args.Cancelled = true;
     }

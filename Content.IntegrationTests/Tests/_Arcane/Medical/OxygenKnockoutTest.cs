@@ -101,7 +101,8 @@ public sealed class OxygenKnockoutTest : GameTest
     {
         await Pair.CreateTestMap();
         EntityUid patient = default;
-        float afterTreatment = default;
+        float afterTreatment = default, wait = default;
+        TimeSpan deadline = default, grace = default;
         await Server.WaitPost(() =>
         {
             patient = SSpawnAtPosition("TestArcaneOxygenHuman", TestMap!.GridCoords);
@@ -109,25 +110,32 @@ public sealed class OxygenKnockoutTest : GameTest
             _damage.ChangeDamage(patient, new() { DamageDict = { ["Blunt"] = 5 } },
                 targetPart: TargetBodyPart.Vital, ignoreResistances: true);
             SEntMan.System<MobStateSystem>().ChangeMobState(patient, MobState.Dead);
+            deadline = SComp<PostmortemHypoxiaComponent>(patient).NextDamage;
+            grace = deadline - _timing.CurTime;
+            Assert.That(grace, Is.GreaterThan(TimeSpan.Zero));
+            wait = (float) grace.TotalSeconds / 2f;
         });
-        await RunSeconds(9f);
+        await RunSeconds(wait);
         await Server.WaitPost(() =>
         {
             Assert.That(Oxygen(patient), Is.EqualTo(20), "Ordinary dead bodies must not passively heal suffocation.");
             _damage.ChangeDamage(patient, new() { DamageDict = { ["Blunt"] = -1 } },
                 targetPart: TargetBodyPart.Vital, ignoreResistances: true);
+            Assert.That(SComp<PostmortemHypoxiaComponent>(patient).NextDamage, Is.EqualTo(deadline),
+                "Healing another damage type must not reset oxygen treatment grace.");
         });
-        await RunSeconds(2.2f);
+        await WaitForPostmortemUpdate(deadline, () => Oxygen(patient) > 20f);
         await Server.WaitPost(() =>
         {
-            Assert.That(Oxygen(patient), Is.GreaterThan(20f), "Healing another damage type must not reset oxygen treatment grace.");
             Damage(patient, -5);
             afterTreatment = Oxygen(patient);
+            deadline = SComp<PostmortemHypoxiaComponent>(patient).NextDamage;
+            Assert.That(deadline - _timing.CurTime, Is.EqualTo(grace));
+            wait = (float) grace.TotalSeconds / 2f;
         });
-        await RunSeconds(9f);
+        await RunSeconds(wait);
         await Server.WaitPost(() => Assert.That(Oxygen(patient), Is.EqualTo(afterTreatment)));
-        await RunSeconds(2.2f);
-        await Server.WaitPost(() => Assert.That(Oxygen(patient), Is.GreaterThan(afterTreatment)));
+        await WaitForPostmortemUpdate(deadline, () => Oxygen(patient) > afterTreatment);
     }
 
     [Test]
@@ -135,7 +143,8 @@ public sealed class OxygenKnockoutTest : GameTest
     {
         await Pair.CreateTestMap();
         EntityUid capped = default, scaled = default, excessive = default, upperStage = default;
-        float cap = default, lower = default, upperStart = default;
+        float cap = default, lower = default, upperStart = default, scaledThreshold = default, wait = default;
+        TimeSpan deadline = default;
         await Server.WaitPost(() =>
         {
             capped = SSpawnAtPosition("TestArcaneOxygenHuman", TestMap!.GridCoords);
@@ -153,26 +162,33 @@ public sealed class OxygenKnockoutTest : GameTest
             foreach (var body in new[] { capped, scaled, excessive, upperStage })
                 SEntMan.System<MobStateSystem>().ChangeMobState(body, MobState.Dead);
             Assert.That(SEntMan.HasComponent<PostmortemHypoxiaComponent>(excessive), Is.False);
+            scaledThreshold = SEntMan.System<OxygenThresholdSystem>().GetThreshold(scaled)!.Value;
+            Assert.That(scaledThreshold, Is.GreaterThan(lower));
+            Assert.That(SComp<PostmortemHypoxiaComponent>(scaled).LowerThreshold.Float(), Is.EqualTo(scaledThreshold).Within(0.01f));
+            Assert.That(SComp<PostmortemHypoxiaComponent>(upperStage).LowerThreshold.Float(), Is.EqualTo(lower));
+            deadline = SComp<PostmortemHypoxiaComponent>(capped).NextDamage;
         });
-        await RunSeconds(12.2f);
+        await WaitForPostmortemUpdate(deadline, () => Oxygen(capped) >= cap);
         await Server.WaitPost(() =>
         {
             Assert.That(Oxygen(capped), Is.EqualTo(cap));
             Assert.That(SEntMan.HasComponent<PostmortemHypoxiaComponent>(capped), Is.False);
             Assert.That(Oxygen(excessive), Is.EqualTo(cap + 30f), "Do not truncate existing damage above the cap.");
-            var upperIncrease = Oxygen(upperStage) - upperStart;
-            Assert.That(upperIncrease, Is.GreaterThan(0f));
-            Assert.That(Oxygen(scaled) - lower, Is.GreaterThan(upperIncrease),
+            Assert.That(Oxygen(upperStage), Is.GreaterThan(upperStart).And.LessThanOrEqualTo(cap));
+            Assert.That(Oxygen(scaled), Is.GreaterThan(lower).And.LessThanOrEqualTo(scaledThreshold * 2f));
+            Assert.That(Oxygen(scaled) - lower, Is.GreaterThan(Oxygen(upperStage) - upperStart),
                 "The same damage remains in the faster lower stage for the body with a higher threshold.");
             Damage(capped, -1);
             Assert.That(SEntMan.HasComponent<PostmortemHypoxiaComponent>(capped), Is.True);
+            deadline = SComp<PostmortemHypoxiaComponent>(capped).NextDamage;
+            wait = (float) (deadline - _timing.CurTime).TotalSeconds / 2f;
         });
-        await RunSeconds(9f);
+        await RunSeconds(wait);
         await Server.WaitPost(() =>
         {
             Assert.That(Oxygen(capped), Is.EqualTo(cap - 1f));
         });
-        await RunSeconds(2.2f);
+        await WaitForPostmortemUpdate(deadline, () => Oxygen(capped) > cap - 1f);
         await Server.WaitPost(() =>
         {
             Assert.That(Oxygen(capped), Is.GreaterThan(cap - 1f).And.LessThanOrEqualTo(cap),
@@ -186,13 +202,15 @@ public sealed class OxygenKnockoutTest : GameTest
         await Pair.CreateTestMap();
         EntityUid patient = default;
         EntityUid bed = default;
-        TimeSpan deadline = default, pauseStart = default;
+        TimeSpan deadline = default, pauseStart = default, grace = default;
         await Server.WaitAssertion(() =>
         {
             patient = SSpawnAtPosition("TestArcaneOxygenHuman", TestMap!.GridCoords);
             bed = SSpawnAtPosition("StasisBed", TestMap!.GridCoords);
             Damage(patient, 20);
             SEntMan.System<MobStateSystem>().ChangeMobState(patient, MobState.Dead);
+            grace = SComp<PostmortemHypoxiaComponent>(patient).NextDamage - _timing.CurTime;
+            Assert.That(grace, Is.GreaterThan(TimeSpan.Zero));
         });
         await RunSeconds(0.1f);
         await Server.WaitAssertion(() =>
@@ -208,7 +226,7 @@ public sealed class OxygenKnockoutTest : GameTest
             Assert.That(SEntMan.System<SharedBuckleSystem>().TryUnbuckle(patient, null), Is.True);
             Assert.That(SEntMan.HasComponent<StasisBedBuckledComponent>(patient), Is.False);
             Assert.That(SComp<PostmortemHypoxiaComponent>(patient).NextDamage - _timing.CurTime, Is.EqualTo(deadline - pauseStart),
-                "Stasis preserves the remaining grace period without restarting ten seconds.");
+                "Stasis preserves the remaining grace period without restarting it.");
             Assert.That(SEntMan.System<SharedBuckleSystem>().TryBuckle(patient, null, bed), Is.True);
         });
         await RunSeconds(0.1f);
@@ -217,14 +235,14 @@ public sealed class OxygenKnockoutTest : GameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.System<SharedBuckleSystem>().TryUnbuckle(patient, null), Is.True);
-            Assert.That(SComp<PostmortemHypoxiaComponent>(patient).NextDamage - _timing.CurTime, Is.EqualTo(TimeSpan.FromSeconds(10)),
-                "Only effective oxygen treatment starts a new ten-second grace period, frozen until stasis ends.");
+            Assert.That(SComp<PostmortemHypoxiaComponent>(patient).NextDamage - _timing.CurTime, Is.EqualTo(grace),
+                "Only effective oxygen treatment starts a new grace period, frozen until stasis ends.");
 
             var mobs = SEntMan.System<MobStateSystem>();
             mobs.ChangeMobState(patient, MobState.Alive);
             Assert.That(SEntMan.HasComponent<PostmortemHypoxiaComponent>(patient), Is.False);
             mobs.ChangeMobState(patient, MobState.Dead);
-            Assert.That(SComp<PostmortemHypoxiaComponent>(patient).NextDamage - _timing.CurTime, Is.EqualTo(TimeSpan.FromSeconds(10)),
+            Assert.That(SComp<PostmortemHypoxiaComponent>(patient).NextDamage - _timing.CurTime, Is.EqualTo(grace),
                 "A new death starts a fresh grace period.");
         });
     }
@@ -290,6 +308,24 @@ public sealed class OxygenKnockoutTest : GameTest
                 }
             });
         }
+    }
+
+    private async Task WaitForPostmortemUpdate(TimeSpan deadline, Func<bool> condition)
+    {
+        float remaining = default;
+        await Server.WaitPost(() => remaining = Math.Max(0f, (float) (deadline - _timing.CurTime).TotalSeconds));
+        if (remaining > 0f)
+            await RunSeconds(remaining);
+        // The grace deadline and the scheduler's update may not land on the same tick.
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            await RunSeconds(0.5f);
+            var completed = false;
+            await Server.WaitPost(() => completed = condition());
+            if (completed)
+                return;
+        }
+        Assert.Fail("Postmortem accumulation did not resume after its deadline.");
     }
 
     private bool Asleep(EntityUid patient) => _effects.TryGetStatusEffect(patient, OxygenKnockoutSystem.OxygenSleep, out _);

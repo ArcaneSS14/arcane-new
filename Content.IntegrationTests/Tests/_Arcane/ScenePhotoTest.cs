@@ -160,7 +160,8 @@ public sealed class ScenePhotoTest : InteractionTest
             var charges = SEntMan.System<SharedChargesSystem>();
             var useDelay = SEntMan.System<UseDelaySystem>();
             var coords = SEntMan.GetCoordinates(TargetCoords);
-            Assert.That(charges.GetCurrentCharges(camera1), Is.EqualTo(4));
+            var initialCharges = charges.GetCurrentCharges(camera1);
+            Assert.That(initialCharges, Is.Positive);
             Assert.That(CountPhotographs(), Is.EqualTo(0));
 
             InteractSys.InteractUsingRanged(SPlayer, camera1, target, coords, true);
@@ -170,12 +171,12 @@ public sealed class ScenePhotoTest : InteractionTest
             scenes.ExpireCaptures(TimeSpan.MaxValue);
             Assert.That(CountPhotographs(), Is.EqualTo(1), "A missing frame still issues one paid print.");
             Assert.That(useDelay.IsDelayed(camera1), Is.True);
-            Assert.That(charges.GetCurrentCharges(camera1), Is.EqualTo(3));
+            Assert.That(charges.GetCurrentCharges(camera1), Is.EqualTo(initialCharges - 1));
 
             InteractSys.UseInHandInteraction(SPlayer, camera1);
             InteractSys.InteractUsingRanged(SPlayer, camera1, target, coords, true);
             Assert.That(CountPhotographs(), Is.EqualTo(1));
-            Assert.That(charges.GetCurrentCharges(camera1), Is.EqualTo(3));
+            Assert.That(charges.GetCurrentCharges(camera1), Is.EqualTo(initialCharges - 1));
 
             foreach (var held in HandSys.EnumerateHeld(SPlayer).ToArray())
                 HandSys.TryDrop(SPlayer, held, checkActionBlocker: false);
@@ -187,18 +188,19 @@ public sealed class ScenePhotoTest : InteractionTest
             var charges = SEntMan.System<SharedChargesSystem>();
             var useDelay = SEntMan.System<UseDelaySystem>();
             var coords = SEntMan.GetCoordinates(TargetCoords);
-            Assert.That(charges.GetCurrentCharges(camera2), Is.EqualTo(4));
+            var initialCharges = charges.GetCurrentCharges(camera2);
+            Assert.That(initialCharges, Is.Positive);
 
             Assert.That(InteractSys.UseInHandInteraction(SPlayer, camera2), Is.True);
             SEntMan.System<ScenePhotoSystem>().ExpireCaptures(TimeSpan.MaxValue);
             Assert.That(CountPhotographs(), Is.EqualTo(2));
             Assert.That(useDelay.IsDelayed(camera2), Is.True);
-            Assert.That(charges.GetCurrentCharges(camera2), Is.EqualTo(3));
+            Assert.That(charges.GetCurrentCharges(camera2), Is.EqualTo(initialCharges - 1));
 
             InteractSys.InteractUsingRanged(SPlayer, camera2, target, coords, true);
             InteractSys.UseInHandInteraction(SPlayer, camera2);
             Assert.That(CountPhotographs(), Is.EqualTo(2));
-            Assert.That(charges.GetCurrentCharges(camera2), Is.EqualTo(3));
+            Assert.That(charges.GetCurrentCharges(camera2), Is.EqualTo(initialCharges - 1));
         });
     }
 

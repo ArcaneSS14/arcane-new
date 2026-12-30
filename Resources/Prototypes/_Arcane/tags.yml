@@ -304,3 +304,6 @@
 
 - type: Tag
   id: DrinkingGlass
+
+- type: Tag
+  id: WideTriggerGuard

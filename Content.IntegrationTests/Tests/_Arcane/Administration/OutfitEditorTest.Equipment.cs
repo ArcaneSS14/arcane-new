@@ -3,8 +3,13 @@ using Content.Arcane.Client.Administration.Outfits;
 using Content.Server.Access.Systems;
 using Content.Shared._Arcane.Administration.Outfits;
 using Content.Shared.Administration;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Clothing.Components;
+using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Content.Shared.Interaction.Components;
+using Content.Shared.Roles;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Containers;
@@ -27,6 +32,16 @@ public sealed partial class OutfitEditorTest
           - type: SlotBlock
             slots: SOCKS
             selfAccessibleSlots: NONE
+        - type: startingGear
+          id: OutfitEditorTestMonkeyGear
+          equipment:
+            head: ClothingHeadHatBeret
+            shoes: ClothingShoesColorBlack
+            back: ClothingBackpack
+            id: PassengerPDA
+          inhand: [LuxuryPen, LuxuryPen, LuxuryPen, LuxuryPen]
+          storage:
+            back: [PenHop]
         """;
 
     [Test]
@@ -61,7 +76,7 @@ public sealed partial class OutfitEditorTest
             try
             {
                 editor.HandleMessage(new OutfitEditorMessage.Preset("CaptainGear", false,
-                    [new("id", selectedPda, false), new(hand, "Pen", true)]));
+                    [new("id", selectedPda, false), new(hand, "Pen", true)], dropReplacedEquipment: true));
             }
             finally
             {
@@ -110,7 +125,7 @@ public sealed partial class OutfitEditorTest
             Assert.That(SEntMan.System<InventorySystem>().TryGetSlotEntity(target, "back", out var keptPack), Is.True);
             Assert.That(keptPack, Is.EqualTo(pack));
 
-            editor.HandleMessage(new OutfitEditorMessage.Preset("SpaceNinjaGear", false, []));
+            editor.HandleMessage(new OutfitEditorMessage.Preset("SpaceNinjaGear", false, [], dropReplacedEquipment: true));
             Assert.That(editor.IsShutDown, Is.True);
             AssertDroppedNextTo(pack, target);
             var issued = hands.EnumerateHands(target)
@@ -163,7 +178,7 @@ public sealed partial class OutfitEditorTest
             var snapshot = (SetOutfitEuiState) editor.GetNewState();
             Assert.That(snapshot.Equipment.Single(entry => entry.Prototype == "Pen").Slot,
                 Is.EqualTo(OutfitItemRules.EquipmentHandKey("back", extraHand)));
-            editor.HandleMessage(new OutfitEditorMessage.Custom(snapshot.Equipment));
+            editor.HandleMessage(new OutfitEditorMessage.Custom(snapshot.Equipment, dropReplacedEquipment: true));
 
             Assert.That(editor.IsShutDown, Is.True);
             Assert.That(providers.TryResolveEquipmentHand(target, "back", extraHand, out issuedHand), Is.True);
@@ -187,40 +202,196 @@ public sealed partial class OutfitEditorTest
     }
 
     [Test]
-    public async Task LiveSlotBlockLeavesTheExistingOutfitUntouched()
+    public async Task LiveBlockPreservesItsOldSlotAndAppliesIndependentChanges()
     {
         const string socksPrototype = "ClothingSocksBee";
         var net = await Spawn("MobHuman", PlayerCoords);
+        EntityUid oldUniform = default, stainEntity = default, coat = default, hood = default;
         await Server.WaitAssertion(() =>
         {
             var target = SEntMan.GetEntity(net);
             var inventory = SEntMan.System<InventorySystem>();
-            var oldUniform = EquipForOutfitTest(target, "jumpsuit", GrayUniform);
+            oldUniform = EquipForOutfitTest(target, "jumpsuit", GrayUniform);
+            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(oldUniform, "stain", out var stain), Is.True);
+            Assert.That(solutions.GetSolutionOwner(stain!.Value), Is.EqualTo(oldUniform));
+            Assert.That(solutions.TryAddReagent(stain.Value, "Blood", 1), Is.True);
+            stainEntity = stain.Value.Owner;
+            var oldSocks = EquipForOutfitTest(target, "socks", socksPrototype);
             var shoes = EquipForOutfitTest(target, "shoes", HardBlockingShoes);
-            var socks = SEntMan.SpawnAtPosition(socksPrototype, SEntMan.GetComponent<TransformComponent>(target).Coordinates);
+            var mask = EquipForOutfitTest(target, "mask", "ClothingMaskGas");
+            coat = EquipForOutfitTest(target, "outerClothing", "ClothingOuterCoatJensen");
+            var toggle = SEntMan.GetComponent<ToggleableClothingComponent>(coat);
+            hood = toggle.ClothingUid!.Value;
+            var toggles = SEntMan.System<ToggleableClothingSystem>();
+            toggles.ToggleClothing(target, coat, toggle);
+            Assert.That(inventory.TryGetSlotEntity(target, "head", out var deployed), Is.True);
+            Assert.That(deployed, Is.EqualTo(hood));
+            var editor = OpenEditor(net, promote: true);
+            var issuedSocks = new List<EntityUid>();
+            void Count(Entity<MetaDataComponent> entity)
+            {
+                if (entity.Comp.EntityPrototype?.ID == socksPrototype)
+                    issuedSocks.Add(entity.Owner);
+            }
+            SEntMan.EntityInitialized += Count;
             try
             {
-                Assert.That(inventory.CanEquip(target, socks, "socks", out _, assumeEmpty: true), Is.False,
-                    "The fixture's worn shoes must trigger live slot blocking.");
+                editor.HandleMessage(new OutfitEditorMessage.Custom(
+                    [new("socks", socksPrototype, false), new("jumpsuit", "NotARealOutfitItem", false)]));
+                Assert.That(issuedSocks, Is.Empty, "Invalid requests may not stage a floor item.");
+                Assert.That(inventory.TryGetSlotEntity(target, "jumpsuit", out var unchanged), Is.True);
+                Assert.That(unchanged, Is.EqualTo(oldUniform));
+                Assert.That(editor.IsShutDown, Is.False);
+
+                // An equipment hook locks the mask after preflight. Keep the deployed assembly through rollback.
+                var attempted = new List<EntityUid>();
+                void LockMask(Entity<MetaDataComponent> ent)
+                {
+                    if (ent.Comp.EntityPrototype?.ID is not (Hat or BlueUniform or "ClothingOuterCoatLab" or "ClothingMaskGas"))
+                        return;
+                    attempted.Add(ent.Owner);
+                    SEntMan.EnsureComponent<UnremoveableComponent>(mask);
+                }
+                SEntMan.EntityInitialized += LockMask;
+                try
+                {
+                    editor.HandleMessage(new OutfitEditorMessage.Custom([new("jumpsuit", BlueUniform, false),
+                        new("head", Hat, false), new("outerClothing", "ClothingOuterCoatLab", false), new("mask", "ClothingMaskGas", false)]));
+                }
+                finally
+                {
+                    SEntMan.EntityInitialized -= LockMask;
+                }
+                Assert.That(editor.IsShutDown, Is.False);
+                Assert.That(attempted.Count, Is.EqualTo(4));
+                Assert.That(attempted.All(entity => !SEntMan.EntityExists(entity)), Is.True);
+                Assert.That(inventory.TryGetSlotEntity(target, "jumpsuit", out var restored), Is.True);
+                Assert.That(restored, Is.EqualTo(oldUniform));
+                Assert.That(inventory.TryGetSlotEntity(target, "mask", out var protectedMask), Is.True);
+                Assert.That(protectedMask, Is.EqualTo(mask));
+                Assert.That(inventory.TryGetSlotEntity(target, "head", out var keptHood), Is.True);
+                Assert.That(keptHood, Is.EqualTo(hood));
+
+                editor.HandleMessage(new OutfitEditorMessage.Custom(
+                    [new("jumpsuit", BlueUniform, false), new("socks", socksPrototype, false), new("head", Hat, false),
+                     new("outerClothing", "ClothingOuterCoatLab", false)]));
+                Assert.That(editor.IsShutDown, Is.True);
+                Assert.That(inventory.TryGetSlotEntity(target, "jumpsuit", out var uniform), Is.True);
+                Assert.That(SEntMan.GetComponent<MetaDataComponent>(uniform!.Value).EntityPrototype!.ID, Is.EqualTo(BlueUniform));
+                Assert.That(inventory.TryGetSlotEntity(target, "socks", out var kept), Is.True);
+                Assert.That(kept, Is.EqualTo(oldSocks));
+                Assert.That(inventory.TryGetSlotEntity(target, "shoes", out var keptShoes), Is.True);
+                Assert.That(keptShoes, Is.EqualTo(shoes));
+                AssertDroppedNextTo(issuedSocks.Single(), target);
+                Assert.That(inventory.TryGetSlotEntity(target, "outerClothing", out var keptCoat), Is.True);
+                Assert.That(keptCoat, Is.EqualTo(coat));
+                Assert.That(inventory.TryGetSlotEntity(target, "head", out keptHood), Is.True);
+                Assert.That(keptHood, Is.EqualTo(hood));
+
+                // Once folded, the coat can be replaced; its genuine hood remains inside the old garment.
+                toggles.ToggleClothing(target, coat, toggle);
+                Assert.That(toggle.Container?.ContainedEntity, Is.EqualTo(hood));
+                var replace = OpenEditor(net, promote: true);
+                replace.HandleMessage(new OutfitEditorMessage.Custom([new("outerClothing", "ClothingOuterCoatLab", false)]));
+                Assert.That(replace.IsShutDown, Is.True);
+                Assert.That(inventory.TryGetSlotEntity(target, "outerClothing", out var labCoat), Is.True);
+                Assert.That(labCoat, Is.Not.EqualTo(coat));
             }
             finally
             {
-                SEntMan.DeleteEntity(socks);
+                SEntMan.EntityInitialized -= Count;
             }
-
-            var editor = OpenEditor(net, promote: true);
-            editor.HandleMessage(new OutfitEditorMessage.Custom(
-                [new("jumpsuit", BlueUniform, false), new("socks", socksPrototype, false)]));
-
-            Assert.That(editor.IsShutDown, Is.False);
-            Assert.That(inventory.TryGetSlotEntity(target, "jumpsuit", out var keptUniform), Is.True);
-            Assert.That(keptUniform, Is.EqualTo(oldUniform));
-            Assert.That(inventory.TryGetSlotEntity(target, "shoes", out var keptShoes), Is.True);
-            Assert.That(keptShoes, Is.EqualTo(shoes));
-            Assert.That(inventory.TryGetSlotEntity(target, "socks", out _), Is.False);
-            editor.Close();
         });
         await RunTicks(15);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(oldUniform), Is.False);
+            Assert.That(SEntMan.EntityExists(stainEntity), Is.False);
+            AssertDroppedNextTo(coat, SEntMan.GetEntity(net));
+            Assert.That(SEntMan.GetComponent<ToggleableClothingComponent>(coat).Container?.ContainedEntity, Is.EqualTo(hood));
+        });
+    }
+
+    [Test]
+    public async Task MonkeyReceivesEachFinalItemOnceAndKeepsPersonalContents()
+    {
+        var net = await Spawn("MobMonkey", PlayerCoords);
+        EntityUid previousBag = default, personal = default;
+        await Server.WaitAssertion(() =>
+        {
+            var target = SEntMan.GetEntity(net);
+            var inventory = SEntMan.System<InventorySystem>();
+            var hands = SEntMan.System<SharedHandsSystem>();
+            previousBag = EquipForOutfitTest(target, "back", "ClothingBackpack");
+            // Admin-forced current PDA: no jumpsuit exists to accept its proposed replacement.
+            var oldPda = EquipForOutfitTest(target, "id", "PassengerPDA");
+            var cards = SEntMan.System<IdCardSystem>();
+            Assert.That(cards.TryGetIdCard(oldPda, out var oldCard), Is.True);
+            var oldName = oldCard.Comp.FullName;
+            personal = SEntMan.SpawnAtPosition("Pen", SEntMan.GetComponent<TransformComponent>(target).Coordinates);
+            Assert.That(SEntMan.System<Content.Server.Storage.EntitySystems.StorageSystem>()
+                .Insert(previousBag, personal, out _, playSound: false, stackAutomatically: false), Is.True);
+            var editor = OpenEditor(net, promote: true);
+            var issued = new List<(string Id, EntityUid Entity)>();
+            ProtoId<StartingGearPrototype> monkeyGear = "OutfitEditorTestMonkeyGear";
+            var gear = Server.ProtoMan.Index(monkeyGear);
+            var shoesSlot = gear.Equipment.Keys.Single(slot => slot.Id == "shoes");
+            // Exercise a malformed loadout only here, not in every starting-gear prototype validation.
+            gear.Storage.Add(shoesSlot, ["Paper"]);
+            void Count(Entity<MetaDataComponent> ent) => issued.Add((ent.Comp.EntityPrototype?.ID, ent.Owner));
+            SEntMan.EntityInitialized += Count;
+            try
+            {
+                var card = editor.InspectPdaCard(target, "PassengerPDA", worn: false);
+                Assert.That(card, Is.Not.Null);
+                var preset = new OutfitEditorMessage.Preset(monkeyGear.Id, false,
+                    [new("back", "ClothingBackpackSatchel", false)], card! with { UseCharacterName = false, FullName = "Issued PDA" });
+                // A protected old item is a hard rejection, even if other valid items would have landed on the floor.
+                SEntMan.EnsureComponent<UnremoveableComponent>(previousBag);
+                editor.HandleMessage(preset);
+                Assert.That(editor.IsShutDown, Is.False);
+                Assert.That(issued, Is.Empty);
+                SEntMan.RemoveComponent<UnremoveableComponent>(previousBag);
+                editor.HandleMessage(preset);
+            }
+            finally
+            {
+                SEntMan.EntityInitialized -= Count;
+                gear.Storage.Remove(shoesSlot);
+            }
+            Assert.That(editor.IsShutDown, Is.True);
+            Assert.That(inventory.TryGetSlotEntity(target, "head", out var hat), Is.True);
+            Assert.That(issued.Single(x => x.Id == Hat).Entity, Is.EqualTo(hat));
+            Assert.That(inventory.TryGetSlotEntity(target, "shoes", out _), Is.False);
+            AssertDroppedNextTo(issued.Single(x => x.Id == Shoes).Entity, target);
+            AssertDroppedNextTo(issued.Single(x => x.Id == "Paper").Entity, target);
+            var floorPda = issued.Single(x => x.Id == "PassengerPDA").Entity;
+            AssertDroppedNextTo(floorPda, target);
+            Assert.That(cards.TryGetIdCard(floorPda, out var newCard), Is.True);
+            Assert.That(newCard.Comp.FullName, Is.EqualTo("Issued PDA"));
+            Assert.That(inventory.TryGetSlotEntity(target, "id", out var stillWorn), Is.True);
+            Assert.That(stillWorn, Is.EqualTo(oldPda));
+            Assert.That(oldCard.Comp.FullName, Is.EqualTo(oldName));
+            Assert.That(issued.Any(x => x.Id is "ClothingBackpack" or "PenHop"), Is.False,
+                "Neither an overridden bag nor its storage loadout may be spawned.");
+            Assert.That(inventory.TryGetSlotEntity(target, "back", out var bag), Is.True);
+            Assert.That(issued.Single(x => x.Id == "ClothingBackpackSatchel").Entity, Is.EqualTo(bag));
+            var pens = issued.Where(x => x.Id == "LuxuryPen").Select(x => x.Entity).ToHashSet();
+            Assert.That(pens.Count, Is.EqualTo(4));
+            var handIds = hands.EnumerateHands(target).ToArray();
+            var held = handIds.Select(h => hands.GetHeldItem(target, h)).OfType<EntityUid>().Where(pens.Contains).ToHashSet();
+            Assert.That(held.Count, Is.EqualTo(Math.Min(pens.Count, handIds.Length)));
+            foreach (var pen in pens.Except(held))
+                AssertDroppedNextTo(pen, target);
+            AssertDroppedNextTo(personal, target);
+        });
+        await RunTicks(15);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(previousBag), Is.False);
+            AssertDroppedNextTo(personal, SEntMan.GetEntity(net));
+        });
     }
 
     private void AssertDroppedNextTo(EntityUid item, EntityUid target)

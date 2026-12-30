@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Arcane.Common.Construction.Prototypes; // Arcane
+
 namespace Content.Trauma.Shared.Power;
 
 /// <summary>
@@ -14,8 +16,22 @@ public sealed partial class ApcBatteryChargerComponent : Component
     /// The target rate to draw power from the APC powernet at.
     /// Only draws while the battery isn't full.
     /// </summary>
-    [DataField(required: true)]
+    [DataField(required: true), AutoNetworkedField] // Arcane-Edit: DataField(required: true) > DataField(required: true), AutoNetworkedField
     public float DrawRate;
+
+    // Arcane-Start
+    /// <summary>
+    /// Draw rate before machine-part upgrades; retained across part refreshes and map saves.
+    /// </summary>
+    [DataField]
+    public float? BaseDrawRate;
+
+    /// <summary>
+    /// Machine part that upgrades the draw rate. Null disables machine-part upgrades.
+    /// </summary>
+    [DataField]
+    public ProtoId<MachinePartPrototype>? ChargePart;
+    // Arcane-End
 
     /// <summary>
     /// Constant power usage while not charging, added to <see cref="DrawRate"/> while charging.

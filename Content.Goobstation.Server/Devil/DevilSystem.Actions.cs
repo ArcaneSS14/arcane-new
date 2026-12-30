@@ -108,11 +108,12 @@ public sealed partial class DevilSystem
         if (!TryUseAbility(args))
             return;
 
+        var possessionDuration = devil.Comp.PossessionDuration; // Arcane
         if (devil.Comp.PowerLevel != DevilPowerLevel.None)
-            devil.Comp.PossessionDuration *= (int)devil.Comp.PowerLevel;
+            possessionDuration *= (int)devil.Comp.PowerLevel; // Arcane-Edit: devil.Comp.PossessionDuration > possessionDuration
 
         // Only mark as handled if possession succeeds to avoid wasting the cooldown.
-        if (!_possession.TryPossessTarget(args.Target, args.Performer, devil.Comp.PossessionDuration, true, polymorphPossessor: true))
+        if (!_possession.TryPossessTarget(args.Target, args.Performer, possessionDuration, true, polymorphPossessor: true)) // Arcane-Edit: devil.Comp.PossessionDuration > possessionDuration
             return;
 
         Spawn(devil.Comp.JauntAnimationProto, Transform(args.Target).Coordinates);

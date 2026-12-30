@@ -13,6 +13,7 @@ public sealed partial class NeurodockTest
     {
         var map = await Pair.CreateTestMap();
         EntityUid dock = default;
+        var explosionType = string.Empty;
         await Server.WaitAssertion(() =>
         {
             var probe = Server.System<NeurodockExplosionProbeSystem>();
@@ -20,8 +21,11 @@ public sealed partial class NeurodockTest
             var alien = SSpawnAtPosition("MobAbductor", map.GridCoords);
             var human = SSpawnAtPosition("MobHuman", map.GridCoords);
             dock = _docks.SetStartingDock(alien, Alien)!.Value;
-            Assert.That(SComp<OrganImplantExplodeComponent>(dock).Triggered, Is.False);
-            Install(alien, "SkillChipShootingT2");
+            var policy = SComp<OrganImplantExplodeComponent>(dock);
+            explosionType = policy.ExplosionPrototype.Id;
+            Assert.That(policy.Triggered, Is.False);
+            Chips(dock).Limit = 1;
+            Install(alien, _positiveChip);
             Assert.That(_body.RemoveOrgan(alien, dock), Is.True);
             Assert.That(_body.RemoveOrgan(human, Dock(human)), Is.True);
             Assert.That(_body.InsertOrgan(human, dock), Is.True);
@@ -34,7 +38,7 @@ public sealed partial class NeurodockTest
             Assert.That(SEntMan.Deleted(dock), Is.True);
             var explosions = Server.System<NeurodockExplosionProbeSystem>().Explosions;
             Assert.That(explosions, Has.Count.EqualTo(1));
-            Assert.That(explosions[0].ExplosionType, Is.EqualTo("Default"));
+            Assert.That(explosions[0].ExplosionType, Is.EqualTo(explosionType));
             Assert.That(explosions[0].Intensity, Is.Not.Empty);
         });
     }

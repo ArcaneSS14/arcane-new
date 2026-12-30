@@ -112,7 +112,13 @@ public sealed class SurgeryRevivalPortTest : InteractionTest
             Assert.That(SComp<MobStateComponent>(patient).CurrentState == MobState.Dead, Is.EqualTo(!surgery));
             var remaining = SComp<InternalChildOrganComponent>(brain).OrganIntegrity.Float();
             if (surgery)
-                Assert.That(remaining, Is.EqualTo(Math.Max(20, integrity - 15)).Within(0.01));
+            {
+                var steps = Server.System<SurgerySystem>();
+                var step = steps.GetSingleton("SurgeryStepShockBrain")!.Value;
+                var settings = SComp<SurgeryRevivalStepComponent>(step);
+                var damage = Math.Max(0f, Math.Min(settings.SuccessBrainDamage.Float(), integrity - settings.SuccessIntegrityFloor.Float()));
+                Assert.That(remaining, Is.EqualTo(integrity - damage).Within(0.01));
+            }
             else
                 Assert.That(remaining, Is.EqualTo(integrity).Within(0.01));
         });

@@ -11,6 +11,8 @@ spell-fail-item-destroyed = Ваш филактерий уничтожен!
 spell-fail-item-on-another-plane = Невозможно воскресить! Ваш филактерий находится в другом измерении.
 spell-fail-bind-soul-silicon = Нельзя связать душу в форме робота!
 spell-fail-mutate-silicon = Нельзя мутировать в форме робота!
+# Arcane
+spell-fail-mutate-genetic-hulk = Нельзя применить это заклинание, пока активен ген Халка!
 spell-fail-tesla-blast = Вы теряете контроль над молнией!
 spell-fail-lightning-bolt = Туда нельзя выпустить молнию.
 spell-fail-hands-occupied = Для заклинания нужна свободная рука.
@@ -27,6 +29,8 @@ spell-fail-mindswap-heretic = Нельзя менять сознание с ер
 spell-fail-mindswap-ghoul = Нельзя менять сознание с гулем!
 spell-fail-mindswap-ghost = Нельзя менять сознание с призраком!
 spell-fail-mindswap-temporary = Нельзя менять сознание с временными существами!
+# Arcane
+spell-fail-mindswap-already-possessed = Нельзя менять сознание с телом, которым уже овладели!
 spell-fail-mindswap-dead = Вы не особо хотите быть мёртвым!
 spell-requirements-failed-clothes = Для заклинания нужна мантия и шляпа мага.
 spell-requirements-failed-speech = Заклинание активируется голосом.

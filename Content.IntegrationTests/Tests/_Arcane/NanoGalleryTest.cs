@@ -5,6 +5,8 @@ using Content.Arcane.Shared.Paint;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.PDA;
+using Content.Trauma.Common.CCVar;
+using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 
@@ -13,7 +15,7 @@ namespace Content.IntegrationTests.Tests._Arcane;
 public sealed class NanoGalleryTest : InteractionTest
 {
     [Test]
-    public async Task PdaCapturesCanvasInBackgroundAndHonorsFiveSecondCooldown()
+    public async Task PdaCapturesCanvasInBackgroundAndHonorsConfiguredCooldown()
     {
         await SpawnTarget("PaintCanvasSmall");
         var pda = ToServer(await PlaceInHands("PassengerPDA"));
@@ -27,8 +29,14 @@ public sealed class NanoGalleryTest : InteractionTest
             Assert.That(loader.ActiveProgram, Is.Null, "Gallery must capture even when it is not the foreground app.");
         });
 
-        await Interact();
-        await Interact();
+        // Send both native interactions on the same server tick so the cooldown cannot expire between them.
+        await Server.WaitAssertion(() =>
+        {
+            var target = STarget!.Value;
+            var coords = SEntMan.GetCoordinates(TargetCoords);
+            InteractSys.InteractUsing(SPlayer, pda, target, coords);
+            InteractSys.InteractUsing(SPlayer, pda, target, coords);
+        });
 
         await Server.WaitAssertion(() =>
         {
@@ -38,15 +46,32 @@ public sealed class NanoGalleryTest : InteractionTest
             Assert.That(entries[0].Title, Is.Empty, "An untitled capture must not store the server's localized text.");
             Assert.That(entries[0].SavedOn, Is.Not.Null, "A fresh PDA should stamp the station date without opening the UI.");
             firstDate = entries[0].SavedOn!.Value;
-            Assert.That(firstDate.Year, Is.GreaterThan(DateTime.Today.Year));
+            var offset = Server.ResolveDependency<IConfigurationManager>().GetCVar(TraumaCVars.YearOffset);
+            var stationDate = DateTime.Today.AddYears(offset);
+            Assert.That(firstDate, Is.InRange(stationDate.AddDays(-1), stationDate));
             SEntMan.GetComponent<PdaComponent>(pda).CurrentDate = firstDate.AddDays(1);
         });
 
-        await RunTicks((int) Math.Ceiling(3 / Server.Timing.TickPeriod.TotalSeconds));
-        await Interact();
-        await AssertCount(pda, 1);
+        var beforeDeadlineTicks = 0;
+        await Server.WaitAssertion(() =>
+        {
+            var cart = SEntMan.System<CartridgeLoaderSystem>().TryGetProgram<NanoGalleryCartridgeComponent>(pda)!.Value.Comp;
+            beforeDeadlineTicks = (int) Math.Ceiling((cart.NextSave - Server.Timing.CurTime) / Server.Timing.TickPeriod) - 1;
+        });
+        if (beforeDeadlineTicks > 0)
+        {
+            await Server.WaitRunTicks(beforeDeadlineTicks);
+            await Server.WaitAssertion(() =>
+            {
+                var cart = SEntMan.System<CartridgeLoaderSystem>().TryGetProgram<NanoGalleryCartridgeComponent>(pda)!.Value.Comp;
+                Assert.That(Server.Timing.CurTime, Is.LessThan(cart.NextSave));
+                InteractSys.InteractUsing(SPlayer, pda, STarget!.Value, SEntMan.GetCoordinates(TargetCoords));
+                Assert.That(SEntMan.System<NanoGallerySystem>().GetEntries(pda), Has.Count.EqualTo(1));
+            });
+        }
 
-        await RunTicks((int) Math.Ceiling(2 / Server.Timing.TickPeriod.TotalSeconds));
+        await WaitForCaptureCooldown(pda);
+        await Pair.RunUntilSynced();
         await Interact();
         await Server.WaitAssertion(() =>
         {
@@ -81,19 +106,28 @@ public sealed class NanoGalleryTest : InteractionTest
         await Interact();
         await AssertCount(pda, 1);
 
-        var cooldownTicks = (int) Math.Ceiling(5 / Server.Timing.TickPeriod.TotalSeconds);
-        for (var n = 1; n <= NanoGallerySystem.MaxEntries; n++)
+        for (var n = 1; n < NanoGallerySystem.MaxEntries; n++)
         {
-            await RunTicks(cooldownTicks);
-            await Interact();
+            await WaitForCaptureCooldown(pda);
+            await Server.WaitAssertion(() =>
+            {
+                // Capacity is shared by captures and authorized images saved from chats.
+                // Supply a tiny valid image through the public save path.
+                var media = SEntMan.System<PdaMediaStoreSystem>();
+                var entry = media.Store(string.Empty, PdaMediaSourceKind.Photo, new PdaMediaImage(1, 1, null, new byte[3]));
+                Assert.That(entry, Is.Not.Null);
+                Assert.That(SEntMan.System<NanoGallerySystem>().SaveFromChat(pda, SPlayer, entry!.ImageId), Is.True);
+            });
         }
+        await WaitForCaptureCooldown(pda);
+        await Interact();
 
         Guid first = default;
         await Server.WaitAssertion(() =>
         {
             var gallery = SEntMan.System<NanoGallerySystem>();
             var entries = gallery.GetEntries(pda);
-            Assert.That(entries, Has.Count.EqualTo(20), "The twenty-first capture must be refused.");
+            Assert.That(entries, Has.Count.EqualTo(NanoGallerySystem.MaxEntries), "A capture beyond capacity must be refused.");
             first = entries[0].ImageId;
             var programs = SEntMan.System<CartridgeLoaderSystem>();
             var cartridge = programs.TryGetProgram<NanoGalleryCartridgeComponent>(pda)!.Value.Owner;
@@ -109,7 +143,19 @@ public sealed class NanoGalleryTest : InteractionTest
         });
 
         await SendBui(PdaUiKey.Key, new CartridgeUiMessage(new NanoGalleryEditMessage(first, null)), netPda);
-        await AssertCount(pda, 19);
+        await AssertCount(pda, NanoGallerySystem.MaxEntries - 1);
+    }
+
+    private async Task WaitForCaptureCooldown(EntityUid pda)
+    {
+        var ticks = 1;
+        await Server.WaitAssertion(() =>
+        {
+            var gallery = SEntMan.System<CartridgeLoaderSystem>().TryGetProgram<NanoGalleryCartridgeComponent>(pda)!.Value.Comp;
+            var remaining = gallery.NextSave - Server.Timing.CurTime;
+            ticks = Math.Max(1, (int) Math.Ceiling(remaining / Server.Timing.TickPeriod));
+        });
+        await RunTicks(ticks);
     }
 
     private async Task AssertCount(EntityUid pda, int count)

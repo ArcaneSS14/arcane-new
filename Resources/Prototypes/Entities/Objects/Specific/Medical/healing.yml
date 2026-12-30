@@ -75,7 +75,12 @@
     tags:
     - Ointment
   - type: Sprite
-    state: regenerative-mesh
+    # Arcane-Edit-Start
+    layers:
+    - state: regenerative-mesh-3
+      map:
+      - base
+    # Arcane-Edit-End
   - type: Item
     heldPrefix: regenerative-mesh
   - type: Healing
@@ -100,6 +105,13 @@
   - type: Stack
     stackType: RegenerativeMesh
     count: 15 #Was 10, Buffed due to limb damage changes (Goobstation)
+    # Arcane-Start
+    baseLayer: base
+    layerStates:
+    - regenerative-mesh
+    - regenerative-mesh-2
+    - regenerative-mesh-3
+    # Arcane-End
   - type: StackPrice
     price: 20
 

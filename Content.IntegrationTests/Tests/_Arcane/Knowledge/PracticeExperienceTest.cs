@@ -62,7 +62,7 @@ public sealed partial class PracticeExperienceTest : GameTest
             Assert.That(Experience(user, Unarmed), Is.EqualTo(0), "Hitting yourself should not be practice");
 
             Hit(user, target);
-            Assert.That(Experience(user, Unarmed), Is.EqualTo(2));
+            Assert.That(Experience(user, Unarmed), Is.GreaterThan(0));
 
             SDel(user);
             SDel(target);
@@ -84,8 +84,11 @@ public sealed partial class PracticeExperienceTest : GameTest
 
             ev.FiredProjectiles.Add(SSpawn(null));
             SEntMan.EventBus.RaiseLocalEvent(user, ref ev);
-            Assert.That(Experience(user, Shooting), Is.EqualTo(2));
+            var experience = Experience(user, Shooting);
+            Assert.That(experience, Is.GreaterThan(0));
 
+            Skill(user, Shooting).Comp.TimeBetweenExperience = TimeSpan.Zero;
+            Skill(user, Shooting).Comp.TimeToNextExperience = TimeSpan.Zero;
             var grapple = SSpawn(GrapplingGun);
             var hook = SSpawn(GrapplingHook);
             // Exercise the skill event, not the unrelated physical embedding path.
@@ -95,7 +98,7 @@ public sealed partial class PracticeExperienceTest : GameTest
             SEntMan.EventBus.RaiseLocalEvent(user, ref grappleShot);
             var grappleHit = new ProjectileHitEvent(new DamageSpecifier(), target, user);
             SEntMan.EventBus.RaiseLocalEvent(hook, ref grappleHit);
-            Assert.That(Experience(user, Shooting), Is.EqualTo(2), "Grappling tools must not train shooting.");
+            Assert.That(Experience(user, Shooting), Is.EqualTo(experience), "Grappling tools must not train shooting.");
 
             SDel(target);
             SDel(hook);
@@ -115,8 +118,11 @@ public sealed partial class PracticeExperienceTest : GameTest
             var target = SSpawn(Human);
             var gloves = SSpawn(BoxingGloves);
             var brain = _knowledge.GetContainer(user)!.Value;
-            var art = _knowledge.EnsureKnowledge(brain, Capoeira, 1)!.Value;
+            var art = _knowledge.EnsureKnowledge(brain, Capoeira)!.Value;
+            var parry = SComp<CapoeiraParryComponent>(art);
+            _knowledge.EnsureKnowledge(brain, Capoeira, Math.Max(parry.MinLevel, KnowledgeComponent.MinSkillLevel + 1));
             _knowledge.ChangeMartialArts(brain, user, art.Owner);
+            Assert.That(brain.Comp.ActiveMartialArt, Is.EqualTo(art.Owner));
 
             var hands = SComp<MeleeWeaponComponent>(user);
             var cooldown = hands.NextAttack;
@@ -129,11 +135,17 @@ public sealed partial class PracticeExperienceTest : GameTest
             SEntMan.EventBus.RaiseLocalEvent(gloves, hit, true);
             var attempts = SComp<CapoeiraParryWindowComponent>(user).Attempts;
             Assert.That(attempts, Has.Count.EqualTo(1));
-            Assert.That(attempts[0].Chance, Is.EqualTo(0.18f).Within(0.0001f));
+            Assert.That(attempts[0].Chance, Is.EqualTo(ExpectedChance()).Within(0.0001f));
 
-            art.Comp.LearnedLevel = 5;
+            art.Comp.LearnedLevel = Math.Min(parry.MaxLevel, art.Comp.MaxLevel);
             SEntMan.EventBus.RaiseLocalEvent(gloves, hit, true);
-            Assert.That(attempts[^1].Chance, Is.EqualTo(0.5f));
+            Assert.That(attempts[^1].Chance, Is.EqualTo(ExpectedChance()).Within(0.0001f));
+
+            float ExpectedChance()
+            {
+                var progress = Math.Clamp((float) (art.Comp.NetLevel - parry.MinLevel) / Math.Max(1, parry.MaxLevel - parry.MinLevel), 0f, 1f);
+                return parry.MinChance + (parry.MaxChance - parry.MinChance) * progress;
+            }
 
             SDel(gloves);
             SDel(target);

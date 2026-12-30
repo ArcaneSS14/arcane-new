@@ -25,5 +25,4 @@ public sealed partial class ThunderdomeOriginalBodyComponent : Component
 public sealed partial class ThunderdomeArenaItemComponent : Component
 {
     public MapId Map;
-    public TimeSpan? DeleteAfter;
 }

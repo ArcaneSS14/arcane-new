@@ -13,11 +13,27 @@ namespace Content.IntegrationTests.Tests._Arcane.Bitrunning;
 [TestOf(typeof(ByteforgeSystem))]
 public sealed class CompletionLootTest : GameTest
 {
-    private const string Domain = "BeachBar";
+    private const string Domain = "TestArcaneCompletionLootDomain";
     private static readonly EntProtoId QuantumServer = "QuantumServer";
     private static readonly EntProtoId Byteforge = "Byteforge";
     private static readonly EntProtoId Cargo = "BitrunningObjectiveCacheStructure";
-    private static readonly EntProtoId Loot = "BeachBall";
+    private const string Loot = "TestArcaneCompletionLoot";
+
+    [TestPrototypes]
+    private const string Prototypes = """
+- type: entity
+  parent: [BaseItem]
+  id: TestArcaneCompletionLoot
+
+- type: bitrunningVirtualDomain
+  id: TestArcaneCompletionLootDomain
+  name: bitrunning-domain-beach-bar-name
+  description: bitrunning-domain-beach-bar-desc
+  difficulty: Peaceful
+  mapPath: /Maps/_Arcane/Bitrun/beach-bar.yml
+  completionLoot:
+    TestArcaneCompletionLoot: 2
+""";
 
     [SidedDependency(Side.Server)] private readonly ByteforgeSystem _byteforge = null!;
     [SidedDependency(Side.Server)] private readonly QuantumServerSystem _server = null!;
@@ -41,10 +57,10 @@ public sealed class CompletionLootTest : GameTest
             Assert.That(CountLoot(), Is.Zero, "Delivered before the objective was done.");
 
             Assert.That(Deliver(server, true), Is.True);
-            Assert.That(CountLoot(), Is.EqualTo(1), "The delivery that finished the objective has no fixed loot.");
+            Assert.That(CountLoot(), Is.EqualTo(2), "The delivery that finished the objective has no fixed loot.");
 
             Assert.That(Deliver(server, true), Is.True);
-            Assert.That(CountLoot(), Is.EqualTo(1), "A second delivery repeated the fixed loot.");
+            Assert.That(CountLoot(), Is.EqualTo(2), "A second delivery repeated the fixed loot.");
         });
     }
 
@@ -77,6 +93,6 @@ public sealed class CompletionLootTest : GameTest
 
     private int CountLoot()
     {
-        return SEntMan.AllEntities<MetaDataComponent>().Count(ent => ent.Comp.EntityPrototype?.ID == Loot.Id);
+        return SEntMan.AllEntities<MetaDataComponent>().Count(ent => ent.Comp.EntityPrototype?.ID == Loot);
     }
 }

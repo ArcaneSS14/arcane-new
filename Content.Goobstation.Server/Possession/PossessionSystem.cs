@@ -37,13 +37,29 @@ public sealed partial class PossessionSystem : SharedPossessionSystem
         SubscribeLocalEvent<PolymorphedEntityComponent, BeforeMindPossessEvent>(OnPossessPolymorph);
     }
 
+    // Arcane-Start: Restore the possession deadline from the previous Arcane implementation.
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        var query = EntityQueryEnumerator<PossessedComponent>();
+        while (query.MoveNext(out var uid, out var comp))
+        {
+            if (_timing.CurTime >= comp.PossessionEndTime)
+                RemCompDeferred(uid, comp);
+        }
+    }
+    // Arcane-End
+
     private void OnEarlyEnd(EntityUid uid, PossessedComponent comp, ref EndPossessionEarlyEvent args)
     {
         if (args.Handled)
             return;
 
+        /* // Arcane-Edit-Start
         // if polymorphed, undo
         _polymorph.Revert(uid);
+        */ // Arcane-Edit-End
         RemCompDeferred(uid, comp);
 
         args.Handled = true;
@@ -51,8 +67,16 @@ public sealed partial class PossessionSystem : SharedPossessionSystem
 
     protected override void PossessionEnded(Entity<PossessedComponent> possessed)
     {
-        if (possessed.Comp.PolymorphEntity)
-            _polymorph.Revert(possessed.Owner);
+        // Arcane-Edit-Start: Revert the possessor's shadow, not the possessed victim.
+        var possessorBody = possessed.Comp.PossessorOriginalEntity;
+        var possessorMind = possessed.Comp.PossessorMindId;
+        var victimBody = possessed.Comp.OriginalEntity;
+        var canRestoreBody = !TerminatingOrDeleted(possessorBody) && _mind.GetMind(possessorBody) == null;
+        if (canRestoreBody && possessed.Comp.PossessorPolymorph is { } shadow && !TerminatingOrDeleted(shadow) &&
+            _polymorph.GetPolymorphParent(shadow) == possessorBody &&
+            (_mind.GetMind(shadow) is not { } shadowMind || shadowMind == possessorMind))
+            _polymorph.Revert(shadow);
+        // Arcane-Edit-End
 
         // Remove associated components.
         _pacification.ReleasePossessionPacification(possessed.Comp.OriginalEntity); // Arcane-Edit: Remove Pacified when !WasPacified > release only the possession effect
@@ -60,25 +84,36 @@ public sealed partial class PossessionSystem : SharedPossessionSystem
         var ev = new UnholyStatusChangedEvent(possessed, possessed, false);
         RaiseLocalEvent(possessed, ref ev);
 
-        // Transfer followers from possessed entity to possessor's original entity
-        // TODO: polymorph revert should handle that...
-        if (!TerminatingOrDeleted(possessed.Comp.PossessorOriginalEntity))
+        // Arcane-Edit-Start: Only return minds still held by this possession, never evict a third occupant.
+        var restoredPossessor = false;
+        if (!TerminatingOrDeleted(possessorMind) && TryComp<MindComponent>(possessorMind, out var devilMind) &&
+            devilMind.OwnedEntity == victimBody)
         {
-            UpdateFollowersToNewEntity(possessed.Owner, possessed.Comp.PossessorOriginalEntity);
+            var destination = !TerminatingOrDeleted(possessorBody) && _mind.GetMind(possessorBody) == null
+                ? possessorBody : (EntityUid?) null;
+            if (destination != null)
+                UpdateFollowersToNewEntity(possessed.Owner, destination.Value);
+            _mind.TransferTo(possessorMind, destination, mind: devilMind);
+            restoredPossessor = destination != null && devilMind.OwnedEntity == destination;
         }
 
-        // Return the possessors mind to their body, and the target to theirs.
-        if (!TerminatingOrDeleted(possessed.Comp.PossessorMindId))
-            _mind.TransferTo(possessed.Comp.PossessorMindId, possessed.Comp.PossessorOriginalEntity);
-        if (!TerminatingOrDeleted(possessed.Comp.OriginalMindId))
-            _mind.TransferTo(possessed.Comp.OriginalMindId, possessed.Comp.OriginalEntity);
+        // External mind transfers can bypass the spell's possession check. Do not leave a displaced victim in the dummy.
+        if (!TerminatingOrDeleted(possessed.Comp.OriginalMindId) &&
+            TryComp<MindComponent>(possessed.Comp.OriginalMindId, out var originalMind) &&
+            originalMind.OwnedEntity is { } parked && possessed.Comp.PossessedContainer.Contains(parked))
+        {
+            var destination = !TerminatingOrDeleted(victimBody) && _mind.GetMind(victimBody) == null
+                ? victimBody : (EntityUid?) null;
+            _mind.TransferTo(possessed.Comp.OriginalMindId, destination, mind: originalMind);
+        }
+        // Arcane-Edit-End
 
         MapCoordinates? coordinates = null;
         if (!TerminatingOrDeleted(possessed.Comp.OriginalEntity))
             coordinates = _transform.ToMapCoordinates(possessed.Comp.OriginalEntity.ToCoordinates());
 
         // Teleport to the entity, kinda like you're popping out of their head!
-        if (!TerminatingOrDeleted(possessed.Comp.PossessorOriginalEntity) && coordinates is not null)
+        if (restoredPossessor && !TerminatingOrDeleted(possessed.Comp.PossessorOriginalEntity) && coordinates is not null) // Arcane-Edit: Do not teleport an unrelated occupant of the original body.
             _transform.SetMapCoordinates(possessed.Comp.PossessorOriginalEntity, coordinates.Value);
 
         _container.CleanContainer(possessed.Comp.PossessedContainer);
@@ -144,6 +179,7 @@ public sealed partial class PossessionSystem : SharedPossessionSystem
 
             if (polymorphedEntity != null && !TerminatingOrDeleted(polymorphedEntity.Value))
             {
+                possessedComp.PossessorPolymorph = polymorphedEntity.Value; // Arcane
                 UpdateFollowersToNewEntity(possessor, polymorphedEntity.Value);
                 currentFollowedEntity = polymorphedEntity.Value;
             }

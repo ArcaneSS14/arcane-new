@@ -13,18 +13,18 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class HandFingerprintTest : InteractionTest
 {
-    [TestCase("ClothingHandsGlovesLatex", 1)]
-    [TestCase("ClothingHandsGlovesLeather", 2)]
-    [TestCase("ClothingHandsGlovesForensic", 0)]
-    [TestCase("ClothingHandsGlovesColorBlack", 0)]
-    public async Task ServerContactRecordsOnlyAllowedCharacters(string glove, int visible)
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    public async Task ServerContactRecordsOnlyAllowedCharacters(int visible)
     {
         await Server.WaitAssertion(() =>
         {
             var coords = SEntMan.GetCoordinates(PlayerCoords);
             var wearer = SEntMan.SpawnAtPosition("MobHuman", coords);
             var surface = SEntMan.SpawnAtPosition("Wrench", coords);
-            var gloves = SEntMan.SpawnAtPosition(glove, coords);
+            var gloves = SEntMan.SpawnAtPosition("ClothingHandsGlovesLatex", coords);
+            SEntMan.EnsureComponent<FingerprintMaskComponent>(gloves).VisibleFingerprintCharacters = visible;
             Assert.That(SEntMan.System<InventorySystem>().TryEquip(wearer, gloves, "gloves", force: true), Is.True);
             var hands = SEntMan.System<SharedHandsSystem>();
             hands.TrySetActiveHand(wearer, "left");

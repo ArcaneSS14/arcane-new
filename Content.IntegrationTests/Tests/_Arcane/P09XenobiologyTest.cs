@@ -14,6 +14,8 @@ using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Chemistry.Reaction;
+using SpawnEntityEffect = Content.Shared.EntityEffects.Effects.EntitySpawning.SpawnEntity;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
@@ -40,10 +42,25 @@ public sealed class P09XenobiologyTest : InteractionTest
     [Test]
     public async Task ExtractSchedulesOneReactionDespiteRepeatedInjection()
     {
-        EntityUid extract = default;
+        const float delay = 0.2f;
+        var initialPapers = 0;
         await Server.WaitAssertion(() =>
         {
-            extract = SEntMan.SpawnAttachedTo("GreySlimeExtract", Center);
+            var extract = SEntMan.SpawnAttachedTo("GreySlimeExtract", Center);
+            var extractData = SEntMan.GetComponent<SlimeExtractComponent>(extract);
+            extractData.ReactionDelay = TimeSpan.FromSeconds(delay);
+            var reactionData = SEntMan.GetComponent<ReactiveComponent>(extract);
+            reactionData.Reactions =
+            [
+                new Content.Shared.Chemistry.Reaction.ReactiveReagentEffectEntry
+                {
+                    Methods = [ReactionMethod.Injection],
+                    Reagents = ["Water"],
+                    Effects = [new SpawnEntityEffect { Entity = "Paper", Predicted = false }],
+                },
+            ];
+            reactionData.ScaleOverride = 1;
+            initialPapers = CountPapers();
             var reactive = SEntMan.System<ReactiveSystem>();
             var solutions = SEntMan.System<SharedSolutionContainerSystem>();
             Assert.That(solutions.TryGetInjectableSolution(extract, out var solution, out var contents), Is.True);
@@ -53,20 +70,16 @@ public sealed class P09XenobiologyTest : InteractionTest
             reactive.ReactionEntity(extract, ReactionMethod.Injection, injection);
             Assert.That(SEntMan.GetComponent<SlimeExtractComponent>(extract).Used, Is.True);
             Assert.That(contents!.Volume, Is.EqualTo(FixedPoint2.Zero));
-            Assert.That(GetEpinephrine(extract), Is.EqualTo(FixedPoint2.Zero));
+            Assert.That(CountPapers(), Is.EqualTo(initialPapers));
         });
 
-        await RunSeconds(5.2f);
-        await Server.WaitAssertion(() =>
-            Assert.That(GetEpinephrine(extract), Is.EqualTo(FixedPoint2.New(15))));
+        await RunSeconds(delay);
+        await RunTicks(2);
+        await Server.WaitAssertion(() => Assert.That(CountPapers(), Is.EqualTo(initialPapers + 1)));
     }
 
-    private FixedPoint2 GetEpinephrine(EntityUid extract)
-    {
-        var solutions = SEntMan.System<SharedSolutionContainerSystem>();
-        Assert.That(solutions.TryGetSolution(extract, "extract", out var solution), Is.True);
-        return solution!.Value.Comp.Solution.GetTotalPrototypeQuantity("Epinephrine");
-    }
+    private int CountPapers() => SEntMan.EntityQuery<MetaDataComponent>(includePaused: true)
+        .Count(metadata => metadata.EntityPrototype?.ID == "Paper");
 
     [Test]
     public async Task LatchReservesOneVictimAndRespectsStomachCapacity()

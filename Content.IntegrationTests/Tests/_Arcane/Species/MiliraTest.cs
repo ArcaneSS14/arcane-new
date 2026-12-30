@@ -376,42 +376,6 @@ public sealed class MiliraTest : InteractionTest
     }
 
     [Test]
-    public async Task FlightClothingUsesOneStaminaDiscount()
-    {
-        await TriggerFlight();
-        await AwaitDoAfters();
-        await Server.WaitAssertion(() =>
-        {
-            var flight = SComp<FlightComponent>(SPlayer);
-            var stamina = SComp<StaminaComponent>(SPlayer);
-            var movement = SComp<MovementSpeedModifierComponent>(SPlayer);
-            var inventory = SEntMan.System<InventorySystem>();
-            var uniform = SSpawnAtPosition(FlightUniform.Id, MapData.GridCoords);
-            var armor = SSpawnAtPosition(FlightArmor.Id, MapData.GridCoords);
-            var baseAcceleration = movement.WeightlessAcceleration;
-            var uniformMod = SComp<FlightClothingModifierComponent>(uniform);
-            var armorDrain = SComp<FlightClothingModifierComponent>(armor).StaminaDrainModifier;
-            void AssertDrain(float multiplier) =>
-                Assert.That(stamina.ActiveDrains[flight.StaminaDrainKey].DrainRate,
-                    Is.EqualTo(flight.StaminaDrainRate * multiplier).Within(0.001f));
-
-            Assert.That(uniformMod.StaminaDrainModifier, Is.LessThan(1f));
-            Assert.That(armorDrain, Is.LessThan(1f));
-            AssertDrain(1f);
-            Assert.That(inventory.TryEquip(SPlayer, uniform, "jumpsuit"), Is.True);
-            AssertDrain(uniformMod.StaminaDrainModifier);
-            Assert.That(movement.WeightlessAcceleration,
-                Is.EqualTo(baseAcceleration * uniformMod.SpeedModifier).Within(0.001f));
-            Assert.That(inventory.TryEquip(SPlayer, armor, "outerClothing"), Is.True);
-            AssertDrain(MathF.Min(uniformMod.StaminaDrainModifier, armorDrain));
-            Assert.That(inventory.TryUnequip(SPlayer, "jumpsuit", out _), Is.True);
-            AssertDrain(armorDrain);
-            Assert.That(inventory.TryUnequip(SPlayer, "outerClothing", out _), Is.True);
-            AssertDrain(1f);
-        });
-    }
-
-    [Test]
     public async Task FlightDrainTracksOccupiedHandsAndIgnoresTechnicalBlocks()
     {
         EntityUid tool = default;

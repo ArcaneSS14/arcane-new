@@ -12,9 +12,6 @@ public abstract partial class SharedIdCardSystem
         if (card.Comp.JobTitle == jobTitle && card.Comp.CustomJobTitle == customTitle)
             return;
 
-        card.Comp.JobTitle = jobTitle;
-        card.Comp.LocalizedJobTitle = customTitle;
-        Dirty(card);
-        UpdateEntityName(card, card.Comp);
+        SetJobTitleSource(card, jobTitle, customTitle);
     }
 }

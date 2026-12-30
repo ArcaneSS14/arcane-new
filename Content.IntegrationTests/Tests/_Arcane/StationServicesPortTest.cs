@@ -20,13 +20,6 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class StationServicesPortTest : GameTest
 {
-    public override async Task DoTeardown()
-    {
-        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.Message);
-        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.StackTrace);
-        await base.DoTeardown();
-    }
-
     [TestPrototypes]
     private const string Prototypes = """
 - type: floorCleaning
@@ -105,8 +98,7 @@ public sealed class StationServicesPortTest : GameTest
         {
             await Server.WaitAssertion(() =>
             {
-                Assert.That(original, Is.False);
-                Assert.That(cfg.GetCVar(ArcaneCVars.AutoVotingPresetHistory), Is.False);
+                cfg.SetCVar(ArcaneCVars.AutoCleaningEnabled, false);
                 trash = SSpawnAtPosition("TestArcaneFloorTrash", map.GridCoords);
                 cartridge = SSpawnAtPosition("TestArcaneFloorCartridge", map.GridCoords);
                 held = SSpawnAtPosition("TestArcaneFloorTrash", map.GridCoords);

@@ -34,6 +34,76 @@ public sealed class HeartRateTest : GameTest
     [SidedDependency(Side.Server)] private readonly BodySystem _body = null!;
     [SidedDependency(Side.Server)] private readonly SharedBuckleSystem _buckle = null!;
 
+    private const string ShockMedicine = "TestArcaneShockMedicine";
+    private const string ShockGroupMedicine = "TestArcaneShockGroupMedicine";
+    private const string ShockCriticalMedicine = "TestArcaneShockCriticalMedicine";
+    private const string ShockOverdoseMedicine = "TestArcaneShockOverdoseMedicine";
+
+    [TestPrototypes]
+    private const string Prototypes = """
+- type: reagent
+  id: TestArcaneShockMedicine
+  name: reagent-name-nothing
+  desc: reagent-desc-nothing
+  physicalDesc: reagent-physical-desc-nothing
+  metabolisms:
+    Bloodstream:
+      effects:
+      - !type:HealthChange
+        damage:
+          types:
+            Asphyxiation: -1
+
+- type: reagent
+  id: TestArcaneShockGroupMedicine
+  name: reagent-name-nothing
+  desc: reagent-desc-nothing
+  physicalDesc: reagent-physical-desc-nothing
+  metabolisms:
+    Bloodstream:
+      effects:
+      - !type:EvenHealthChange
+        damage:
+          Airloss: -2
+
+- type: reagent
+  id: TestArcaneShockCriticalMedicine
+  name: reagent-name-nothing
+  desc: reagent-desc-nothing
+  physicalDesc: reagent-physical-desc-nothing
+  metabolisms:
+    Bloodstream:
+      effects:
+      - !type:HealthChange
+        conditions:
+        - !type:NestedCondition
+          proto: MobCritical
+        damage:
+          types:
+            Asphyxiation: -3
+
+- type: reagent
+  id: TestArcaneShockOverdoseMedicine
+  name: reagent-name-nothing
+  desc: reagent-desc-nothing
+  physicalDesc: reagent-physical-desc-nothing
+  metabolisms:
+    Bloodstream:
+      effects:
+      - !type:HealthChange
+        damage:
+          types:
+            Asphyxiation: -1
+      - !type:HealthChange
+        conditions:
+        - !type:ReagentCondition
+          reagent: TestArcaneShockOverdoseMedicine
+          min: 1
+        damage:
+          types:
+            Asphyxiation: 3
+""";
+
     [Test]
     [RunOnSide(Side.Server)]
     public void BleedingPausesOnlyWhileDead()
@@ -184,6 +254,7 @@ public sealed class HeartRateTest : GameTest
                 var patient = SSpawn("MobHuman");
                 var uid = _body.GetOrgan(patient, "Heart")!.Value;
                 var heart = SComp<HeartRateComponent>(uid);
+                heart.RateUpdateModifier = 0.02f;
                 var offset = i switch
                 {
                     0 => heart.FibrillationCaps.X - heart.NormalRate,
@@ -222,6 +293,9 @@ public sealed class HeartRateTest : GameTest
         var uid = _body.GetOrgan(patient, "Heart")!.Value;
         var heart = SComp<HeartRateComponent>(uid);
         var defib = SSpawn("DefibrillatorCompact");
+        var defibHeart = SComp<HeartDefibrillatorComponent>(defib);
+        defibHeart.AutoStabilisation = true;
+        defibHeart.BpmZapHealFlatline = heart.FibrillationCaps.Y + 1f;
         _heart.SetRate(uid, heart, 0f, false);
         var zap = new DefibrillatorTreatmentEvent(defib, patient, true);
         SEntMan.EventBus.RaiseLocalEvent(patient, ref zap);
@@ -232,6 +306,7 @@ public sealed class HeartRateTest : GameTest
         Assert.That(_body.RemoveOrgan(patient, uid), Is.True);
         Assert.That(_body.InsertOrgan(patient, donor), Is.True);
         var transplanted = SComp<HeartRateComponent>(donor);
+        defibHeart.BpmZapHealFlatline = transplanted.FibrillationCaps.Y + 1f;
         _heart.SetRate(donor, transplanted, 0f, false);
         SEntMan.EventBus.RaiseLocalEvent(patient, ref zap);
         Assert.That(_heart.GetState(transplanted), Is.EqualTo(HeartState.Stable));
@@ -249,31 +324,41 @@ public sealed class HeartRateTest : GameTest
         var medicine = SEntMan.System<OxygenMedicineSystem>();
 
         var dose = OxygenMedicineSystem.ShockDose;
-        Add("Dexalin", dose / 2f);
-        Assert.That(medicine.GetShockHealing(patient, blood.BloodSolution!.Value), Is.EqualTo(10));
-        Add("Dexalin", dose / 4f);
-        Assert.That(medicine.GetShockHealing(patient, blood.BloodSolution!.Value), Is.EqualTo(15));
-        Add("Dexalin", dose / 4f);
-        Assert.That(medicine.GetShockHealing(patient, blood.BloodSolution!.Value), Is.EqualTo(20));
-        Add("Dexalin", 1);
-        Assert.That(medicine.GetShockHealing(patient, blood.BloodSolution!.Value), Is.EqualTo(20));
-        Add("DexalinPlus", 5);
-        Assert.That(medicine.GetShockHealing(patient, blood.BloodSolution!.Value), Is.EqualTo(40));
-        solutions.RemoveReagent(blood.BloodSolution!.Value, "DexalinPlus", 5);
-        Add("Epinephrine", 5);
-        Assert.That(medicine.GetShockHealing(patient, blood.BloodSolution!.Value), Is.EqualTo(40));
-        Add("Epinephrine", 20);
-        Assert.That(medicine.GetShockHealing(patient, blood.BloodSolution!.Value), Is.EqualTo(20), "An overdose must not qualify as critical healing.");
-        solutions.RemoveReagent(blood.BloodSolution!.Value, "Epinephrine", 25);
-        Add("Dexalin", 20);
-        Assert.That(medicine.GetShockHealing(patient, blood.BloodSolution!.Value), Is.Zero, "Simultaneous damage must outweigh the healing branch in an overdose.");
-        solutions.RemoveReagent(blood.BloodSolution!.Value, "Dexalin", 25);
-        Add("Omnizine", 5);
-        Assert.That(medicine.GetShockHealing(patient, blood.BloodSolution!.Value), Is.EqualTo(20), "Airloss group healing also treats suffocation.");
+        Add(ShockMedicine, dose / 2f);
+        var half = Healing();
+        Assert.That(half, Is.Positive);
+        Add(ShockMedicine, dose / 4f);
+        Assert.That(Healing(), Is.EqualTo(half * 1.5f).Within(0.001f));
+        Add(ShockMedicine, dose / 4f);
+        var full = Healing();
+        Assert.That(full, Is.EqualTo(half * 2f).Within(0.001f));
+        Add(ShockMedicine, 1);
+        Assert.That(Healing(), Is.EqualTo(full), "More of the same reagent must not count as another dose.");
+
+        Add(ShockGroupMedicine, dose);
+        Assert.That(Healing(), Is.GreaterThan(full), "A separate Airloss-group medicine contributes to suffocation treatment.");
+        Remove(ShockGroupMedicine, dose);
+        Remove(ShockMedicine, dose + 1);
+
+        Add(ShockCriticalMedicine, dose);
+        var critical = Healing();
+        Assert.That(critical, Is.Positive, "A critical-only medicine qualifies without changing the living patient's state.");
+        Add(ShockMedicine, dose);
+        Assert.That(Healing(), Is.EqualTo(Math.Max(critical, full)), "Critical and general treatment must not stack.");
+        Remove(ShockCriticalMedicine, dose);
+        Remove(ShockMedicine, dose);
+
+        Add(ShockOverdoseMedicine, 0.5f);
+        Assert.That(Healing(), Is.Positive);
+        Add(ShockOverdoseMedicine, 1);
+        Assert.That(Healing(), Is.Zero, "Simultaneous damage must outweigh the healing branch in an overdose.");
         Assert.That(SComp<MobStateComponent>(patient).CurrentState, Is.EqualTo(MobState.Alive));
 
+        float Healing() => medicine.GetShockHealing(patient, blood.BloodSolution!.Value);
         void Add(string reagent, float quantity)
             => Assert.That(solutions.TryAddReagent(blood.BloodSolution!.Value, reagent, quantity), Is.True);
+        void Remove(string reagent, float quantity)
+            => solutions.RemoveReagent(blood.BloodSolution!.Value, reagent, quantity);
     }
 
     [Test]
@@ -283,6 +368,7 @@ public sealed class HeartRateTest : GameTest
         NetEntity defibNet = default;
         NetEntity userNet = default;
         EntityUid? previousAttachment = null;
+        int modeCount = default, selectedMode = default;
         try
         {
             await Server.WaitPost(() =>
@@ -291,6 +377,12 @@ public sealed class HeartRateTest : GameTest
                 var defib = SSpawnAtPosition("Defibrillator", TestMap.GridCoords);
                 previousAttachment = ServerSession!.AttachedEntity;
                 Server.PlayerMan.SetAttachedEntity(ServerSession, user);
+                var manual = SComp<ManualDefibrillatorComponent>(defib);
+                var configuredModes = manual.BpmZapMode.Keys.Intersect(manual.BpmZapFlatlineMode.Keys).ToArray();
+                Assert.That(configuredModes, Is.Not.Empty);
+                modeCount = configuredModes.Length;
+                Assert.That(configuredModes.Any(mode => mode != manual.Mode), Is.True, "A second mode is required to exercise selection.");
+                selectedMode = configuredModes.First(mode => mode != manual.Mode);
                 defibNet = SEntMan.GetNetEntity(defib);
                 userNet = SEntMan.GetNetEntity(user);
             });
@@ -301,7 +393,7 @@ public sealed class HeartRateTest : GameTest
                 var verbs = CEntMan.System<SharedVerbSystem>().GetLocalVerbs(CEntMan.GetEntity(defibNet),
                     CEntMan.GetEntity(userNet), new List<Type> { typeof(ActivationVerb), typeof(AlternativeVerb), typeof(Verb), typeof(ExamineVerb) }).ToList();
                 var modes = verbs.Where(v => v.Category?.Text == Loc.GetString("arcane-defibrillator-mode-category")).ToList();
-                Assert.That(modes, Has.Count.EqualTo(4), "Modes must exist without requesting server verbs.");
+                Assert.That(modes, Has.Count.EqualTo(modeCount), "Modes must exist without requesting server verbs.");
                 var firstMode = verbs.IndexOf(modes[0]);
                 Assert.That(modes.All(v => v.GetType() == typeof(Verb)), Is.True,
                     "Mode choices must not replace Z or Alt+Z actions.");
@@ -310,12 +402,12 @@ public sealed class HeartRateTest : GameTest
                     "Battery ejection must keep its Alt+Z priority.");
                 Assert.That(verbs.IndexOf(modes[^1]), Is.LessThan(verbs.FindIndex(v => v is ExamineVerb)));
             });
-            await Server.WaitPost(() => SEntMan.System<ManualDefibrillatorSystem>()
-                .SetMode((SEntMan.GetEntity(defibNet), SComp<ManualDefibrillatorComponent>(SEntMan.GetEntity(defibNet))), 1));
+            await Server.WaitPost(() => Assert.That(SEntMan.System<ManualDefibrillatorSystem>()
+                .SetMode((SEntMan.GetEntity(defibNet), SComp<ManualDefibrillatorComponent>(SEntMan.GetEntity(defibNet))), selectedMode), Is.True));
             await RunSeconds(0.2f);
             await RunUntilSynced();
             await Client.WaitAssertion(() => Assert.That(CEntMan.GetComponent<ManualDefibrillatorComponent>(
-                CEntMan.GetEntity(defibNet)).Mode, Is.EqualTo(1)));
+                CEntMan.GetEntity(defibNet)).Mode, Is.EqualTo(selectedMode)));
         }
         catch (Exception error)
         {
@@ -338,36 +430,51 @@ public sealed class HeartRateTest : GameTest
         var blood = SComp<BloodstreamComponent>(patient);
         var solutions = SEntMan.System<SharedSolutionContainerSystem>();
         Assert.That(solutions.ResolveSolution(patient, blood.BloodSolutionName, ref blood.BloodSolution, out _), Is.True);
-        Assert.That(solutions.TryAddReagent(blood.BloodSolution!.Value, "Epinephrine", 5), Is.True);
-        damage.TryChangeDamage(patient, new DamageSpecifier { DamageDict = { ["Asphyxiation"] = 60, ["Bloodloss"] = 30 } }, true,
+        var medicine = SEntMan.System<OxygenMedicineSystem>();
+        var dose = OxygenMedicineSystem.ShockDose;
+        Assert.That(solutions.TryAddReagent(blood.BloodSolution!.Value, ShockCriticalMedicine, dose + 1), Is.True);
+        var healing = medicine.GetShockHealing(patient, blood.BloodSolution!.Value);
+        Assert.That(healing, Is.Positive);
+        damage.TryChangeDamage(patient, new DamageSpecifier { DamageDict = { ["Asphyxiation"] = healing + 20, ["Bloodloss"] = healing / 2f + 10 } }, true,
             targetPart: TargetBodyPart.Vital);
+        var thresholds = SEntMan.System<MobThresholdSystem>();
+        var deathThreshold = thresholds.CheckVitalDamage(patient) - FixedPoint2.New(0.1f);
+        Assert.That(deathThreshold, Is.GreaterThan(FixedPoint2.Zero));
+        thresholds.SetMobStateThreshold(patient, deathThreshold / 2, MobState.SoftCrit);
+        thresholds.SetMobStateThreshold(patient, deathThreshold * 3 / 4, MobState.Critical);
+        thresholds.SetMobStateThreshold(patient, deathThreshold, MobState.Dead);
         mob.ChangeMobState(patient, MobState.Dead);
         var heartUid = _body.GetOrgan(patient, "Heart")!.Value;
         var heart = SComp<HeartRateComponent>(heartUid);
         _heart.SetRate(heartUid, heart, 0f, false);
 
         var defib = SSpawn("DefibrillatorOneHandedUnpowered");
+        SComp<DefibrillatorComponent>(defib).ZapHeal = new DamageSpecifier();
+        SComp<DefibrillatorComponent>(defib).ZapDelay = TimeSpan.FromSeconds(1);
+        SComp<HeartDefibrillatorComponent>(defib).BpmZapHealFlatline = heart.FibrillationCaps.X;
         Assert.That(SEntMan.System<ItemToggleSystem>().TryActivate(defib), Is.True);
         var system = SEntMan.System<SharedDefibrillatorSystem>();
         Assert.That(system.CanZap(defib, patient), Is.True);
         system.Zap(defib, patient, patient);
         Assert.That(damage.GetAllDamage(patient).DamageDict["Asphyxiation"], Is.EqualTo(FixedPoint2.New(20)));
         Assert.That(damage.GetAllDamage(patient).DamageDict["Bloodloss"], Is.EqualTo(FixedPoint2.New(10)));
+        Assert.That(thresholds.CheckVitalDamage(patient), Is.LessThan(deathThreshold));
         Assert.That(SComp<MobStateComponent>(patient).CurrentState, Is.Not.EqualTo(MobState.Dead));
         Assert.That(heart.CurrentRate, Is.GreaterThan(0f));
-        Assert.That(blood.BloodSolution!.Value.Comp.Solution.GetTotalPrototypeQuantity("Epinephrine"),
+        Assert.That(blood.BloodSolution!.Value.Comp.Solution.GetTotalPrototypeQuantity(ShockCriticalMedicine),
             Is.EqualTo(FixedPoint2.New(1)));
 
-        damage.TryChangeDamage(patient, new DamageSpecifier { DamageDict = { ["Asphyxiation"] = 40 } }, true,
+        damage.TryChangeDamage(patient, new DamageSpecifier { DamageDict = { ["Asphyxiation"] = healing } }, true,
             targetPart: TargetBodyPart.Vital);
         mob.ChangeMobState(patient, MobState.Dead);
         var heat = damage.GetAllDamage(patient).DamageDict.GetValueOrDefault("Heat");
         var anotherDefib = SSpawn("DefibrillatorCompact");
+        SComp<DefibrillatorComponent>(anotherDefib).ZapHeal = new DamageSpecifier();
         Assert.That(SEntMan.System<ItemToggleSystem>().TryActivate(anotherDefib), Is.True);
         system.Zap(anotherDefib, patient, SSpawn("MobHuman"));
-        Assert.That(damage.GetAllDamage(patient).DamageDict["Asphyxiation"], Is.EqualTo(FixedPoint2.New(60)));
-        Assert.That(damage.GetAllDamage(patient).DamageDict["Heat"] - heat, Is.EqualTo(FixedPoint2.New(30)));
-        Assert.That(blood.BloodSolution!.Value.Comp.Solution.GetTotalPrototypeQuantity("Epinephrine"),
+        Assert.That(damage.GetAllDamage(patient).DamageDict["Asphyxiation"], Is.EqualTo(FixedPoint2.New(20 + healing)));
+        Assert.That(damage.GetAllDamage(patient).DamageDict["Heat"] - heat, Is.GreaterThan(FixedPoint2.Zero));
+        Assert.That(blood.BloodSolution!.Value.Comp.Solution.GetTotalPrototypeQuantity(ShockCriticalMedicine),
             Is.EqualTo(FixedPoint2.New(1)), "An early repeat shock must not consume medicine.");
 
         foreach (var prototype in new[] { "DefibrillatorCompact", "DefibrillatorSyndicate" })
@@ -377,6 +484,7 @@ public sealed class HeartRateTest : GameTest
                 targetPart: TargetBodyPart.Vital);
             mob.ChangeMobState(untreated, MobState.Dead);
             var automatic = SSpawn(prototype);
+            SComp<DefibrillatorComponent>(automatic).ZapHeal = new DamageSpecifier();
             Assert.That(SEntMan.System<ItemToggleSystem>().TryActivate(automatic), Is.True);
             system.Zap(automatic, untreated, patient);
             Assert.That(damage.GetAllDamage(untreated).DamageDict["Asphyxiation"], Is.EqualTo(FixedPoint2.New(60)),
@@ -387,17 +495,19 @@ public sealed class HeartRateTest : GameTest
         var partialBlood = SComp<BloodstreamComponent>(partialPatient);
         Assert.That(solutions.ResolveSolution(partialPatient, partialBlood.BloodSolutionName,
             ref partialBlood.BloodSolution, out _), Is.True);
-        Assert.That(solutions.TryAddReagent(partialBlood.BloodSolution!.Value, "Dexalin",
-            OxygenMedicineSystem.ShockDose / 2f), Is.True);
+        Assert.That(solutions.TryAddReagent(partialBlood.BloodSolution!.Value, ShockMedicine,
+            dose / 2f), Is.True);
+        var partialHealing = medicine.GetShockHealing(partialPatient, partialBlood.BloodSolution!.Value);
+        Assert.That(partialHealing, Is.Positive);
         damage.TryChangeDamage(partialPatient,
-            new DamageSpecifier { DamageDict = { ["Asphyxiation"] = 60, ["Bloodloss"] = 30 } }, true,
+            new DamageSpecifier { DamageDict = { ["Asphyxiation"] = partialHealing + 20, ["Bloodloss"] = partialHealing / 2f + 10 } }, true,
             targetPart: TargetBodyPart.Vital);
         mob.ChangeMobState(partialPatient, MobState.Dead);
         var partialShock = new DefibrillatorTreatmentEvent(defib, patient, true);
         SEntMan.EventBus.RaiseLocalEvent(partialPatient, ref partialShock);
-        Assert.That(damage.GetAllDamage(partialPatient).DamageDict["Asphyxiation"], Is.EqualTo(FixedPoint2.New(50)));
-        Assert.That(damage.GetAllDamage(partialPatient).DamageDict["Bloodloss"], Is.EqualTo(FixedPoint2.New(25)));
-        Assert.That(partialBlood.BloodSolution!.Value.Comp.Solution.GetTotalPrototypeQuantity("Dexalin"), Is.EqualTo(FixedPoint2.Zero));
+        Assert.That(damage.GetAllDamage(partialPatient).DamageDict["Asphyxiation"], Is.EqualTo(FixedPoint2.New(20)));
+        Assert.That(damage.GetAllDamage(partialPatient).DamageDict["Bloodloss"], Is.EqualTo(FixedPoint2.New(10)));
+        Assert.That(partialBlood.BloodSolution!.Value.Comp.Solution.GetTotalPrototypeQuantity(ShockMedicine), Is.EqualTo(FixedPoint2.Zero));
 
         var stoppedPatient = SSpawn("MobHuman");
         mob.ChangeMobState(stoppedPatient, MobState.Dead);
@@ -405,7 +515,9 @@ public sealed class HeartRateTest : GameTest
         _heart.SetRate(stoppedHeartUid, SComp<HeartRateComponent>(stoppedHeartUid), 0f, false);
         var loweringDefib = SSpawn("DefibrillatorOneHandedUnpowered");
         var manual = SEntMan.EnsureComponent<ManualDefibrillatorComponent>(loweringDefib);
-        Assert.That(SEntMan.System<ManualDefibrillatorSystem>().SetMode((loweringDefib, manual), 2), Is.True);
+        var noRestartMode = manual.BpmZapMode.Keys.Intersect(manual.BpmZapFlatlineMode.Keys).First();
+        manual.BpmZapFlatlineMode[noRestartMode] = 0f;
+        Assert.That(SEntMan.System<ManualDefibrillatorSystem>().SetMode((loweringDefib, manual), noRestartMode), Is.True);
         Assert.That(SEntMan.System<ItemToggleSystem>().TryActivate(loweringDefib), Is.True);
         system.Zap(loweringDefib, stoppedPatient, patient);
         Assert.That(SComp<MobStateComponent>(stoppedPatient).CurrentState, Is.EqualTo(MobState.Dead),

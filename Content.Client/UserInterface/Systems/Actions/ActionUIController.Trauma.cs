@@ -18,7 +18,15 @@ public sealed partial class ActionUIController : IOnSystemChanged<CommonActionSp
         if (_actions.Count == 0)
             return;
 
-        _savedActions[entity] = new(_actions);
+        // Arcane-Edit-Start: A revoke can arrive before detachment; this was a reserved hotkey, not a manual gap.
+        var saved = new List<EntityUid?>(_actions);
+        foreach (var (slot, reserved) in _removedActionSlots)
+        {
+            if (slot < saved.Count && saved[slot] == null)
+                saved[slot] = reserved.Action;
+        }
+        _savedActions[entity] = saved;
+        // Arcane-Edit-End
     }
 
     private void OnActionsLoaded(EntityUid entity)
@@ -35,7 +43,7 @@ public sealed partial class ActionUIController : IOnSystemChanged<CommonActionSp
 
         if (!_savedActions.TryGetValue(entity, out var savedActions))
             return;
-        if (savedActions.Count == 0 || _actions.Count == 0 || _actions.SequenceEqual(savedActions))
+        if (savedActions.Count == 0 || (_actions.Count == 0 && entity != localEntity) || _actions.SequenceEqual(savedActions)) // Arcane-Edit: Empty > allow late same-body grants
             return;
         var metaQuery = EntityManager.GetEntityQuery<MetaDataComponent>();
         var actionQuery = EntityManager.GetEntityQuery<ActionComponent>();
@@ -81,8 +89,13 @@ public sealed partial class ActionUIController : IOnSystemChanged<CommonActionSp
         List<EntityUid?> newActions = new();
         foreach (var savedAction in savedActions)
         {
-            // Arcane-Edit-Start: Preserve empty positions instead of shifting the following hotkeys.
-            newActions.Add(_actions.FirstOrDefault(x => IdsEqual(x, savedAction)));
+            // Arcane-Edit-Start: Keep manual gaps and let a late re-grant reclaim its own hotkey on the same body.
+            var match = _actions.FirstOrDefault(x => IdsEqual(x, savedAction));
+            if (match == null && entity == localEntity && savedAction is { } pending && actionQuery.TryComp(pending, out _))
+            {
+                _removedActionSlots[newActions.Count] = new RemovedActionSlot(pending, null);
+            }
+            newActions.Add(match);
             // Arcane-Edit-End
         }
         var addedActions = _actions.Except(newActions).Where(action => action != null); // Arcane-Edit: Append only actions, not spare empty slots

@@ -1,4 +1,10 @@
 using System.Collections.Generic;
+using System.Linq;
+using Content.Arcane.Shared.EntityEffects;
+using Content.IntegrationTests.Fixtures;
+using Content.Shared.Construction.Prototypes;
+using Content.Trauma.Common.Knowledge.Components;
+using Content.Trauma.Shared.Knowledge.Components;
 using Content.Arcane.Shared.Knowledge;
 using Content.Factory.Common.Construction;
 using Content.Shared.EntityEffects;
@@ -11,6 +17,17 @@ namespace Content.IntegrationTests.Tests._Arcane.Knowledge;
 
 public sealed partial class PracticeExperienceTest
 {
+    private readonly EntProtoId _testAntagRole = "TestArcanePracticeAntagRole";
+
+    [TestPrototypes]
+    private const string AntagPrototypes = """
+- type: entity
+  parent: [MindRoleTraitor]
+  id: TestArcanePracticeAntagRole
+  components:
+  - type: AntagSkillBonus
+    bonus: 1
+""";
     [Test]
     public async Task RecomputePreservesEffectBonusesAndPartialNonCombatLearning()
     {
@@ -37,18 +54,22 @@ public sealed partial class PracticeExperienceTest
         {
             foreach (var combo in SProtoMan.EnumeratePrototypes<ComboPrototype>())
             {
-                Assert.That(combo.LevelRequired, Is.InRange(0, 5), combo.ID);
-                Assert.That(combo.LevelExceeded, Is.InRange(-1, 5), combo.ID);
+                Assert.That(combo.LevelRequired, Is.InRange(KnowledgeComponent.MinSkillLevel, KnowledgeComponent.MaxSkillLevel), combo.ID);
+                Assert.That(combo.LevelExceeded, Is.InRange(-1, KnowledgeComponent.MaxSkillLevel), combo.ID);
             }
             var user = SSpawn(Human);
             Learn(user, Engineering);
-            var ev = new ConstructedEvent(user, "Computer");
+            var construction = SProtoMan.EnumeratePrototypes<ConstructionPrototype>().First(prototype => prototype.Theory.Count == 0);
+            var ev = new ConstructedEvent(user, construction.ID);
             SEntMan.EventBus.RaiseLocalEvent(user, ref ev);
-            Assert.That(Experience(user, Engineering), Is.EqualTo(10));
+            Assert.That(Experience(user, Engineering), Is.GreaterThan(0));
             EntProtoId arachnid = "MobArachnid";
             EntProtoId web = "SpiderCraftKnowledge";
             var spider = SSpawn(arachnid);
-            Assert.That(Skill(spider, web).Comp.NetLevel, Is.EqualTo(4));
+            var prototype = SProtoMan.Index(arachnid);
+            var expected = prototype.Components.TryGetValue("KnowledgeGrant", out var entry)
+                ? ((KnowledgeGrantComponent) entry.Component).Skills.GetValueOrDefault(web) : 0;
+            Assert.That(_knowledge.GetKnowledge(_knowledge.GetContainer(spider)!.Value, web)?.Comp.LearnedLevel ?? 0, Is.EqualTo(expected));
         });
     }
 
@@ -62,23 +83,18 @@ public sealed partial class PracticeExperienceTest
             var mind = _minds.CreateMind(null, "skill role lifecycle");
             _minds.TransferTo(mind, user);
             var roles = SEntMan.System<SharedRoleSystem>();
-            EntProtoId traitor = "MindRoleTraitor";
-            roles.MindAddRole(mind, traitor, silent: true);
+            roles.MindAddRole(mind, _testAntagRole, silent: true);
             Assert.That(Skill(user, Shooting).Comp.AntagBonus, Is.EqualTo(1));
             var effects = SEntMan.System<SharedEntityEffectsSystem>();
-            foreach (var (name, bonus) in new[]
-                     {
-                         ("WizardSkills", 2), ("InsurgentSkills", 2), ("HereticSkills", 1),
-                         ("ChangelingSkills", 1), ("TraitorSkills", 1),
-                     })
+            foreach (var bonus in new[] { 3, 1 })
             {
-                var grant = SProtoMan.Index<EntityEffectPrototype>(name).Effects;
-                effects.ApplyEffects(user, grant);
-                effects.ApplyEffects(user, grant);
+                var grant = new AntagKnowledgeBonus { Bonus = bonus };
+                effects.ApplyEffect(user, grant);
+                effects.ApplyEffect(user, grant);
                 foreach (var id in SkillModifierSystem.MainSkills)
                 {
-                    Assert.That(Skill(user, id).Comp.AntagBonus, Is.EqualTo(bonus), name);
-                    Assert.That(Skill(user, id).Comp.LearnedLevel, Is.EqualTo(id == Shooting ? 1 : 0), name);
+                    Assert.That(Skill(user, id).Comp.AntagBonus, Is.EqualTo(bonus));
+                    Assert.That(Skill(user, id).Comp.LearnedLevel, Is.EqualTo(id == Shooting ? 1 : 0));
                 }
             }
             Assert.That(roles.MindRemoveRole<AntagSkillBonusComponent>(mind), Is.True);

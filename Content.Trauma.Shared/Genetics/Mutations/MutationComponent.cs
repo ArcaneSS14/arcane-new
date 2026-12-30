@@ -60,6 +60,14 @@ public sealed partial class MutationComponent : Component
     /// </summary>
     [DataField]
     public List<EntProtoId<MutationComponent>> Conflicts = new();
+
+    // Arcane-Start
+    /// <summary>
+    /// Whether this mutation is lost in hard critical condition or on death, and cannot be acquired in hardcrit.
+    /// </summary>
+    [DataField]
+    public bool LoseInHardCrit;
+    // Arcane-End
 }
 
 /// <summary>

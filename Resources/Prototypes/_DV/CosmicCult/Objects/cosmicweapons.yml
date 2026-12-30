@@ -163,6 +163,11 @@
   id: ScytheCosmicCult
   description: An preternatural scythe, wrought of indescribable material. Even just looking at it makes you feel cold.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: WeaponClass
     class: MeleeWeapon # Arcane-Edit: class: Tool > class: MeleeWeapon
   - type: Sharp

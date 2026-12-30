@@ -18,6 +18,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.StatusEffectNew;
+using Content.Shared.StatusEffectNew.Components;
 using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Content.Trauma.Shared.Medical;
@@ -42,9 +43,18 @@ public sealed class CPRRecoveryTest : GameTest
   components:
   - type: Respirator
     updateInterval: 1000
+  - type: CPRTraining
+    duration: 3
+    repeatDuration: 0.8
+    inhaleChance: 0
 - type: entity
   parent: MobIPC
   id: TestArcaneCPRIPC
+  components:
+  - type: CPRTraining
+    duration: 3
+    repeatDuration: 0.8
+    inhaleChance: 0
 - type: entity
   id: TestArcaneRecoveryDummy
   components:
@@ -57,13 +67,14 @@ public sealed class CPRRecoveryTest : GameTest
         await Pair.CreateTestMap();
         EntityUid patient = default, otherPatient = default, first = default, second = default;
         ushort oldIndex = default;
-        float firstHealing = default, afterSecondCycle = default;
+        float initialOxygen = default, firstHealing = default, afterSecondCycle = default;
         await Server.WaitPost(() =>
         {
             patient = SpawnHuman();
             first = SpawnHuman();
             second = SpawnHuman();
-            Damage(patient, 180);
+            Damage(patient, OxygenThreshold(patient) * 3f);
+            initialOxygen = Oxygen(patient);
             _mob.ChangeMobState(patient, MobState.Dead);
             Start(patient, first);
             oldIndex = SComp<ActiveCPRComponent>(patient).DoAfterIndex!.Value;
@@ -72,11 +83,11 @@ public sealed class CPRRecoveryTest : GameTest
             Assert.That(SEntMan.HasComponent<CPRPerfusionComponent>(patient), Is.False);
         });
         await RunSeconds(2.8f);
-        await Server.WaitPost(() => Assert.That(Oxygen(patient), Is.EqualTo(180)));
+        await Server.WaitPost(() => Assert.That(Oxygen(patient), Is.EqualTo(initialOxygen)));
         await RunSeconds(0.4f);
         await Server.WaitPost(() =>
         {
-            firstHealing = 180f - Oxygen(patient);
+            firstHealing = initialOxygen - Oxygen(patient);
             Assert.That(firstHealing, Is.GreaterThan(0f));
             Assert.That(SEntMan.HasComponent<CPRPerfusionComponent>(patient), Is.True);
         });
@@ -84,7 +95,7 @@ public sealed class CPRRecoveryTest : GameTest
         await Server.WaitPost(() =>
         {
             afterSecondCycle = Oxygen(patient);
-            Assert.That(afterSecondCycle, Is.EqualTo(180f - 2f * firstHealing));
+            Assert.That(afterSecondCycle, Is.EqualTo(initialOxygen - 2f * firstHealing).Within(0.001f));
             _doAfter.Cancel(first, oldIndex);
             Assert.That(SEntMan.HasComponent<CPRPerfusionComponent>(patient), Is.False);
         });
@@ -95,12 +106,12 @@ public sealed class CPRRecoveryTest : GameTest
             Assert.That(SComp<ActiveCPRComponent>(patient).Performer, Is.EqualTo(second));
         });
         await RunSeconds(1f);
-        await Server.WaitPost(() => Assert.That(Oxygen(patient), Is.EqualTo(afterSecondCycle), "A new performer starts a three-second cycle."));
+        await Server.WaitPost(() => Assert.That(Oxygen(patient), Is.EqualTo(afterSecondCycle), "A new performer must start a fresh first cycle."));
 
         await Server.WaitPost(() =>
         {
             otherPatient = SpawnHuman();
-            Damage(otherPatient, 180);
+            Damage(otherPatient, OxygenThreshold(otherPatient) * 3f);
             _mob.ChangeMobState(otherPatient, MobState.Dead);
             Start(otherPatient, second);
         });
@@ -128,12 +139,14 @@ public sealed class CPRRecoveryTest : GameTest
     {
         await Pair.CreateTestMap();
         EntityUid patient = default;
+        float initialOxygen = default;
         await Server.WaitPost(() =>
         {
             patient = SpawnHuman();
             var ipc = SSpawnAtPosition("TestArcaneCPRIPC", TestMap!.GridCoords);
             var human = SpawnHuman();
-            Damage(patient, 180);
+            Damage(patient, OxygenThreshold(patient) * 3f);
+            initialOxygen = Oxygen(patient);
             _mob.ChangeMobState(patient, MobState.Dead);
             SEntMan.AddComponent<BreathingImmunityComponent>(human);
             var capabilities = new CPRCapabilitiesEvent(human);
@@ -148,7 +161,7 @@ public sealed class CPRRecoveryTest : GameTest
         await RunSeconds(3.2f);
         await Server.WaitPost(() =>
         {
-            Assert.That(Oxygen(patient), Is.EqualTo(180));
+            Assert.That(Oxygen(patient), Is.EqualTo(initialOxygen));
             var circulation = new FindWorkingHeartEvent();
             SEntMan.EventBus.RaiseLocalEvent(patient, ref circulation);
             Assert.That(circulation.Found, Is.True);
@@ -164,19 +177,22 @@ public sealed class CPRRecoveryTest : GameTest
         {
             patient = SpawnHuman();
             var rescuer = SpawnHuman();
-            Damage(patient, 52);
+            var threshold = OxygenThreshold(patient);
+            var damage = threshold + 2f;
+            Damage(patient, damage);
             _mob.ChangeMobState(patient, MobState.Dead);
             var cycle = new CPRCompletedEvent(rescuer, true, 0.3f);
             SEntMan.EventBus.RaiseLocalEvent(patient, ref cycle);
             var oxygen = Oxygen(patient);
-            Assert.That(oxygen, Is.LessThan(52));
-            var threshold = SEntMan.System<OxygenThresholdSystem>().GetThreshold(patient)!.Value;
+            Assert.That(oxygen, Is.LessThan(damage));
             Assert.That(cycle.ReviveChance, Is.EqualTo(Math.Clamp(1f - oxygen / threshold, 0f, 1f)).Within(0.0001f));
-            SEntMan.System<MobThresholdSystem>().SetMobStateThreshold(patient, 120, MobState.SoftCrit);
+            SEntMan.System<MobThresholdSystem>().SetMobStateThreshold(patient, (threshold + 10f) * 2f, MobState.SoftCrit);
+            var newThreshold = OxygenThreshold(patient);
+            Assert.That(newThreshold, Is.GreaterThan(threshold));
             cycle = new CPRCompletedEvent(rescuer, false, 0.3f);
             SEntMan.EventBus.RaiseLocalEvent(patient, ref cycle);
             Assert.That(Oxygen(patient), Is.EqualTo(oxygen), "Compressions must not treat oxygen damage.");
-            Assert.That(cycle.ReviveChance, Is.EqualTo(Math.Clamp(1f - oxygen / 60f, 0f, 1f)).Within(0.0001f));
+            Assert.That(cycle.ReviveChance, Is.EqualTo(Math.Clamp(1f - oxygen / newThreshold, 0f, 1f)).Within(0.0001f));
             Damage(patient, -oxygen);
             var heart = _heart.GetHeart(patient)!.Value;
             _heart.SetRate(heart.Owner, heart.Comp!, 0, true);
@@ -204,6 +220,7 @@ public sealed class CPRRecoveryTest : GameTest
         await Pair.CreateTestMap();
         NetEntity patientNet = default, rescuerNet = default;
         EntityUid? previousAttachment = null;
+        float wait = default;
         try
         {
             await Server.WaitPost(() =>
@@ -211,7 +228,7 @@ public sealed class CPRRecoveryTest : GameTest
                 var patient = SpawnHuman();
                 var rescuer = SpawnHuman();
                 SEntMan.EnsureComponent<CPRTrainingComponent>(rescuer);
-                Damage(patient, 120);
+                Damage(patient, OxygenThreshold(patient) * 2f);
                 _mob.ChangeMobState(patient, MobState.SoftCrit);
                 previousAttachment = ServerSession!.AttachedEntity;
                 Server.PlayerMan.SetAttachedEntity(ServerSession, rescuer);
@@ -229,8 +246,10 @@ public sealed class CPRRecoveryTest : GameTest
                 _mob.ChangeMobState(patient, MobState.Dead);
                 _mob.ChangeMobState(patient, MobState.Alive);
                 Server.PlayerMan.SetAttachedEntity(ServerSession, patient);
+                Assert.That(_effects.TryGetStatusEffect(patient, PostRevivalRecoverySystem.RecoverySleep, out var sleep), Is.True);
+                wait = (float) (SComp<StatusEffectComponent>(sleep!.Value).EndEffectTime!.Value - SGameTiming.CurTime).TotalSeconds / 2f;
             });
-            await RunSeconds(3f);
+            await RunSeconds(wait);
             await RunUntilSynced();
             await Client.WaitAssertion(() =>
             {
@@ -271,6 +290,8 @@ public sealed class CPRRecoveryTest : GameTest
     {
         await Pair.CreateTestMap();
         EntityUid recovering = default, sedated = default;
+        TimeSpan sleepEnd = default, drowsinessEnd = default;
+        float wait = default;
         await Server.WaitPost(() =>
         {
             var dummy = SSpawn("TestArcaneRecoveryDummy");
@@ -286,25 +307,35 @@ public sealed class CPRRecoveryTest : GameTest
                 _mob.ChangeMobState(patient, MobState.Dead);
                 _mob.ChangeMobState(patient, MobState.Alive);
             }
-            _effects.TrySetStatusEffectDuration(sedated, SleepingSystem.StatusEffectForcedSleeping, TimeSpan.FromSeconds(20));
+            Assert.That(_effects.TryGetStatusEffect(recovering, PostRevivalRecoverySystem.RecoverySleep, out var sleep), Is.True);
+            Assert.That(_effects.TryGetStatusEffect(recovering, PostRevivalRecoverySystem.RecoveryDrowsiness, out var drowsiness), Is.True);
+            sleepEnd = SComp<StatusEffectComponent>(sleep!.Value).EndEffectTime!.Value;
+            drowsinessEnd = SComp<StatusEffectComponent>(drowsiness!.Value).EndEffectTime!.Value;
+            var duration = sleepEnd - SGameTiming.CurTime;
+            Assert.That(duration, Is.GreaterThan(TimeSpan.Zero));
+            Assert.That(drowsinessEnd, Is.GreaterThan(sleepEnd));
+            _effects.TrySetStatusEffectDuration(sedated, SleepingSystem.StatusEffectForcedSleeping, duration + TimeSpan.FromSeconds(1));
+            wait = (float) duration.TotalSeconds / 2f;
         });
-        await RunSeconds(3f);
+        await RunSeconds(wait);
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.HasComponent<SleepingComponent>(recovering), Is.True);
             Assert.That(SEntMan.System<SleepingSystem>().TryWakeWithCooldown(recovering), Is.False,
-                "The wake action must not end the five-second recovery sleep early.");
+                "The wake action must not end recovery sleep early.");
             Assert.That(SEntMan.System<SharedStunSystem>().TryStanding(recovering), Is.False,
                 "Standing up must not bypass recovery sleep.");
+            wait = (float) (sleepEnd - SGameTiming.CurTime).TotalSeconds + 0.2f;
         });
-        await RunSeconds(2.2f);
+        await RunSeconds(wait);
         await Server.WaitPost(() =>
         {
             Assert.That(SEntMan.HasComponent<SleepingComponent>(recovering), Is.False);
             Assert.That(SEntMan.HasComponent<SleepingComponent>(sedated), Is.True);
             Assert.That(_effects.TryGetStatusEffect(recovering, PostRevivalRecoverySystem.RecoveryDrowsiness, out _), Is.True);
+            wait = (float) (drowsinessEnd - SGameTiming.CurTime).TotalSeconds + 0.2f;
         });
-        await RunSeconds(30.1f);
+        await RunSeconds(wait);
         await Server.WaitPost(() => Assert.That(
             _effects.TryGetStatusEffect(recovering, PostRevivalRecoverySystem.RecoveryDrowsiness, out _), Is.False));
     }
@@ -314,6 +345,9 @@ public sealed class CPRRecoveryTest : GameTest
     private void Damage(EntityUid patient, float amount)
         => _damage.ChangeDamage(patient, new() { DamageDict = { ["Asphyxiation"] = amount } },
             targetPart: TargetBodyPart.Vital, ignoreResistances: true, interruptsDoAfters: false);
+
+    private float OxygenThreshold(EntityUid patient)
+        => SEntMan.System<OxygenThresholdSystem>().GetThreshold(patient)!.Value;
 
     private float Oxygen(EntityUid patient)
         => _damage.GetAllDamage(patient).DamageDict.GetValueOrDefault("Asphyxiation").Float();

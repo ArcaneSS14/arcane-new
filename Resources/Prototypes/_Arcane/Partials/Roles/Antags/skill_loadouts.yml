@@ -222,6 +222,8 @@
 - type: antagSpecifier
   id: LoneAbductor
   components:
+  - type: GhostRole
+    menuIconPrototype: Wonderprod
   - type: SkillLoadout
     neurodock: OrganNeurodockAbductor
     roleBonuses: {}

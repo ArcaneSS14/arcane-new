@@ -78,7 +78,7 @@ public sealed partial class TwistedConstructionSystem : EntitySystem
 
         // borg law 2 hold still
         var shard = _shard.SpawnShard(args.Position, args.Rule);
-        _mind.TransferTo(mind, shard);
+        _mind.TransferTo(mind, shard, ghostCheckOverride: true); // Arcane-Edit: ghostCheckOverride false > true
 
         // for constructs, put the soul shard in so it can immediately become one
         // if you transmute a sentient sheet of plasteel it will just be left on the floor next to the runed metal

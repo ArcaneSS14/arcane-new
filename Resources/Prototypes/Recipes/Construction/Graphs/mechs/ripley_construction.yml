@@ -121,8 +121,10 @@
 
       - tool: Welding
         doAfter: 1
+      # Arcane-Start: Build only when the chassis finishes the assembly edge.
+      completed:
+      - !type:BuildMech
+        mechPrototype: MechRipley
+      # Arcane-End
 
-  - node: ripley
-    actions:
-    - !type:BuildMech
-      mechPrototype: MechRipley
+  - node: ripley # Arcane-Edit: BuildMech on node startup > BuildMech on assembly completion

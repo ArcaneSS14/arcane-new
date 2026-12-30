@@ -29,6 +29,13 @@ namespace Content.Shared.Construction.Components
         /// </summary>
         [DataField]
         public Vector2i? AdditionalAnchorTile { get; private set; }
+
+        /// <summary>
+        /// Show the anchored appearance on client-only prototype and placement previews.
+        /// Does not affect physical anchoring.
+        /// </summary>
+        [DataField]
+        public bool ShowAnchoredInPreview { get; private set; }
         // Arcane-End
     }
 

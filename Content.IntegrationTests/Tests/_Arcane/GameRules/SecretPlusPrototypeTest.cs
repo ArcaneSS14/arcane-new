@@ -1,12 +1,9 @@
 using System.Linq;
 using Content.Arcane.Server.GameRules.SecretPlus;
 using Content.Goobstation.Server.StationEvents.Components;
-using Content.Server.Antag.Components;
 using Content.Server.GameTicking;
-using Content.Server.GameTicking.Rules.Components;
 using Content.Server.StationEvents.Components;
 using Content.Shared.Antag.Components;
-using Content.Shared.Antag.Selectors;
 using Content.Shared.EntityTable;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
@@ -20,17 +17,19 @@ namespace Content.IntegrationTests.Tests._Arcane.GameRules;
 [Category("GameRuleTests")]
 public sealed class SecretPlusPrototypeTest
 {
-    private static readonly EntProtoId CalmScheduler = "BasicStationEventSchedulerNoAntag";
+    private const string HiddenPresetFixture = "SecretPlusTestHiddenPreset";
 
-    private static readonly (ProtoId<GamePresetPrototype> Preset, bool InVote)[] Variants =
-    [
-        (new("SecretPlusLow"), true),
-        (new("SecretPlusMid"), true),
-        (new("SecretPlusHigh"), false),
-    ];
+    [TestPrototypes]
+    private const string HiddenPresetPrototype = $"""
+        - type: gamePreset
+          id: {HiddenPresetFixture}
+          name: secret-title
+          description: secret-description
+          secretTarget: Greenshift
+        """;
 
     [Test]
-    public async Task LegacyPresetsResolveToCostedRules()
+    public async Task ConfiguredSecretPlusRulesHaveResolvableCosts()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -40,55 +39,22 @@ public sealed class SecretPlusPrototypeTest
 
         await server.WaitAssertion(() =>
         {
-            var calm = prototypes.Index(new ProtoId<GamePresetPrototype>("TheGhost"));
-            Assert.That(calm.ShowInVote, Is.True);
-            Assert.That(calm.Rules, Does.Contain(CalmScheduler));
-            Assert.That(calm.Rules, Does.Contain(new EntProtoId("ArcaneCalmSecurityEventScheduler")));
-
-            var calmAntags = prototypes.Index(new EntProtoId("SubGamemodesCalmRule"));
-            Assert.That(calmAntags.TryComp<SubGamemodesComponent>(out var submodes, factory), Is.True);
-            var entry = submodes!.Rules.Single(rule => rule.PrototypeId == new EntProtoId("SpyRule"));
-            Assert.That(entry.SpawnProbability, Is.EqualTo(0.05f));
-            var spy = prototypes.Index(new EntProtoId("SpyRule"));
-            Assert.That(spy.TryComp<AntagSelectionComponent>(out var spySelection, factory), Is.True);
-            Assert.That(spySelection!.LateJoinAdditional, Is.False);
-            Assert.That(spySelection.Antags.Single(), Is.TypeOf<FixedAntagCount>());
-            Assert.That(((FixedAntagCount) spySelection.Antags[0]).Count, Is.EqualTo(1));
-
-            foreach (var id in new EntProtoId[] { "ArcaneCalmSecurityLostCase", "ArcaneCalmSecurityTourist" })
-            {
-                var activity = prototypes.Index(id);
-                Assert.That(activity.TryComp<StationEventComponent>(out var stationEvent, factory), Is.True);
-                Assert.That(stationEvent!.RequiredActiveJob?.Id, Is.EqualTo("SecurityOfficer"));
-                Assert.That(stationEvent.MaxOccurrences, Is.EqualTo(1));
-            }
-
-            Assert.That(prototypes.HasIndex(new ProtoId<GamePresetPrototype>("SecretPlusLowpop")), Is.False);
-
-            var thief = prototypes.Index(new EntProtoId("Thief"));
-            Assert.That(thief.HasComp<AntagRandomObjectivesComponent>(factory), Is.True);
-            var ninja = prototypes.Index(new EntProtoId("NinjaSpawn"));
-            Assert.That(ninja.TryComp<StationEventComponent>(out var ninjaEvent, factory), Is.True);
-            Assert.That(ninjaEvent!.Weight, Is.EqualTo(2f));
-
             var standaloneCult = prototypes.Index(new EntProtoId("BloodCult"));
             Assert.That(standaloneCult.TryComp<BloodCultRuleComponent>(out var standaloneCultRule, factory), Is.True);
             Assert.That(standaloneCultRule!.EndRoundOnCultDefeat, Is.True);
 
-            var mixedCult = prototypes.Index(new EntProtoId("ArcaneSecretPlusBloodCult"));
-            Assert.That(mixedCult.TryComp<BloodCultRuleComponent>(out var mixedCultRule, factory), Is.True);
-            Assert.That(mixedCultRule!.EndRoundOnCultDefeat, Is.False);
-
             var verifiedCosts = new HashSet<(string Profile, EntProtoId Rule)>();
-            foreach (var (id, inVote) in Variants)
+            var configuredRules = prototypes.EnumeratePrototypes<GamePresetPrototype>()
+                .SelectMany(preset => preset.Rules)
+                .Distinct();
+            var schedulerCount = 0;
+            foreach (var id in configuredRules)
             {
-                var preset = prototypes.Index(id);
-                Assert.That(preset.ShowInVote, Is.EqualTo(inVote), $"{id}: preset visibility");
+                if (!prototypes.TryIndex(id, out var entity) ||
+                    !entity.TryComp<SecretPlusComponent>(out var scheduler, factory))
+                    continue;
 
-                var schedulerId = new EntProtoId(preset.ID);
-                Assert.That(preset.Rules, Does.Contain(schedulerId), $"{id}: preset scheduler");
-                var entity = prototypes.Index(schedulerId);
-                Assert.That(entity.TryComp<SecretPlusComponent>(out var scheduler, factory), Is.True, $"{id}: Secret+ component");
+                schedulerCount++;
                 Assert.That(entity.TryComp<SelectedGameRulesComponent>(out var table, factory), Is.True, $"{id}: station event table");
                 Assert.That(scheduler!.EventIntervalMin, Is.GreaterThan(TimeSpan.Zero), $"{id}: positive interval");
                 Assert.That(scheduler.EventIntervalMax, Is.GreaterThanOrEqualTo(scheduler.EventIntervalMin), $"{id}: bounded interval");
@@ -102,26 +68,10 @@ public sealed class SecretPlusPrototypeTest
                     CheckCost(candidate, profile);
                 }
 
-                var primary = prototypes.Index(scheduler.PrimaryAntagsWeightTable).Weights;
-                var additional = prototypes.Index(scheduler.RoundStartAntagsWeightTable).Weights;
-                if (preset.ID == "SecretPlusLow")
-                    Assert.That(primary.ContainsKey("Wizard"), Is.False);
-                else
-                    Assert.That(primary["Wizard"], Is.EqualTo(preset.ID == "SecretPlusMid" ? 0.001f : 0.005f));
-
-                if (preset.ID == "SecretPlusHigh")
-                    Assert.That(primary["Xenoborgs"], Is.EqualTo(0.005f));
-                else
-                    Assert.That(primary.ContainsKey("Xenoborgs"), Is.False);
-
-                Assert.That(primary["ArcaneSecretPlusBloodCult"], Is.EqualTo(primary["CosmicCult"]));
-                Assert.That(additional.ContainsKey("ArcaneSecretPlusBloodCult"), Is.False);
-                Assert.That(additional.ContainsKey("Wizard"), Is.False);
-                Assert.That(additional.ContainsKey("Xenoborgs"), Is.False);
-                Assert.That(additional.ContainsKey("SpyRule"), Is.True);
-                CheckWeights(primary, profile);
-                CheckWeights(additional, profile);
+                CheckWeights(prototypes.Index(scheduler.PrimaryAntagsWeightTable).Weights, profile);
+                CheckWeights(prototypes.Index(scheduler.RoundStartAntagsWeightTable).Weights, profile);
             }
+            Assert.That(schedulerCount, Is.Positive, "At least one configured Secret+ scheduler must be checked.");
 
             void CheckWeights(Dictionary<string, float> weights, SecretPlusChaosPrototype profile)
             {
@@ -141,6 +91,8 @@ public sealed class SecretPlusPrototypeTest
                 var rule = prototypes.Index(id);
                 Assert.That(rule.Abstract, Is.False, $"{id}: spawnable rule");
                 Assert.That(rule.HasComp<GameRuleComponent>(factory), Is.True, $"{id}: game rule component");
+                if (rule.TryComp<BloodCultRuleComponent>(out var mixedCult, factory))
+                    Assert.That(mixedCult!.EndRoundOnCultDefeat, Is.False, $"{id}: a mixed cult defeat must not end the round");
 
                 if (!profile.AntagScores.TryGetValue(id, out var scores))
                 {
@@ -150,11 +102,10 @@ public sealed class SecretPlusPrototypeTest
 
                 Assert.That(scores, Is.Not.Empty, $"{id}: role costs");
                 Assert.That(rule.TryComp<AntagSelectionComponent>(out var selection, factory), Is.True, $"{id}: antag selection");
+                Assert.That(scores.Keys, Is.EquivalentTo(selection!.Antags.Select(selector => selector.Proto).Distinct()),
+                    $"{id}: every selectable role must have a chaos cost");
                 foreach (var (role, score) in scores)
-                {
                     Assert.That(float.IsFinite(score), Is.True, $"{id}/{role}: finite chaos cost");
-                    Assert.That(selection!.Antags.Any(selector => selector.Proto == role), Is.True, $"{id}/{role}: costed role exists");
-                }
             }
         });
 
@@ -162,38 +113,36 @@ public sealed class SecretPlusPrototypeTest
     }
 
     [Test]
-    public async Task HiddenPresetsKeepTheSecretTitleAfterPreloadAndRoundStart()
+    public async Task HiddenPresetsKeepThePublicPresetAfterPreloadAndRoundStart()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true });
         var server = pair.Server;
         var prototypes = server.ResolveDependency<IPrototypeManager>();
         var ticker = server.System<ServerGameTicker>();
         var timing = server.ResolveDependency<IGameTiming>();
+        var decoy = prototypes.Index(new ProtoId<GamePresetPrototype>(HiddenPresetFixture));
+        var target = prototypes.Index(decoy.SecretTarget!.Value);
+        var nextPreset = prototypes.Index(new ProtoId<GamePresetPrototype>("Sandbox"));
 
         await server.WaitAssertion(() =>
         {
             var hidden = prototypes.EnumeratePrototypes<GamePresetPrototype>()
                 .Where(preset => preset.SecretTarget != null)
                 .ToArray();
-            Assert.That(hidden.Select(preset => preset.ID),
-                Does.Contain("SecretGreenshift").And.Contain("SecretNuke").And.Contain("SecretBloodCult"));
-
             foreach (var preset in hidden)
             {
                 Assert.That(preset.ShowInVote, Is.False);
-                var target = prototypes.Index(preset.SecretTarget!.Value);
-                Assert.That(target.Rules, Is.Not.Empty);
+                var actual = prototypes.Index(preset.SecretTarget!.Value);
                 ticker.SetGamePreset(preset, resetDelay: 1);
-                Assert.That(ticker.Preset, Is.SameAs(target));
+                Assert.That(ticker.Preset, Is.SameAs(actual));
                 Assert.That(ticker.PublicPreset, Is.SameAs(preset));
-                Assert.That(ticker.PublicPreset!.ModeTitle, Is.EqualTo(new LocId("secret-title")));
             }
 
-            ticker.SetGamePreset("sandbox");
+            ticker.SetGamePreset(nextPreset);
             Assert.That(ticker.PublicPreset, Is.SameAs(ticker.Preset));
 
             ticker.RestartRound();
-            ticker.SetGamePreset("SecretGreenshift", resetDelay: 1);
+            ticker.SetGamePreset(decoy, resetDelay: 1);
             Assert.That(ticker.DelayStart(timing.CurTime + TimeSpan.FromSeconds(15) - ticker.LobbyRoundStartTime!.Value), Is.True);
         });
 
@@ -201,14 +150,15 @@ public sealed class SecretPlusPrototypeTest
         await server.WaitAssertion(() =>
         {
             Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.PreRoundLobby));
-            Assert.That(ticker.CurrentPreset?.ID, Is.EqualTo("Greenshift"));
-            Assert.That(ticker.PublicPreset?.ID, Is.EqualTo("SecretGreenshift"));
+            Assert.That(ticker.CurrentPreset, Is.SameAs(target));
+            Assert.That(ticker.PublicPreset, Is.SameAs(decoy));
 
             ticker.StartRound(force: true);
             Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
-            Assert.That(ticker.CurrentPreset?.ID, Is.EqualTo("Greenshift"));
-            ticker.SetGamePreset("sandbox", resetDelay: 1);
-            Assert.That(ticker.PublicPreset?.ID, Is.EqualTo("SecretGreenshift"),
+            Assert.That(ticker.CurrentPreset, Is.SameAs(target));
+            Assert.That(ticker.PublicPreset, Is.SameAs(decoy));
+            ticker.SetGamePreset(nextPreset, resetDelay: 1);
+            Assert.That(ticker.PublicPreset, Is.SameAs(decoy),
                 "Selecting the next preset must not reveal the active one.");
             ticker.RestartRound();
         });

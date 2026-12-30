@@ -35,9 +35,89 @@ public sealed class GroupedMedicineHealingTest : GameTest
     [SidedDependency(Side.Server)] private readonly SharedSolutionContainerSystem _solutions = null!;
     [SidedDependency(Side.Server)] private readonly MetabolizerSystem _metabolism = null!;
 
-    [TestCase("SalicylicAcid", 4)]
-    [TestCase("Bicaridine", 1)]
-    public async Task MedicineTreatsResidualWoundOnlyAfterBleedingStops(string reagent, int perTick)
+    private const string GroupedMedicine = "TestArcaneGroupedMedicine";
+    private const string MixedMedicine = "TestArcaneMixedMedicine";
+    private const string TypedMedicine = "TestArcaneTypedMedicine";
+    private const string TemperatureMedicine = "TestArcaneTemperatureMedicine";
+
+    [TestPrototypes]
+    private const string Prototypes = """
+- type: reagent
+  id: TestArcaneGroupedMedicine
+  name: reagent-name-nothing
+  desc: reagent-desc-nothing
+  physicalDesc: reagent-physical-desc-nothing
+  metabolisms:
+    Bloodstream:
+      effects:
+      - !type:EvenHealthChange
+        conditions:
+        - !type:ReagentCondition
+          reagent: TestArcaneGroupedMedicine
+          max: 10
+        damage:
+          Brute: -4
+      - !type:HealthChange
+        conditions:
+        - !type:ReagentCondition
+          reagent: TestArcaneGroupedMedicine
+          min: 11
+        damage:
+          types:
+            Blunt: 3
+
+- type: reagent
+  id: TestArcaneMixedMedicine
+  name: reagent-name-nothing
+  desc: reagent-desc-nothing
+  physicalDesc: reagent-physical-desc-nothing
+  metabolisms:
+    Bloodstream:
+      effects:
+      - !type:EvenHealthChange
+        damage:
+          Brute: -2
+          Burn: -2
+          Toxin: -2
+          Airloss: -2
+          Genetic: -2
+
+- type: reagent
+  id: TestArcaneTypedMedicine
+  name: reagent-name-nothing
+  desc: reagent-desc-nothing
+  physicalDesc: reagent-physical-desc-nothing
+  metabolisms:
+    Bloodstream:
+      effects:
+      - !type:HealthChange
+        damage:
+          types:
+            Heat: -4
+            Cold: -4
+
+- type: reagent
+  id: TestArcaneTemperatureMedicine
+  name: reagent-name-nothing
+  desc: reagent-desc-nothing
+  physicalDesc: reagent-physical-desc-nothing
+  metabolisms:
+    Bloodstream:
+      effects:
+      - !type:EvenHealthChange
+        conditions:
+        - !type:TemperatureCondition
+          max: 213
+        scaleByTemperature:
+          min: 100
+          max: 213
+          scale: 1.6
+        damage:
+          Brute: -2
+""";
+
+    [Test]
+    public async Task MedicineTreatsResidualWoundOnlyAfterBleedingStops()
     {
         await WithFreshPatient(patient =>
         {
@@ -45,9 +125,9 @@ public sealed class GroupedMedicineHealingTest : GameTest
             var slash = Wound(torso, "Slash", 8);
             var bleed = SComp<BleedInflicterComponent>(slash);
             bleed.IsBleeding = true;
-            _damage.SetDamage(torso, new DamageSpecifier { DamageDict = { ["Slash"] = perTick } });
+            _damage.SetDamage(torso, new DamageSpecifier { DamageDict = { ["Slash"] = 4 } });
             var blood = SComp<BloodstreamComponent>(patient).BloodSolution!.Value;
-            Assert.That(_solutions.TryAddReagent(blood, reagent, 5), Is.True);
+            Assert.That(_solutions.TryAddReagent(blood, GroupedMedicine, 5), Is.True);
 
             Tick(patient);
             Assert.That(_damage.GetAllDamage(torso).DamageDict.GetValueOrDefault("Slash"), Is.EqualTo(FixedPoint2.Zero));
@@ -55,7 +135,7 @@ public sealed class GroupedMedicineHealingTest : GameTest
             bleed.IsBleeding = false;
             Assert.That(_wounds.CanHealWound(slash), Is.True);
             Tick(patient);
-            Assert.That(slash.Comp.WoundSeverityPoint, Is.EqualTo((FixedPoint2) (8 - perTick)),
+            Assert.That(slash.Comp.WoundSeverityPoint, Is.EqualTo((FixedPoint2) 4),
                 "medicine must still see the wound once raw damage is gone");
         });
     }
@@ -78,7 +158,7 @@ public sealed class GroupedMedicineHealingTest : GameTest
             SComp<BleedInflicterComponent>(piercing).IsBleeding = true;
             Assert.That(_wounds.CanHealWound(slash), Is.True);
             Assert.That(_wounds.CanHealWound(piercing), Is.False);
-            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, "SalicylicAcid", 5), Is.True);
+            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, GroupedMedicine, 5), Is.True);
 
             Tick(patient);
             Assert.That(_damage.GetAllDamage(torso).DamageDict.GetValueOrDefault("Blunt"), Is.EqualTo(FixedPoint2.Zero));
@@ -171,34 +251,32 @@ public sealed class GroupedMedicineHealingTest : GameTest
         });
     }
 
-    [TestCase("Oxandrolone", 4, "Heat")]
-    [TestCase("Ultravasculine", 6, "Poison")]
-    [TestCase("Omnizine", 2, "Blunt", "Heat", "Radiation", "Asphyxiation")]
-    [TestCase("Stasizium", 6, "Cellular")]
-    public async Task OtherGroupedMedicinesHealResidualWounds(string reagent, int expected, params string[] types)
+    [Test]
+    public async Task MixedDamageGroupsHealResidualWounds()
     {
         await WithFreshPatient(patient =>
         {
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
+            var types = new[] { "Blunt", "Heat", "Poison", "Asphyxiation", "Cellular" };
             foreach (var type in types)
             {
                 var wound = Wound(torso, type, 6);
                 Assert.That(_wounds.CanHealWound(wound), Is.True, type);
             }
             Assert.That(_damage.GetAllDamage(torso).GetTotal(), Is.EqualTo(FixedPoint2.Zero));
-            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, reagent, 5), Is.True);
+            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, MixedMedicine, 5), Is.True);
 
             Tick(patient);
             using (Assert.EnterMultipleScope())
             {
                 foreach (var type in types)
-                    Assert.That(Severity(torso, type), Is.EqualTo((FixedPoint2) (6 - expected)), type);
+                    Assert.That(Severity(torso, type), Is.EqualTo((FixedPoint2) 4), type);
             }
         });
     }
 
     [Test]
-    public async Task OxandroloneHighDamageBranchStillUsesTypedHealing()
+    public async Task TypedMedicineUsesIndependentDamageTypeBudgets()
     {
         await WithFreshPatient(patient =>
         {
@@ -213,19 +291,7 @@ public sealed class GroupedMedicineHealingTest : GameTest
             Assert.That(_wounds.CanHealWound(large), Is.True);
             Assert.That(_wounds.CanHealWound(cold), Is.True);
 
-            // The typed threshold checks total raw Burn damage (>100). Seed it on
-            // non-vital limbs and in another type to isolate the torso wounds.
-            foreach (var category in new[] { "ArmLeft", "ArmRight", "LegLeft", "LegRight" })
-            {
-                var limb = _body.GetOrgan(patient, category)!.Value;
-                _damage.ChangeDamage(limb, new DamageSpecifier
-                {
-                    DamageDict = { ["Shock"] = 26 },
-                    Flags = DamageSpecifier.DamageFlags.NoWounds,
-                }, ignoreResistances: true);
-            }
-            Assert.That(_damage.GetAllDamage(patient).DamageDict.GetValueOrDefault("Shock"), Is.GreaterThan((FixedPoint2) 100));
-            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, "Oxandrolone", 5), Is.True);
+            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, TypedMedicine, 5), Is.True);
             Tick(patient);
 
             Assert.That(Severity(torso, "Heat"), Is.EqualTo((FixedPoint2) 4));
@@ -250,7 +316,7 @@ public sealed class GroupedMedicineHealingTest : GameTest
 
     [TestCase(100f, 4)]
     [TestCase(310f, 6)]
-    public async Task CryoxadoneStillRespectsTemperatureScaling(float temperature, int expected)
+    public async Task GroupedMedicineRespectsTemperatureScaling(float temperature, int expected)
     {
         await WithFreshPatient(patient =>
         {
@@ -258,7 +324,7 @@ public sealed class GroupedMedicineHealingTest : GameTest
             var wound = Wound(torso, "Blunt", 6);
             Assert.That(_wounds.CanHealWound(wound), Is.True);
             SComp<TemperatureComponent>(patient).Temperature = temperature;
-            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, "Cryoxadone", 5), Is.True);
+            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, TemperatureMedicine, 5), Is.True);
             Tick(patient);
             Assert.That(Severity(torso, "Blunt"), Is.EqualTo((FixedPoint2) expected));
         });
@@ -281,14 +347,14 @@ public sealed class GroupedMedicineHealingTest : GameTest
     }
 
     [Test]
-    public async Task SalicylicAcidOverdoseStillDamagesRatherThanHealing()
+    public async Task GroupedMedicinesCanDisableHealingAtOverdose()
     {
         await WithFreshPatient(patient =>
         {
             var torso = _body.GetOrgan(patient, "Torso")!.Value;
             var wound = Wound(torso, "Blunt", 5);
             Assert.That(_wounds.CanHealWound(wound), Is.True);
-            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, "SalicylicAcid", 26), Is.True);
+            Assert.That(_solutions.TryAddReagent(SComp<BloodstreamComponent>(patient).BloodSolution!.Value, GroupedMedicine, 15), Is.True);
             Tick(patient);
             Assert.That(_damage.GetAllDamage(torso).GetTotal(), Is.GreaterThan(FixedPoint2.Zero));
             Assert.That(Severity(torso, "Blunt"), Is.GreaterThanOrEqualTo((FixedPoint2) 5));
