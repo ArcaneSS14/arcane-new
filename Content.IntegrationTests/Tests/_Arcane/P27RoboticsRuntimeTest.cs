@@ -68,9 +68,20 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
             ProtoId<LanguagePrototype> coreLanguage = "DroneTalk";
             ProtoId<LanguagePrototype> externalLanguage = "Cat";
             ProtoId<LanguagePrototype> externalCrewLanguage = "Schechi";
+            ProtoId<LanguagePrototype>[] stockLanguages = ["Dwarvish", "Karshan"];
+            void AssertStockLanguages()
+            {
+                foreach (var language in stockLanguages)
+                {
+                    Assert.That(languages.CanSpeak(borg, language), Is.True, $"Missing spoken stock language {language}.");
+                    Assert.That(languages.CanUnderstand(borg, language), Is.True, $"Missing understood stock language {language}.");
+                }
+            }
+
             EntProtoId shootingSkill = "ShootingKnowledge";
             var knowledge = SEntMan.System<SharedKnowledgeSystem>();
             Assert.That(knowledge.GetContainer(borg), Is.Null);
+            AssertStockLanguages();
             Assert.That(languages.CanSpeak(borg, crewLanguage), Is.False);
             var radio = SEntMan.GetComponent<ActiveRadioComponent>(borg);
             var channels = radio.Channels.ToArray();
@@ -78,6 +89,7 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
             Assert.That(minds.TryGetMind(borg, out var controlled, out _) && controlled == aiMind.Owner, Is.True);
             Assert.That(minds.TryGetMind(brain, out _, out _), Is.False);
             Assert.That(languages.CanSpeak(borg, crewLanguage) && languages.CanUnderstand(borg, crewLanguage), Is.True);
+            AssertStockLanguages();
             Assert.That(languages.CanSpeak(borg, coreLanguage), Is.False);
             Assert.That(knowledge.GetContainer(borg)?.Comp.Container, Is.Not.Null);
             Assert.That(SEntMan.HasComponent<KnowledgeContainerComponent>(board), Is.False);
@@ -85,11 +97,17 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
 
             // External grants, including one overlapping the chassis grant, must survive the return.
             languages.AddLanguage(borg, externalLanguage);
+            Assert.That(languages.CanSpeak(borg, externalLanguage) && languages.CanUnderstand(borg, externalLanguage), Is.True);
+            languages.RemoveLanguage(borg, externalLanguage);
+            Assert.That(languages.CanSpeak(borg, externalLanguage) || languages.CanUnderstand(borg, externalLanguage), Is.False);
+            AssertStockLanguages();
+            languages.AddLanguage(borg, externalLanguage);
             languages.AddLanguage(borg, externalCrewLanguage);
             var back = actions.GetActions(borg).Single(action => SEntMan.GetComponent<MetaDataComponent>(action).EntityPrototype?.ID == "ActionBackToBorisCore");
             Assert.That(actions.PerformAction(borg, back), Is.True);
             Assert.That(actions.GetActions(borg).Any(action => action.Owner == back.Owner), Is.False);
             Assert.That(knowledge.GetContainer(borg)?.Comp.Container, Is.Not.Null);
+            AssertStockLanguages();
             Assert.That(languages.CanSpeak(borg, crewLanguage) || languages.CanUnderstand(borg, crewLanguage), Is.False);
             Assert.That(languages.CanSpeak(borg, externalLanguage) && languages.CanUnderstand(borg, externalLanguage), Is.True);
             Assert.That(languages.CanSpeak(borg, externalCrewLanguage) && languages.CanUnderstand(borg, externalCrewLanguage), Is.True);
@@ -98,6 +116,7 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
             minds.TransferTo(otherMind, borg);
             Assert.That(boris.TryControl(brain, borg), Is.False);
             Assert.That(minds.TryGetMind(borg, out var occupant, out _) && occupant == otherMind.Owner, Is.True);
+            AssertStockLanguages();
             minds.TransferTo(otherMind, null, createGhost: false);
 
             Assert.That(boris.TryControl(brain, borg), Is.True);
@@ -109,6 +128,7 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
             Assert.That(minds.TryGetMind(brain, out var returned, out _) && returned == aiMind.Owner, Is.True);
             Assert.That(minds.TryGetMind(borg, out _, out _), Is.False);
             Assert.That(knowledge.GetContainer(borg)?.Comp.Container, Is.Not.Null);
+            AssertStockLanguages();
             Assert.That(languages.CanSpeak(borg, crewLanguage) || languages.CanUnderstand(borg, crewLanguage), Is.False);
             Assert.That(languages.CanSpeak(borg, externalLanguage) && languages.CanUnderstand(borg, externalLanguage), Is.True);
             Assert.That(languages.CanSpeak(borg, externalCrewLanguage) && languages.CanUnderstand(borg, externalCrewLanguage), Is.True);

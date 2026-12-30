@@ -9,7 +9,10 @@ using Content.Trauma.Common.Language.Components;
 using Content.Trauma.Shared.Language.Components;
 using Content.Trauma.Shared.Language.Events;
 using Content.Trauma.Shared.Language.Systems;
-using Content.Medical.Common.Body; // Arcane
+// Arcane-Start
+using Content.Medical.Common.Body;
+using Content.Shared.Silicons.Borgs.Components;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
@@ -119,6 +122,16 @@ public abstract partial class SharedKnowledgeSystem
                 if (level >= 1) // Arcane-Edit: if (language.Comp1.Understands) > if (level >= 1)
                     ev.UnderstoodLanguages.Add(language.Comp1.LanguageId);
             }
+
+            // Arcane-Start
+            // Native chassis languages do not belong to the pilot's knowledge container.
+            if (HasComp<BorgChassisComponent>(ent) &&
+                Prototype(ent)?.TryGetComponent<LanguageSpeakerComponent>(out var native) == true)
+            {
+                ev.SpokenLanguages.UnionWith(native.Speaks);
+                ev.UnderstoodLanguages.UnionWith(native.Understands);
+            }
+            // Arcane-End
         }
         else
         {

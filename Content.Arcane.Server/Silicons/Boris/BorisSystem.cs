@@ -17,7 +17,6 @@ using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station.Systems;
 using Content.Shared.Verbs;
 using Content.Shared.Xenoborgs.Components;
-using Content.Trauma.Common.Language.Components;
 using Content.Trauma.Common.Language.Systems;
 using Content.Trauma.Common.Silicons.Borgs;
 using Content.Trauma.Shared.Knowledge.Components;
@@ -218,14 +217,8 @@ public sealed partial class BorisSystem : EntitySystem
         if (ent.Comp.Ai == null || _knowledge.GetContainer(ent.Owner)?.Comp.Container == null)
             return;
 
-        // The remote board has no knowledge storage. Project the shell's native languages and its
-        // language grants without teaching other skills to the shell, board or pilot.
-        if (Prototype(ent)?.TryGetComponent<LanguageSpeakerComponent>(out var native) == true)
-        {
-            args.SpokenLanguages.UnionWith(native.Speaks);
-            args.UnderstoodLanguages.UnionWith(native.Understands);
-        }
-
+        // The remote board has no knowledge storage. Project its language grants without teaching
+        // other skills to the shell, board or pilot.
         if (!TryComp<KnowledgeGrantOnWearComponent>(ent, out var grant) || !grant.Applied)
             return;
 
