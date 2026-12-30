@@ -1,3 +1,4 @@
+# Arcane-Edit-Start
 accent-elvis-words-1 = я не
 accent-elvis-words-replace-1 = я ж вовсе не
 accent-elvis-words-2 = девчонка
@@ -15,6 +16,7 @@ accent-elvis-words-7 = ага
 accent-elvis-words-replace-7 = о да, детка
 accent-elvis-words-8 = мои трофеи
 accent-elvis-words-replace-8 = мои синие замшевые туфли
+# Arcane-Edit-End
 
 MutationElvis-popup-dance-1 = { $entity } выдаёт пару движений в стиле свинг!
 MutationElvis-popup-dance-2 = { $entity } пускается в затейливый танец!

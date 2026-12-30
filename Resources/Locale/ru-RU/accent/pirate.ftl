@@ -94,9 +94,9 @@ accent-pirate-43-replace = сундук
 accent-pirate-44 = сб
 accent-pirate-44-replace = морская стража
 accent-pirate-45 = помогите
-accent-pirate-45-replace = свистать всех наверх
+accent-pirate-45-replace = матросы, помогите
 accent-pirate-46 = идиот
 accent-pirate-46-replace = сухопутная крыса
-accent-pirate-47 = пока
+accent-pirate-47 = прощай
 accent-pirate-47-replace = попутного ветра
 # Arcane-End

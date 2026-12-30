@@ -1,3 +1,4 @@
+# Arcane-Edit-Start
 accent-dwarf-words-149 = чёртов
 accent-dwarf-words-replace-149 = треклятый
 accent-dwarf-words-150 = попали
@@ -74,3 +75,4 @@ accent-dwarf-words-186 = пьян
 accent-dwarf-words-replace-186 = лыка не вяжет
 accent-dwarf-words-187 = драка
 accent-dwarf-words-replace-187 = потасовка
+# Arcane-Edit-End

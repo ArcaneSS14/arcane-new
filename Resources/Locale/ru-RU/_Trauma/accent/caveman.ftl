@@ -35,6 +35,7 @@ accent-caveman-suffix-14 = . Мог!
 accent-caveman-suffix-15 = , фу-фу.
 accent-caveman-suffix-16 = . Груг довольный!
 
+# Arcane-Edit-Start
 accent-caveman-words-1 = моя
 accent-caveman-words-replace-1 = груга
 accent-caveman-words-2 = меня
@@ -763,6 +764,7 @@ accent-caveman-words-363 = кап
 accent-caveman-words-replace-363 = вождь
 accent-caveman-words-364 = инженерка
 accent-caveman-words-replace-364 = нора строителей
+# Arcane-Edit-End
 
 # Arcane-Start
 accent-caveman-365 = привет

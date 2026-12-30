@@ -1,3 +1,4 @@
+# Arcane-Edit-Start
 accent-heckacious-words-1 = твоя
 accent-heckacious-words-replace-1 = твайа
 accent-heckacious-words-2 = чёртов
@@ -182,6 +183,7 @@ accent-heckacious-words-89 = дерьмо
 accent-heckacious-words-replace-89 = дирьмо
 accent-heckacious-words-90 = он
 accent-heckacious-words-replace-90 = онн
+# Arcane-Edit-End
 
 # Arcane-Start
 accent-heckacious-91 = привет

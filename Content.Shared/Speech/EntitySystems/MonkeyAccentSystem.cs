@@ -1,9 +1,9 @@
-using System.Text.RegularExpressions; // Arcane
 using System.Text;
 using Content.Shared.Random.Helpers;
 using Content.Shared.Speech.Components;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using System.Text.RegularExpressions; // Arcane
 
 namespace Content.Shared.Speech.EntitySystems;
 
