@@ -33,7 +33,7 @@ public sealed partial class LatheAnchorSystem : EntitySystem
         {
             _lathe.AbortProduction(ent, ent.Comp);
         }
-        else if (ent.Comp.CurrentRecipe != null)
+        else // Arcane-Edit: else if (ent.Comp.CurrentRecipe != null) > else; aborting clears the recipe, so the queue never resumed
         {
             _lathe.TryStartProducing(ent, ent.Comp);
         }

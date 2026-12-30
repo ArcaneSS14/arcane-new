@@ -56,11 +56,12 @@
     ears: ClothingHeadsetIAA
     pocket2: BookSpaceLaw
   inhand:
-    - BriefcaseIAAFilled
+    - BriefcasePrinterIAA
   storage:
     back:
     - Flash
     - TelescopicBaton
+    - Paper
 
 - type: chameleonOutfit
   id: IAAChameleonOutfit
