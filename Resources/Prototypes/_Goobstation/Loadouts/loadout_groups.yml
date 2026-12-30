@@ -1264,6 +1264,10 @@
   - ArmorVest
   - ArmorVestSlim
   - SecurityOfficerWintercoat
+  # Arcane-Start
+  - MiliraSecArmorShort
+  - MiliraSecArmorLong
+  # Arcane-End
 
 - type: loadoutGroup
   id: BrigmedicBackpack

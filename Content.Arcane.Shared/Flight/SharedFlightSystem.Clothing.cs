@@ -6,6 +6,7 @@ using Content.Shared.Hands.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Whitelist;
 using Content.Trauma.Common.Carrying;
 using Content.Trauma.Common.Heretic;
 
@@ -14,6 +15,7 @@ namespace Content.Arcane.Shared.Flight;
 public abstract partial class SharedFlightSystem
 {
     [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
 
     private const int MaxCountedFlightHands = 2;
 
@@ -37,6 +39,12 @@ public abstract partial class SharedFlightSystem
 
         var drainDelta = (int) MathF.Round((1f - ent.Comp.StaminaDrainModifier) * 100f);
         var speedDelta = (int) MathF.Round((ent.Comp.SpeedModifier - 1f) * 100f);
+
+        if ((drainDelta > 0 || speedDelta > 0) && _whitelist.IsWhitelistFail(ent.Comp.WearerWhitelist, args.Examiner))
+        {
+            args.PushMarkup(Loc.GetString("flight-clothing-examine-incompatible"));
+            return;
+        }
 
         if (drainDelta > 0 && speedDelta > 0)
         {
@@ -81,7 +89,8 @@ public abstract partial class SharedFlightSystem
         {
             if (container.ContainedEntity is not { } item
                 || !TryComp<FlightClothingModifierComponent>(item, out var mod)
-                || (slot.SlotFlags & mod.RequiredSlots) == SlotFlags.NONE)
+                || (slot.SlotFlags & mod.RequiredSlots) == SlotFlags.NONE
+                || _whitelist.IsWhitelistFail(mod.WearerWhitelist, uid))
                 continue;
 
             speedMod *= mod.SpeedModifier;
