@@ -33,6 +33,11 @@ public sealed partial class OwOAccentSystem : RelayAccentSystem<OwOAccentCompone
             message = message.Replace(word, repl);
         }
 
+        // Arcane-start:
+        message = System.Text.RegularExpressions.Regex.Replace(message, @"\b([Тт])([Ыы])\b",
+            m => m.Value[0] + (m.Value[1] == 'Ы' ? "И" : "и"));
+        message = message.Replace('р', 'в').Replace('Р', 'В').Replace('л', 'в').Replace('Л', 'В');
+        // Arcane-end.
         return message.Replace("!", random.Pick(Faces))
             .Replace("r", "w")
             .Replace("R", "W")

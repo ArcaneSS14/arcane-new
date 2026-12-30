@@ -11,6 +11,9 @@ public sealed partial class BleatingAccentSystem : RelayAccentSystem<BleatingAcc
     {
         // Repeats the vowel in certain consonant-vowel pairs
         // So you taaaalk liiiike thiiiis
+        // Arcane-start:
+        message = Regex.Replace(message, "([бвгджзклмнпрстфхцчшщ])([аеиуэяёюыо])", "$1$2$2$2$2", RegexOptions.IgnoreCase);
+        // Arcane-end.
         return BleatRegex.Replace(message, "$1$2$2$2$2");
     }
 }

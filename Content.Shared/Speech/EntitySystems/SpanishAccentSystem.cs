@@ -29,6 +29,11 @@ public sealed partial class SpanishAccentSystem : RelayAccentSystem<SpanishAccen
         message = RegexLower.Replace(message, "e$1");
         message = RegexCaps.Replace(message, "Es$1");
         message = RegexUpper.Replace(message, "E$1");
+        // Arcane-start:
+        message = Regex.Replace(message, @"\bс(?=[бвгджзклмнпрстфхцчшщ])", "эс");
+        message = Regex.Replace(message, @"\bС(?=[бвгджзклмнпрстфхцчшщ])", "Эс");
+        message = Regex.Replace(message, @"\bС(?=[БВГДЖЗКЛМНПРСТФХЦЧШЩ])", "ЭС");
+        // Arcane-end.
         return message;
     }
 

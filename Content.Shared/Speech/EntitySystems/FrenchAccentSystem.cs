@@ -22,6 +22,11 @@ public sealed partial class FrenchAccentSystem : RelayAccentSystem<FrenchAccentC
 
         // replaces h with ' at the start of words.
         msg = RegexStartH.Replace(msg, "'");
+        // Arcane-start:
+        msg = Regex.Replace(msg, @"\b[хХ](?=[аеёиоуыэюяАЕЁИОУЫЭЮЯ])", "'");
+        msg = Regex.Replace(msg, "р+", "рр");
+        msg = Regex.Replace(msg, "Р+", "РР");
+        // Arcane-end.
 
         // spaces out ! ? : and ;.
         msg = RegexSpacePunctuation.Replace(msg, " $&");

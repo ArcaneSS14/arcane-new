@@ -57,6 +57,10 @@ public sealed partial class MonkeyAccentSystem : RelayAccentSystem<MonkeyAccentC
 
         accentedMessage.Append('!');
 
+        // Arcane-start:
+        if (System.Text.RegularExpressions.Regex.IsMatch(message, "[А-Яа-яЁё]"))
+            accentedMessage.Replace('O', 'У').Replace('K', 'К').Replace('H', 'Г').Replace('A', 'А');
+        // Arcane-end.
         return accentedMessage.ToString();
     }
 }

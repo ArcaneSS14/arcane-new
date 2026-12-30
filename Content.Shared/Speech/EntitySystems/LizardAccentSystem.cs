@@ -24,6 +24,14 @@ public sealed partial class LizardAccentSystem : RelayAccentSystem<LizardAccentC
         // eckS
         message = RegexUpperEndX.Replace(message, "ECKS$1");
 
+        // Arcane-start:
+        message = Regex.Replace(message, "[сз]+", "ссс");
+        message = Regex.Replace(message, "[СЗ]+", "ССС");
+        message = Regex.Replace(message, "ш+", "шшш");
+        message = Regex.Replace(message, "Ш+", "ШШШ");
+        message = Regex.Replace(message, "[чщ]+", "щщщ");
+        message = Regex.Replace(message, "[ЧЩ]+", "ЩЩЩ");
+        // Arcane-end.
         return message;
     }
 }

@@ -38,6 +38,13 @@ public sealed partial class SlurredSystem : RelayAccentSystem<SlurredAccentCompo
                     'a' => "ah",
                     'u' => "oo",
                     'c' => "k",
+                    // Arcane-start:
+                    'о' => "у",
+                    'с' => "ш",
+                    'а' => "аа",
+                    'у' => "уу",
+                    'ч' => "щ",
+                    // Arcane-end.
                     _ => $"{character}",
                 };
 

@@ -15,6 +15,9 @@ public sealed partial class MothAccentSystem : RelayAccentSystem<MothAccentCompo
         // buZZZ
         message = RegexUpperBuzz.Replace(message, "ZZZ");
 
+        // Arcane-start:
+        message = Regex.Replace(message, "([жЖзЗ])\\1*", "$1$1$1");
+        // Arcane-end.
         return message;
     }
 }

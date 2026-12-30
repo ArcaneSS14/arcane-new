@@ -20,3 +20,16 @@
     accent-english-words-9-2: accent-english-words-replace-9
     accent-english-words-9-3: accent-english-words-replace-9
     accent-english-words-10: accent-english-words-replace-10
+
+- type: accent
+  id: french
+  wordReplacements:
+    accent-arcane-french-1: accent-arcane-french-1-replace
+    accent-arcane-french-2: accent-arcane-french-2-replace
+    accent-arcane-french-3: accent-arcane-french-3-replace
+    accent-arcane-french-4: accent-arcane-french-4-replace
+    accent-arcane-french-5: accent-arcane-french-5-replace
+    accent-arcane-french-6: accent-arcane-french-6-replace
+    accent-arcane-french-7: accent-arcane-french-7-replace
+    accent-arcane-french-8: accent-arcane-french-8-replace
+    accent-arcane-french-9: accent-arcane-french-9-replace

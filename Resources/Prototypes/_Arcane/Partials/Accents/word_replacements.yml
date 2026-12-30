@@ -205,3 +205,158 @@
     chatsan-word-97: chatsan-replacement-97
     chatsan-word-98: chatsan-replacement-98
     chatsan-word-99: chatsan-replacement-99
+
+- type: accent
+  id: pirate
+  wordReplacements:
+    accent-arcane-pirate-1: accent-arcane-pirate-1-replace
+    accent-arcane-pirate-2: accent-arcane-pirate-2-replace
+    accent-arcane-pirate-3: accent-arcane-pirate-3-replace
+    accent-arcane-pirate-4: accent-arcane-pirate-4-replace
+    accent-arcane-pirate-5: accent-arcane-pirate-5-replace
+    accent-arcane-pirate-6: accent-arcane-pirate-6-replace
+    accent-arcane-pirate-7: accent-arcane-pirate-7-replace
+    accent-arcane-pirate-8: accent-arcane-pirate-8-replace
+    accent-arcane-pirate-9: accent-arcane-pirate-9-replace
+    accent-arcane-pirate-10: accent-arcane-pirate-10-replace
+    accent-arcane-pirate-11: accent-arcane-pirate-11-replace
+    accent-arcane-pirate-12: accent-arcane-pirate-12-replace
+    accent-arcane-pirate-13: accent-arcane-pirate-13-replace
+    accent-arcane-pirate-14: accent-arcane-pirate-14-replace
+    accent-arcane-pirate-15: accent-arcane-pirate-15-replace
+
+- type: accent
+  id: cowboy
+  wordReplacements:
+    accent-arcane-cowboy-1: accent-arcane-cowboy-1-replace
+    accent-arcane-cowboy-2: accent-arcane-cowboy-2-replace
+    accent-arcane-cowboy-3: accent-arcane-cowboy-3-replace
+    accent-arcane-cowboy-4: accent-arcane-cowboy-4-replace
+    accent-arcane-cowboy-5: accent-arcane-cowboy-5-replace
+    accent-arcane-cowboy-6: accent-arcane-cowboy-6-replace
+    accent-arcane-cowboy-7: accent-arcane-cowboy-7-replace
+    accent-arcane-cowboy-8: accent-arcane-cowboy-8-replace
+    accent-arcane-cowboy-9: accent-arcane-cowboy-9-replace
+    accent-arcane-cowboy-10: accent-arcane-cowboy-10-replace
+    accent-arcane-cowboy-11: accent-arcane-cowboy-11-replace
+    accent-arcane-cowboy-12: accent-arcane-cowboy-12-replace
+    accent-arcane-cowboy-13: accent-arcane-cowboy-13-replace
+    accent-arcane-cowboy-14: accent-arcane-cowboy-14-replace
+    accent-arcane-cowboy-15: accent-arcane-cowboy-15-replace
+
+- type: accent
+  id: southern
+  wordReplacements:
+    accent-arcane-southern-1: accent-arcane-southern-1-replace
+    accent-arcane-southern-2: accent-arcane-southern-2-replace
+    accent-arcane-southern-3: accent-arcane-southern-3-replace
+    accent-arcane-southern-4: accent-arcane-southern-4-replace
+    accent-arcane-southern-5: accent-arcane-southern-5-replace
+    accent-arcane-southern-6: accent-arcane-southern-6-replace
+    accent-arcane-southern-7: accent-arcane-southern-7-replace
+    accent-arcane-southern-8: accent-arcane-southern-8-replace
+    accent-arcane-southern-9: accent-arcane-southern-9-replace
+    accent-arcane-southern-10: accent-arcane-southern-10-replace
+    accent-arcane-southern-11: accent-arcane-southern-11-replace
+    accent-arcane-southern-12: accent-arcane-southern-12-replace
+
+- type: accent
+  id: skeleton
+  wordReplacements:
+    accent-arcane-skeleton-1: accent-arcane-skeleton-1-replace
+    accent-arcane-skeleton-2: accent-arcane-skeleton-2-replace
+    accent-arcane-skeleton-3: accent-arcane-skeleton-3-replace
+    accent-arcane-skeleton-4: accent-arcane-skeleton-4-replace
+    accent-arcane-skeleton-5: accent-arcane-skeleton-5-replace
+    accent-arcane-skeleton-6: accent-arcane-skeleton-6-replace
+    accent-arcane-skeleton-7: accent-arcane-skeleton-7-replace
+    accent-arcane-skeleton-8: accent-arcane-skeleton-8-replace
+    accent-arcane-skeleton-9: accent-arcane-skeleton-9-replace
+    accent-arcane-skeleton-10: accent-arcane-skeleton-10-replace
+    accent-arcane-skeleton-11: accent-arcane-skeleton-11-replace
+    accent-arcane-skeleton-12: accent-arcane-skeleton-12-replace
+
+- type: accent
+  id: russian
+  wordReplacements:
+    accent-arcane-russian-1: accent-arcane-russian-1-replace
+    accent-arcane-russian-2: accent-arcane-russian-2-replace
+    accent-arcane-russian-3: accent-arcane-russian-3-replace
+    accent-arcane-russian-4: accent-arcane-russian-4-replace
+    accent-arcane-russian-5: accent-arcane-russian-5-replace
+    accent-arcane-russian-6: accent-arcane-russian-6-replace
+
+- type: accent
+  id: streetpunk
+  wordReplacements:
+    accent-arcane-streetpunk-1: accent-arcane-streetpunk-1-replace
+    accent-arcane-streetpunk-2: accent-arcane-streetpunk-2-replace
+    accent-arcane-streetpunk-3: accent-arcane-streetpunk-3-replace
+    accent-arcane-streetpunk-4: accent-arcane-streetpunk-4-replace
+    accent-arcane-streetpunk-5: accent-arcane-streetpunk-5-replace
+    accent-arcane-streetpunk-6: accent-arcane-streetpunk-6-replace
+    accent-arcane-streetpunk-7: accent-arcane-streetpunk-7-replace
+    accent-arcane-streetpunk-8: accent-arcane-streetpunk-8-replace
+    accent-arcane-streetpunk-9: accent-arcane-streetpunk-9-replace
+    accent-arcane-streetpunk-10: accent-arcane-streetpunk-10-replace
+    accent-arcane-streetpunk-11: accent-arcane-streetpunk-11-replace
+    accent-arcane-streetpunk-12: accent-arcane-streetpunk-12-replace
+    accent-arcane-streetpunk-13: accent-arcane-streetpunk-13-replace
+    accent-arcane-streetpunk-14: accent-arcane-streetpunk-14-replace
+    accent-arcane-streetpunk-15: accent-arcane-streetpunk-15-replace
+    accent-arcane-streetpunk-16: accent-arcane-streetpunk-16-replace
+    accent-arcane-streetpunk-17: accent-arcane-streetpunk-17-replace
+
+- type: accent
+  id: Caveman
+  wordReplacements:
+    accent-arcane-caveman-1: accent-arcane-caveman-1-replace
+    accent-arcane-caveman-2: accent-arcane-caveman-2-replace
+    accent-arcane-caveman-3: accent-arcane-caveman-3-replace
+    accent-arcane-caveman-4: accent-arcane-caveman-4-replace
+    accent-arcane-caveman-5: accent-arcane-caveman-5-replace
+    accent-arcane-caveman-6: accent-arcane-caveman-6-replace
+    accent-arcane-caveman-7: accent-arcane-caveman-7-replace
+    accent-arcane-caveman-8: accent-arcane-caveman-8-replace
+    accent-arcane-caveman-9: accent-arcane-caveman-9-replace
+    accent-arcane-caveman-10: accent-arcane-caveman-10-replace
+    accent-arcane-caveman-11: accent-arcane-caveman-11-replace
+    accent-arcane-caveman-12: accent-arcane-caveman-12-replace
+    accent-arcane-caveman-13: accent-arcane-caveman-13-replace
+    accent-arcane-caveman-14: accent-arcane-caveman-14-replace
+    accent-arcane-caveman-15: accent-arcane-caveman-15-replace
+    accent-arcane-caveman-16: accent-arcane-caveman-16-replace
+    accent-arcane-caveman-17: accent-arcane-caveman-17-replace
+    accent-arcane-caveman-18: accent-arcane-caveman-18-replace
+    accent-arcane-caveman-19: accent-arcane-caveman-19-replace
+    accent-arcane-caveman-20: accent-arcane-caveman-20-replace
+
+- type: accent
+  id: Elvis
+  wordReplacements:
+    accent-arcane-elvis-1: accent-arcane-elvis-1-replace
+    accent-arcane-elvis-2: accent-arcane-elvis-2-replace
+    accent-arcane-elvis-3: accent-arcane-elvis-3-replace
+    accent-arcane-elvis-4: accent-arcane-elvis-4-replace
+    accent-arcane-elvis-5: accent-arcane-elvis-5-replace
+    accent-arcane-elvis-6: accent-arcane-elvis-6-replace
+    accent-arcane-elvis-7: accent-arcane-elvis-7-replace
+    accent-arcane-elvis-8: accent-arcane-elvis-8-replace
+
+- type: accent
+  id: Heckacious
+  wordReplacements:
+    accent-arcane-heckacious-1: accent-arcane-heckacious-1-replace
+    accent-arcane-heckacious-2: accent-arcane-heckacious-2-replace
+    accent-arcane-heckacious-3: accent-arcane-heckacious-3-replace
+    accent-arcane-heckacious-4: accent-arcane-heckacious-4-replace
+    accent-arcane-heckacious-5: accent-arcane-heckacious-5-replace
+    accent-arcane-heckacious-6: accent-arcane-heckacious-6-replace
+    accent-arcane-heckacious-7: accent-arcane-heckacious-7-replace
+    accent-arcane-heckacious-8: accent-arcane-heckacious-8-replace
+    accent-arcane-heckacious-9: accent-arcane-heckacious-9-replace
+    accent-arcane-heckacious-10: accent-arcane-heckacious-10-replace
+    accent-arcane-heckacious-11: accent-arcane-heckacious-11-replace
+    accent-arcane-heckacious-12: accent-arcane-heckacious-12-replace
+    accent-arcane-heckacious-13: accent-arcane-heckacious-13-replace
+    accent-arcane-heckacious-14: accent-arcane-heckacious-14-replace
