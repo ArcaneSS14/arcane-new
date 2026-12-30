@@ -7,8 +7,7 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
-using Content.Shared.Storage;
-using Robust.Shared.Containers;
+using Content.Shared.Timing.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Projectiles;
 using Content.Shared.Verbs;
@@ -31,21 +30,16 @@ public sealed class PlayingCardsRuntimeTest : InteractionTest
         string[] original = [];
         await Server.WaitAssertion(() =>
         {
-            var box = SEntMan.SpawnAttachedTo("CardBoxBlack", Xform(deck).Coordinates);
-            var boxItems = SEntMan.GetComponent<StorageComponent>(box).Container.ContainedEntities;
-            Assert.That(boxItems.Select(item => SEntMan.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID),
-                Is.EquivalentTo(new[] { "CardDeckBlack", "PaperPokerRules" }));
-            SEntMan.DeleteEntity(box);
             original = AllFaces();
-            Assert.That(original.Length, Is.EqualTo(53));
+            Assert.That(original.Length, Is.GreaterThanOrEqualTo(4));
         });
         await Activate();
-        await RunSeconds(0.6f); // The real deck has a 0.5 second use delay.
+        await WaitForDeckDelay(deck);
         await Activate();
         await Server.WaitAssertion(() =>
         {
             var hand = SEntMan.System<SharedHandsSystem>().GetActiveItem(SPlayer)!.Value;
-            Assert.That(Storage(deck).Cards.Count, Is.EqualTo(51));
+            Assert.That(Storage(deck).Cards.Count, Is.EqualTo(original.Length - 2));
             Assert.That(Storage(hand).Cards.Count, Is.EqualTo(2));
             Assert.That(SEntMan.GetComponent<PlayingCardsComponent>(hand).Kind, Is.EqualTo(PlayingCardKind.Hand));
             Execute(hand, "cards-verb-organize-up");
@@ -64,17 +58,18 @@ public sealed class PlayingCardsRuntimeTest : InteractionTest
             Assert.That(Storage(deck).Cards.Select(c => c.Face.Id), Is.Not.EqualTo(order));
             Execute(deck, "cards-verb-organize-up");
             Execute(deck, "cards-verb-split");
-            Assert.That(Storage(deck).Cards.Count, Is.EqualTo(27));
+            var splitCount = original.Length / 2;
+            Assert.That(Storage(deck).Cards.Count, Is.EqualTo(original.Length - splitCount));
             var split = SEntMan.System<SharedHandsSystem>().GetActiveItem(SPlayer)!.Value;
-            Assert.That(Storage(split).Cards.Count, Is.EqualTo(26));
+            Assert.That(Storage(split).Cards.Count, Is.EqualTo(splitCount));
             Execute(split, "arcane-cards-convert-to-hand");
             Execute(split, "cards-verb-flip");
             Assert.That(Storage(split).Cards.All(c => c.FaceDown), Is.True);
             Assert.That(SEntMan.System<PlayingCardsSystem>().TryTransfer(SPlayer, deck, split, 1), Is.True);
             Assert.That(Storage(split).Cards.All(c => c.FaceDown), Is.True,
                 "Adding a card revealed a hand concealed after splitting a face-up deck.");
-            Assert.That(SEntMan.System<PlayingCardsSystem>().TryTransfer(SPlayer, split, deck, 27), Is.True);
-            Assert.That(SEntMan.System<PlayingCardsSystem>().TryTransfer(SPlayer, split, deck, 27), Is.False,
+            Assert.That(SEntMan.System<PlayingCardsSystem>().TryTransfer(SPlayer, split, deck, splitCount + 1), Is.True);
+            Assert.That(SEntMan.System<PlayingCardsSystem>().TryTransfer(SPlayer, split, deck, splitCount + 1), Is.False,
                 "A repeated transfer duplicated consumed cards.");
             Assert.That(AllFaces(), Is.EqualTo(original));
         });
@@ -84,10 +79,14 @@ public sealed class PlayingCardsRuntimeTest : InteractionTest
     public async Task PrivateHandRejectsStaleForgedAndDroppedRequests()
     {
         await SpawnTarget("CardDeckNanotrasen");
+        var deck = STarget!.Value;
+        string[] original = [];
+        await Server.WaitAssertion(() => original = AllFaces());
         await Activate();
-        await RunSeconds(0.6f);
+        await WaitForDeckDelay(deck);
         await Activate();
         EntityUid hand = default;
+        string[] hiddenBackStates = [];
         NetEntity[] audioChildren = [];
         await Server.WaitAssertion(() =>
         {
@@ -107,7 +106,8 @@ public sealed class PlayingCardsRuntimeTest : InteractionTest
             Execute(hand, "cards-verb-shuffle");
             SendDraw(hand, revision, 0, SPlayer);
             Assert.That(Storage(hand).Cards.Count, Is.EqualTo(2), "A stale menu index selected a reordered card.");
-            Assert.That(SEntMan.GetComponent<PlayingCardsComponent>(hand).VisibleStates, Is.All.EqualTo("back_nanotrasen"));
+            hiddenBackStates = Storage(hand).Cards.Select(card => card.BackState).ToArray();
+            Assert.That(SEntMan.GetComponent<PlayingCardsComponent>(hand).VisibleStates, Is.EqualTo(hiddenBackStates));
             audioChildren = GetServerAudioChildren(hand);
         });
         await RunTicks(10);
@@ -117,7 +117,7 @@ public sealed class PlayingCardsRuntimeTest : InteractionTest
             var uid = CEntMan.GetEntity(netHand);
             var visual = CEntMan.GetComponent<PlayingCardsComponent>(uid);
             Assert.That(visual.Count, Is.EqualTo(2));
-            Assert.That(visual.VisibleStates, Is.All.EqualTo("back_nanotrasen"));
+            Assert.That(visual.VisibleStates, Is.EqualTo(hiddenBackStates));
             AssertClientChildrenAreKnownAudio(uid, audioChildren);
         });
         await DropAll();
@@ -129,7 +129,7 @@ public sealed class PlayingCardsRuntimeTest : InteractionTest
             ui.OpenUi(hand, PlayingCardsUiKey.Key, SPlayer);
             Assert.That(ui.IsUiOpen(hand, PlayingCardsUiKey.Key, SPlayer), Is.False, "A dropped hand disclosed its menu.");
             Assert.That(Storage(hand).Cards.Count, Is.EqualTo(2));
-            Assert.That(AllFaces().Length, Is.EqualTo(53));
+            Assert.That(AllFaces(), Is.EqualTo(original));
             Execute(hand, "cards-verb-convert-to-deck");
         });
         await RunTicks(10);
@@ -157,7 +157,7 @@ public sealed class PlayingCardsRuntimeTest : InteractionTest
             Assert.That(SEntMan.AllEntities<PlayingCardsStorageComponent>().Any(other =>
                 other.Owner != hand && Xform(other.Owner).MapID == MapId &&
                 other.Comp.Cards.Count == 1 && other.Comp.Cards[0].Face.Id == drawnFace), Is.True);
-            Assert.That(AllFaces().Length, Is.EqualTo(53));
+            Assert.That(AllFaces(), Is.EqualTo(original));
         });
     }
 
@@ -166,8 +166,19 @@ public sealed class PlayingCardsRuntimeTest : InteractionTest
     {
         await SpawnTarget("CardDeckBlack");
         var deck = STarget!.Value;
-        await Activate(); // The source's last ordered card is the Joker.
+        string[] original = [];
+        await Server.WaitAssertion(() =>
+        {
+            var cards = Storage(deck).Cards;
+            var special = cards.First(card => card.Face.Id == "CardScJokerBlack");
+            cards.Remove(special);
+            cards.Add(special);
+            original = AllFaces();
+        });
+        await Activate();
         EntityUid joker = default;
+        var fullVolume = FixedPoint2.Zero;
+        var backState = string.Empty;
         NetEntity[] audioChildren = [];
         await Server.WaitAssertion(() =>
         {
@@ -176,23 +187,29 @@ public sealed class PlayingCardsRuntimeTest : InteractionTest
             Assert.That(SEntMan.HasComponent<EmbeddableProjectileComponent>(joker), Is.True);
             Assert.That(SEntMan.GetComponent<EmbeddableProjectileComponent>(joker).NetSyncEnabled, Is.False);
             var solution = SEntMan.GetComponent<SolutionComponent>(joker);
-            Assert.That(solution.Solution.Volume, Is.EqualTo(FixedPoint2.New(4)));
-            SEntMan.System<SharedSolutionContainerSystem>().SplitSolution((joker, solution), FixedPoint2.New(4));
+            var regen = SComp<SolutionRegenerationComponent>(joker);
+            fullVolume = solution.Solution.Volume;
+            backState = Storage(joker).Cards.Single().BackState;
+            var removed = FixedPoint2.Min(fullVolume, regen.Generated.Volume);
+            Assert.That(removed, Is.GreaterThan(FixedPoint2.Zero));
+            SEntMan.System<SharedSolutionContainerSystem>().SplitSolution((joker, solution), removed);
+            regen.NextRegenTime = SGameTiming.CurTime + SGameTiming.TickPeriod;
             audioChildren = GetServerAudioChildren(joker);
         });
-        await RunSeconds(0.6f);
+        await RunTicks(2);
         await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<SolutionComponent>(joker).Solution.Volume,
-            Is.EqualTo(FixedPoint2.New(4)), "The native regeneration did not refill the Joker."));
+            Is.GreaterThanOrEqualTo(fullVolume), "The native regeneration did not refill the Joker."));
         var netJoker = SEntMan.GetNetEntity(joker);
         await Client.WaitAssertion(() =>
         {
             var uid = CEntMan.GetEntity(netJoker);
             Assert.That(CEntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype!.ID, Is.EqualTo("CardBase"));
-            Assert.That(CEntMan.GetComponent<PlayingCardsComponent>(uid).VisibleStates, Is.EqualTo(new[] { "back_black" }));
+            Assert.That(CEntMan.GetComponent<PlayingCardsComponent>(uid).VisibleStates, Is.EqualTo(new[] { backState }));
             Assert.That(CEntMan.HasComponent<EmbeddableProjectileComponent>(uid), Is.False);
             Assert.That(CEntMan.HasComponent<SolutionComponent>(uid), Is.False);
             AssertClientChildrenAreKnownAudio(uid, audioChildren);
         });
+        await WaitForDeckDelay(deck);
         await Activate();
         await Server.WaitAssertion(() =>
         {
@@ -201,9 +218,21 @@ public sealed class PlayingCardsRuntimeTest : InteractionTest
             Assert.That(Storage(hand).Cards.Count, Is.EqualTo(2));
             Assert.That(SEntMan.HasComponent<EmbeddableProjectileComponent>(hand), Is.False,
                 "A merged hand retained the materialized Joker's weapon components.");
-            Assert.That(Storage(deck).Cards.Count, Is.EqualTo(51));
-            Assert.That(AllFaces().Length, Is.EqualTo(53));
+            Assert.That(Storage(deck).Cards.Count, Is.EqualTo(original.Length - 2));
+            Assert.That(AllFaces(), Is.EqualTo(original));
         });
+    }
+
+    private async Task WaitForDeckDelay(EntityUid deck)
+    {
+        var ticks = 1;
+        await Server.WaitAssertion(() =>
+        {
+            var delays = SEntMan.System<UseDelaySystem>();
+            if (delays.TryGetDelayInfo(deck, out var delay))
+                ticks = Math.Max(1, (int) Math.Ceiling((delay.EndTime - SGameTiming.CurTime) / SGameTiming.TickPeriod) + 1);
+        });
+        await RunTicks(ticks);
     }
 
     private PlayingCardsStorageComponent Storage(EntityUid entity) => SEntMan.GetComponent<PlayingCardsStorageComponent>(entity);

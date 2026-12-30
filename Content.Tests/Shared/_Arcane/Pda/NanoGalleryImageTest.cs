@@ -1,3 +1,4 @@
+using System;
 using Content.Arcane.Shared.NanoGallery;
 using Content.Arcane.Shared.Paint;
 using NUnit.Framework;
@@ -11,10 +12,12 @@ public sealed class NanoGalleryImageTest
     [Test]
     public void CaptureResizesAndCopiesTheSource()
     {
-        var source = new PaintImage(512, 64, Color.Red);
+        var width = Math.Min(PaintImage.MaxDimension, PdaMediaImage.MaxSide * 4);
+        var height = width / 8;
+        var source = new PaintImage(width, height, Color.Red);
         var capture = PdaMediaImage.FromPaint(source)!;
-        Assert.That(capture.Width, Is.EqualTo(128));
-        Assert.That(capture.Height, Is.EqualTo(16));
+        Assert.That(capture.Width, Is.EqualTo(Math.Min(width, PdaMediaImage.MaxSide)));
+        Assert.That(capture.Height, Is.EqualTo(Math.Max(1, height * capture.Width / width)));
         source.Palette[0] = Color.Blue;
         Assert.That(capture.Palette![0], Is.EqualTo(Color.Red));
         Assert.That(capture.IsValid(), Is.True);

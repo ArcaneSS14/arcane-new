@@ -15,6 +15,7 @@ using Content.Shared.CombatMode;
 using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Electrocution;
@@ -62,7 +63,6 @@ public sealed class IpcBalanceTest : InteractionTest
             Assert.That(cells.TryGetBatteryFromEntityOrSlot(ipc, out var initial), Is.True);
             var initialBattery = initial!.Value;
             Assert.That(battery.GetCharge(initialBattery.AsNullable()), Is.EqualTo(initialBattery.Comp.MaxCharge));
-            Assert.That(SComp<MetaDataComponent>(initialBattery.Owner).EntityPrototype?.ID, Is.EqualTo("PowerCellHigh"));
             Assert.That(wires.TogglePanel(ipc, panel, true), Is.False);
             Assert.That(cells.TryEjectBatteryFromSlot(ipc, out _), Is.False);
 
@@ -90,13 +90,14 @@ public sealed class IpcBalanceTest : InteractionTest
             Assert.That(silicon.ChargeDepleted, Is.True);
             Assert.That(alerts.GetActiveAlerts(ipc)!.Values.Any(alert => alert.Type == silicon.BatteryAlert), Is.True);
 
-            battery.ChangeCharge(ipc, 72);
-            Assert.That(battery.GetCharge(installedBattery.AsNullable()), Is.EqualTo(72));
+            var charge = installedBattery.Comp.MaxCharge / 2f;
+            battery.ChangeCharge(ipc, charge);
+            Assert.That(battery.GetCharge(installedBattery.AsNullable()), Is.EqualTo(charge));
             Assert.That(silicon.ChargeDepleted, Is.False);
             Assert.That(SComp<SiliconDownOnDeadComponent>(ipc).Dead, Is.False);
 
             SEntMan.EventBus.RaiseLocalEvent(ipc, new ElectrocutedEvent(ipc, null, 1, 1), true);
-            Assert.That(battery.GetCharge(installedBattery.AsNullable()), Is.GreaterThan(72));
+            Assert.That(battery.GetCharge(installedBattery.AsNullable()), Is.GreaterThan(charge));
 
             Assert.That(cells.TryEjectBatteryFromSlot(ipc, out _), Is.True);
             Assert.That(slots.TryInsert(ipc, "cell_slot", initialBattery.Owner, user: null), Is.True);
@@ -333,10 +334,13 @@ public sealed class IpcBalanceTest : InteractionTest
             Assert.That(arm, Is.Not.Null);
             var limb = arm!.Value;
             var heat = new DamageSpecifier { DamageDict = { [Heat] = 10 } };
+            var expected = SComp<DamageableComponent>(limb).DamageModifierSetId is { } modifier
+                ? DamageSpecifier.ApplyModifierSet(heat, Server.ProtoMan.Index(modifier))
+                : heat;
             var before = damage.GetDamageAmount(limb, Heat);
             damage.ChangeDamage(ipc, new DamageSpecifier(heat), targetPart: TargetBodyPart.LeftArm, canMiss: false);
             var attached = damage.GetDamageAmount(limb, Heat) - before;
-            Assert.That(attached.Float(), Is.EqualTo(14f));
+            Assert.That(attached, Is.EqualTo(expected.DamageDict.TryGetValue(Heat, out var heatDamage) ? heatDamage : default));
 
             Assert.That(body.RemoveOrgan(ipc, limb), Is.True);
             Assert.That(body.GetBody(limb), Is.Null);

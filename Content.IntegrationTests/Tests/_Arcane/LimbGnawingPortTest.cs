@@ -73,6 +73,7 @@ public sealed class LimbGnawingPortTest : InteractionTest
     {
         var corpse = ToServer(await Spawn("TestArcaneGnawHuman"));
         EntityUid last = default;
+        var delay = TimeSpan.Zero;
         await Server.WaitAssertion(() =>
         {
             var body = SEntMan.System<BodySystem>();
@@ -87,15 +88,16 @@ public sealed class LimbGnawingPortTest : InteractionTest
             var second = SEntMan.SpawnAtPosition("TestArcaneGnawer", SEntMan.GetCoordinates(PlayerCoords));
             SEntMan.RemoveComponent<HTNComponent>(first);
             SEntMan.RemoveComponent<HTNComponent>(second);
-            StartGnaw(first, corpse);
-            StartGnaw(second, corpse);
+            var firstDelay = StartGnaw(first, corpse);
+            var secondDelay = StartGnaw(second, corpse);
+            delay = firstDelay > secondDelay ? firstDelay : secondDelay;
             if (removeAbilities)
             {
                 SEntMan.RemoveComponent<LimbGnawerComponent>(first);
                 SEntMan.RemoveComponent<LimbGnawerComponent>(second);
             }
         });
-        await RunSeconds(6.2f);
+        await RunSeconds((float) delay.TotalSeconds + 0.1f);
         await Server.WaitAssertion(() =>
         {
             Assert.That(Parts(corpse), Has.Length.EqualTo(removeAbilities ? 1 : 0));
@@ -110,7 +112,7 @@ public sealed class LimbGnawingPortTest : InteractionTest
             .Where(part => part.Comp.PartType is BodyPartType.Hand or BodyPartType.Foot or BodyPartType.Arm or BodyPartType.Leg)
             .Select(part => part.Owner).ToArray();
 
-    private void StartGnaw(EntityUid user, EntityUid corpse)
+    private TimeSpan StartGnaw(EntityUid user, EntityUid corpse)
     {
         var verbs = SEntMan.System<SharedVerbSystem>().GetLocalVerbs(corpse, user, typeof(AlternativeVerb), force: true);
         var verb = verbs.SingleOrDefault(value => value.Text == Loc.GetString("limb-gnaw-verb"));
@@ -125,5 +127,6 @@ public sealed class LimbGnawingPortTest : InteractionTest
         var active = SEntMan.GetComponent<DoAfterComponent>(user).DoAfters.Values
             .SingleOrDefault(value => value.Args.Event is LimbGnawDoAfterEvent && !value.Cancelled && !value.Completed);
         Assert.That(active, Is.Not.Null, "The gnaw verb must start its real do-after.");
+        return active!.Args.Delay;
     }
 }

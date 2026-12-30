@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.Mobs;
+using Content.IntegrationTests.Fixtures;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Body.Components;
@@ -11,6 +12,29 @@ namespace Content.IntegrationTests.Tests._Arcane;
 [TestFixture]
 public sealed class CritThresholdPortTest : GameTest
 {
+    [TestPrototypes]
+    private const string Prototypes = """
+- type: entity
+  parent: [CritThresholdModifierStatusEffect]
+  id: TestArcaneCritThresholdWeak
+  components:
+  - type: CritThresholdModifierStatusEffect
+    modifier: 1.1
+
+- type: entity
+  parent: [CritThresholdModifierStatusEffect]
+  id: TestArcaneCritThresholdStrong
+  components:
+  - type: CritThresholdModifierStatusEffect
+    modifier: 1.2
+
+- type: entity
+  parent: [CritThresholdModifierStatusEffect]
+  id: TestArcaneCritThresholdLower
+  components:
+  - type: CritThresholdModifierStatusEffect
+    modifier: 0.7
+""";
 
     [Test]
     public async Task StrongestPainkillerAndStimulantScaleAndRestoreTheCurrentThreshold()
@@ -25,9 +49,9 @@ public sealed class CritThresholdPortTest : GameTest
             Assert.That(thresholds.TryGetThresholdForState(patient, MobState.Dead, out var death), Is.True);
             baseline = death!.Value.Float();
             var effects = Server.System<StatusEffectsSystem>();
-            Assert.That(effects.TryAddStatusEffectDuration(patient, "StatusEffectCritThresholdRaise10", TimeSpan.FromSeconds(30)), Is.True);
-            Assert.That(effects.TryAddStatusEffectDuration(patient, "StatusEffectCritThresholdRaise20", TimeSpan.FromSeconds(30)), Is.True);
-            Assert.That(effects.TryAddStatusEffectDuration(patient, "StatusEffectCritThresholdLower30", TimeSpan.FromSeconds(0.2)), Is.True);
+            Assert.That(effects.TryAddStatusEffectDuration(patient, "TestArcaneCritThresholdWeak", TimeSpan.FromSeconds(30)), Is.True);
+            Assert.That(effects.TryAddStatusEffectDuration(patient, "TestArcaneCritThresholdStrong", TimeSpan.FromSeconds(30)), Is.True);
+            Assert.That(effects.TryAddStatusEffectDuration(patient, "TestArcaneCritThresholdLower", TimeSpan.FromSeconds(0.2)), Is.True);
         });
         await Pair.RunTicksSync(1);
         await Server.WaitAssertion(() => AssertDeath(patient, baseline * 1.2f * 0.7f));
@@ -36,13 +60,13 @@ public sealed class CritThresholdPortTest : GameTest
         {
             AssertDeath(patient, baseline * 1.2f);
             var effects = Server.System<StatusEffectsSystem>();
-            effects.TryRemoveStatusEffect(patient, "StatusEffectCritThresholdRaise20");
+            effects.TryRemoveStatusEffect(patient, "TestArcaneCritThresholdStrong");
         });
         await Pair.RunTicksSync(2);
         await Server.WaitAssertion(() =>
         {
             AssertDeath(patient, baseline * 1.1f);
-            Server.System<StatusEffectsSystem>().TryRemoveStatusEffect(patient, "StatusEffectCritThresholdRaise10");
+            Server.System<StatusEffectsSystem>().TryRemoveStatusEffect(patient, "TestArcaneCritThresholdWeak");
         });
         await Pair.RunTicksSync(2);
         await Server.WaitAssertion(() => AssertDeath(patient, baseline));
