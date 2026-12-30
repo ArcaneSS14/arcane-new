@@ -108,7 +108,7 @@ public sealed class CorticalBorerLifecycleTest : GameTest
                 .GroupBy(proto => proto.Reagent)
                 .Select(group => group.First())
                 .OrderBy(proto => proto.ID, StringComparer.Ordinal)
-                .First(proto => proto.Cost > 0 && SProtoMan.TryIndex(proto.Reagent, out ReagentPrototype? _));
+                .First(proto => proto.Cost > 0 && SProtoMan.TryIndex(proto.Reagent, out ReagentPrototype _));
             // Supply enough points for both injections so lack of points cannot mask a protection regression.
             borer.ChemicalPointCap = Math.Max(borer.ChemicalPointCap, 2 * chemical.Cost * changedAmount + 1);
             system.UpdateChemicals((worm, borer), borer.ChemicalPointCap);
