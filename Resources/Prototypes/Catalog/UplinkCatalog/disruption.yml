@@ -7,7 +7,7 @@
   # <Trauma>
   productEntity: SupermatterGrenade # ungimped
   cost:
-    Telecrystal: 20 # was 2, 5x and more expensive its an actual bomb now
+    Telecrystal: 10 # Arcane-Edit: 20 > 10
   restockTime: 5m
   conditions: # cheaper for nukies
   - !type:StoreWhitelistCondition

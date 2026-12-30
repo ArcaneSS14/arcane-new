@@ -66,17 +66,18 @@ public sealed partial class MartialArtsSystem : EntitySystem
         var comboActionsQuery = EntityQueryEnumerator<ComboActionsComponent>();
         while (comboActionsQuery.MoveNext(out var uid, out var combo))
         {
-            if (combo.QueuedPrototype is not { } comboPrototype)
+            // Arcane-Edit-Start: Use the action that actually prepared the combo, not a server-local grant map.
+            if (combo.QueuedPrototype == null)
                 continue;
 
-            if (combo.ComboActions.TryGetValue(comboPrototype, out var actionEnt))
+            if (combo.QueuedAction is not { } actionEnt || TerminatingOrDeleted(actionEnt) ||
+                !TryComp<ActionComponent>(actionEnt, out var action) || action.Cooldown == null)
             {
-                if (!TryComp<ActionComponent>(actionEnt, out var action) || action.Cooldown == null)
-                {
-                    combo.QueuedPrototype = null;
-                    Dirty(uid, combo);
-                }
+                combo.QueuedPrototype = null;
+                combo.QueuedAction = null;
+                Dirty(uid, combo);
             }
+            // Arcane-Edit-End
         }
     }
 

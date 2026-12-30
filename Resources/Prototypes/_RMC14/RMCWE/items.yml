@@ -169,6 +169,10 @@
   name: Ве-Я M54C2 винтовка
   description: A We-Ya PMC M54C2 assault rifle.
   components:
+  # Arcane-Start
+  - type: Gun
+    fireRate: 5
+  # Arcane-End
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Rifles/m54c2.rsi
   - type: Clothing
@@ -180,6 +184,10 @@
   name: Ве-Я SSG45 винтовка
   description: A We-Ya PMC SSG45 service rifle.
   components:
+  # Arcane-Start
+  - type: Gun
+    fireRate: 5
+  # Arcane-End
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Rifles/ssg45/ssg45_inhands.rsi
     layers:
@@ -254,7 +262,12 @@
   - type: Clothing
     sprite: _Stories/Objects/Weapons/Guns/SmartGuns/m56b.rsi
     slots: [suitStorage, back]
+  # Arcane-Start
+  - type: GunWieldBonus
+    maxAngle: -20
+  # Arcane-End
   - type: Gun
+    fireRate: 8 # Arcane
     minAngle: 0
     maxAngle: 0
     angleIncrease: 0

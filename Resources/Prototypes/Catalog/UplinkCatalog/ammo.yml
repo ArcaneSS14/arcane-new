@@ -7,7 +7,7 @@
   icon: { sprite: Objects/Weapons/Guns/Ammunition/Magazine/Pistol/pistol_mag.rsi, state: red-icon } # Trauma - regular icon
   productEntity: MagazinePistol # Trauma - regular mag
   cost:
-    Telecrystal: 5 # Trauma - was 1, 5x
+    Telecrystal: 2 # Arcane-Edit: 5 > 2
   categories:
   - UplinkAmmo
 
@@ -19,7 +19,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Guns/Ammunition/Magazine/Pistol/smg_mag.rsi, state: red-icon }
   productEntity: MagazinePistolSubMachineGun
   cost:
-    Telecrystal: 10 # Trauma - was 2, 5x
+    Telecrystal: 5 # Arcane-Edit: 10 > 5
   categories:
   - UplinkAmmo
 
@@ -50,7 +50,7 @@
   productEntity: MagazineShotgunSlug
   # <Trauma>
   cost:
-    Telecrystal: 5 # was 2, 5x and way cheaper (slug -1)
+    Telecrystal: 4 # Arcane-Edit: 5 > 4
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
@@ -68,7 +68,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Guns/Ammunition/Magazine/CaselessRifle/caseless_pistol_mag.rsi, state: red-icon }
   productEntity: MagazinePistolCaselessRifle
   cost:
-    Telecrystal: 5 # Trauma - was 1, 5x
+    Telecrystal: 2 # Arcane-Edit: 5 > 2
   categories:
   - UplinkAmmo
 
@@ -77,9 +77,9 @@
   id: UplinkMosinAmmo
   name: uplink-mosin-ammo-name
   description: uplink-mosin-ammo-desc
-  productEntity: MagazineBoxLightRifle
+  productEntity: MagazineBoxRifle762 # Arcane-Edit: Mosin uses 7.62 mm
   cost:
-    Telecrystal: 10 # Trauma - was 1, 5x and more expensive to not give traitors free ammo
+    Telecrystal: 14 # Arcane-Edit: 10 > 14
   categories:
   - UplinkAmmo
 
@@ -88,15 +88,13 @@
   id: UplinkEstocAmmo
   name: uplink-estoc-ammo-name
   description: uplink-estoc-ammo-desc
-  productEntity: MagazineRifle
+  productEntity: MagazineLightRifle # Arcane-Edit: MagazineRifle > MagazineLightRifle
   # <Trauma>
   cost:
-    Telecrystal: 10 # was 2, 5x
-  conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - NukeOpsUplink
+    Telecrystal: 7 # Arcane-Edit: 10 > 7
+  # Arcane-Edit-Start
+  conditions: []
+  # Arcane-Edit-End
   # </Trauma>
   categories:
   - UplinkAmmo
@@ -143,6 +141,13 @@
     Telecrystal: 3
   categories:
   - UplinkAmmo
+  # Arcane-Start
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+  # Arcane-End
 
 - type: listing
   id: GrenadeBlast
@@ -153,3 +158,10 @@
     Telecrystal: 3
   categories:
     - UplinkAmmo
+  # Arcane-Start
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+  # Arcane-End

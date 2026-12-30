@@ -14,3 +14,28 @@ public enum AmmoSelectorUiKey : byte
 {
     Key
 }
+
+// Arcane-Start
+/// <summary>
+/// Raised before a different ammunition mode is selected.
+/// </summary>
+[ByRefEvent]
+public record struct AmmoModeChangingEvent(
+    ProtoId<SelectableAmmoPrototype>? Previous,
+    ProtoId<SelectableAmmoPrototype> Selected,
+    bool Cancelled = false);
+
+/// <summary>
+/// Raised after a different ammunition mode has been applied.
+/// </summary>
+[ByRefEvent]
+public record struct AmmoModeChangedEvent(
+    ProtoId<SelectableAmmoPrototype>? Previous,
+    ProtoId<SelectableAmmoPrototype> Selected);
+
+/// <summary>
+/// Raised after applying the selector snapshot, to restore mode-specific local state without replaying a switch.
+/// </summary>
+[ByRefEvent]
+public readonly record struct AmmoModeStateAppliedEvent(ProtoId<SelectableAmmoPrototype> Selected);
+// Arcane-End

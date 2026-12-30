@@ -33,12 +33,12 @@
     id: SecurityCadetPDA
     ears: ClothingHeadsetSecurity
     belt: ClothingBeltSecurityFilled
-    pocket1: WeaponPistolMk58
+    # Arcane-Edit: Pocket1 stun weapon is supplied by SecurityStunWeaponArcane.
     pocket2: BookSecurity
   storage:
     back:
     - Flash
-    - MagazinePistol
+    # - MagazinePistol # Arcane-Edit: MagazinePistol > removed with the former ballistic sidearm
 
 - type: chameleonOutfit
   id: SecurityCadetChameleonOutfit

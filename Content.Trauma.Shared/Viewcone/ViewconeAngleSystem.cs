@@ -7,7 +7,7 @@ using Content.Shared.Inventory;
 using Content.Shared.Movement.Components;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.StatusEffectNew.Components;
-using Content.Shared.Wieldable.Components;
+using Content.Shared.Wieldable; // Arcane-Edit: Wieldable.Components > Wieldable
 using Content.Trauma.Common.CCVar;
 using Content.Trauma.Shared.Viewcone.Components;
 using Robust.Shared.Configuration;
@@ -23,7 +23,7 @@ public sealed partial class ViewconeAngleSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private StatusEffectsSystem _status = default!;
     [Dependency] private EntityQuery<ViewconeComponent> _query = default!;
-    [Dependency] private EntityQuery<WieldableComponent> _wieldableQuery = default!;
+    [Dependency] private SharedWieldableSystem _wieldable = default!; // Arcane-Edit: wieldable query > shared scope condition
 
     private bool _disabled;
 
@@ -75,7 +75,7 @@ public sealed partial class ViewconeAngleSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnScopeModify(Entity<CursorOffsetRequiresWieldComponent> ent, ref HeldRelayedEvent<ModifyViewconeAngleEvent> args)
     {
-        if (_wieldableQuery.TryComp(ent, out var wieldable) && wieldable.Wielded)
+        if (_wieldable.IsWieldedCursorScopeActive(ent)) // Arcane-Edit: Wielded > shared scope conditions
             args.Args.ModifyAngle(ent.Comp.ViewAngleMultiplier);
     }
 

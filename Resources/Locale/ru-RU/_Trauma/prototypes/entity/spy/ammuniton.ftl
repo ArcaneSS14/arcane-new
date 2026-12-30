@@ -16,8 +16,8 @@ ent-MagazineBoxAntiMaterielSpy = коробка магазинов
 ent-MagazineBoxSpeedloaderMagnumAP = коробка спидлоадеров (.45 магнум, бронебойные)
     .desc = Коробка с тремя спидлоадерами для бронебойных патронов .45 Magnum.
 
-ent-BoxMagazineLightRifleSpy = коробка винтовочных магазинов (.30)
+ent-BoxMagazineLightRifleSpy = коробка винтовочных магазинов (5,45 мм)
     .desc = Коробка с магазинами для лёгкой винтовки.
 
-ent-BoxMagazineRifleSpy = коробка винтовочных магазинов (.20)
+ent-BoxMagazineRifleSpy = коробка винтовочных магазинов (5,56 мм)
     .desc = Коробка с винтовочными магазинами.

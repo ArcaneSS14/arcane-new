@@ -56,6 +56,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/laser_gun.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto
@@ -227,6 +228,10 @@
     tags:
     - Sidearm
     - LaserWeapon
+  # Arcane-Start
+  - type: Gun
+    useChargePitch: true
+  # Arcane-End
 
 - type: entity
   name: makeshift laser pistol
@@ -261,6 +266,11 @@
     tags:
     - Sidearm
     - LaserWeapon
+  # Arcane-Start
+  - type: Gun
+    useChargePitch: true
+    projectileSpeed: 30
+  # Arcane-End
 
 - type: entity
   name: tesla gun
@@ -281,6 +291,7 @@
         map: ["enum.GunVisualLayers.MagUnshaded"]
         shader: unshaded
   - type: Gun
+    useChargePitch: true # Arcane
     projectileSpeed: 10
     soundGunshot:
       path: /Audio/Effects/Lightning/lightningshock.ogg
@@ -296,21 +307,31 @@
   - type: Appearance
 
 - type: entity
-  name: laser gun
+  abstract: true # Arcane-Edit: name: laser gun > abstract: true
   parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband] # Trauma - BaseWeaponLaser > BaseWeaponBattery
-  id: WeaponLaserCarbine
-  description: Favoured by Nanotrasen Security for being cheap and easy to use.
+  # Arcane-Edit-Start: The common Type 5 chassis is not itself an upgrade target.
+  id: BaseWeaponLaserCarbine
+  # Arcane-Edit-End
   components:
   - type: Gun # Trauma
+    useChargePitch: true # Arcane
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto
-    fireRate: 2
+    fireRate: 3 # Arcane-Edit: 2 > 3
+    projectileSpeed: 30 # Arcane
     soundGunshot:
       path: /Audio/_Trauma/Weapons/Guns/Gunshots/laser2.ogg # Trauma
   - type: BatteryAmmoProvider
-    proto: LaserGunBullet # Trauma
-    fireCost: 20 # Trauma, was 25, 50 shots
+    # Arcane-Edit-Start
+    proto: LaserType5Bolt
+    fireCost: 25
+    # Arcane-Edit-End
+  # Arcane-Start
+  - type: Battery
+    maxCharge: 1250
+    startingCharge: 1250
+  # Arcane-End
   - type: Item
     size: Large
   - type: Sprite
@@ -331,9 +352,25 @@
   - type: StaticPrice
     price: 420
 
+# Arcane-Start
+- type: entity
+  parent: BaseWeaponLaserCarbine
+  id: WeaponLaserCarbine
+  name: laser gun
+  description: Favoured by Nanotrasen Security for being cheap and easy to use.
+  components:
+  - type: Gun
+    maxAngle: 27
+  - type: GunWieldBonus
+    maxAngle: -25
+  - type: Construction
+    graph: UpgradeWeaponLaserHellfire
+    node: start
+# Arcane-End
+
 - type: entity
   name: practice laser gun # Trauma
-  parent: WeaponLaserCarbine # Trauma - [BaseLaserRifle, BaseGunWieldable] > WeaponLaserCarbine
+  parent: BaseWeaponLaserCarbine # Arcane-Edit: WeaponLaserCarbine > BaseWeaponLaserCarbine
   id: WeaponLaserCarbinePractice
   description: This modified laser carbine fires nearly harmless beams in the 40-watt range, for target practice.
   components:
@@ -367,6 +404,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/pulse_pistol.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto
@@ -409,6 +447,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/pulse_carbine.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     selectedMode: SemiAuto # Trauma
     fireRate: 3
     availableModes:
@@ -466,6 +505,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/pulse_rifle.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 1.5
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser3.ogg
@@ -521,6 +561,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/laser_cannon.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 1.5
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
@@ -594,9 +635,11 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/xray.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 2
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser3.ogg
+    projectileSpeed: 30 # Arcane
   - type: BatteryAmmoProvider
     proto: XrayCannonBullet # Trauma
     fireCost: 62.5 # Trauma, Was 100
@@ -643,7 +686,9 @@
   - type: StaticPrice
     price: 100
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 2
+    projectileSpeed: 26 # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
   - type: BatteryAmmoProvider
@@ -675,9 +720,16 @@
     slots:
       - suitStorage
       - Belt
+  # Arcane-Start
+  - type: Battery
+    maxCharge: 500
+    startingCharge: 500
+  # Arcane-End
   - type: BatteryAmmoProvider
-    proto: BulletDisabler
-    fireCost: 40
+    # Arcane-Edit-Start
+    proto: BulletDisablerArcane
+    fireCost: 25
+    # Arcane-Edit-End
   - type: GuideHelp
     guides:
     - Security
@@ -717,15 +769,17 @@
         map: ["enum.GunVisualLayers.MagUnshaded"]
         shader: unshaded
   - type: Gun
+    useChargePitch: true # Arcane
     selectedMode: FullAuto
     fireRate: 4.5
+    projectileSpeed: 26 # Arcane
     availableModes:
       - SemiAuto
       - FullAuto
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
   - type: BatteryAmmoProvider
-    proto: BulletDisablerSmgSlowing
+    proto: BulletDisablerSmgArcane # Arcane-Edit: BulletDisablerSmgSlowing > BulletDisablerSmgArcane
     fireCost: 25
   - type: MagazineVisuals
     magState: mag
@@ -737,10 +791,9 @@
   - type: PacifismAllowedGun
 
 - type: entity
-  name: taser
+  abstract: true # Arcane-Edit: name: taser > abstract: true
   parent: [BaseWeaponBatterySmall, BaseSecurityContraband, BaseSidearmFlashlightMount] # Arcane-Edit-Edit
-  id: WeaponTaser
-  description: A low-capacity, energy-based stun gun used by security teams to subdue targets at close range.
+  id: BaseWeaponTaser # Arcane-Edit: WeaponTaser > BaseWeaponTaser; description moved to child
   components:
   - type: Tag
     tags:
@@ -761,6 +814,7 @@
     slots:
     - Belt
   - type: Gun
+    useChargePitch: true # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/taser.ogg
     projectileSpeed: 25
@@ -774,15 +828,66 @@
   - type: Appearance
   - type: PacifismAllowedGun
 
+# Arcane-Start
+- type: entity
+  parent: BaseWeaponTaser
+  id: WeaponTaser
+  name: taser
+  description: Maintains a charged connection to its electrode. Use it in hand to disconnect.
+  components:
+  - type: Battery
+    maxCharge: 500
+    startingCharge: 500
+  - type: BatteryAmmoProvider
+    proto: BulletLinkedElectrode
+    fireCost: 50
+  - type: Gun
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/Energy/taser-linked.ogg
+  - type: Sprite
+    layers:
+    - state: linked-base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: linked-mag-unshaded-0
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+    - state: linked-electrode-housing
+      map: ["linked-electrode-housing"]
+    - state: linked-electrode
+      map: ["linked-electrode"]
+      shader: unshaded
+  - type: Item
+    heldPrefix: linked
+  - type: MagazineVisuals
+    magState: linked-mag
+    inhandChargeVisuals: true
+    toggleableChargeState: linked-electrode
+  - type: ToggleableVisuals
+    spriteLayer: linked-electrode-housing
+  - type: LinkedStaminaGun
+    slowdown: 0.4
+    shockSound:
+      path: /Audio/Weapons/Guns/Hits/taser_hit.ogg
+    wire: { sprite: /Textures/_Arcane/Effects/taser_electrodes.rsi, state: electrodes_nozap }
+    energizedWire: { sprite: /Textures/_Arcane/Effects/taser_electrodes.rsi, state: electrodes }
+    retractTip: { sprite: /Textures/Objects/Weapons/Guns/Projectiles/projectiles2.rsi, state: spark }
+    retractTipColor: "#ffff33"
+    missEffect: EffectSparks
+
+# Arcane-End
+
 - type: entity
   name: elite taser
-  parent: [ BaseCentcommContraband, WeaponTaser ]
+  parent: [ BaseCentcommContraband, BaseWeaponTaser ] # Arcane-Edit: keep the original elite behavior
   id: WeaponTaserSuper
   suffix: ADMEME
   description: A low-capacity, energy-based stun gun used by elite security teams to disable even the toughest of targets.
   components:
+  # Arcane-Start
+  - type: Sprite
+    color: green
+  # Arcane-End
   - type: Gun
-    fireRate: 0.5
     soundGunshot:
       path: /Audio/Effects/tesla_collapse.ogg # The wrath of god...
       params:
@@ -808,10 +913,11 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/antiquelasergun.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
   - type: BatteryAmmoProvider
-    proto: LaserSidearmBullet # Trauma
+    proto: LaserSidearmBulletAmplified # Arcane-Edit: LaserSidearmBullet > LaserSidearmBulletAmplified
     fireCost: 100
   - type: BatterySelfRecharger
     autoRechargeRate: 40
@@ -857,6 +963,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/advancedlasergun.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
   - type: BatteryAmmoProvider
@@ -878,7 +985,7 @@
 
 - type: entity
   name: C.H.I.M.P. handcannon
-  parent: [BaseWeaponBatterySmall, BaseScienceContraband, BaseSidearmFlashlightMount] # Arcane-Edit
+  parent: [BasePistolWhip, BaseWeaponBatterySmall, BaseScienceContraband, BaseSidearmFlashlightMount] # Arcane-Edit: [BaseWeaponBatterySmall, BaseScienceContraband, BaseSidearmFlashlightMount] > [BasePistolWhip, BaseWeaponBatterySmall, BaseScienceContraband, BaseSidearmFlashlightMount]
   id: WeaponPistolCHIMP
   description: Just because it's a little C.H.I.M.P. doesn't mean it can't punch like an A.P.E.
   components:
@@ -960,6 +1067,7 @@
     - state: base
       map: ["enum.GunVisualLayers.Base"]
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 0.5
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_clown.ogg
@@ -997,12 +1105,14 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Battery/energy_shotgun.rsi
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 2
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+    projectileSpeed: 26 # Arcane
   - type: BatteryAmmoProvider
     proto: BulletLaserSpreadNarrow
-    fireCost: 80
+    fireCost: 100 # Arcane-Edit: 80 > 100
   # Goob edit start
   # - type: BatteryWeaponFireModes
   #   fireModes:
@@ -1034,8 +1144,10 @@
     heldPrefix: energy
   - type: GunRequiresWield #remove when inaccuracy on spreads is fixed
   - type: Battery
-    maxCharge: 480
-    startingCharge: 480
+    # Arcane-Edit-Start
+    maxCharge: 1200
+    startingCharge: 1200
+    # Arcane-Edit-End
 
 - type: entity
   name: energy magnum
@@ -1066,6 +1178,7 @@
   - type: StealTarget
     stealGroup: WeaponEnergyMagnum
   - type: Gun
+    useChargePitch: true # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
   - type: BatteryAmmoProvider
@@ -1105,14 +1218,20 @@
   - type: Item
     size: Large
     sprite: _Goobstation/Objects/Weapons/Guns/Battery/tempgun.rsi # Arcane
+    heldPrefix: cooling # Arcane
     shape:
     - 0,0,3,1
+  # Arcane-Start
+  - type: Wieldable
+    wieldedInhandPrefix: cooling-wielded
+  # Arcane-End
   - type: MagazineVisuals
     magState: mag
     steps: 5
     zeroVisible: false
   - type: Clothing
     sprite: _Goobstation/Objects/Weapons/Guns/Battery/tempgun.rsi # Goobstation
+    equippedPrefix: cooling # Arcane
   - type: Gun
     fireRate: 1
     soundGunshot:
@@ -1121,11 +1240,22 @@
     proto: BulletTemperatureCold # Goob - was BoltTempgunCold
     fireCost: 100
   - type: BatteryWeaponFireModes
+    cycleOnAltClick: true # Arcane
     fireModes:
     - proto: BulletTemperatureCold # Goobstation
       fireCost: 100
+      # Arcane-Start
+      heldPrefix: cooling
+      wieldedInhandPrefix: cooling-wielded
+      equippedPrefix: cooling
+      # Arcane-End
     - proto: BulletTemperatureHot # Goobstation - im lazy to port shit from wizden so i just use goob prototypes that are already balanced
       fireCost: 100
+      # Arcane-Start
+      heldPrefix: heating
+      wieldedInhandPrefix: heating-wielded
+      equippedPrefix: heating
+      # Arcane-End
   - type: Battery
     maxCharge: 2500 # Goob - 1000 -> 2500
     startingCharge: 2500 # Goob - 1000 -> 2500
@@ -1133,10 +1263,17 @@
     price: 100
   - type: GenericVisualizer # Goobstation
     visuals:
-      enum.EnergyGunFireModeVisuals.State:
+      enum.BatteryWeaponFireModeVisuals.State: # Arcane-Edit: enum.EnergyGunFireModeVisuals.State > enum.BatteryWeaponFireModeVisuals.State
         Firemode:
-          Cooling: { state: mode-cooling }
-          Heating: { state: mode-heating }
+          # Arcane-Edit-Start: Fire modes publish projectile prototype IDs.
+          BulletTemperatureCold: { state: mode-cooling }
+          BulletTemperatureHot: { state: mode-heating }
+          # Arcane-Edit-End
+        # Arcane-Start: Preserve the native charge step; switch only its RSI by fire mode.
+        enum.GunVisualLayers.MagUnshaded:
+          BulletTemperatureCold: { sprite: _Goobstation/Objects/Weapons/Guns/Battery/tempgun.rsi }
+          BulletTemperatureHot: { sprite: _Arcane/Objects/Weapons/Guns/Battery/tempgun_hot_charge.rsi }
+        # Arcane-End
 
 - type: entity
   parent: [BaseXenoborgContraband, WeaponAdvancedLaser]

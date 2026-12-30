@@ -279,6 +279,7 @@ public sealed partial class GunExecutionSystem : EntitySystem
         // Take some ammunition for the shot (one bullet)
         var fromCoordinates = Transform(attacker).Coordinates;
         var ev = new TakeAmmoEvent(1, new List<(EntityUid? Entity, IShootable Shootable)>(), fromCoordinates, attacker);
+        ev.CaptureChargePitch = weapon.Comp.UseChargePitch; // Arcane
         RaiseLocalEvent(weapon, ev);
 
         // Check if there's any ammo left
@@ -331,7 +332,7 @@ public sealed partial class GunExecutionSystem : EntitySystem
 
         // popups and sounds
         if (success)
-            DoShotLogic(weapon, attacker, victim, ev.Ammo);
+            DoShotLogic(weapon, attacker, victim, ev.Ammo, ev.ChargeAmmoBeforeShot); // Arcane-Edit: omit chargeAmmo > pass pre-shot chargeAmmo
         else
             DoEmptyLogic(weapon, attacker, victim);
 
@@ -410,12 +411,12 @@ public sealed partial class GunExecutionSystem : EntitySystem
         _execution.ShowExecutionPopup(key, key, attacker, victim, gun);
     }
 
-    private void DoShotLogic(Entity<GunComponent> gun, EntityUid attacker, EntityUid victim, List<(EntityUid? Uid, IShootable Shootable)> ammo)
+    private void DoShotLogic(Entity<GunComponent> gun, EntityUid attacker, EntityUid victim, List<(EntityUid? Uid, IShootable Shootable)> ammo, (int Count, int Capacity)? chargeAmmo) // Arcane-Edit: ammo > ammo, chargeAmmo
     {
         var ev = new GunShotEvent(attacker, ammo);
         RaiseLocalEvent(gun, ref ev);
 
-        _audio.PlayPredicted(gun.Comp.SoundGunshot, gun, attacker);
+        _gun.PlayGunshot(gun.Comp.SoundGunshot, gun, attacker, chargeAmmo); // Arcane-Edit: _audio.PlayPredicted > _gun.PlayGunshot with charge pitch
         var direction = GetDirection(target: victim, shooter: attacker);
         // do muzzle flash for bullets and stuff
         if (ammo[0].Shootable is AmmoComponent ammoComp)

@@ -72,6 +72,13 @@
   - type: SpentAmmoVisuals
     state: baton
     suffix: false
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - Grenade
+    - NonLethalGrenade
+    - RiotLauncherAmmo
+  # Arcane-End
 
 - type: entity
   parent: BaseGrenade
@@ -108,6 +115,13 @@
   - type: SpentAmmoVisuals
     state: flash
     suffix: false
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - Grenade
+    - NonLethalGrenade
+    - RiotLauncherAmmo
+  # Arcane-End
 
 - type: entity
   parent: BaseGrenade

@@ -744,6 +744,10 @@
       Gunpowder: 100
   - type: Item
     size: Tiny
+    # Arcane-Start
+    shape:
+    - 0,0,1,1
+    # Arcane-End
 
 - type: entity
   parent: MaterialBase

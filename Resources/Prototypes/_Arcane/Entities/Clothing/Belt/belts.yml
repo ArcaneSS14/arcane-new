@@ -138,3 +138,54 @@
     state: sheath
   - type: Clothing
     sprite: _Arcane/Clothing/Belt/centcomm_sheath.rsi
+
+- type: entity
+  parent: [ClothingBeltStorageBase, ContentsExplosionResistanceBase, BaseSecurityContraband]
+  id: ClothingBeltSecurityRigGrenadier
+  name: security grenadier rig
+  description: A security grenadier rig for the GL-06 riot launcher and twenty-four 40mm baton, flash and tear gas rounds.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Belt/grenaderig_security.rsi
+  - type: Clothing
+    sprite: _Arcane/Clothing/Belt/grenaderig_security.rsi
+  - type: ExplosionResistance
+    damageCoefficient: 0.01
+  - type: Storage
+    grid:
+    - 0,0,7,5
+    whitelist:
+      tags:
+      - RiotLauncherAmmo
+  - type: PickRandom
+  - type: ContainerContainer
+    containers:
+      item: !type:ContainerSlot
+      storagebase: !type:Container
+        ents: []
+  - type: ItemSlots
+    slots:
+      item:
+        priority: 1
+        whitelist:
+          tags:
+          - RiotLauncher
+  - type: Appearance
+  - type: ItemMapper
+    containerWhitelist:
+    - item
+    mapLayers:
+      icon-launcher:
+        whitelist:
+          tags:
+          - RiotLauncher
+  - type: ArcaneItemClothingVisuals
+    containerWhitelist:
+    - item
+    clothingVisuals:
+      belt:
+      - whitelist:
+          tags:
+          - RiotLauncher
+        layer:
+          state: equipped-BELT-launcher

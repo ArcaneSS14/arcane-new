@@ -15,7 +15,7 @@
 
 # Carpshot
 - type: entity
-  name: shell box (8 Gauge carpshot)
+  name: shell box (8G carpshot) # Arcane-Edit: 8 Gauge > 8G
   parent: BaseMagazineBoxShotgunHighCaliber
   id: MagazineBoxShotgunHighCaliber
   components:
@@ -31,7 +31,7 @@
 
 # Normal Slug
 - type: entity
-  name: shell box (8 Gauge slug)
+  name: shell box (8G slug) # Arcane-Edit: 8 Gauge > 8G
   parent: BaseMagazineBoxShotgunHighCaliber
   id: MagazineBoxShotgunSlugHighCaliber
   components:
@@ -51,7 +51,7 @@
 
 # Incendiary
 - type: entity
-  name: shell box (8 Gauge incendiary)
+  name: shell box (8G incendiary) # Arcane-Edit: 8 Gauge > 8G
   parent: BaseMagazineBoxShotgunHighCaliber
   id: MagazineBoxShotgunIncendiaryHighCaliber
   components:
@@ -67,7 +67,7 @@
 
 # Uranium
 - type: entity
-  name: shell box (8 Gauge uranium)
+  name: shell box (8G uranium) # Arcane-Edit: 8 Gauge > 8G
   parent: BaseMagazineBoxShotgunHighCaliber
   id: MagazineBoxShotgunUraniumHighCaliber
   components:
@@ -90,7 +90,7 @@
 - type: entity
   parent: BaseMagazineBoxShotgunHighCaliber
   id: MagazineBoxShotgunBeanbagHighCaliber
-  name: shell box (8 Gauge beanbag)
+  name: shell box (8G beanbag) # Arcane-Edit: 8 Gauge > 8G
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgunBeanbagHighCaliber
@@ -105,7 +105,7 @@
 # Practice
 
 - type: entity
-  name: shell box (8 Gauge practice)
+  name: shell box (8G practice) # Arcane-Edit: 8 Gauge > 8G
   parent: BaseMagazineBoxShotgunHighCaliber
   id: MagazineBoxShotgunPracticeHighCaliber
   components:
@@ -124,7 +124,7 @@
 - type: entity
   id: MagazineBoxShotgunHighCaliberEnsnaring
   parent: BaseMagazineBoxShotgunHighCaliber
-  name: shell box (8 Gauge slug ensnaring)
+  name: shell box (8G slug ensnaring) # Arcane-Edit: 8 Gauge > 8G
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgunSlugEnsnaring
@@ -141,7 +141,7 @@
 - type: entity
   id: MagazineBoxShotgunHighCaliberEMP
   parent: BaseMagazineBoxShotgunHighCaliber
-  name: shell box (8 Gauge slug EMP)
+  name: shell box (8G slug EMP) # Arcane-Edit: 8 Gauge > 8G
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgunSlugEMP
@@ -158,7 +158,7 @@
 - type: entity
   id: MagazineBoxShotgunHighCaliberFlash
   parent: BaseMagazineBoxShotgunHighCaliber
-  name: shell box (8 Gauge slug flash)
+  name: shell box (8G slug flash) # Arcane-Edit: 8 Gauge > 8G
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgunSlugFlash
@@ -175,7 +175,7 @@
 - type: entity
   id: MagazineBoxShotgunHighCaliberSarin
   parent: BaseMagazineBoxShotgunHighCaliber
-  name: shell box (8 Gauge sarin gas)
+  name: shell box (8G sarin gas) # Arcane-Edit: 8 Gauge > 8G
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgunHighCaliberSarin

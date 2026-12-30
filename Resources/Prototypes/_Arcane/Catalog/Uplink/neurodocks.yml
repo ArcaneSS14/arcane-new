@@ -5,6 +5,5 @@
   productEntity: AutosurgeonNeurodockShielded
   cost:
     Telecrystal: 10
-  discountCategory: null
   categories:
   - UplinkSkills

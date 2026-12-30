@@ -15,6 +15,7 @@
       types:
         Ballistic: 30
         Structural: 1000
+      armorPenetration: 1 # Arcane
     ignoreResistances: true
     penetrationThreshold: 1337
   - type: StaminaDamageOnCollide

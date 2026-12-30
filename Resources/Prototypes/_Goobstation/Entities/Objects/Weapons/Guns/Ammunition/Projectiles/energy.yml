@@ -42,6 +42,11 @@
     energyConsumption: 1000
     disableDuration: 1
   - type: DeleteOnTrigger
+  # Arcane-Start
+  - type: Tracer
+    color: "#0000ff"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   name: ashified energy bolt #oh dear me
@@ -81,6 +86,11 @@
         Heat: 99999
     soundHit:
       collection: MeatLaserImpact
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff3a33"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   name: overcharge rifle energy bolt #nukie killer projectile part uh i lost count
@@ -97,11 +107,11 @@
       params:
         volume: 5
   - type: Sprite
-    sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
+    sprite: _Trauma/Objects/Weapons/Guns/Projectiles/laser.rsi # Arcane-Edit: projectiles_tg.rsi > laser.rsi
     layers:
-    - state: omnilaser_greyscale
+    - state: laser_repeater # Arcane-Edit: omnilaser_greyscale > laser_repeater
       shader: unshaded
-      color: red
+      # color: red # Arcane-Edit: Remove red tint from the orange ignition sprite.
   - type: Ammo
   - type: Physics
   - type: Fixtures
@@ -117,8 +127,13 @@
     impactEffect: BulletImpactEffectRedDisabler
     damage:
       types:
-        Heat: 16
+        Heat: 30 # Arcane-Edit: 16 > 30
     soundHit:
       collection: MeatLaserImpact
   - type: IgniteOnCollide
     fireStacks: 0.8
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff4900"
+    length: 1.5
+  # Arcane-End

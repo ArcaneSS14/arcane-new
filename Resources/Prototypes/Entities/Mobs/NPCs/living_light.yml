@@ -177,6 +177,7 @@
   - type: BatterySelfRecharger
     autoRechargeRate: 50
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 0.3
     useKey: false
     showExamineText: false

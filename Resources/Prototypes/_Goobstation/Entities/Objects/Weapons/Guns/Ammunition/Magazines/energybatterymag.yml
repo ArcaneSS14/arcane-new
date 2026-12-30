@@ -27,7 +27,7 @@
     - state: erifle_lethal
       map: [ "enum.GunVisualLayers.Base" ]
   - type: BatteryAmmoProvider
-    proto: LaserGunBullet
+    proto: RifleBulletEnergyGunLethal # Arcane-Edit: LaserGunBullet > RifleBulletEnergyGunLethal
     fireCost: 50
 
 - type: entity
@@ -41,7 +41,7 @@
     - state: erifle_disabler
       map: [ "enum.GunVisualLayers.Base" ]
   - type: BatteryAmmoProvider
-    proto: BulletDisabler
+    proto: RifleBulletEnergyGunDisabler # Arcane-Edit: BulletDisabler > RifleBulletEnergyGunDisabler
     fireCost: 50
 
 - type: entity

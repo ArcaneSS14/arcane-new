@@ -18,6 +18,7 @@
   - alertType: HolyFire # Trauma
   - alertType: Handcuffed
   - alertType: Ensnared
+  - alertType: LinkedElectrode # Arcane
   - alertType: Fultoned # Trauma
   - category: Buckled
   - alertType: Pulling

@@ -283,6 +283,10 @@
       reagents:
       - ReagentId: Lithium
         Quantity: 5
+  # Arcane-Start
+  - type: BatteryAmmoProvider
+    proto: LaserSidearmBulletCharged
+  # Arcane-End
 
 - type: entity
   id: PowerCellHyperPrinted

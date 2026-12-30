@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "NovaSector/NovaSector a845c55ef06c8a81cb541959427dc0ee59f48963 (TG musket introduced by Cheshify in PR #76231); source icons/obj/weapons/guns/projectiles.dmi: laser_musket and icons/effects/effects.dmi: impact_laser_purple. Corresponding Monkestation/Monkestation2.0 1c1b05d1ac4ab4d2d0764d0288005c0913967ac6 frames are pixel-identical. Original shared impact art individual creator not separately identified. Lossless frame extraction for ArcaneSS14.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "laser_musket",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "impact_laser_purple",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    }
+  ]
+}

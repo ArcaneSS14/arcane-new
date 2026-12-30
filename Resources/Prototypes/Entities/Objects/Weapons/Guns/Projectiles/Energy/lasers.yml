@@ -11,8 +11,13 @@
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
-    - state: heavylaser
+    - state: laser # Arcane-Edit: heavylaser > laser
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff3a33"
+    length: 1.5
+  # Arcane-End
   - type: Reflective
     reflective:
     - Energy
@@ -50,7 +55,7 @@
     impactEffect: BulletImpactEffectOrangeDisabler
     damage:
       types:
-        Heat: 9 # Trauma - was 13
+        Heat: 13 # Arcane-Edit: 9 > 13
 
 - type: entity
   parent: BulletLaser
@@ -62,6 +67,7 @@
     proto: BulletLaser
     count: 5 #65 heat damage if you hit all your shots, but wide spread
     spread: 30
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   parent: BulletLaser
@@ -73,6 +79,7 @@
     proto: BulletLaser
     count: 4 #52 heat damage if you hit all your shots, but narrower spread
     spread: 10
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   parent: BulletLaser
@@ -93,6 +100,10 @@
     damage:
       types:
         Heat: 30
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff4d11"
+  # Arcane-End
 
 - type: entity
   parent: BulletLaser
@@ -122,3 +133,7 @@
         hard: false
         mask:
         - Opaque
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff4d11"
+  # Arcane-End

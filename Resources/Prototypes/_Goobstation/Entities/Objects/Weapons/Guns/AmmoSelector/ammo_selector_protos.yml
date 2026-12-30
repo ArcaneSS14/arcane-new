@@ -7,7 +7,7 @@
     sprite: _Goobstation/Objects/Weapons/Guns/Projectiles/selectable_ammo.rsi
     state: heavylaser-wide
   protoId: BulletLaserSpread
-  fireCost: 80
+  fireCost: 100 # Arcane-Edit: 80 > 100
 
 - type: selectableAmmo
   id: BulletLaserSpreadNarrow
@@ -16,7 +16,7 @@
     sprite: _Goobstation/Objects/Weapons/Guns/Projectiles/selectable_ammo.rsi
     state: heavylaser-narrow
   protoId: BulletLaserSpreadNarrow
-  fireCost: 80
+  fireCost: 100 # Arcane-Edit: 80 > 100
 
 - type: selectableAmmo
   id: BulletDisablerSmgSpread
