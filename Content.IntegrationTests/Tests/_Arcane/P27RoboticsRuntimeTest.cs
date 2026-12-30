@@ -60,7 +60,7 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
             var module = SEntMan.SpawnAttachedTo("BorgModuleCable", Center);
             Assert.That(modules.CanInsertModule(borg, module), Is.True);
             modules.InsertModule((borg, chassis), module);
-            Assert.That(chassis.ModuleContainer.Contains(module), Is.True);
+            Assert.That(chassis.ModuleContainer.ContainedEntities, Does.Contain(module));
             var brain = chassis.BrainEntity;
             Assert.That(brain, Is.Not.Null);
             var cells = SEntMan.System<PowerCellSystem>();
@@ -77,7 +77,7 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
             Send(borg, key, new BorgRemoveModuleBuiMessage(SEntMan.GetNetEntity(module)));
             Send(borg, key, new BorgEjectBatteryBuiMessage());
             Send(borg, key, new BorgEjectBrainBuiMessage());
-            Assert.That(chassis.ModuleContainer.Contains(module), Is.True);
+            Assert.That(chassis.ModuleContainer.ContainedEntities, Does.Contain(module));
             Assert.That(cells.HasBattery(borg), Is.True);
             Assert.That(chassis.BrainEntity, Is.EqualTo(brain));
 
@@ -94,7 +94,7 @@ public sealed class P27RoboticsRuntimeTest : InteractionTest
             Send(maintainer, key, new BorgSetNameBuiMessage("Maintained"));
             Assert.That(names.GetBaseName(borg), Is.EqualTo("Maintained"));
             Send(maintainer, key, new BorgRemoveModuleBuiMessage(SEntMan.GetNetEntity(module)));
-            Assert.That(chassis.ModuleContainer.Contains(module), Is.False);
+            Assert.That(chassis.ModuleContainer.ContainedEntities, Does.Not.Contain(module));
             Send(maintainer, key, new BorgEjectBatteryBuiMessage());
             Assert.That(cells.HasBattery(borg), Is.False);
             Send(maintainer, key, new BorgEjectBrainBuiMessage());
