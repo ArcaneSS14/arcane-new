@@ -389,18 +389,23 @@ public sealed class MiliraTest : InteractionTest
             var uniform = SSpawnAtPosition(FlightUniform.Id, MapData.GridCoords);
             var armor = SSpawnAtPosition(FlightArmor.Id, MapData.GridCoords);
             var baseAcceleration = movement.WeightlessAcceleration;
+            var uniformMod = SComp<FlightClothingModifierComponent>(uniform);
+            var armorDrain = SComp<FlightClothingModifierComponent>(armor).StaminaDrainModifier;
             void AssertDrain(float multiplier) =>
                 Assert.That(stamina.ActiveDrains[flight.StaminaDrainKey].DrainRate,
                     Is.EqualTo(flight.StaminaDrainRate * multiplier).Within(0.001f));
 
+            Assert.That(uniformMod.StaminaDrainModifier, Is.LessThan(1f));
+            Assert.That(armorDrain, Is.LessThan(1f));
             AssertDrain(1f);
             Assert.That(inventory.TryEquip(SPlayer, uniform, "jumpsuit"), Is.True);
-            AssertDrain(0.9f);
-            Assert.That(movement.WeightlessAcceleration, Is.EqualTo(baseAcceleration * 1.05f).Within(0.001f));
+            AssertDrain(uniformMod.StaminaDrainModifier);
+            Assert.That(movement.WeightlessAcceleration,
+                Is.EqualTo(baseAcceleration * uniformMod.SpeedModifier).Within(0.001f));
             Assert.That(inventory.TryEquip(SPlayer, armor, "outerClothing"), Is.True);
-            AssertDrain(0.9f);
+            AssertDrain(MathF.Min(uniformMod.StaminaDrainModifier, armorDrain));
             Assert.That(inventory.TryUnequip(SPlayer, "jumpsuit", out _), Is.True);
-            AssertDrain(0.9f);
+            AssertDrain(armorDrain);
             Assert.That(inventory.TryUnequip(SPlayer, "outerClothing", out _), Is.True);
             AssertDrain(1f);
         });
