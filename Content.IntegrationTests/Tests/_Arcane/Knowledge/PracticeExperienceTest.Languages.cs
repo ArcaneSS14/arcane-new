@@ -8,6 +8,7 @@ using Content.Trauma.Common.Language;
 using Content.Trauma.Common.Language.Components;
 using Content.Trauma.Shared.Language.Components;
 using Content.Trauma.Shared.Language.Systems;
+using Content.Trauma.Shared.Body.Chips;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -20,40 +21,88 @@ public sealed partial class PracticeExperienceTest
     [SidedDependency(Side.Server)] private readonly ItemToggleSystem _toggles = null!;
     private static readonly EntProtoId KarshanSkill = "LanguageKarshan";
     private static readonly ProtoId<LanguagePrototype> Karshan = "Karshan";
-    private static readonly EntProtoId Translator = "KarshanTranslator";
+    private readonly EntProtoId _translator = "TestArcanePracticeTranslator";
+    private readonly EntProtoId<OrganChipComponent> _languageChip = "TestArcanePracticeLanguageChip";
+
+    [TestPrototypes]
+    private const string LanguagePrototypes = """
+- type: playTimeTracker
+  id: TestArcanePracticeCorporateTracker
+
+- type: playTimeTracker
+  id: TestArcanePracticePlainTracker
+
+- type: job
+  id: TestArcanePracticeCorporateJob
+  name: job-name-passenger
+  setPreference: false
+  playTimeTracker: TestArcanePracticeCorporateTracker
+  special:
+  - !type:AddComponentSpecial
+    components:
+    - type: KnowledgeGrant
+      skills:
+        LanguageCorporateCodespeak: 2
+
+- type: job
+  id: TestArcanePracticePlainJob
+  name: job-name-passenger
+  setPreference: false
+  playTimeTracker: TestArcanePracticePlainTracker
+
+- type: randomHumanoidSettings
+  id: TestArcanePracticeCorporateHumanoid
+  speciesWhitelist: Human
+  components:
+  - type: KnowledgeGrant
+    skills:
+      LanguageCorporateCodespeak: 2
+
+- type: randomHumanoidSettings
+  id: TestArcanePracticePlainHumanoid
+  speciesWhitelist: Human
+
+- type: entity
+  parent: [TranslatorPoweredBase]
+  id: TestArcanePracticeTranslator
+  components:
+  - type: HandheldTranslator
+    spoken: [TauCetiBasic, Karshan]
+    understood: [TauCetiBasic, Karshan]
+    requires: [TauCetiBasic, Karshan]
+
+- type: entity
+  parent: [BaseArcaneSkillChip]
+  id: TestArcanePracticeLanguageChip
+  components:
+  - type: OrganChip
+    parents: [Neurodock]
+  - type: SkillChipModifiers
+    skills:
+      LanguageKarshan: 2
+""";
     private static readonly EntProtoId Cell = "PowerCellHigh";
 
     [Test]
-    public async Task CorporateCodespeakIsRestrictedToCommandAndNanotrasenResponders()
+    public async Task JobAndRandomHumanoidLanguageGrantsRespectTheConfiguredSpecial()
     {
         var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
         {
             var spawning = SEntMan.System<StationSpawningSystem>();
-            foreach (var job in new[]
-                     {
-                         "Captain", "ChiefEngineer", "ChiefMedicalOfficer", "HeadOfPersonnel", "HeadOfSecurity",
-                         "ResearchDirector", "Quartermaster", "Adjutant", "CommandMaid", "NanotrasenRepresentative",
-                         "CentralCommandOfficial", "OuterCommander", "NavyOfficer", "NavyCaptain",
-                         "NavyOfficerUndercover", "Diplomat", "GovernmentMan", "HecuOperative", "Passenger",
-                     })
+            foreach (var (job, expected) in new[] { ("TestArcanePracticeCorporateJob", true), ("TestArcanePracticePlainJob", false) })
             {
                 var mob = SSpawn(Human);
                 spawning.DoJobSpecials(job, mob);
-                CheckLanguage(mob, job, job != "Passenger");
+                CheckLanguage(mob, job, expected);
                 SDel(mob);
             }
 
             var humanoids = SEntMan.System<RandomHumanoidSystem>();
-            foreach (var settings in new[]
-                     {
-                         "NavyOfficer", "CentcomOfficial", "Gman", "ERTLeader", "NanoTrasenERTMedicalGamma",
-                         "AssistantERT", "ClownERT", "CBURNAgent", "CBURNLeader", "DeathSquad", "DeathSquadLeader",
-                         "InteQVanguardLeaderERT",
-                     })
+            foreach (var (settings, expected) in new[] { ("TestArcanePracticeCorporateHumanoid", true), ("TestArcanePracticePlainHumanoid", false) })
             {
                 var mob = humanoids.SpawnRandomHumanoid(settings, map.GridCoords, "Corporate codespeak test");
-                CheckLanguage(mob, settings, settings != "InteQVanguardLeaderERT");
+                CheckLanguage(mob, settings, expected);
                 SDel(mob);
             }
         });
@@ -97,7 +146,7 @@ public sealed partial class PracticeExperienceTest
         await Server.WaitPost(() =>
         {
             var user = SSpawn(Human);
-            var translator = SSpawn(Translator);
+            var translator = SSpawn(_translator);
             var cell = SSpawn(Cell);
             Assert.That(_containers.Insert(cell, _containers.GetContainer(translator, "cell_slot")), Is.True);
             Assert.That(_hands.TryPickupAnyHand(user, translator), Is.True);
@@ -120,11 +169,17 @@ public sealed partial class PracticeExperienceTest
         {
             var user = SSpawn(Human);
             var brain = _knowledge.GetContainer(user)!.Value;
-            Assert.That(Skill(user, "LanguageTauCetiBasic").Comp.NetLevel, Is.EqualTo(2));
-            var chip = Install(user, "SkillChipLanguageKarshan");
+            Assert.That(_neurodocks.SetStartingDock(user, _testDock), Is.Not.Null);
+            var dock = SComp<OrganChipContainerComponent>(Dock(user)).Container;
+            Assert.That(_languages.CanUnderstand(user, new ProtoId<LanguagePrototype>("TauCetiBasic")), Is.True);
+            var initialCount = dock.Count;
+            Assert.That(initialCount, Is.Zero);
+            var chip = Install(user, _languageChip);
+            Assert.That(dock.Count, Is.EqualTo(initialCount + 1));
             Assert.That(_languages.CanUnderstand(user, Karshan), Is.True);
             Assert.That(SComp<LanguageSpeakerComponent>(user).Speaks, Does.Contain(Karshan));
             RemoveChip(user, chip);
+            Assert.That(dock.Count, Is.EqualTo(initialCount));
             Assert.That(_languages.CanUnderstand(user, Karshan), Is.False);
             Assert.That(_knowledge.GetKnowledge(brain, KarshanSkill), Is.Null);
             SDel(chip);

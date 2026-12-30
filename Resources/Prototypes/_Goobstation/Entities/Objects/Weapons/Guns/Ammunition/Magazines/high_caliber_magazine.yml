@@ -2,7 +2,7 @@
 
 - type: entity
   id: BaseMagazineHighCaliber
-  name: "magazine (.50 caliber)"
+  name: "magazine (12.7 mm)" # Arcane-Edit: .50 > 12.7 mm
   parent: [ BaseItem, BaseSyndicateContraband ]
   abstract: true
   components:
@@ -32,11 +32,12 @@
     magState: mag
     steps: 2
     zeroVisible: false
+    zeroNoAmmo: true # Arcane
   - type: Appearance
 
 - type: entity
   id: MagazineHighCaliberEmpty
-  name: "magazine (.50 empty)"
+  name: "magazine (12.7 mm empty)" # Arcane-Edit: .50 > 12.7 mm
   parent: BaseMagazineHighCaliber
   components:
   - type: BallisticAmmoProvider
@@ -44,7 +45,7 @@
 
 - type: entity
   id: MagazineHighCaliber
-  name: "magazine (.50 anti-materiel)"
+  name: "magazine (12.7 mm anti-materiel)" # Arcane-Edit: .50 > 12.7 mm
   parent: BaseMagazineHighCaliber
   components:
   - type: BallisticAmmoProvider
@@ -52,7 +53,7 @@
 
 - type: entity
   id: MagazineHighCaliberExplosive
-  name: "magazine (.50 high-explosive incendiary)"
+  name: "magazine (12.7 mm high-explosive incendiary)" # Arcane-Edit: .50 > 12.7 mm
   parent: BaseMagazineHighCaliber
   components:
   - type: BallisticAmmoProvider
@@ -97,6 +98,7 @@
     magState: mag
     steps: 2
     zeroVisible: false
+    zeroNoAmmo: true # Arcane
   - type: Appearance
 
 - type: entity

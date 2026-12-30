@@ -224,6 +224,7 @@
     minAngle: -20
     maxAngle: -20
   - type: Gun
+    useChargePitch: true # Arcane
     minAngle: 24
     maxAngle: 45
     angleIncrease: 4
@@ -234,6 +235,7 @@
       - FullAuto
     soundGunshot:
       path: /Audio/_Goobstation/Weapons/Guns/Gunshots/laser_lmg.ogg
+    projectileSpeed: 30 # Arcane
   - type: AmmoCounter
   - type: StaticPrice
     price: 500

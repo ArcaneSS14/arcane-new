@@ -21,7 +21,7 @@ public partial class GoobInventorySystem
     public void InitializeRelays()
     {
         base.Initialize();
-        SubscribeLocalEvent<InventoryComponent, DelayedKnockdownAttemptEvent>(RelayInventoryEvent);
+        SubscribeLocalEvent<InventoryComponent, DelayedKnockdownAttemptEvent>(RefRelayInventoryEvent); // Arcane-Edit: RelayInventoryEvent > RefRelayInventoryEvent
         SubscribeLocalEvent<InventoryComponent, GetFlashbangedEvent>(RefRelayInventoryEvent);
         SubscribeLocalEvent<InventoryComponent, FlashDurationMultiplierEvent>(RelayInventoryEvent);
         SubscribeLocalEvent<InventoryComponent, GetSpellInvocationEvent>(RelayInventoryEvent);

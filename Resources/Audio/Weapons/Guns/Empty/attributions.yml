@@ -2,3 +2,10 @@
   license: "CC-BY-4.0"
   copyright: "Created by altemark"
   source: "https://freesound.org/people/altemark/sounds/39747"
+
+# Arcane-Start
+- files: ["empty.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Pistol dry fire contributed by actioninja in tgstation PR #46689 (https://github.com/tgstation/tgstation/pull/46689). Taken from NovaSector; trailing silence trimmed losslessly for Arcane."
+  source: "https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/sound/items/weapons/gun/pistol/dry_fire.ogg"
+# Arcane-End

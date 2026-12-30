@@ -1,0 +1,8 @@
+- type: alert
+  id: LinkedElectrode
+  icons:
+  - sprite: /Textures/_Arcane/Interface/Alerts/linked_electrode.rsi
+    state: icon
+  clickEvent: !type:RemoveEmbeddedProjectileAlertEvent
+  name: alerts-linked-electrode-name
+  description: alerts-linked-electrode-desc

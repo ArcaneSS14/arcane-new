@@ -1,47 +1,47 @@
 - type: entity
   parent: [ CrateWeaponSecure, BaseSecurityContraband ]
   id: CrateArmorySMG
-  name: SMG crate
-  description: Contains two SMGs with four mags. Requires Armory access to open.
+  # Arcane-Edit-Start
+  name: submachine guns crate
+  description: Contains two random submachine gun kits with compatible magazines. Requires Armory access to open.
+  # Arcane-Edit-End
   components:
   - type: EntityTableContainerFill
     containers:
-      entity_storage: !type:AllSelector
-        children:
-        - id: WeaponSubMachineGunWt550
-          amount: 2
-        - id: MagazinePistolSubMachineGunTopMounted
-          amount: 4
+      # Arcane-Edit-Start: Share the corresponding armory safe's fill table
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeSubMachineGun
+      # Arcane-Edit-End
 
 - type: entity
   parent: [ CrateWeaponSecure, BaseSecurityContraband ]
   id: CrateArmoryShotgun
-  name: shotgun crate
-  description: For when the enemy absolutely needs to be replaced with lead. Contains two Enforcer Combat Shotguns, and some standard shotgun shells. Requires Armory access to open.
+  # Arcane-Edit-Start
+  name: automatic shotguns crate
+  description: Contains two random automatic shotgun kits. Requires Armory access to open.
+  # Arcane-Edit-End
   components:
   - type: EntityTableContainerFill
     containers:
-      entity_storage: !type:AllSelector
-        children:
-        - id: WeaponShotgunEnforcer
-          amount: 2
-        - id: BoxLethalshot
-          amount: 4
+      # Arcane-Edit-Start: Share the corresponding armory safe's fill table
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeShotgunAuto
+      # Arcane-Edit-End
 
 - type: entity
   parent: [ CrateWeaponSecure, BaseSecurityContraband ]
   id: CrateArmoryMosin
-  name: mosin crate
-  description: Reliable, dirt cheap, and loud as hell. Contains three mosin rifles and 12 speedloaders of .30 rifle ammunition. Requires Armory access to open.
+  # Arcane-Edit-Start
+  name: heavy weapons crate
+  description: Contains a pair of Mosin rifles, a gauss gun, and one random heavy weapon kit with ammunition. Requires Armory access to open.
+  # Arcane-Edit-End
   components:
   - type: EntityTableContainerFill
     containers:
-      entity_storage: !type:AllSelector
-        children:
-        - id: WeaponSniperMosin
-          amount: 3
-        - id: SpeedLoaderLightRifle
-          amount: 12
+      # Arcane-Edit-Start: Share the corresponding armory safe's fill table
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeHeavyWeapons
+      # Arcane-Edit-End
 
 - type: entity
   parent: [ CrateWeaponSecure, BaseSecurityContraband ]
@@ -77,29 +77,32 @@
 - type: entity
   parent: [ CrateWeaponSecure, BaseSecurityContraband ]
   id: CrateArmoryLaser
-  name: lasers crate
-  description: Contains three standard-issue laser rifles. Requires Armory access to open.
+  # Arcane-Edit-Start
+  name: laser rifles crate
+  description: Contains a standard laser rifle and two random laser weapon kits. Requires Armory access to open.
+  # Arcane-Edit-End
   components:
   - type: EntityTableContainerFill
     containers:
-      entity_storage:
-        id: WeaponLaserCarbine
-        amount: 3
+      # Arcane-Edit-Start: Share the corresponding armory safe's fill table
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeLaserRifle
+      # Arcane-Edit-End
 
 - type: entity
   parent: [ CrateWeaponSecure, BaseSecurityContraband ]
   id: CrateArmoryPistols
-  name: pistols crate
-  description: Contains two standard NT pistols with four mags. Requires Armory access to open.
+  # Arcane-Edit-Start
+  name: pistols and compact arms crate
+  description: Contains three random sidearm and compact weapon kits. Requires Armory access to open.
+  # Arcane-Edit-End
   components:
   - type: EntityTableContainerFill
     containers:
-      entity_storage: !type:AllSelector
-        children:
-        - id: WeaponPistolMk58
-          amount: 2
-        - id: MagazinePistol
-          amount: 4
+      # Arcane-Edit-Start: Share the corresponding armory safe's fill table
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafePistol
+      # Arcane-Edit-End
 
 - type: entity
   parent: [ CrateWeaponSecure, BaseSecurityContraband ]
@@ -129,14 +132,14 @@
 - type: entity
   parent: [ CrateWeaponSecure, BaseSecurityContraband ]
   id: CrateArmoryRifle
-  name: rifle crate
-  description: Contains two high-powered assault rifles with four mags. Requires Armory access to open.
+  # Arcane-Edit-Start
+  name: light rifles crate
+  description: Contains two random light rifle kits with compatible ammunition and magazines. Requires Armory access to open.
+  # Arcane-Edit-End
   components:
   - type: EntityTableContainerFill
     containers:
-      entity_storage: !type:AllSelector
-        children:
-        - id: WeaponRifleLecter
-          amount: 2
-        - id: MagazineRifle
-          amount: 4
+      # Arcane-Edit-Start: Share the corresponding armory safe's fill table
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeLightRifle
+      # Arcane-Edit-End

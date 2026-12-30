@@ -18,7 +18,7 @@
   icon: { sprite: Objects/Weapons/Guns/Ammunition/SpeedLoaders/Magnum/magnum_speed_loader.rsi, state: icon }
   productEntity: SpeedLoaderMagnumAP
   cost:
-    Telecrystal: 10
+    Telecrystal: 3 # Arcane-Edit: 10 > 3
   categories:
   - UplinkAmmo
 

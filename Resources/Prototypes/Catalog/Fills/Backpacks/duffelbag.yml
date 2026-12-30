@@ -60,7 +60,7 @@
   parent: ClothingBackpackDuffelSyndicateBundle
   id: ClothingBackpackDuffelSyndicateFilledShotgun
   name: Bulldog bundle
-  description: "Lean and mean: Contains the popular Bulldog Shotgun, a 12g slug drum, and four 12g buckshot drums." #, and a pair of Thermal Imaging Goggles.
+  description: "Lean and mean: Contains the popular Bulldog Shotgun, a 12G slug drum, and four 12G buckshot drums." # Arcane-Edit: 12g, 12g > 12G, 12G
   components:
   - type: EntityTableContainerFill
     containers:
@@ -98,7 +98,7 @@
       storagebase: !type:AllSelector
         children:
         - id: WeaponRifleEstoc
-        - id: MagazineRifle
+        - id: MagazineLightRifle # Arcane-Edit: MagazineRifle > MagazineLightRifle
           amount: 2
 
 - type: entity
@@ -160,7 +160,7 @@
           amount: 4
         - id: MagazineShotgun
           amount: 4
-        - id: MagazineRifle
+        - id: MagazineLightRifle # Arcane-Edit: MagazineRifle > MagazineLightRifle
           amount: 3
         - id: MagazineShotgunSlug
         - id: MagazineLightRifleBox

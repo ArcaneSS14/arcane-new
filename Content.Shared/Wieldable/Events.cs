@@ -55,3 +55,17 @@ public record struct UnwieldAttemptEvent(EntityUid User, EntityUid Wielded, bool
         Cancelled = true;
     }
 }
+
+// Arcane-Start
+/// <summary>
+/// Raised on a wielded scope to ask other systems whether its effect is currently allowed.
+/// </summary>
+[ByRefEvent]
+public record struct WieldedCursorScopeAttemptEvent(bool Cancelled = false);
+
+/// <summary>
+/// Raised on a scope when an external condition changes its availability, to refresh the holder's PVS.
+/// </summary>
+[ByRefEvent]
+public readonly record struct WieldedCursorScopeChangedEvent;
+// Arcane-End

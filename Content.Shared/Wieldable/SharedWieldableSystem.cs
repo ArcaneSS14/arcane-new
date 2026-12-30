@@ -80,6 +80,18 @@ public abstract partial class SharedWieldableSystem : EntitySystem
         SubscribeLocalEvent<WieldableComponent, ComponentShutdown>(OnComponentShutdown);
     }
 
+    // Arcane-Start
+    public bool IsWieldedCursorScopeActive(Entity<CursorOffsetRequiresWieldComponent> ent)
+    {
+        if (!TryComp<WieldableComponent>(ent, out var wieldable) || !wieldable.Wielded)
+            return false;
+
+        var ev = new WieldedCursorScopeAttemptEvent();
+        RaiseLocalEvent(ent.Owner, ref ev);
+        return !ev.Cancelled;
+    }
+    // Arcane-End
+
     private void OnMeleeAttempt(EntityUid uid, MeleeRequiresWieldComponent component, ref AttemptMeleeEvent args)
     {
         if (TryComp<WieldableComponent>(uid, out var wieldable) &&
@@ -99,6 +111,11 @@ public abstract partial class SharedWieldableSystem : EntitySystem
             )
         {
             args.Cancel();
+
+            // Arcane-Start: The pending burst must not resume when its required grip returns.
+            if (args.Used.Owner == uid && args.Used.Comp.BurstActivated)
+                args.Used.Comp.ShootCoordinates = null;
+            // Arcane-End
 
             var time = _timing.CurTime;
             if (time > component.LastPopup + component.PopupCooldown &&

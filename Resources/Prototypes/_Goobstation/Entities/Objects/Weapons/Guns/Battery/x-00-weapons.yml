@@ -26,6 +26,7 @@
     shape:
     - 0,0,4,2
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 2
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/ship_perforator.ogg
@@ -65,9 +66,11 @@
     shape:
     - 0,0,3,1
   - type: Gun
+    useChargePitch: true # Arcane
     minAngle: 3
     maxAngle: 18
     fireRate: 6
+    projectileSpeed: 30 # Arcane
     burstFireRate: 8
     angleIncrease: 4
     angleDecay: 8
@@ -115,6 +118,7 @@
     shape:
     - 0,0,4,1
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 0.75
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
@@ -156,6 +160,7 @@
     - 0,0,6,1
     storedRotation: 45
   - type: Gun
+    useChargePitch: true # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser3.ogg
     fireRate: 0.75

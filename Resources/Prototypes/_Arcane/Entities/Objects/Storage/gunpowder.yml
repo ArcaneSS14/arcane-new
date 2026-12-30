@@ -1,0 +1,15 @@
+- type: entity
+  parent: GunpowderBottle
+  id: GunpowderBottleLarge
+  name: large gunpowder bottle
+  suffix: empty
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Storage/gunpowderjar.rsi
+    scale: 1.5, 1.5
+  - type: Storage
+    grid:
+    - 0,0,3,3
+  - type: Item
+    shape:
+    - 0,0,1,1

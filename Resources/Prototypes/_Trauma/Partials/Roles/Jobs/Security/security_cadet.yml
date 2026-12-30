@@ -25,7 +25,9 @@
     eyes: ClothingEyesGlassesSecurity
     outerClothing: !Remove
     ears: ClothingHeadsetAltSecurityRegular
-    pocket1: !Remove # no gun for cadet + its ballistic
-  storage:
-    back:
-    - !Remove MagazinePistol
+  # Arcane-Edit-Start: SecurityStunWeaponArcane supplies the pocket1 stun weapon without ballistic ammunition.
+  #   pocket1: !Remove # no gun for cadet + its ballistic
+  # storage:
+  #   back:
+  #   - !Remove MagazinePistol
+  # Arcane-Edit-End

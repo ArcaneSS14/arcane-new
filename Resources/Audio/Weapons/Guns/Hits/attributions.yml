@@ -12,3 +12,10 @@
   license: "CC-BY-SA-3.0"
   copyright: "Created by sadiefei"
   source: "https://github.com/tgstation/tgstation/tree/7501504b0ea029d2cf1c0336d09db5c0959aa412/sound/weapons/effects"
+
+# Arcane-Start
+- files: ["taser_hit.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Existing SS14 mono version of the tgstation taserhit.ogg recording, matched by decoded waveform. Individual creator not separately credited in the donor."
+  source: "https://github.com/tgstation/tgstation/blob/c431acb38805ff8a7380d1a5fb15d97a5abd5077/sound/items/weapons/taserhit.ogg"
+# Arcane-End

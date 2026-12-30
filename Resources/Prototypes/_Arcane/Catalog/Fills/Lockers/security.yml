@@ -1,0 +1,353 @@
+- type: entity
+  abstract: true
+  parent: AlertLevelLock
+  id: ArmoryAlertLevelLock
+  components:
+  - type: StationAlertLevelLock
+    bypassAccess:
+    - Captain
+    - CentralCommand
+  - type: AccessReader
+    access:
+    - - Armory
+    - - Captain
+    - - CentralCommand
+
+- type: entity
+  parent: [ArmoryAlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeSecureBlue
+  name: gun safe
+  suffix: Armory, Blue
+  components:
+  - type: StationAlertLevelLock
+    lockedAlertLevels:
+    - Green
+    - Yellow
+
+- type: entity
+  parent: [ArmoryAlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeSecureAmber
+  name: gun safe
+  suffix: Armory, Amber
+  components:
+  - type: StationAlertLevelLock
+    lockedAlertLevels:
+    - Green
+    - Blue
+    - Yellow
+    - Violet
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafePistolSecure
+  name: pistol safe
+  suffix: Armory
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafePistol
+
+- type: entity
+  parent: GunSafeSecureBlue
+  id: GunSafePistolSecureBlue
+  name: pistol safe
+  suffix: Armory, Blue
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafePistol
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeLaserPistolSecure
+  name: laser pistol safe
+  suffix: Armory
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeLaserPistol
+
+- type: entity
+  parent: GunSafeSecureBlue
+  id: GunSafeLaserPistolSecureBlue
+  name: laser pistol safe
+  suffix: Armory, Blue
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeLaserPistol
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeSubMachineGunSecure
+  name: submachine gun safe
+  suffix: Armory
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeSubMachineGun
+
+- type: entity
+  parent: GunSafeSecureAmber
+  id: GunSafeSubMachineGunSecureAmber
+  name: submachine gun safe
+  suffix: Armory, Amber
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeSubMachineGun
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeLightRifleSecure
+  name: light rifle safe
+  suffix: Armory
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeLightRifle
+
+- type: entity
+  parent: GunSafeSecureAmber
+  id: GunSafeLightRifleSecureAmber
+  name: light rifle safe
+  suffix: Armory, Amber
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeLightRifle
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeShotgunPumpSecure
+  name: pump-action shotgun safe
+  suffix: Armory
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeShotgunPump
+
+- type: entity
+  parent: GunSafeSecureAmber
+  id: GunSafeShotgunPumpSecureAmber
+  name: pump-action shotgun safe
+  suffix: Armory, Amber
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeShotgunPump
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeShotgunAutoSecure
+  name: automatic shotgun safe
+  suffix: Armory
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeShotgunAuto
+
+- type: entity
+  parent: GunSafeSecureAmber
+  id: GunSafeShotgunAutoSecureAmber
+  name: automatic shotgun safe
+  suffix: Armory, Amber
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeShotgunAuto
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeLaserRifleSecure
+  name: laser rifle safe
+  suffix: Armory
+  components:
+  - type: Damageable
+    damageModifierSet: Gunsafes
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeLaserRifle
+
+- type: entity
+  parent: GunSafeSecureAmber
+  id: GunSafeLaserRifleSecureAmber
+  name: laser rifle safe
+  suffix: Armory, Amber
+  components:
+  - type: Damageable
+    damageModifierSet: Gunsafes
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeLaserRifle
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeEnergyWeaponsSecure
+  name: advanced energy weapon safe
+  suffix: Armory
+  components:
+  - type: Damageable
+    damageModifierSet: Gunsafes
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeEnergyWeapons
+
+- type: entity
+  parent: GunSafeSecureAmber
+  id: GunSafeEnergyWeaponsSecureAmber
+  name: advanced energy weapon safe
+  suffix: Armory, Amber
+  components:
+  - type: Damageable
+    damageModifierSet: Gunsafes
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeEnergyWeapons
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeHeavyWeaponsSecure
+  name: heavy weapon safe
+  suffix: Armory
+  components:
+  - type: Damageable
+    damageModifierSet: Gunsafes
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeHeavyWeapons
+
+- type: entity
+  parent: GunSafeSecureAmber
+  id: GunSafeHeavyWeaponsSecureAmber
+  name: heavy weapon safe
+  suffix: Armory, Amber
+  components:
+  - type: Damageable
+    damageModifierSet: Gunsafes
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeHeavyWeapons
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeMeleeWeaponsSecure
+  name: melee weapon safe
+  suffix: Armory
+  components:
+  - type: Damageable
+    damageModifierSet: Gunsafes
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeMeleeWeapons
+
+- type: entity
+  parent: GunSafeSecureBlue
+  id: GunSafeMeleeWeaponsSecureBlue
+  name: melee weapon safe
+  suffix: Armory, Blue
+  components:
+  - type: Damageable
+    damageModifierSet: Gunsafes
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeMeleeWeapons
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeSpecialEquipmentSecure
+  name: special equipment safe
+  suffix: Armory
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeSpecialEquipment
+
+- type: entity
+  parent: GunSafeSecureBlue
+  id: GunSafeSpecialEquipmentSecureBlue
+  name: special equipment safe
+  suffix: Armory, Blue
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeSpecialEquipment
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeStunnerSecure
+  name: disabler safe
+  suffix: Armory
+  components:
+  - type: Damageable
+    damageModifierSet: Gunsafes
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeStunner
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeSurplusSecure
+  name: random weapon safe
+  suffix: Armory
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeSurplus
+
+- type: entity
+  parent: GunSafeSecureAmber
+  id: GunSafeSurplusSecureAmber
+  name: random weapon safe
+  suffix: Armory, Amber
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeSurplus
+
+- type: entity
+  parent: [GunSafeBaseSecure, BaseSecurityContraband]
+  id: GunSafeRandomBallisticSecure
+  name: random ballistic weapon safe
+  suffix: Armory
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeRandomBallistic
+
+- type: entity
+  parent: GunSafeSecureAmber
+  id: GunSafeRandomBallisticSecureAmber
+  name: random ballistic weapon safe
+  suffix: Armory, Amber
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: FillGunSafeRandomBallistic

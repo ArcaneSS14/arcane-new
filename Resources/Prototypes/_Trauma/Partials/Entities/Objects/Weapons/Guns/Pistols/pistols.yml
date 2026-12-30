@@ -20,13 +20,13 @@
   id: WeaponPistolViper
   components:
   - type: Gun
-    fireRate: 4
+    fireRate: 5 # Arcane-Edit: 4 > 5
 
 - type: entity
   id: WeaponPistolEchis
   components:
   - type: Gun
-    fireRate: 4 # was 6
+    fireRate: 5 # Arcane-Edit: 4 > 5
 
 - type: entity
   id: WeaponPistolCobra
@@ -36,7 +36,11 @@
   id: WeaponPistolMk58
   components:
   - type: Gun
-    fireRate: 3
+    fireRate: 4 # Arcane-Edit: 3 > 4
+    # Arcane-Start
+    maxAngle: 19
+    angleDecay: 10
+    # Arcane-End
 
 - type: entity
   id: WeaponPistolN1984
@@ -47,4 +51,4 @@
     angleDecay: 4 # was 9
     fireRate: 3 # was 4
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/mateba.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/som_rifle.ogg # Arcane-Edit

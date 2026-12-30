@@ -210,15 +210,17 @@
     - id: Multitool
       #prob: 0.5 # Goobstation
 
-- type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband]
-  id: GunSafeDisabler
-  name: disabler safe
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:NestedSelector
-        tableId: FillGunSafeDisabler
+# Arcane-Edit-Start: Replaced by Arcane armory safe prototypes and migrations
+# - type: entity
+#   parent: [GunSafeBaseSecure, BaseSecurityContraband]
+#   id: GunSafeDisabler
+#   name: disabler safe
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:NestedSelector
+#         tableId: FillGunSafeDisabler
+# Arcane-Edit-End
 
 - type: entityTable
   id: FillGunSafeDisabler
@@ -227,15 +229,17 @@
     - id: WeaponDisabler
       amount: 5
 
-- type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband]
-  id: GunSafePistolMk58
-  name: mk58 safe
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:NestedSelector
-        tableId: FillGunSafePistolMk58
+# Arcane-Edit-Start: Replaced by Arcane armory safe prototypes and migrations
+# - type: entity
+#   parent: [GunSafeBaseSecure, BaseSecurityContraband]
+#   id: GunSafePistolMk58
+#   name: mk58 safe
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:NestedSelector
+#         tableId: FillGunSafePistolMk58
+# Arcane-Edit-End
 
 - type: entityTable
   id: FillGunSafePistolMk58
@@ -246,16 +250,18 @@
     - id: MagazinePistol
       amount: 8
 
-- type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
-  id: GunSafeRifleLecter
-  name: lecter safe
-  suffix: Alert Level Lock # WWDP
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:NestedSelector
-        tableId: FillGunSafeRifleLecter
+# Arcane-Edit-Start: Replaced by Arcane armory safe prototypes and migrations
+# - type: entity
+#   parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+#   id: GunSafeRifleLecter
+#   name: lecter safe
+#   suffix: Alert Level Lock # WWDP
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:NestedSelector
+#         tableId: FillGunSafeRifleLecter
+# Arcane-Edit-End
 
 - type: entityTable
   id: FillGunSafeRifleLecter
@@ -266,16 +272,18 @@
     - id: MagazineRifle
       amount: 4
 
-- type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
-  id: GunSafeSubMachineGunDrozd
-  name: drozd safe
-  suffix: Alert Level Lock # WWDP
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:NestedSelector
-        tableId: FillGunSafeSubMachineGunDrozd
+# Arcane-Edit-Start: Replaced by Arcane armory safe prototypes and migrations
+# - type: entity
+#   parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+#   id: GunSafeSubMachineGunDrozd
+#   name: drozd safe
+#   suffix: Alert Level Lock # WWDP
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:NestedSelector
+#         tableId: FillGunSafeSubMachineGunDrozd
+# Arcane-Edit-End
 
 - type: entityTable
   id: FillGunSafeSubMachineGunDrozd
@@ -286,16 +294,18 @@
     - id: MagazinePistolSubMachineGun
       amount: 4
 
-- type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
-  id: GunSafeShotgunEnforcer
-  name: enforcer safe
-  suffix: Alert Level Lock # WWDP
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:NestedSelector
-        tableId: FillGunSafeShotgunEnforcer
+# Arcane-Edit-Start: Replaced by Arcane armory safe prototypes and migrations
+# - type: entity
+#   parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+#   id: GunSafeShotgunEnforcer
+#   name: enforcer safe
+#   suffix: Alert Level Lock # WWDP
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:NestedSelector
+#         tableId: FillGunSafeShotgunEnforcer
+# Arcane-Edit-End
 
 - type: entityTable
   id: FillGunSafeShotgunEnforcer
@@ -306,16 +316,18 @@
     - id: BoxLethalshot
       amount: 4
 
-- type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
-  id: GunSafeShotgunKammerer
-  name: kammerer safe
-  suffix: Alert Level Lock # WWDP
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:NestedSelector
-        tableId: FillGunSafeShotgunKammerer
+# Arcane-Edit-Start: Replaced by Arcane armory safe prototypes and migrations
+# - type: entity
+#   parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+#   id: GunSafeShotgunKammerer
+#   name: kammerer safe
+#   suffix: Alert Level Lock # WWDP
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:NestedSelector
+#         tableId: FillGunSafeShotgunKammerer
+# Arcane-Edit-End
 
 - type: entityTable
   id: FillGunSafeShotgunKammerer
@@ -326,16 +338,18 @@
     - id: BoxLethalshot
       amount: 4
 
-- type: entity
-  id: GunSafeSubMachineGunWt550
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
-  name: wt550 safe
-  suffix: Alert Level Lock # WWDP
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:NestedSelector
-        tableId: FillGunSafeSubMachineGunWt550
+# Arcane-Edit-Start: Replaced by Arcane armory safe prototypes and migrations
+# - type: entity
+#   id: GunSafeSubMachineGunWt550
+#   parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+#   name: wt550 safe
+#   suffix: Alert Level Lock # WWDP
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:NestedSelector
+#         tableId: FillGunSafeSubMachineGunWt550
+# Arcane-Edit-End
 
 - type: entityTable
   id: FillGunSafeSubMachineGunWt550
@@ -346,16 +360,18 @@
     - id: MagazinePistolSubMachineGunTopMounted
       amount: 4
 
-- type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
-  id: GunSafeLaserCarbineOutdated # Trauma
-  name: laser safe
-  suffix: Alert Level Lock # WWDP
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:NestedSelector
-        tableId: FillGunSafeLaserCarbine
+# Arcane-Edit-Start: Replaced by Arcane armory safe prototypes and migrations
+# - type: entity
+#   parent: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] # WWDP
+#   id: GunSafeLaserCarbineOutdated # Trauma
+#   name: laser safe
+#   suffix: Alert Level Lock # WWDP
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:NestedSelector
+#         tableId: FillGunSafeLaserCarbine
+# Arcane-Edit-End
 
 - type: entityTable
   id: FillGunSafeLaserCarbine

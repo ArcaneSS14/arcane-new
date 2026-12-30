@@ -193,12 +193,14 @@ public sealed partial class SkillModifierSystem : EntitySystem
             unit.Comp.TemporaryLevel = result.GetValueOrDefault(id);
             unit.Comp.RoleBonus = brain.Comp.RoleBonuses.GetValueOrDefault(id);
             unit.Comp.AntagBonus = brain.Comp.AntagBonuses.GetValueOrDefault(id);
+            _knowledge.SetMartialArtChipAccess(unit, positives.GetValueOrDefault(id) > 0);
             Dirty(unit);
             _knowledge.RefreshRetainedMartialArt(brain, unit, wasDormant);
 
             if (Array.IndexOf(MainSkills, id) < 0 && unit.Comp.LearnedLevel == 0 && unit.Comp.TemporaryLevel == 0 &&
                 unit.Comp.EquipmentLevel == 0 && unit.Comp.RoleBonus == 0 && unit.Comp.AntagBonus == 0 &&
-                unit.Comp.Experience == 0)
+                unit.Comp.Experience == 0 && !_knowledge.HasPermanentMartialArtAccess(unit) &&
+                !_knowledge.HasMartialArtPhysicalSources(unit))
                 _knowledge.RemoveKnowledge(brain, id);
         }
         Dirty(brain);
@@ -272,18 +274,19 @@ public sealed partial class SkillModifierSystem : EntitySystem
         _knowledge.ChangeMartialArts(brain, holder, art?.Owner);
     }
 
-    private Dictionary<EntProtoId, (int Level, int Experience)> SnapshotLearned(Entity<KnowledgeContainerComponent> brain)
+    private Dictionary<EntProtoId, (int Level, int Experience, bool PermanentArtAccess)> SnapshotLearned(Entity<KnowledgeContainerComponent> brain)
     {
-        var result = new Dictionary<EntProtoId, (int, int)>();
+        var result = new Dictionary<EntProtoId, (int, int, bool)>();
         foreach (var id in brain.Comp.KnowledgeDict.Keys)
         {
             if (_knowledge.GetKnowledge(brain, id) is { } unit)
-                result[id] = (unit.Comp.LearnedLevel, unit.Comp.Experience);
+                result[id] = (unit.Comp.LearnedLevel, unit.Comp.Experience, _knowledge.HasPermanentMartialArtAccess(unit));
         }
         return result;
     }
 
-    private void ApplyLearned(Entity<KnowledgeContainerComponent> brain, Dictionary<EntProtoId, (int Level, int Experience)> learned)
+    private void ApplyLearned(Entity<KnowledgeContainerComponent> brain,
+        Dictionary<EntProtoId, (int Level, int Experience, bool PermanentArtAccess)> learned)
     {
         var ids = new HashSet<EntProtoId>(brain.Comp.KnowledgeDict.Keys);
         ids.UnionWith(learned.Keys);
@@ -295,6 +298,7 @@ public sealed partial class SkillModifierSystem : EntitySystem
             var value = learned.GetValueOrDefault(id);
             unit.Comp.LearnedLevel = value.Level;
             unit.Comp.Experience = value.Experience;
+            _knowledge.SetMartialArtPermanentAccess(brain, unit, value.PermanentArtAccess);
             Dirty(unit);
             _knowledge.RefreshRetainedMartialArt(brain, unit);
         }

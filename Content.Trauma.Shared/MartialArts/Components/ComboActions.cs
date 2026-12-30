@@ -23,4 +23,12 @@ public sealed partial class ComboActionsComponent : Component
     /// </summary>
     [DataField]
     public ProtoId<ComboPrototype>? QueuedPrototype;
+
+    // Arcane-Start
+    /// <summary>
+    /// The actual action that prepared the combo, including on a predicting client.
+    /// </summary>
+    [ViewVariables]
+    public EntityUid? QueuedAction;
+    // Arcane-End
 }

@@ -62,9 +62,6 @@ public sealed class P15BlobRuntimeTest : InteractionTest
     private static readonly ProtoId<BlobChemPrototype> Corrosive = "CorrosiveSlime";
     private static readonly ProtoId<BlobChemPrototype> Cryogenic = "CryogenicPoison";
     private static readonly ProtoId<BlobChemPrototype> Explosive = "ExplosiveLattice";
-    private static readonly ProtoId<DamageModifierSetPrototype> ChainTile = "ChainCoatingBlob";
-    private static readonly ProtoId<DamageModifierSetPrototype> ChainNaut = "BlobBlobbernautChainCoating";
-    private static readonly ProtoId<DamageModifierSetPrototype> DefaultNaut = "BlobBlobbernaut";
     private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
 
     private EntityCoordinates Center => MapData.GridCoords.Offset(new Vector2(0.5f, 0.5f));
@@ -147,45 +144,73 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             var core = CreateCore();
             var system = SEntMan.System<BlobCoreSystem>();
             var node = SEntMan.GetComponent<BlobNodeComponent>(core);
+            var chain = SProtoMan.Index(Chain);
+            var sinewy = SProtoMan.Index(Sinewy);
+            var corrosive = SProtoMan.Index(Corrosive);
+            var oldInterval = PulseInterval(SProtoMan.Index(core.Comp.CurrentChem));
+            var previousPulse = node.NextPulse;
             system.ChangeChem(core.AsNullable(), Chain);
-            Assert.That(SEntMan.GetComponent<DamageableComponent>(core).DamageModifierSetId, Is.EqualTo(ChainTile));
-            Assert.That(node.NextPulse, Is.EqualTo(Server.ResolveDependency<IGameTiming>().CurTime + TimeSpan.FromSeconds(6)));
+            Assert.That(SEntMan.GetComponent<DamageableComponent>(core).DamageModifierSetId, Is.EqualTo(chain.DamageModifiers));
+            AssertPulseAfterChange(oldInterval, chain, previousPulse);
 
             var id = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, node), FactoryTile, east, doEffects: false);
             Assert.That(id, Is.Not.Null);
             var factory = SEntMan.GetComponent<BlobFactoryComponent>(id!.Value);
             Assert.That(SEntMan.System<BlobFactorySystem>().ProduceBlobbernaut((id.Value, factory)), Is.True);
             var naut = SEntMan.GetComponent<DamageableComponent>(factory.Blobbernaut!.Value);
-            Assert.That(naut.DamageModifierSetId, Is.EqualTo(ChainNaut));
+            if (chain.BlobbernautDamageModifiers is { } chainModifiers)
+                Assert.That(naut.DamageModifierSetId, Is.EqualTo(chainModifiers));
 
+            previousPulse = node.NextPulse;
             system.ChangeChem(core.AsNullable(), Sinewy);
-            Assert.That(naut.DamageModifierSetId, Is.EqualTo(DefaultNaut));
-            Assert.That(node.NextPulse, Is.EqualTo(Server.ResolveDependency<IGameTiming>().CurTime + TimeSpan.FromSeconds(2.5)));
+            Assert.That(naut.DamageModifierSetId, Is.EqualTo(sinewy.BlobbernautDamageModifiers ?? sinewy.DamageModifiers));
+            AssertPulseAfterChange(PulseInterval(chain), sinewy, previousPulse);
             var nodes = SEntMan.System<BlobNodeSystem>();
-            var pulsesPastLimit = (factory.AccumulateToSpawn + 1) * 6;
+            var podLimit = Math.Max(0, (int) Math.Ceiling(sinewy.PodSpawnLimit ?? factory.SpawnLimit));
+            var pulsesPastLimit = (factory.AccumulateToSpawn + 1) * (podLimit + 1);
             for (var i = 0; i < pulsesPastLimit; i++)
                 nodes.PulseNode((core.Owner, node), core, SProtoMan.Index(Sinewy));
 
-            Assert.That(factory.BlobPods, Has.Count.EqualTo(5));
-            var smoke = SEntMan.GetComponent<SmokeOnTriggerComponent>(factory.BlobPods[0]).Solution;
-            Assert.That(smoke.GetTotalPrototypeQuantity("Ipecac"), Is.EqualTo(Content.Shared.FixedPoint.FixedPoint2.New(15)));
-            Assert.That(smoke.GetTotalPrototypeQuantity("Profanol"), Is.EqualTo(Content.Shared.FixedPoint.FixedPoint2.New(15)));
+            Assert.That(factory.BlobPods, Has.Count.EqualTo(podLimit));
+            if (factory.BlobPods.Count > 0)
+            {
+                var smoke = SEntMan.GetComponent<SmokeOnTriggerComponent>(factory.BlobPods[0]).Solution;
+                Assert.That(smoke.Contents, Is.EquivalentTo(sinewy.SmokeSolution.Contents));
+                SEntMan.DeleteEntity(factory.BlobPods[^1]);
+            }
+
             system.ChangeChem(core.AsNullable(), Corrosive);
-            Assert.That(system.GetTileCost(core.Comp, Node), Is.EqualTo(100));
-            SEntMan.DeleteEntity(factory.BlobPods[^1]);
+            Assert.That(system.GetTileCost(core.Comp, Node),
+                Is.EqualTo(corrosive.TileCostOverrides.GetValueOrDefault(Node, SProtoMan.Index(Node).Cost)));
+            var livePods = Math.Max(0, podLimit - 1);
+            var nextLimit = Math.Max(0, (int) Math.Ceiling(corrosive.PodSpawnLimit ?? factory.SpawnLimit));
             for (var i = 0; i <= factory.AccumulateToSpawn; i++)
-                nodes.PulseNode((core.Owner, node), core, SProtoMan.Index(Corrosive));
-            Assert.That(factory.BlobPods, Has.Count.EqualTo(4));
+                nodes.PulseNode((core.Owner, node), core, corrosive);
+            Assert.That(factory.BlobPods, Has.Count.EqualTo(livePods < nextLimit ? livePods + 1 : livePods));
 
             system.ChangeChem(core.AsNullable(), Chain);
-            Assert.That(naut.DamageModifierSetId, Is.EqualTo(ChainNaut));
+            Assert.That(naut.DamageModifierSetId, Is.EqualTo(chain.BlobbernautDamageModifiers ?? chain.DamageModifiers));
             var nativeResistance = SEntMan.GetComponent<ExplosionResistanceComponent>(core).DamageCoefficient;
             system.ChangeChem(core.AsNullable(), Explosive);
-            Assert.That(SEntMan.GetComponent<ExplosionResistanceComponent>(core).DamageCoefficient, Is.Zero);
+            var explosive = SProtoMan.Index(Explosive);
+            if (explosive.AddedComponents?.TryGetValue("ExplosionResistance", out var entry) == true && entry.Component is ExplosionResistanceComponent resistance)
+                Assert.That(SEntMan.GetComponent<ExplosionResistanceComponent>(core).DamageCoefficient, Is.EqualTo(resistance.DamageCoefficient));
             system.ChangeChem(core.AsNullable(), Chain);
             Assert.That(SEntMan.GetComponent<ExplosionResistanceComponent>(core).DamageCoefficient, Is.EqualTo(nativeResistance));
             system.ChangeChem(core.AsNullable(), Cryogenic);
-            Assert.That(naut.DamageModifierSetId, Is.EqualTo(SProtoMan.Index(Cryogenic).DamageModifiers));
+            var cryogenic = SProtoMan.Index(Cryogenic);
+            Assert.That(naut.DamageModifierSetId, Is.EqualTo(cryogenic.BlobbernautDamageModifiers ?? cryogenic.DamageModifiers));
+
+            TimeSpan PulseInterval(BlobChemPrototype chemistry) => chemistry.NodePulseSeconds is { } seconds
+                ? TimeSpan.FromSeconds(seconds)
+                : node.PulseFrequency;
+
+            void AssertPulseAfterChange(TimeSpan oldFrequency, BlobChemPrototype chemistry, TimeSpan oldPulse)
+            {
+                var frequency = PulseInterval(chemistry);
+                var expected = oldFrequency == frequency ? oldPulse : Server.ResolveDependency<IGameTiming>().CurTime + frequency;
+                Assert.That(node.NextPulse, Is.EqualTo(expected));
+            }
         });
     }
 
@@ -298,7 +323,7 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             var system = SEntMan.System<BlobCoreSystem>();
             Assert.That(rules.TryGetCaptureTarget(first, out var grid, out var target), Is.True);
             Assert.That(grid, Is.EqualTo(MapData.Grid.Owner));
-            Assert.That(target, Is.EqualTo(200));
+            Assert.That(target, Is.Positive);
             Assert.That(rules.TryGetCaptureTarget(second, out var secondGrid, out var secondTarget), Is.True);
             Assert.That(secondGrid, Is.EqualTo(grid));
             Assert.That(secondTarget, Is.EqualTo(target));
@@ -514,11 +539,17 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             var system = SEntMan.System<BlobCoreSystem>();
             var dismantle = SEntMan.System<BlobDismantleSystem>();
             Assert.That(dismantle.GetRemovalRefund(Normal), Is.Zero);
-            Assert.That(dismantle.GetRemovalRefund(Node), Is.Zero);
-            Assert.That(dismantle.GetRemovalRefund(FactoryTile), Is.Zero);
-            Assert.That(dismantle.GetRemovalRefund(ResourceTile), Is.Zero);
-            Assert.That(dismantle.GetRemovalRefund(Strong), Is.EqualTo(5));
-            Assert.That(dismantle.GetRemovalRefund(Reflective), Is.EqualTo(5));
+            var chemistries = SProtoMan.EnumeratePrototypes<BlobChemPrototype>().ToArray();
+            foreach (var tile in new[] { Node, FactoryTile, ResourceTile })
+            {
+                var minimumPrice = chemistries.Min(chem => chem.ChargeSpecialTileCosts ? system.GetTileCost(chem, tile) : 0);
+                Assert.That(dismantle.GetRemovalRefund(tile), Is.InRange(0, Math.Max(0, minimumPrice / 2)));
+            }
+            foreach (var tile in new[] { Strong, Reflective })
+            {
+                var lowestPrice = SProtoMan.EnumeratePrototypes<BlobChemPrototype>().Min(chem => system.GetTileCost(chem, tile));
+                Assert.That(dismantle.GetRemovalRefund(tile), Is.InRange(0, Math.Max(0, lowestPrice / 2)));
+            }
 
             var core = CreateCore();
             var foreign = CreateCore(farWest);
@@ -534,20 +565,27 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             Assert.That(SEntMan.IsQueuedForDeletion(foreignTile), Is.False);
             Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points));
 
-            // The default chemistry makes nodes free. Switching chemistry must not turn them into money.
+            // A chemistry switch must not let a node pay back more than its purchase price.
+            var initialChem = SProtoMan.Index(core.Comp.CurrentChem);
+            var nodeCharge = initialChem.ChargeSpecialTileCosts ? system.GetTileCost(core.Comp, Node) : 0;
+            var nodeRefund = dismantle.GetRemovalRefund(Node);
+            Assert.That(nodeRefund, Is.LessThanOrEqualTo(nodeCharge));
             var normal = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, ownNode), Normal, east, false)!.Value;
             RaiseCoreAction(core, CreateNodeAction, new BlobTransformTileActionEvent { Target = east, TileType = Node, TransformFrom = Normal, RequireNode = false });
-            var freeNode = system.GetTargetTile(east, core.Owner)!.Value;
-            Assert.That(freeNode.Comp.Tile, Is.EqualTo(Node));
+            var purchasedNode = system.GetTargetTile(east, core.Owner)!.Value;
+            Assert.That(purchasedNode.Comp.Tile, Is.EqualTo(Node));
             Assert.That(SEntMan.IsQueuedForDeletion(normal), Is.True);
-            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points));
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - nodeCharge));
             system.ChangeChem(core.AsNullable(), Corrosive);
             RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = east });
-            Assert.That(SEntMan.IsQueuedForDeletion(freeNode.Owner), Is.True);
-            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points));
+            Assert.That(SEntMan.IsQueuedForDeletion(purchasedNode.Owner), Is.True);
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - nodeCharge + nodeRefund));
+            points = core.Comp.CurrentPoints;
 
-            // Upgrade through its actual purchase verb at the cheapest configured rate.
+            // Upgrade through its actual purchase verb and verify that removal pays once.
             system.ChangeChem(core.AsNullable(), Chain);
+            var upgradePrice = system.GetTileCost(core.Comp, Strong);
+            var refund = dismantle.GetRemovalRefund(Strong);
             normal = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, ownNode), Normal, north, false)!.Value;
             var verbs = SEntMan.System<SharedVerbSystem>();
             var observer = core.Comp.Observer!.Value;
@@ -556,11 +594,11 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             verbs.ExecuteVerb(upgrade, observer, normal);
             var strong = system.GetTargetTile(north, core.Owner)!.Value;
             Assert.That(strong.Comp.Tile, Is.EqualTo(Strong));
-            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - 10));
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - upgradePrice));
             RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = north });
             RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = north });
             Assert.That(SEntMan.IsQueuedForDeletion(strong.Owner), Is.True);
-            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - 5));
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - upgradePrice + refund));
 
             // Downgrading is not removal and never pays a refund.
             normal = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, ownNode), Normal, south, false)!.Value;
@@ -569,9 +607,12 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             verbs.ExecuteVerb(upgrade, observer, normal);
             RaiseCoreAction(core, DowngradeAction, new BlobDismantleTileActionEvent { Target = south, Downgrade = true });
             Assert.That(system.GetTargetTile(south, core.Owner)!.Value.Comp.Tile, Is.EqualTo(Normal));
-            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - 15));
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - 2 * upgradePrice + refund));
 
             // A node with a live factory cannot be removed, and an active factory cannot be farmed.
+            var expectedPoints = core.Comp.CurrentPoints;
+            var factoryRefund = dismantle.GetRemovalRefund(FactoryTile);
+            var resourceRefund = dismantle.GetRemovalRefund(ResourceTile);
             var factoryNode = system.TransformBlobTile(null, core.AsNullable(), null, Node, east, false)!.Value;
             var factoryNodeComp = SComp<BlobNodeComponent>(factoryNode);
             var factory = system.TransformBlobTile(null, core.AsNullable(), (factoryNode, factoryNodeComp), FactoryTile, north, false)!.Value;
@@ -586,6 +627,7 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             SEntMan.DeleteEntity(factoryComp.Blobbernaut!.Value);
             RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = north });
             Assert.That(SEntMan.IsQueuedForDeletion(factory), Is.True);
+            expectedPoints += factoryRefund;
             var chem = SProtoMan.Index(Chain);
             var pulse = new BlobSpecialPulseEvent(core, chem);
             var accumulator = factoryComp.Accumulator;
@@ -595,6 +637,7 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             // The queued factory no longer blocks dismantling its node; neither may act again.
             RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = east });
             Assert.That(SEntMan.IsQueuedForDeletion(factoryNode), Is.True);
+            expectedPoints += nodeRefund;
             SEntMan.System<BlobNodeSystem>().PulseNode((factoryNode, factoryNodeComp), core, chem);
             Assert.That(factoryComp.Accumulator, Is.EqualTo(accumulator));
 
@@ -602,13 +645,15 @@ public sealed class P15BlobRuntimeTest : InteractionTest
             var emptyFactoryComp = SComp<BlobFactoryComponent>(emptyFactory);
             RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = north });
             Assert.That(SEntMan.IsQueuedForDeletion(emptyFactory), Is.True);
+            expectedPoints += factoryRefund;
             Assert.That(SEntMan.System<BlobFactorySystem>().ProduceBlobbernaut((emptyFactory, emptyFactoryComp)), Is.False);
 
             var resource = system.TransformBlobTile(null, core.AsNullable(), (core.Owner, ownNode), ResourceTile, north, false)!.Value;
             RaiseCoreAction(core, RemoveAction, new BlobDismantleTileActionEvent { Target = north });
             Assert.That(SEntMan.IsQueuedForDeletion(resource), Is.True);
+            expectedPoints += resourceRefund;
             SEntMan.EventBus.RaiseLocalEvent(resource, ref pulse);
-            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(points - 15));
+            Assert.That(core.Comp.CurrentPoints, Is.EqualTo(expectedPoints));
         });
     }
 

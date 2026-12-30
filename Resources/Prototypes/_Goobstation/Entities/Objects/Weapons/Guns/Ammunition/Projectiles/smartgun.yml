@@ -17,3 +17,4 @@
       shader: unshaded
   - type: HomingProjectile
     homingSpeed: 540
+  - type: BulletHoleGenerator # Arcane

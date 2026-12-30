@@ -33,6 +33,11 @@
             min: 1
             max: 1
         transferForensics: true
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - DrinkingGlass
+  # Arcane-End
 
 - type: entity
   parent: DrinkGlass
@@ -46,6 +51,10 @@
     metamorphicDefaultSprite:
       sprite: Objects/Consumable/Drinks/jar.rsi
       state: icon
+  # Arcane-Start
+  - type: Tag
+    tags: []
+  # Arcane-End
 
 ## Filled
 # TODO entities without IconComponent need a metamorphic sprite on the reagent

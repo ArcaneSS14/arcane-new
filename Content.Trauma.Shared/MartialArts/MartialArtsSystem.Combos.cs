@@ -76,6 +76,7 @@ public partial class MartialArtsSystem
 
             PerformCombo(user, args.Target, proto, ent, level);
             comboActions.QueuedPrototype = null;
+            comboActions.QueuedAction = null; // Arcane
             return;
         }
 

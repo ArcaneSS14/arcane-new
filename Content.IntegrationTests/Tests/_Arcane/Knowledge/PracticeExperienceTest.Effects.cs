@@ -14,6 +14,8 @@ using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
+using Content.Trauma.Common.Knowledge.Components;
+using Content.Trauma.Common.Knowledge.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -33,8 +35,10 @@ public sealed partial class PracticeExperienceTest
     [Test]
     public async Task RecoilCalculationRefreshesSpreadCameraAndHalfWeightAccumulation()
     {
-        foreach (var (level, penalty, accumulation) in new[] { (0, 1.2f, 1.1f), (2, 1f, 1f), (5, 0.7f, 0.85f) })
+        foreach (var level in new[] { KnowledgeComponent.MinSkillLevel, KnowledgeComponent.NeutralSkillLevel, KnowledgeComponent.MaxSkillLevel })
         {
+            var penalty = CommonKnowledgeSystem.SkillPenaltyMultiplier(level);
+            var accumulation = (1f + penalty) / 2f;
             await Server.WaitPost(() =>
             {
                 var user = SSpawn(Human);
@@ -57,7 +61,7 @@ public sealed partial class PracticeExperienceTest
     [Test]
     public async Task ActualShoveAddsOneStaminaDamagePerUnarmedLevel()
     {
-        foreach (var level in new[] { 0, 2, 5 })
+        foreach (var level in new[] { KnowledgeComponent.MinSkillLevel, KnowledgeComponent.NeutralSkillLevel, KnowledgeComponent.MaxSkillLevel })
         {
             var map = await Pair.CreateTestMap();
             await Server.WaitPost(() =>
@@ -78,8 +82,9 @@ public sealed partial class PracticeExperienceTest
     [Test]
     public async Task ToolUsePipelineStartsWithTheEngineeringDelay()
     {
-        foreach (var (level, multiplier) in new[] { (0, 1.2), (2, 1.0), (5, 0.7) })
+        foreach (var level in new[] { KnowledgeComponent.MinSkillLevel, KnowledgeComponent.NeutralSkillLevel, KnowledgeComponent.MaxSkillLevel })
         {
+            var multiplier = CommonKnowledgeSystem.SkillPenaltyMultiplier(level);
             var map = await Pair.CreateTestMap();
             await Server.WaitPost(() =>
             {
@@ -102,7 +107,7 @@ public sealed partial class PracticeExperienceTest
     [Test]
     public async Task PunchDamageAddsExactlyOnePerLevel()
     {
-        foreach (var level in new[] { 0, 2, 5 })
+        foreach (var level in new[] { KnowledgeComponent.MinSkillLevel, KnowledgeComponent.NeutralSkillLevel, KnowledgeComponent.MaxSkillLevel })
         {
             await Server.WaitPost(() =>
             {
@@ -117,8 +122,9 @@ public sealed partial class PracticeExperienceTest
     [Test]
     public async Task HeldWeaponDamageScalesButItsStaminaHitDoesNot()
     {
-        foreach (var (level, multiplier) in new[] { (0, 0.8f), (2, 1f), (5, 1.3f) })
+        foreach (var level in new[] { KnowledgeComponent.MinSkillLevel, KnowledgeComponent.NeutralSkillLevel, KnowledgeComponent.MaxSkillLevel })
         {
+            var multiplier = CommonKnowledgeSystem.SkillMultiplier(level);
             await Server.WaitPost(() =>
             {
                 var user = SSpawn(Human);
@@ -127,7 +133,7 @@ public sealed partial class PracticeExperienceTest
                 var weapon = SSpawn(Crowbar);
                 Assert.That(_hands.TryPickupAnyHand(user, weapon), Is.True);
                 var baseDamage = SComp<MeleeWeaponComponent>(weapon).Damage.GetTotal().Float();
-                Assert.That(_melee.GetDamage(weapon, user).GetTotal().Float(), Is.EqualTo(baseDamage * 0.8f).Within(0.01f));
+                Assert.That(_melee.GetDamage(weapon, user).GetTotal().Float(), Is.EqualTo(baseDamage * CommonKnowledgeSystem.SkillMultiplier(KnowledgeComponent.MinSkillLevel)).Within(0.01f));
                 var hitStamina = SEntMan.AddComponent<StaminaDamageOnHitComponent>(weapon);
                 hitStamina.Damage = 10;
                 hitStamina.Overtime = 0;
@@ -150,8 +156,9 @@ public sealed partial class PracticeExperienceTest
     [Test]
     public async Task EngineeringScalesToolAndConstructionDelayButExcludesMedicalTools()
     {
-        foreach (var (level, multiplier) in new[] { (0, 1.2), (2, 1.0), (5, 0.7) })
+        foreach (var level in new[] { KnowledgeComponent.MinSkillLevel, KnowledgeComponent.NeutralSkillLevel, KnowledgeComponent.MaxSkillLevel })
         {
+            var multiplier = CommonKnowledgeSystem.SkillPenaltyMultiplier(level);
             await Server.WaitPost(() =>
             {
                 var user = SSpawn(Human);
@@ -177,30 +184,33 @@ public sealed partial class PracticeExperienceTest
     [Test]
     public async Task ConstructionUsesRequirementsFromTheActualGraph()
     {
-        foreach (var (graph, target, level, allowed) in new[]
-                 {
-                     ("Girder", "girder", 0, true),
-                     ("APC", "apcFrame", 0, false),
-                     ("APC", "apcFrame", 1, true),
-                     ("Firelock", "frame1", 1, false),
-                     ("Firelock", "frame1", 2, true),
-                 })
+        await Server.WaitPost(() =>
         {
-            await Server.WaitPost(() =>
+            foreach (var (graph, target) in new[] { ("Girder", "girder"), ("APC", "apcFrame"), ("Firelock", "frame1") })
             {
-                var user = SSpawn(Human);
-                Learn(user, Engineering, level);
                 var prototype = SProtoMan.Index<ConstructionGraphPrototype>(graph);
                 var steps = prototype.Edge("start", target)!.Steps;
                 Assert.That(steps, Is.Not.Empty);
-                var accepted = steps.All(step =>
+                var requirements = steps.SelectMany(step => step.SkillRequirements)
+                    .GroupBy(pair => pair.Key)
+                    .ToDictionary(group => group.Key, group => group.Max(pair => pair.Value));
+                var user = SSpawn(Human);
+                var restricted = requirements.FirstOrDefault(pair => pair.Value > KnowledgeComponent.MinSkillLevel);
+                foreach (var (skill, level) in requirements)
+                    Learn(user, skill, skill == restricted.Key ? level - 1 : level);
+
+                Assert.That(Accepted(), Is.EqualTo(restricted.Value <= KnowledgeComponent.MinSkillLevel));
+                if (restricted.Value > KnowledgeComponent.MinSkillLevel)
+                    Learn(user, restricted.Key, restricted.Value);
+                Assert.That(Accepted(), Is.True);
+
+                bool Accepted() => steps.All(step =>
                 {
                     var attempt = new ConstructionStepAttemptEvent(step, ShowPopup: false);
                     SEntMan.EventBus.RaiseLocalEvent(user, ref attempt);
                     return !attempt.Cancelled;
                 });
-                Assert.That(accepted, Is.EqualTo(allowed));
-            });
-        }
+            }
+        });
     }
 }

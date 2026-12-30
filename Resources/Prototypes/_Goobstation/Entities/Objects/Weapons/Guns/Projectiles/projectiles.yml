@@ -31,6 +31,11 @@
     radius: 2
     color: purple
     energy: 1
+  # Arcane-Start
+  - type: Tracer
+    color: "#e610f6"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   id: BulletPlasmaCutterStrong
@@ -53,35 +58,44 @@
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   id: BulletHighCaliber
-  name: bullet (.50 anti-materiel)
+  name: bullet (12.7 mm anti-materiel) # Arcane-Edit: .50 > 12.7 mm
   components:
   - type: Projectile
     damage:
       types:
-        Ballistic: 35
-      armorPenetration: 0.5
+        # Arcane-Edit-Start
+        Ballistic: 45
+        Structural: 40
+        # Arcane-Edit-End
+      armorPenetration: 0.4 # Arcane-Edit: 0.5 > 0.4
     penetrationThreshold: 50
+  - type: BulletHoleGenerator # Arcane
 
 - type: entity
   categories: [ HideSpawnMenu ]
   parent: BaseBulletTrigger
   id: BulletHighCaliberExplosive
-  name: bullet (.50 high-explosive incendiary)
+  name: bullet (12.7 mm high-explosive incendiary) # Arcane-Edit: .50 > 12.7 mm
   components:
   - type: Projectile
     damage:
       types:
-        Heat: 1
+        Heat: 5 # Arcane-Edit: 1 > 5
         Blunt: 2
-        Piercing: 3
-        Structural: 10
+        # Arcane-Edit-Start
+        Ballistic: 7
+        Structural: 20
+        # Arcane-Edit-End
+      armorPenetration: -0.3 # Arcane
   - type: ExplodeOnTrigger
   - type: Explosive
     explosionType: FireBombWeak # 1.3 firestacks
-    totalIntensity: 10.8 # 3x3 explosion
-    intensitySlope: 1.4 # 14 damage at the center tile
-    maxIntensity: 2.4 # 8 damage at the edges
-    maxTileBreak: 0 # 4 damage at the corners
+    # Arcane-Edit-Start: Restore the old blast footprint
+    totalIntensity: 15.8
+    intensitySlope: 1.4
+    maxIntensity: 6.4
+    maxTileBreak: 0
+    # Arcane-Edit-End
   - type: PointLight
     radius: 3.5
     color: orange
@@ -217,6 +231,7 @@
     proto: BulletLaserHeavyStructural
     count: 6
     spread: 30
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   parent: BasicHitscan
@@ -247,18 +262,22 @@
   - type: Projectile
     damage:
       types:
-        Cold: 3
+        Cold: 5 # Arcane-Edit: 3 > 5
     impactEffect: BulletImpactEffectBlueDisabler
   - type: Reflective
     reflective:
     - None
   - type: ChangeTemperatureOnCollide
-    heat: -50000
+    heat: -100000 # Arcane-Edit: -50000 > -100000
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
     - state: ice
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#00ffff"
+  # Arcane-End
 
 - type: entity
   id: BulletTemperatureHot
@@ -270,18 +289,22 @@
   - type: Projectile
     damage:
       types:
-        Heat: 3
+        Heat: 5 # Arcane-Edit: 3 > 5
     impactEffect: BulletImpactEffectRedDisabler
   - type: Reflective
     reflective:
     - None
   - type: ChangeTemperatureOnCollide # This will probably be tweaked.
-    heat: 50000
+    heat: 150000 # Arcane-Edit: 50000 > 150000
   - type: Sprite
     sprite: _Trauma/Objects/Weapons/Guns/Projectiles/laser.rsi
     layers:
     - state: hellfire
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff1141"
+  # Arcane-End
 
 - type: entity
   name: disabler bolt
@@ -330,8 +353,12 @@
       types:
         Ion: 20
     soundHit:
-      collection: WeakHit
+      path: /Audio/Weapons/egloves.ogg # Arcane-Edit
     forceSound: true
+  # Arcane-Start
+  - type: Tracer
+    color: "#54f8fe"
+  # Arcane-End
 
 - type: entity
   name: disabler bolt
@@ -347,7 +374,7 @@
       types:
         Ion: 5
     soundHit:
-      collection: WeakHit
+      path: /Audio/Weapons/egloves.ogg # Arcane-Edit
     forceSound: true
 
 - type: entity
@@ -423,7 +450,7 @@
   - type: Projectile
     damage:
       types:
-        Ballistic: 3
+        Ballistic: 5 # Arcane-Edit: 3 > 5
         Holy: 4
 
 - type: entity

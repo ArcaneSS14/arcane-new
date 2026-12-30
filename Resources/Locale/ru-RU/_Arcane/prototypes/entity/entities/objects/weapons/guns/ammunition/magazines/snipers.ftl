@@ -1,7 +1,7 @@
-ent-MagazineRifleSR50 = магазин SR-127 (.50 крупнокалиберные)
+ent-MagazineRifleSR50 = магазин SR-127 (12.7 мм крупнокалиберные)
     .desc = Стандартный тяжёлый магазин Земного правительства.
 
-ent-MagazineRifleSR50AP = магазин SR-127 (.50 бронебойные)
+ent-MagazineRifleSR50AP = магазин SR-127 (12.7 мм бронебойные)
     .desc = { ent-MagazineRifleSR50.desc }
 
 ent-MagazineRifle762Sniper = снайперский магазин (7.62мм винтовочный)

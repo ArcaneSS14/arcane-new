@@ -6,7 +6,7 @@
 
 - type: entity
   id: HighCaliberPelletShotgun
-  name: pellet (8 Gauge carpshot)
+  name: pellet (8G carpshot) # Arcane-Edit: 8 Gauge > 8G
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   components:
@@ -16,8 +16,11 @@
   - type: Projectile
     damage:
       types:
-        Ballistic: 15
-        Structural: 25
+        # Arcane-Edit-Start
+        Ballistic: 6
+        Structural: 6
+        # Arcane-Edit-End
+  - type: BulletHoleGenerator # Arcane
 
 - type: entity
   id: HighCaliberPelletShotgunSpread
@@ -26,14 +29,15 @@
   components:
   - type: ProjectileSpread
     proto: HighCaliberPelletShotgun
-    count: 6
+    count: 15 # Arcane-Edit: 6 > 15
+    scaleImpactVolume: true # Arcane
     spread: 15
 
 # Incendiary
 
 - type: entity
   id: HighCaliberPelletShotgunIncendiary
-  name: pellet (8 Gauge incendiary)
+  name: pellet (8G incendiary) # Arcane-Edit: 8 Gauge > 8G
   categories: [ HideSpawnMenu ]
   parent: BaseBulletIncendiary
   components:
@@ -43,10 +47,18 @@
     - type: Projectile
       damage:
         types:
-          Blunt: 6
-          Heat: 6
+          # Arcane-Edit-Start
+          Ballistic: 1.5
+          Heat: 3
+          # Arcane-Edit-End
+        armorPenetration: -0.3 # Arcane
     - type: IgnitionSource
       ignited: true
+    # Arcane-Start
+    - type: IgniteOnCollide
+      fireStacks: 0.75
+    # Arcane-End
+    - type: BulletHoleGenerator # Arcane
 
 - type: entity
   id: HighCaliberPelletShotgunIncendiarySpread
@@ -55,14 +67,15 @@
   components:
     - type: ProjectileSpread
       proto: HighCaliberPelletShotgunIncendiary
-      count: 6
+      count: 15 # Arcane-Edit: 6 > 15
+      scaleImpactVolume: true # Arcane
       spread: 15
 
 # Practice
 
 - type: entity
   id: HighCaliberPelletShotgunPractice
-  name: pellet (8 Gauge practice)
+  name: pellet (8G practice) # Arcane-Edit: 8 Gauge > 8G
   categories: [ HideSpawnMenu ]
   parent: BaseBulletPractice
   components:
@@ -72,7 +85,11 @@
     - type: Projectile
       damage:
         types:
-          Blunt: 2
+          Blunt: 3 # Arcane-Edit: 2 > 3
+    # Arcane-Start
+    - type: StaminaDamageOnCollide
+      damage: 6
+    # Arcane-End
 
 - type: entity
   id: HighCaliberPelletShotgunPracticeSpread
@@ -81,14 +98,15 @@
   components:
     - type: ProjectileSpread
       proto: HighCaliberPelletShotgunPractice
-      count: 8
+      count: 10 # Arcane-Edit: 8 > 10
+      scaleImpactVolume: true # Arcane
       spread: 15
 
 # Depleted Uranium
 
 - type: entity
   id: HighCaliberPelletShotgunUranium
-  name: pellet (8 Gauge uranium)
+  name: pellet (8G uranium) # Arcane-Edit: 8 Gauge > 8G
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   components:
@@ -98,8 +116,12 @@
     - type: Projectile
       damage:
         types:
-          Radiation: 8
-          Ballistic: 8
+          # Arcane-Edit-Start
+          Radiation: 2
+          Ballistic: 4
+          # Arcane-Edit-End
+        armorPenetration: 0.4 # Arcane
+    - type: BulletHoleGenerator # Arcane
 
 - type: entity
   id: HighCaliberPelletShotgunUraniumSpread
@@ -108,14 +130,15 @@
   components:
     - type: ProjectileSpread
       proto: HighCaliberPelletShotgunUranium
-      count: 6
+      count: 10 # Arcane-Edit: 6 > 10
+      scaleImpactVolume: true # Arcane
       spread: 6
 
 ## Slugs
 
 - type: entity
   id: PelletShotgunSlugHighCaliber
-  name: pellet (8 Gauge slug)
+  name: pellet (8G slug) # Arcane-Edit: 8 Gauge > 8G
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   components:
@@ -125,11 +148,13 @@
   - type: Projectile
     damage:
       types:
-        Ballistic: 65
+        Ballistic: 70 # Arcane-Edit: 65 > 70
+        Structural: 25 # Arcane
+  - type: BulletHoleGenerator # Arcane
 
 - type: entity
   id: BulletSlugEnsnaring
-  name: bullet (8 Gauge ensnaring slug)
+  name: bullet (8G ensnaring slug) # Arcane-Edit: 8 Gauge > 8G
   parent: BaseBullet
   categories: [ HideSpawnMenu ]
   components:
@@ -153,7 +178,7 @@
 
 - type: entity
   id: BulletSlugEMP
-  name: bullet (8 Gauge EMP slug)
+  name: bullet (8G EMP slug) # Arcane-Edit: 8 Gauge > 8G
   parent: BaseBulletTrigger
   categories: [ HideSpawnMenu ]
   components:
@@ -181,7 +206,7 @@
 
 - type: entity
   id: BulletSlugFlash
-  name: bullet (8 Gauge flash slug)
+  name: bullet (8G flash slug) # Arcane-Edit: 8 Gauge > 8G
   parent: BaseBulletTrigger
   categories: [ HideSpawnMenu ]
   components:
@@ -208,7 +233,7 @@
 
 - type: entity
   id: BulletSlugBeanbagHighCaliber
-  name: beanbag (8 Gauge)
+  name: beanbag (8G) # Arcane-Edit: 8 Gauge > 8G
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   components:
@@ -224,7 +249,7 @@
 
 - type: entity
   id: BulletShotgunHeavySlugSarin
-  name: bullet (8 Gauge Sarin)
+  name: bullet (8G Sarin) # Arcane-Edit: 8 Gauge > 8G
   parent: BaseBulletTrigger
   categories: [ HideSpawnMenu ]
   components:
@@ -284,8 +309,17 @@
     intensitySlope: 5
     maxIntensity: 5
   - type: ExplodeOnTrigger
+    # Arcane-Start
+    keysIn:
+    - timer
+    # Arcane-End
   - type: TimedDespawn
     lifetime: 6
+  # Arcane-Start
+  - type: TimerTrigger
+    popup: null
+    examinable: false
+  # Arcane-End
 
 - type: entity
   id: HeavyPelletShotgunSpread
@@ -296,6 +330,7 @@
     proto: BulletPelletHeavyHighExplosive
     count: 6
     spread: 45
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   id: BulletSlugHeavyHighExplosive
@@ -326,6 +361,10 @@
     randomThrowDistanceMin: 4
     randomThrowDistanceMax: 8
     velocity: 6
+  # Arcane-Start: Collision starts the loaded scatter payload; the child timer triggers its effect.
+  - type: TriggerOnCollide
+    keyOut: timer
+  # Arcane-End
 
 
 # MP-APERS
@@ -352,3 +391,4 @@
     proto: HighCaliberPelletGrenade
     count: 20
     spread: 15
+    scaleImpactVolume: true # Arcane

@@ -5,13 +5,17 @@
   name: shell (.45 subsonic neurotoxin)
   parent: BaseCartridgeMagnum
   components:
+  # Arcane-Start: Orion live and spent casing states
+  - type: SpentAmmoVisuals
+    state: 45neurotoxin
+  # Arcane-End
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
+    # Arcane-Edit-Start
     layers:
-    - state: base
+    - state: 45neurotoxin
       map: [ "enum.AmmoVisualLayers.Base" ]
-    - state: tip
-      map: [ "enum.AmmoVisualLayers.Tip" ]
-      color: "#00FF00"
+    # Arcane-Edit-End
   - type: CartridgeAmmo
     proto: BulletMagnumNeurotoxin
   - type: ChemicalAmmo

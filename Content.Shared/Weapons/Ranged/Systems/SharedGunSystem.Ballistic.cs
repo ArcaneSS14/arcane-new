@@ -266,6 +266,15 @@ public abstract partial class SharedGunSystem
 
     private void OnBallisticTakeAmmo(Entity<BallisticAmmoProviderComponent> ent, ref TakeAmmoEvent args)
     {
+        // Arcane-Start
+        if (args.CaptureChargePitch && args.SpawnProjectiles && ent.Comp.Capacity > 1)
+        {
+            var count = Math.Min(GetBallisticShots(ent.Comp), ent.Comp.Capacity);
+            if (count > 0)
+                args.ChargeAmmoBeforeShot = (count, ent.Comp.Capacity);
+        }
+        // Arcane-End
+
         for (var i = 0; i < args.Shots; i++)
         {
             EntityUid? ammoEntity = null;

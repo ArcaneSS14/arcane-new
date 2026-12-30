@@ -1,7 +1,32 @@
 - type: loadout
   id: SecurityGunMk58Arcane
+  dummyEntity: WeaponPistolMk58
   equipment:
-    pocket1: WeaponPistolMk58
+    pocket2: WeaponPistolMk58
+  storage:
+    back:
+    - MagazinePistol
+    - MagazinePistol
+
+- type: loadout
+  id: SecurityGunPhaserArcane
+  equipment:
+    pocket2: WeaponLaserSidearm
+
+- type: loadout
+  id: SecurityGunG22Arcane
+  dummyEntity: WeaponPistolG22
+  equipment:
+    pocket2: WeaponPistolG22
+  storage:
+    back:
+    - MagazinePistol
+    - MagazinePistol
+
+- type: loadout
+  id: SecurityGunMiniEnergyArcane
+  equipment:
+    pocket2: WeaponEnergyGunMini
 
 - type: loadout
   id: SecurityGunMk58Gold
@@ -13,7 +38,38 @@
       department: Security
       time: 70h
   equipment:
-    pocket1: WeaponPistolMk58Gold
+    pocket2: WeaponPistolMk58Gold
   storage:
     back:
     - MagazinePistolGold
+    - MagazinePistolGold
+
+- type: loadout
+  id: SecurityGunVP78Arcane
+  dummyEntity: WeaponPistolVP78
+  equipment:
+    pocket2: WeaponPistolVP78
+  storage:
+    back:
+    - MagazinePistol20
+    - MagazinePistol20
+
+- type: loadout
+  id: SecurityDisablerArcane
+  equipment:
+    pocket1: WeaponDisabler
+
+- type: loadout
+  id: SecurityTaserArcane
+  equipment:
+    pocket1: WeaponTaser
+
+- type: loadout
+  id: BrigmedicDisablerArcane
+  equipment:
+    pocket2: WeaponDisabler
+
+- type: loadout
+  id: BrigmedicTaserArcane
+  equipment:
+    pocket2: WeaponTaser

@@ -139,10 +139,29 @@ public sealed class VendingInteractionTest : InteractionTest
     }
 
     // Arcane-Start
+    [TestPrototypes]
+    private const string HookahPrototypes = """
+- type: vendingMachineInventory
+  id: ArcaneTestHookahVendingInventory
+  startingInventory:
+    Hookah: 1
+
+- type: entity
+  parent: [BaseVendingMachine]
+  id: ArcaneTestHookahVendingMachine
+  components:
+  - type: VendingMachine
+    pack: ArcaneTestHookahVendingInventory
+  - type: VendingMachineEject
+    ejectDelay: 0
+  - type: Sprite
+    sprite: error.rsi
+""";
+
     [Test]
-    public async Task CigaretteMachineDispensesHookahWithItsPipeOnce()
+    public async Task VendingMachineDispensesHookahWithItsPipeOnce()
     {
-        await SpawnTarget("VendingMachineCigs");
+        await SpawnTarget("ArcaneTestHookahVendingMachine");
         var vendor = SEntMan.GetEntity(Target!.Value);
         var vending = Server.System<VendingMachineSystem>();
         var stock = vending.GetAllInventory(vendor).Single(item => item.ID == "Hookah");

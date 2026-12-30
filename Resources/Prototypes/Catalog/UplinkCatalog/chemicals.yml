@@ -7,7 +7,7 @@
   icon: { sprite: /Textures/Objects/Misc/pens.rsi, state: pen }
   productEntity: HypopenBox
   cost:
-    Telecrystal: 10 # Trauma - was 6, 5x and way cheaper to promote abusing people with hypoports
+    Telecrystal: 20 # Arcane-Edit: 10 > 20
   categories:
   - UplinkChemicals
 
@@ -18,7 +18,7 @@
   icon: { sprite: /Textures/Objects/Fun/Darts/dart_red.rsi, state: icon }
   productEntity: HypoDartBox
   cost:
-    Telecrystal: 25 # Trauma - was 2, 5x and more expensive. way stronger with hypoports
+    Telecrystal: 10 # Arcane-Edit: 25 > 10
   categories:
   - UplinkChemicals
 
@@ -59,7 +59,7 @@
   description: uplink-nocturine-chemistry-bottle-desc
   productEntity: ChemistryBottleNocturine
   cost:
-    Telecrystal: 20 # Trauma - was 4, 5x
+    Telecrystal: 25 # Arcane-Edit: 20 > 25
   categories:
   - UplinkChemicals
 
@@ -79,9 +79,17 @@
   description: uplink-combat-medipen-desc
   productEntity: CombatMedipen
   cost:
-    Telecrystal: 8 # Trauma - was 3, 5x and cheaper its a single use pen. you can heal anywhere
+    Telecrystal: 10 # Arcane-Edit: 8 > 10
   categories:
   - UplinkChemicals
+  # Arcane-Start
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+      - ContravendUplink
+  # Arcane-End
 
 - type: listing
   id: UplinkStimpack

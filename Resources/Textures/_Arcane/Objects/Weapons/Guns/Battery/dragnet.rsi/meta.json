@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "DRAGnet sprites by Michiyamenotehifunana, with mild sprite edits by NecromancerAnne: https://github.com/tgstation/tgstation/pull/90713 (f8c297d46e0f8f85f9c294994c71d74f02ca05ec). Extracted from NovaSector/NovaSector at 987e22df42e43c9793622708ed1ccb9967cff1fa, icons/obj/weapons/guns/energy.dmi, icons/mob/inhands/weapons/guns_lefthand.dmi, guns_righthand.dmi and icons/mob/clothing/back.dmi. Composited snare-mode and charge layers for Arcane; mapped directional and storage states. All used donor frames match the original TG commit. The Arcane two-handed held poses were newly pixel-adapted from the original DRAGnet artwork with its palette, shape and attribution.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "base"
+    },
+    {
+      "name": "mag-unshaded-0",
+      "delays": [
+        [
+          0.5,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "mag-unshaded-1",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "mag-unshaded-2",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "mag-unshaded-3",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "wielded-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "wielded-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "equipped-SUITSTORAGE",
+      "directions": 4
+    }
+  ]
+}

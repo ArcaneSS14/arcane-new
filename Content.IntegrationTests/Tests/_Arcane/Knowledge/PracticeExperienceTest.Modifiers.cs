@@ -23,6 +23,95 @@ public sealed partial class PracticeExperienceTest
     [SidedDependency(Side.Server)] private readonly ZombieSystem _zombies = null!;
     [SidedDependency(Side.Server)] private readonly NeurodockSystem _neurodocks = null!;
     private static readonly EntProtoId<NeurodockComponent> Shielded = "OrganNeurodockShielded";
+    private readonly EntProtoId<NeurodockComponent> _testDock = "TestArcanePracticeDock";
+    private readonly EntProtoId<OrganChipComponent> _medicalA = "TestArcanePracticeMedicalA";
+    private readonly EntProtoId<OrganChipComponent> _medicalB = "TestArcanePracticeMedicalB";
+    private readonly EntProtoId<OrganChipComponent> _medicalC = "TestArcanePracticeMedicalC";
+    private readonly EntProtoId<OrganChipComponent> _engineeringPenalty = "TestArcanePracticeEngineeringPenalty";
+    private readonly EntProtoId<OrganChipComponent> _combatPenalty = "TestArcanePracticeCombatPenalty";
+    private readonly EntProtoId<OrganChipComponent> _positiveWeak = "TestArcanePracticeWeak";
+    private readonly EntProtoId<OrganChipComponent> _positiveStrong = "TestArcanePracticeStrong";
+    private readonly EntProtoId<OrganChipComponent> _positiveEqual = "TestArcanePracticeEqual";
+
+    [TestPrototypes]
+    private const string ModifierPrototypes = """
+- type: entity
+  parent: [OrganNeurodockStandard]
+  id: TestArcanePracticeDock
+  components:
+  - type: OrganChipContainer
+    limit: 3
+
+- type: entity
+  abstract: true
+  parent: [BaseArcaneSkillChip]
+  id: TestArcanePracticeMedicalBase
+  components:
+  - type: OrganChip
+    parents: [Neurodock]
+  - type: SkillChipModifiers
+    debuffCategory: Medical
+    skills:
+      ShootingKnowledge: -1
+      MeleeKnowledge: -1
+      MeleeWeaponKnowledge: -1
+
+- type: entity
+  parent: [TestArcanePracticeMedicalBase]
+  id: TestArcanePracticeMedicalA
+
+- type: entity
+  parent: [TestArcanePracticeMedicalBase]
+  id: TestArcanePracticeMedicalB
+
+- type: entity
+  parent: [TestArcanePracticeMedicalBase]
+  id: TestArcanePracticeMedicalC
+
+- type: entity
+  parent: [BaseArcaneSkillChip]
+  id: TestArcanePracticeEngineeringPenalty
+  components:
+  - type: OrganChip
+    parents: [Neurodock]
+  - type: SkillChipModifiers
+    debuffCategory: Engineering
+    skills:
+      ShootingKnowledge: -1
+
+- type: entity
+  parent: [BaseArcaneSkillChip]
+  id: TestArcanePracticeCombatPenalty
+  components:
+  - type: OrganChip
+    parents: [Neurodock]
+  - type: SkillChipModifiers
+    debuffCategory: Combat
+    skills:
+      FirstAidKnowledge: -1
+
+- type: entity
+  parent: [BaseArcaneSkillChip]
+  id: TestArcanePracticeWeak
+  components:
+  - type: OrganChip
+    parents: [Neurodock]
+  - type: SkillChipModifiers
+    skills:
+      ShootingKnowledge: 2
+
+- type: entity
+  parent: [TestArcanePracticeWeak]
+  id: TestArcanePracticeStrong
+  components:
+  - type: SkillChipModifiers
+    skills:
+      ShootingKnowledge: 3
+
+- type: entity
+  parent: [TestArcanePracticeStrong]
+  id: TestArcanePracticeEqual
+""";
 
     private Entity<KnowledgeComponent> Skill(EntityUid user, EntProtoId id)
         => _knowledge.GetKnowledge(_knowledge.GetContainer(user)!.Value, id)!.Value;
@@ -47,9 +136,9 @@ public sealed partial class PracticeExperienceTest
             await Server.WaitPost(() =>
             {
                 var user = SSpawn(Human);
-                _neurodocks.SetStartingDock(user, Shielded);
+                Assert.That(_neurodocks.SetStartingDock(user, _testDock), Is.Not.Null);
                 _modifiers.SetRoleBonuses(user, new(), new() { [SkillChipDebuffCategory.Medical] = 0.5f });
-                EntProtoId<OrganChipComponent>[] ids = ["SkillChipFirstAidT1", "SkillChipSurgeryT2", "SkillChipFirstAidT3"];
+                EntProtoId<OrganChipComponent>[] ids = [_medicalA, _medicalB, _medicalC];
                 var chips = ids.Take(count).Select(id => Install(user, id)).ToArray();
                 foreach (var id in new EntProtoId[] {Shooting, Unarmed, "MeleeWeaponKnowledge"})
                     Assert.That(Skill(user, id).Comp.TemporaryLevel, Is.EqualTo(penalty));
@@ -67,13 +156,14 @@ public sealed partial class PracticeExperienceTest
     {
         foreach (var (category, chip, penaltySkill) in new[]
                  {
-                     (SkillChipDebuffCategory.Engineering, "SkillChipEngineeringT2", "ShootingKnowledge"),
-                     (SkillChipDebuffCategory.Combat, "SkillChipShootingT2", "FirstAidKnowledge"),
+                     (SkillChipDebuffCategory.Engineering, _engineeringPenalty, Shooting),
+                     (SkillChipDebuffCategory.Combat, _combatPenalty, new EntProtoId("FirstAidKnowledge")),
                  })
         {
             await Server.WaitPost(() =>
             {
                 var user = SSpawn(Human);
+                Assert.That(_neurodocks.SetStartingDock(user, _testDock), Is.Not.Null);
                 _modifiers.SetRoleBonuses(user, new(), new() { [category] = 1f });
                 Install(user, chip);
                 Assert.That(Skill(user, penaltySkill).Comp.TemporaryLevel, Is.Zero);
@@ -88,8 +178,9 @@ public sealed partial class PracticeExperienceTest
         {
             var user = SSpawn(Human);
             _modifiers.SetRoleBonuses(user, new(), new() { [SkillChipDebuffCategory.Medical] = 0.5f });
-            var medical = Install(user, "SkillChipFirstAidT2");
-            var engineering = Install(user, "SkillChipEngineeringT1");
+            Assert.That(_neurodocks.SetStartingDock(user, _testDock), Is.Not.Null);
+            var medical = Install(user, _medicalA);
+            var engineering = Install(user, _engineeringPenalty);
             Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.EqualTo(-2));
             for (var i = 0; i < 3; i++)
                 _modifiers.RecomputeChipModifiers(user);
@@ -106,16 +197,17 @@ public sealed partial class PracticeExperienceTest
     [Test]
     public async Task PositiveChipsTakeMaximumInsteadOfAdding()
     {
-        foreach (var first in new[] { "SkillChipShootingT2", "SkillChipWizardUniversalT3" })
+        foreach (var first in new[] { _positiveWeak, _positiveEqual })
         {
             await Server.WaitPost(() =>
             {
                 var user = SSpawn(Human);
+                Assert.That(_neurodocks.SetStartingDock(user, _testDock), Is.Not.Null);
                 var a = Install(user, first);
-                var b = Install(user, "SkillChipShootingT3");
+                var b = Install(user, _positiveStrong);
                 Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.EqualTo(3));
                 RemoveChip(user, b);
-                Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.EqualTo(first.Contains("Universal") ? 3 : 2));
+                Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.EqualTo(first == _positiveEqual ? 3 : 2));
                 RemoveChip(user, a);
                 Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.Zero);
                 SDel(a);
@@ -133,12 +225,12 @@ public sealed partial class PracticeExperienceTest
             Learn(user, Shooting, 1);
             _modifiers.SetAntagBonuses(user, new() { [Shooting] = 2 });
             _modifiers.SetRoleBonuses(user, new() { [Shooting] = 2 }, new() { [SkillChipDebuffCategory.Combat] = 1f });
-            Assert.That(Skill(user, Shooting).Comp.NetLevel, Is.EqualTo(5));
+            Assert.That(Skill(user, Shooting).Comp.NetLevel, Is.EqualTo(Math.Min(KnowledgeComponent.MaxSkillLevel, 5)));
             _modifiers.SetRoleBonuses(user, new(), new());
-            Assert.That(Skill(user, Shooting).Comp.NetLevel, Is.EqualTo(3));
+            Assert.That(Skill(user, Shooting).Comp.NetLevel, Is.EqualTo(Math.Min(KnowledgeComponent.MaxSkillLevel, 3)));
             Assert.That(_knowledge.GetContainer(user)!.Value.Comp.ChipDebuffResistances, Is.Empty);
             _modifiers.SetAntagBonuses(user, new() { [Shooting] = 1 });
-            Assert.That(Skill(user, Shooting).Comp.NetLevel, Is.EqualTo(2));
+            Assert.That(Skill(user, Shooting).Comp.NetLevel, Is.EqualTo(Math.Min(KnowledgeComponent.MaxSkillLevel, 2)));
             Assert.That(Skill(user, Shooting).Comp.LearnedLevel, Is.EqualTo(1));
         });
     }
@@ -150,10 +242,11 @@ public sealed partial class PracticeExperienceTest
         {
             var user = SSpawn(Human);
             _modifiers.SetAntagBonuses(user, new() { [Shooting] = 1 });
-            Assert.That(_outfit.SetOutfit(user, "DoctorGear", doSpecial: true), Is.True);
-            Assert.That(Skill(user, "SurgeryKnowledge").Comp.RoleBonus, Is.EqualTo(2));
-            Assert.That(_outfit.SetOutfit(user, "CaptainGear", doSpecial: true), Is.True);
-            Assert.That(Skill(user, "SurgeryKnowledge").Comp.RoleBonus, Is.Zero);
+            Assert.That(_outfit.SetOutfit(user, TestLoadoutGear, doSpecial: true), Is.True);
+            Assert.That(Skill(user, Shooting).Comp.RoleBonus, Is.EqualTo(1));
+            Assert.That(_knowledge.GetContainer(user)!.Value.Comp.ChipDebuffResistances[SkillChipDebuffCategory.Medical], Is.EqualTo(0.5f));
+            Assert.That(_outfit.SetOutfit(user, TestClearGear, doSpecial: true), Is.True);
+            Assert.That(Skill(user, Shooting).Comp.RoleBonus, Is.Zero);
             Assert.That(_knowledge.GetContainer(user)!.Value.Comp.ChipDebuffResistances, Is.Empty);
             Assert.That(Skill(user, Shooting).Comp.AntagBonus, Is.EqualTo(1));
         });
@@ -167,12 +260,14 @@ public sealed partial class PracticeExperienceTest
             var ninja = SSpawn(Human);
             _modifiers.SetRoleBonuses(ninja, new() { [Shooting] = -1, ["FirstAidKnowledge"] = 1 }, new());
             _modifiers.SetAntagBonuses(ninja, SkillModifierSystem.MainSkills.ToDictionary(id => id, _ => 2));
-            Install(ninja, "SkillChipEngineeringT2");
+            Assert.That(_neurodocks.SetStartingDock(ninja, _testDock), Is.Not.Null);
+            Install(ninja, _engineeringPenalty);
             Assert.That(Skill(ninja, Shooting).Comp.NetLevel, Is.Zero);
             var squad = SSpawn(Human);
-            _modifiers.SetRoleBonuses(squad, SkillModifierSystem.MainSkills.ToDictionary(id => id, _ => 10), new());
-            Install(squad, "SkillChipTiderDampener");
-            Assert.That(SkillModifierSystem.MainSkills.Select(id => Skill(squad, id).Comp.NetLevel), Is.All.EqualTo(5));
+            _modifiers.SetRoleBonuses(squad, SkillModifierSystem.MainSkills.ToDictionary(id => id, _ => KnowledgeComponent.MaxSkillLevel + 1), new());
+            Assert.That(_neurodocks.SetStartingDock(squad, _testDock), Is.Not.Null);
+            Install(squad, _engineeringPenalty);
+            Assert.That(SkillModifierSystem.MainSkills.Select(id => Skill(squad, id).Comp.NetLevel), Is.All.EqualTo(KnowledgeComponent.MaxSkillLevel));
         });
     }
 

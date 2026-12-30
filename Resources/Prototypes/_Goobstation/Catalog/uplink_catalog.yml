@@ -6,7 +6,7 @@
   description: uplink-gondola-desc
   productEntity: CrateNPCGondola
   cost:
-    Telecrystal: 15 # Arcane-Edit: 30 > 15
+    Telecrystal: 9 # Arcane-Edit: 30 > 9
   categories:
     -  UplinkDisruption
 
@@ -36,7 +36,7 @@
   description: uplink-sarin-gas-grenade-desc
   productEntity: SarinGasGrenade
   cost:
-    Telecrystal: 15 # Not on the same level as other grenades
+    Telecrystal: 10 # Arcane-Edit: 15 > 10
   categories:
     - UplinkExplosives
   restockTime: 300 # Trauma
@@ -54,7 +54,7 @@
   description: uplink-sarin-gas-grenade-desc
   productEntity: SarinGasGrenade
   cost:
-    Telecrystal: 10
+    Telecrystal: 15 # Arcane-Edit: 10 > 15
   categories:
     - UplinkExplosives
   conditions:
@@ -84,7 +84,7 @@
   description: uplink-smoke-grenade-desc
   productEntity: SmokeGrenade
   cost:
-    Telecrystal: 2
+    Telecrystal: 4 # Arcane-Edit: 2 > 4
   categories:
     - UplinkExplosives
   conditions:
@@ -114,7 +114,7 @@
   description: uplink-singularity-grenade-desc
   productEntity: SupermatterGrenade
   cost:
-    Telecrystal: 10
+    Telecrystal: 20 # Arcane-Edit: 10 > 20
   categories:
     - UplinkExplosives
   conditions:
@@ -159,7 +159,7 @@
   description: uplink-emp-grenade-desc
   productEntity: EmpGrenade
   cost:
-    Telecrystal: 2
+    Telecrystal: 4 # Arcane-Edit: 2 > 4
   categories:
     - UplinkExplosives
   conditions:
@@ -232,6 +232,11 @@
       - NukeOpsUplink
   - !type:ListingLimitedStockCondition
     stock: 1
+  # Arcane-Start
+  - !type:BuyerAntagCondition
+    blacklist:
+    - Contractor
+  # Arcane-End
 
 # Arcane-Start
 - type: listing
@@ -241,7 +246,7 @@
   icon: { sprite: _Goobstation/Clothing/Hands/Gloves/knuckleduster.rsi, state: syndicateknuckleduster }
   productEntity: ClothingHandsKnuckleDustersSyndicate
   cost:
-    Telecrystal: 20
+    Telecrystal: 22
   categories:
   - UplinkWeaponry
 
@@ -252,7 +257,7 @@
   icon: { sprite: _EinsteinEngines/Objects/Weapons/Guns/Battery/syndicate-disabler.rsi, state: base }
   productEntity: WeaponDisablerSyndicate
   cost:
-    Telecrystal: 20
+    Telecrystal: 15
   categories:
   - UplinkWeaponry
 # Arcane-End
@@ -264,7 +269,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Melee/fireaxeflaming.rsi, state: icon }
   productEntity: FireAxeFlaming # Arcane-Edit: productEntity: BriefcaseWeaponFireaxeFilled > productEntity: FireAxeFlaming
   cost:
-    Telecrystal: 65
+    Telecrystal: 48 # Arcane-Edit: 65 > 48
   categories:
   - UplinkWeaponry
 
@@ -273,7 +278,7 @@
   name: uplink-weapon-burner-name
   description: uplink-weapon-burner-desc
   icon: { sprite: /Textures/_Goobstation/Objects/Weapons/Guns/Rifles/burner.rsi, state: icon }
-  productEntity: BriefcaseWeaponBurnerFilled
+  productEntity: WeaponRifleBurner # Arcane-Edit: BriefcaseWeaponBurnerFilled > WeaponRifleBurner
   cost:
     Telecrystal: 100
   categories:
@@ -294,7 +299,7 @@
   icon: { sprite: /Textures/_Goobstation/Objects/Weapons/Guns/Shotguns/magshot_icon_48x.rsi, state: icon }
   productEntity: WeaponShotgunHeavy
   cost:
-    Telecrystal: 200
+    Telecrystal: 175
   categories:
   - UplinkWeaponry
 # Arcane-End
@@ -304,7 +309,7 @@
   name: uplink-hardlight-bow-name
   description: uplink-hardlight-bow-desc
   icon: { sprite:  /Textures/_Goobstation/Objects/Weapons/Guns/Bow/hardlight_bow.rsi, state: icon }
-  productEntity: BriefcaseWeaponHardlightBowFilled
+  productEntity: BowHardlight # Arcane-Edit: BriefcaseWeaponHardlightBowFilled > BowHardlight
   cost:
     Telecrystal: 90
   categories:
@@ -333,7 +338,7 @@
   icon: { sprite:  /Textures/_Goobstation/Objects/Weapons/Guns/Pistols/anaconda.rsi, state: icon }
   productEntity: WeaponPistolAnaconda # Arcane-Edit: productEntity: BriefcaseWeaponAnacondaFilled > productEntity: WeaponPistolAnaconda
   cost:
-    Telecrystal: 40
+    Telecrystal: 36 # Arcane-Edit: 40 > 36
   categories:
   - UplinkWeaponry
   conditions:
@@ -359,7 +364,7 @@
   description: uplink-m7s-desc
   productEntity: WeaponSubMachineGunM7S
   cost:
-    Telecrystal: 60
+    Telecrystal: 55
   categories:
     -  UplinkWeaponry
 # Arcane-End
@@ -489,7 +494,7 @@
   icon: { sprite: /Textures/_Goobstation/Objects/Weapons/Melee/hisgrace.rsi, state: icon }
   productEntity: HisGrace
   cost:
-    Telecrystal: 125
+    Telecrystal: 100 # Arcane-Edit: 125 > 100
   categories:
   - UplinkJob
   conditions:
@@ -680,6 +685,13 @@
     Telecrystal: 20
   categories:
   - UplinkChemicals
+  # Arcane-Start
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+  # Arcane-End
 
 - type: listing
   id: UplinkSyndicateLollypopBundle
@@ -757,7 +769,7 @@
   icon: { sprite: /Textures/Objects/Specific/Medical/syndi_implanter.rsi, state: implanter0 }
   productEntity: MindcontrolImplanter
   cost:
-    Telecrystal: 35 # no longer can you buy 4 mind control implants
+    Telecrystal: 25 # Arcane-Edit: 35 > 25
   categories:
     - UplinkImplants
   conditions:
@@ -876,9 +888,16 @@
   icon: { sprite: Objects/Weapons/Guns/LMGs/l6.rsi, state: icon }
   productEntity: AutosurgeonRecoilAbsorber
   cost:
-    Telecrystal: 40
+    Telecrystal: 30 # Arcane-Edit: 40 > 30
   categories:
   - UplinkImplants
+  # Arcane-Start
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+  # Arcane-End
 
 # - type: listing
 #   id: UplinkAutosurgeonBerserkerHeart
@@ -898,7 +917,7 @@
   icon: { sprite: _Goobstation/Objects/Misc/jumpstarter_heart.rsi, state: icon }
   productEntity: AutosurgeonJumpstarter
   cost:
-    Telecrystal: 60
+    Telecrystal: 50 # Arcane-Edit: 60 > 50
   categories:
   - UplinkImplants
   conditions:
@@ -1010,7 +1029,7 @@
   icon: { sprite: _Goobstation/Objects/Weapons/Guns/Ammunition/Magazine/heavy_rifle_mags.rsi, state: red }
   productEntity: MagazineHighCaliberExplosive
   cost:
-    Telecrystal: 12
+    Telecrystal: 7 # Arcane-Edit: 12 > 7
   categories:
   - UplinkAmmo
   conditions:
@@ -1027,7 +1046,7 @@
   icon: { sprite: _Goobstation/Objects/Weapons/Guns/Ammunition/Magazine/heavy_shotgun.rsi, state: icon }
   productEntity: MagazineShotgunHeavy
   cost:
-    Telecrystal: 30
+    Telecrystal: 20
   categories:
   - UplinkAmmo
 
@@ -1038,7 +1057,7 @@
   icon: { sprite: _Goobstation/Objects/Weapons/Guns/Ammunition/Magazine/heavy_shotgun.rsi, state: icon2 }
   productEntity: MagazineShotgunHeavySlug
   cost:
-    Telecrystal: 40
+    Telecrystal: 30
   categories:
   - UplinkAmmo
 
@@ -1061,7 +1080,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Guns/Ammunition/Magazine/Pistol/pistol_high_capacity_mag.rsi, state: base-icon }
   productEntity: MagazinePistolHighCapacity
   cost:
-    Telecrystal: 7
+    Telecrystal: 3 # Arcane-Edit: 7 > 3
   categories:
   - UplinkAmmo
 
@@ -1082,7 +1101,7 @@
   description: uplink-syndicate-weapon-module-advanced-desc
   productEntity: BorgModuleSyndicateWeaponAdvanced
   cost:
-    Telecrystal: 40 # goob
+    Telecrystal: 19 # Arcane-Edit: 40 > 19
   categories:
   - UplinkDisruption
 
@@ -1095,7 +1114,7 @@
   icon: { sprite: /Textures/Objects/Specific/Mech/mecha.rsi, state: darkgygax }
   productEntity: CrateCybersunDarkGygaxBundle
   cost:
-    Telecrystal: 400
+    Telecrystal: 375 # Arcane-Edit: 400 > 375
   categories:
   - UplinkAllies
 
@@ -1106,7 +1125,7 @@
   icon: { sprite: /Textures/Objects/Specific/Mech/mecha.rsi, state: mauler }
   productEntity: CrateCybersunMaulerBundle
   cost:
-    Telecrystal: 650
+    Telecrystal: 375 # Arcane-Edit: 650 > 375
   categories:
   - UplinkAllies
   conditions:
@@ -1133,7 +1152,7 @@
   description: uplink-capoeira-desc
   productEntity: CapoeiraManual
   cost:
-    Telecrystal: 60
+    Telecrystal: 31 # Arcane-Edit: 60 > 31
   categories:
   - UplinkWeaponry
 
@@ -1143,8 +1162,8 @@
   description: uplink-sleeping-carp-desc
   productEntity: SleepingCarpScroll
   cost:
-    Telecrystal: 100
-  discountCategory: null
+    Telecrystal: 80 # Arcane-Edit: 100 > 80
+  discountCategory: autoDiscounts # Arcane-Edit: null > autoDiscounts
   categories:
   - UplinkWeaponry
   conditions:

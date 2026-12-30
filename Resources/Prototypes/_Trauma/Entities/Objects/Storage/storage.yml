@@ -46,7 +46,7 @@
         id: MaterialGunpowder30
 
 - type: entity
-  parent: GunpowderBottle
+  parent: GunpowderBottleLarge # Arcane-Edit: GunpowderBottle > GunpowderBottleLarge
   id: GunpowderBottleFull
   suffix: full
   components:

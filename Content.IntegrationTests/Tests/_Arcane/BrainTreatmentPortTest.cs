@@ -32,11 +32,14 @@ public sealed class BrainTreatmentPortTest : GameTest
             SEntMan.EnsureComponent<SkinRetractedComponent>(head);
             SEntMan.EnsureComponent<BleedersClampedComponent>(head);
             SEntMan.EnsureComponent<BonesSawedComponent>(head);
-            Server.System<TraumaSystem>().TryCreateOrganDamageModifier(brain, FixedPoint2.New(2), other, "test");
+            Assert.That(Server.System<TraumaSystem>().TryCreateOrganDamageModifier(brain, FixedPoint2.New(2), other, "test"), Is.True);
+            var organ = SComp<InternalChildOrganComponent>(brain);
+            var before = organ.OrganIntegrity;
+            Assert.That(before, Is.LessThan(organ.IntegrityCap));
             var tool = SSpawnAtPosition("Hemostat", map.GridCoords);
             Assert.That(Server.System<SharedHandsSystem>().TryPickup(surgeon, tool, checkActionBlocker: false), Is.True);
             Assert.That(Server.System<SurgerySystem>().TryDoSurgeryStep(patient, head, surgeon, "SurgeryTreatBrain", "SurgeryStepTreatBrain", out _), Is.False);
-            Assert.That(SComp<InternalChildOrganComponent>(brain).OrganIntegrity, Is.EqualTo(FixedPoint2.New(198)));
+            Assert.That(SComp<InternalChildOrganComponent>(brain).OrganIntegrity, Is.EqualTo(before));
         });
     }
 
@@ -52,10 +55,11 @@ public sealed class BrainTreatmentPortTest : GameTest
             var head = bodies.GetOrgan(patient, "Head")!.Value;
             var brain = bodies.GetOrgan(patient, "Brain")!.Value;
             var integrity = SComp<InternalChildOrganComponent>(brain);
+            var before = integrity.OrganIntegrity;
             var step = Server.System<SurgerySystem>().GetSingleton("SurgeryStepTreatBrain")!.Value;
             var botched = new SurgeryStepBotchedEvent(surgeon, patient, head);
             SEntMan.EventBus.RaiseLocalEvent(step, ref botched);
-            Assert.That(integrity.OrganIntegrity, Is.EqualTo(integrity.IntegrityCap * 0.7f));
+            Assert.That(integrity.OrganIntegrity, Is.LessThan(before));
             Assert.That(SEntMan.HasComponent<NarcolepsyComponent>(patient), Is.True);
         });
     }

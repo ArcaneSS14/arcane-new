@@ -53,6 +53,15 @@ namespace Content.Shared.UserInterface
         [DataField, ViewVariables(VVAccess.ReadWrite)]
         public bool VerbOnly;
 
+        // Arcane-Start
+        /// <summary>
+        /// Whether opening or closing this interface through in-hand use applies the item's use delay.
+        /// Existing active delays are still respected.
+        /// </summary>
+        [DataField]
+        public bool ApplyUseDelay = true;
+        // Arcane-End
+
         /// <summary>
         /// Goobstation - If true, UI can only be opened via alt verb.
         /// </summary>

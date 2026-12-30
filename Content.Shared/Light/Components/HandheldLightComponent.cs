@@ -51,6 +51,14 @@ public sealed partial class HandheldLightComponent : Component
     [DataField]
     public EntityUid? SelfToggleActionEntity;
 
+    // Arcane-Start
+    /// <summary>
+    /// Whether to display the flashlight's separate charge indicator in the item status HUD.
+    /// </summary>
+    [DataField]
+    public bool ShowChargeStatus = true;
+    // Arcane-End
+
     public const int StatusLevels = 6;
 
     /// <summary>

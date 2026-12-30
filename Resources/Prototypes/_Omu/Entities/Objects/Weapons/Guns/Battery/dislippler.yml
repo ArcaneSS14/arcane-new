@@ -16,6 +16,7 @@
       soundGunshot:
         path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
       clumsyProof: true
+      projectileSpeed: 40 # Arcane
     - type: Item
       size: Small
       shape:
@@ -54,10 +55,14 @@
         types:
           Ion: 0 # only slip
       soundHit:
-        collection: WeakHit
+        path: /Audio/Weapons/egloves.ogg # Arcane-Edit
       forceSound: true
     - type: Sprite
       sprite: _Omu/Objects/Weapons/Guns/Projectiles/dislippler_laser.rsi
       layers:
         - state: dislipplerlaser
           shader: unshaded
+    # Arcane-Start
+    - type: Tracer
+      color: "#E600D7"
+    # Arcane-End

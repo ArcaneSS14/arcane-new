@@ -15,6 +15,10 @@ public sealed class TakeAmmoEvent : EntityEventArgs
     public readonly EntityUid? User;
     public readonly int Shots;
     public List<(EntityUid? Entity, IShootable Shootable)> Ammo;
+    // Arcane-Start: Optional gunshot feedback requested by the shooting gun.
+    public bool CaptureChargePitch;
+    public (int Count, int Capacity)? ChargeAmmoBeforeShot;
+    // Arcane-End
 
     /// <summary>
     /// If no ammo returned what is the reason for it?

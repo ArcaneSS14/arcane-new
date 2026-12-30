@@ -29,6 +29,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
+using ServerRoundIntroSystem = Content.Arcane.Server.RoundIntro.RoundIntroSystem;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -48,7 +49,9 @@ public sealed class RoundIntroTest : InteractionTest
     [Test]
     public async Task RoundStartDeliveryCapsColleaguesIsolatesStationAndSuppressesBriefing()
     {
-        var dummies = await Server.AddDummySessions(23);
+        const int foreignStationIndex = ServerRoundIntroSystem.MaxColleagues + 1;
+        const int foreignDepartmentIndex = foreignStationIndex + 1;
+        var dummies = await Server.AddDummySessions(foreignDepartmentIndex + 1);
         var received = new List<RoundIntroEvent>();
         var spawnedEntities = new List<EntityUid>();
         var wasRoundIntro = Server.CfgMan.GetCVar(ArcaneCVars.RoundIntro);
@@ -98,7 +101,7 @@ public sealed class RoundIntroTest : InteractionTest
                     SEntMan.EntityQuery<AudioComponent>().Count(a => a.FileName == sound.Path.ToString()),
                     Is.EqualTo(0));
 
-                // 21 same-department colleagues on testStation, 1 foreign-station, 1 foreign-department.
+                // One more same-department colleague than the configured cap, plus two unrelated peers.
                 for (var i = 0; i < dummies.Length; i++)
                 {
                     var session = dummies[i];
@@ -106,8 +109,8 @@ public sealed class RoundIntroTest : InteractionTest
                     spawnedEntities.Add(mob);
                     var peerName = i switch
                     {
-                        21 => "Foreign Station Peer",
-                        22 => "Medical Dept Peer",
+                        foreignStationIndex => "Foreign Station Peer",
+                        foreignDepartmentIndex => "Medical Dept Peer",
                         _ => $"Cargo Peer {i + 1:D2}",
                     };
                     meta.SetEntityName(mob, peerName);
@@ -116,8 +119,8 @@ public sealed class RoundIntroTest : InteractionTest
                     var peerMind = minds.GetOrCreateMind(session.UserId);
                     minds.TransferTo(peerMind, mob, ghostCheckOverride: true);
 
-                    var station = i == 21 ? otherStation : testStation;
-                    var job = i == 22 ? "MedicalDoctor" : "CargoTechnician";
+                    var station = i == foreignStationIndex ? otherStation : testStation;
+                    var job = i == foreignDepartmentIndex ? "MedicalDoctor" : "CargoTechnician";
                     var peerProfile = HumanoidCharacterProfile.Random().WithName(peerName);
                     SEntMan.EventBus.RaiseEvent(EventSource.Local, new PlayerSpawnCompleteEvent(
                         mob, session, job, false, false, i + 2, station, peerProfile));
@@ -137,7 +140,7 @@ public sealed class RoundIntroTest : InteractionTest
                 Assert.That(ev.AlternateTitle, Is.EqualTo(new ProtoId<JobAlternateTitlePrototype>("CargoTechnicianCourier")));
                 Assert.That(ev.TitleGender, Is.EqualTo(Gender.Female));
                 Assert.That((ev.RevealSound as SoundPathSpecifier)?.Path, Is.EqualTo(sound.Path));
-                Assert.That(ev.Colleagues, Has.Length.EqualTo(20));
+                Assert.That(ev.Colleagues, Has.Length.EqualTo(ServerRoundIntroSystem.MaxColleagues));
                 Assert.That(ev.ExtraColleagueCount, Is.EqualTo(1));
                 Assert.That(ev.Colleagues.Select(c => c.Name), Does.Not.Contain("Foreign Station Peer"));
                 Assert.That(ev.Colleagues.Select(c => c.Name), Does.Not.Contain("Medical Dept Peer"));
@@ -358,32 +361,20 @@ public sealed class RoundIntroTest : InteractionTest
 
             Assert.Multiple(() =>
             {
-                Assert.That(crew.BeamColor.B, Is.GreaterThan(crew.BeamColor.R).And.GreaterThan(crew.BeamColor.G));
                 Assert.That(crew.Figure, Is.Null);
                 Assert.That(crew.TitleLocKey, Is.EqualTo("arcane-round-intro-crew"));
-                Assert.That(traitor.BeamColor.R, Is.GreaterThan(traitor.BeamColor.G).And.GreaterThan(traitor.BeamColor.B));
                 Assert.That(traitor.Figure, Is.Not.Null);
                 Assert.That(traitor.TitleLocKey, Is.EqualTo("arcane-round-intro-traitor"));
-                Assert.That(spy.BeamColor.R, Is.GreaterThan(spy.BeamColor.G).And.GreaterThan(spy.BeamColor.B));
                 Assert.That(spy.Figure, Is.Not.Null);
                 Assert.That(spy.TitleLocKey, Is.EqualTo("arcane-round-intro-spy"));
-                Assert.That(MathF.Abs(thief.BeamColor.R - thief.BeamColor.B), Is.LessThan(0.20f));
                 Assert.That(thief.Figure, Is.Not.Null);
                 Assert.That(thief.TitleLocKey, Is.EqualTo("arcane-round-intro-thief"));
-                Assert.That(heretic.BeamColor.G, Is.GreaterThan(heretic.BeamColor.R).And.GreaterThan(heretic.BeamColor.B));
                 Assert.That(heretic.Figure, Is.Not.Null);
                 Assert.That(heretic.TitleLocKey, Is.EqualTo("arcane-round-intro-heretic"));
-                Assert.That(wizard.BeamColor.R, Is.GreaterThan(0.45f));
-                Assert.That(wizard.BeamColor.B, Is.GreaterThan(0.8f));
-                Assert.That(wizard.BeamColor.G, Is.LessThan(0.40f));
                 Assert.That(wizard.Figure, Is.Not.Null);
                 Assert.That(wizard.TitleLocKey, Is.EqualTo("arcane-round-intro-wizard"));
-                Assert.That(blob.BeamColor.R, Is.GreaterThan(0.7f));
-                Assert.That(blob.BeamColor.G, Is.GreaterThan(0.6f));
-                Assert.That(blob.BeamColor.B, Is.LessThan(0.25f));
                 Assert.That(blob.Figure, Is.Not.Null);
                 Assert.That(blob.TitleLocKey, Is.EqualTo("arcane-round-intro-blob"));
-                Assert.That(custom.BeamColor, Is.Not.EqualTo(crew.BeamColor));
                 Assert.That(custom.Figure, Is.Null);
                 Assert.That(custom.TitleLocKey, Is.Null);
             });

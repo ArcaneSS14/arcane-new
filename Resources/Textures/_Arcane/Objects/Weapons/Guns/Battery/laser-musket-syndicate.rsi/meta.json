@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Monkestation/Monkestation2.0 1c1b05d1ac4ab4d2d0764d0288005c0913967ac6, Syndicate Laser Musket introduced by KittyNoodle in PR #189 (merge 8c0e31a802f8c1bab5eed1e426368614a459687a), modularized in PR #257; derived from Cheshify’s TG musket. Source DMI: icons/obj/guns/guns.dmi, icons/mob/inhands/weapons/guns_lefthand.dmi, guns_righthand.dmi, icons/mob/clothing/back.dmi and belt_mirror.dmi. Lossless frame extraction for ArcaneSS14; icon composited from original full-charge layers. Original held poses are retained losslessly as wielded states; added compact one-handed frames are a manual ArcaneSS14 derivative using the original palette and visual details.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "base"
+    },
+    {
+      "name": "mag-unshaded-0",
+      "delays": [
+        [
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "mag-unshaded-1",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "mag-unshaded-2",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "mag-unshaded-3",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "mag-unshaded-4",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "icon"
+    },
+    {
+      "name": "equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "wielded-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "wielded-inhand-left",
+      "directions": 4
+    }
+  ]
+}
