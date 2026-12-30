@@ -310,7 +310,7 @@ public abstract partial class SharedBorgSystem : EntitySystem
     private void OnUIOpenAttempt(Entity<BorgChassisComponent> chassis, ref ActivatableUIOpenAttemptEvent args)
     {
         // Borgs generally can't view their own UI.
-        if (args.User == chassis.Owner && !chassis.Comp.CanOpenSelfUi && !chassis.Comp.CanRenameSelf) // Arcane-Edit: service access > service or name access
+        if (args.User == chassis.Owner && !chassis.Comp.CanOpenSelfUi && !chassis.Comp.CanRenameSelf) // Arcane-Edit: Service access > service or name access
             args.Cancel();
     }
 

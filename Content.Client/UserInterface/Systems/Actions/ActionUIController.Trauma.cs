@@ -43,7 +43,7 @@ public sealed partial class ActionUIController : IOnSystemChanged<CommonActionSp
 
         if (!_savedActions.TryGetValue(entity, out var savedActions))
             return;
-        if (savedActions.Count == 0 || (_actions.Count == 0 && entity != localEntity) || _actions.SequenceEqual(savedActions)) // Arcane-Edit: empty > allow late same-body grants
+        if (savedActions.Count == 0 || (_actions.Count == 0 && entity != localEntity) || _actions.SequenceEqual(savedActions)) // Arcane-Edit: Empty > allow late same-body grants
             return;
         var metaQuery = EntityManager.GetEntityQuery<MetaDataComponent>();
         var actionQuery = EntityManager.GetEntityQuery<ActionComponent>();

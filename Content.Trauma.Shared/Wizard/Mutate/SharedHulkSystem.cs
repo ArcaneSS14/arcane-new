@@ -14,10 +14,7 @@ using Content.Trauma.Common.Cuffs;
 using Content.Trauma.Common.Knockdown;
 using Content.Trauma.Common.Wizard;
 using Content.Trauma.Shared.MartialArts;
-// Arcane-Start
-using Content.Arcane.Common.Weapons.Melee;
-using Content.Shared.Cuffs.Components;
-// Arcane-End
+using Content.Shared.Cuffs.Components; // Arcane
 
 namespace Content.Trauma.Shared.Wizard.Mutate;
 

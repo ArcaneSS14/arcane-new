@@ -127,27 +127,3 @@
 - type: marking
   id: GauzeMothUpperLegRight
   groupWhitelist: [ Chitinid ]
-
-- type: marking
-  id: GauzeLizardLefteyePatch
-  renderAfter: eyeMarkingsOverlay
-
-- type: marking
-  id: GauzeLizardRighteyePatch
-  renderAfter: eyeMarkingsOverlay
-
-- type: marking
-  id: GauzeLizardBlindfold
-  renderAfter: eyeMarkingsOverlay
-
-- type: marking
-  id: GauzeVulpBlindfold
-  renderAfter: eyeMarkingsOverlay
-
-- type: marking
-  id: GauzeVulpLefteyePatch
-  renderAfter: eyeMarkingsOverlay
-
-- type: marking
-  id: GauzeVulpRighteyePatch
-  renderAfter: eyeMarkingsOverlay

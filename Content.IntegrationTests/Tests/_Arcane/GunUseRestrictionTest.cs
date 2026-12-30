@@ -1,6 +1,5 @@
 using System.Linq;
 using System.Numerics;
-using Content.Arcane.Common.Temperature;
 using Content.Arcane.Shared.Weapons.Ranged;
 using Content.Server.Gravity;
 using Content.Server.Station.Systems;

@@ -85,6 +85,9 @@ public sealed partial class HulkComponent : Component
     [DataField, AutoNetworkedField]
     public float FlatFistDamage;
 
+    /// <summary>
+    /// Multiplier for the frequency of the Hulk's unarmed attacks. A value of 1 keeps the normal attack rate.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public float FistAttackRateMultiplier = 1f;
 
@@ -94,12 +97,21 @@ public sealed partial class HulkComponent : Component
     [DataField, AutoNetworkedField]
     public float BreakoutDurationMultiplier;
 
+    /// <summary>
+    /// Whether a physical shove is stopped without suppressing the other effects of a disarm.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public bool PhysicalShoveImmune;
 
+    /// <summary>
+    /// Whether this Hulk resists slipping.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public bool SlipImmune = true;
 
+    /// <summary>
+    /// Whether this Hulk resists knockdowns, including collision knockdowns. Stun immunity is separate.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public bool KnockdownImmune = true;
     // Arcane-End

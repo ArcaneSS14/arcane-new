@@ -26,13 +26,13 @@ public sealed partial class ParryComponent : Component
     public float ReflectExhaustionCost = 1.1f; // > 1 means can't reflect
 
     /// <summary>
-    /// The minimum required mastery level (0-5) to be able to reflect anything at all. <!-- Arcane-Edit: skill level > mastery level (0-5) -->
+    /// The minimum required mastery level (0-5) to be able to reflect anything at all. <!-- Arcane-Edit: Skill level > mastery level (0-5) -->
     /// </summary>
     [DataField]
     public int ReflectMinSkill = 1; // Arcane-Edit: 25 > 1
 
     /// <summary>
-    /// The minimum required mastery level (0-5) to be able to parry anything at all. <!-- Arcane-Edit: skill level > mastery level (0-5) -->
+    /// The minimum required mastery level (0-5) to be able to parry anything at all. <!-- Arcane-Edit: Skill level > mastery level (0-5) -->
     /// </summary>
     [DataField]
     public int ParryMinSkill = 1; // Arcane-Edit: 25 > 1

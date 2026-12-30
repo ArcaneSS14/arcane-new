@@ -3,6 +3,9 @@ using Content.Shared.Whitelist;
 
 namespace Content.Arcane.Shared.Weapons.Ranged;
 
+/// <summary>
+/// Gun and station-alert filters for one restriction; an applicable rule must allow the gun for the shot to proceed.
+/// </summary>
 [DataDefinition, Serializable, NetSerializable]
 public sealed partial class GunUseRestrictionRule
 {
@@ -31,6 +34,9 @@ public sealed partial class GunUseRestrictionRule
     [DataField]
     public HashSet<ProtoId<AlertLevelPrototype>>? BypassAlertBlacklist;
 
+    /// <summary>
+    /// Localization key shown to the shooter when this rule denies a non-quiet shot.
+    /// </summary>
     [DataField]
     public LocId Message = "gun-disabled";
 }

@@ -10,7 +10,6 @@ using Content.Shared.Temperature;
 using Content.Shared.Temperature.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
-using Content.Arcane.Common.Temperature; // Arcane
 
 namespace Content.Server.Temperature.Systems;
 
@@ -137,7 +136,7 @@ public sealed partial class TemperatureSystem
 
             var diff = Math.Abs(temperature.Temperature - coldDamageThreshold);
             var tempDamage =
-                Math.Sqrt(diff * (Math.Pow(entity.Comp.DamageCap.Double(), 2) / coldDamageThreshold)) * (coldModifier?.DamageMultiplier ?? 1f); // Arcane-Edit: unmodified > cold damage multiplier
+                Math.Sqrt(diff * (Math.Pow(entity.Comp.DamageCap.Double(), 2) / coldDamageThreshold)) * (coldModifier?.DamageMultiplier ?? 1f); // Arcane-Edit: Unmodified > cold damage multiplier
             _damageable.TryChangeDamage(entity.Owner, entity.Comp.ColdDamage * tempDamage * deltaTime.TotalSeconds, ignoreResistances: true, interruptsDoAfters: false);
         }
         else if (entity.Comp.TakingDamage)

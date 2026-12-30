@@ -1,4 +1,4 @@
-namespace Content.Arcane.Common.Weapons.Melee;
+namespace Content.Shared.Weapons.Melee.Events;
 
 /// <summary>
 /// Raised on the target before the physical push from an ordinary disarm attempt.

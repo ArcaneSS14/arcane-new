@@ -184,6 +184,9 @@ public abstract partial class SharedIdCardSystem : EntitySystem
         UpdateEntityName(card, card.Comp);
     }
 
+    /// <summary>
+    /// Changes the card's job prototype and clears the previous job's alternate-title selection when the job changes.
+    /// </summary>
     public bool TryChangeJobPrototype(EntityUid uid, ProtoId<JobPrototype>? job, IdCardComponent? id = null)
     {
         if (!Resolve(uid, ref id) || id.JobPrototype == job)
@@ -196,6 +199,9 @@ public abstract partial class SharedIdCardSystem : EntitySystem
         return true;
     }
 
+    /// <summary>
+    /// Clears the official alternate-title identity without changing the displayed job title.
+    /// </summary>
     public void ClearAlternateTitle(EntityUid uid, IdCardComponent? id = null)
     {
         if (!Resolve(uid, ref id) || id.AlternateTitle == null)

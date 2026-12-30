@@ -223,6 +223,7 @@
 # Lizard Specific Markings
 - type: marking
   id: GauzeLizardLefteyePatch
+  renderAfter: eyeMarkingsOverlay # Arcane
   bodyPart: Eyes
   groupWhitelist: [Reptilian]
   coloring:
@@ -236,6 +237,7 @@
 
 - type: marking
   id: GauzeLizardRighteyePatch
+  renderAfter: eyeMarkingsOverlay # Arcane
   bodyPart: Eyes
   groupWhitelist: [Reptilian]
   coloring:
@@ -275,6 +277,7 @@
 
 - type: marking
   id: GauzeLizardBlindfold
+  renderAfter: eyeMarkingsOverlay # Arcane
   bodyPart: Eyes
   groupWhitelist: [Reptilian]
   coloring:
@@ -472,6 +475,7 @@
 
 - type: marking
   id: GauzeVulpBlindfold
+  renderAfter: eyeMarkingsOverlay # Arcane
   bodyPart: Eyes
   groupWhitelist: [Vulpkanin]
   coloring:
@@ -537,6 +541,7 @@
 
 - type: marking
   id: GauzeVulpLefteyePatch
+  renderAfter: eyeMarkingsOverlay # Arcane
   bodyPart: Eyes
   groupWhitelist: [Vulpkanin]
   coloring:
@@ -589,6 +594,7 @@
 
 - type: marking
   id: GauzeVulpRighteyePatch
+  renderAfter: eyeMarkingsOverlay # Arcane
   bodyPart: Eyes
   groupWhitelist: [Vulpkanin]
   coloring:

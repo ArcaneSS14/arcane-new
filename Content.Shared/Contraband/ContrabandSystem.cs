@@ -10,12 +10,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using System.Linq;
 using Robust.Shared.Containers;
-// Arcane-Start
-using Content.Shared.Access.Components;
-using Content.Shared.StationRecords;
-using Content.Shared.StationRecords.Components;
-using Content.Shared.StationRecords.Systems;
-// Arcane-End
+using Content.Shared.StationRecords.Systems; // Arcane
 
 namespace Content.Shared.Contraband;
 
@@ -179,34 +174,14 @@ public sealed partial class ContrabandSystem : EntitySystem
             return false;
 
         // Arcane-Start: An alternate title does not change the job on the presented ID.
-        if (hasId && HasAllowedAlternateTitle(id, contraband.Comp.AllowedJobs))
+        if (hasId && contraband.Comp.AllowedJobs.Count > 0 &&
+            _records.GetOfficialAlternateTitleJob(id) is { } alternateJob &&
+            contraband.Comp.AllowedJobs.Contains(alternateJob))
             return false;
         // Arcane-End
 
         return true;
     }
-
-    // Arcane-Start
-    private bool HasAllowedAlternateTitle(Entity<IdCardComponent> card, HashSet<ProtoId<JobPrototype>> allowedJobs)
-    {
-        if (allowedJobs.Count == 0 || card.Comp.AlternateTitle is not { } title)
-            return false;
-
-        var jobId = card.Comp.JobPrototype;
-        if (TryComp<StationRecordKeyStorageComponent>(card, out var storage) && storage.Key is { } key)
-        {
-            // A linked record overrides the card's original prototype, which may be stale after reassignment.
-            if (!TryComp<StationRecordsComponent>(key.OriginStation, out var records) ||
-                !_records.TryGetRecord<GeneralStationRecord>(key, out var record, records))
-                return false;
-
-            jobId = record.JobPrototype;
-        }
-
-        return jobId is { } jobProto && jobProto == card.Comp.AlternateTitleJob && allowedJobs.Contains(jobProto) &&
-               ProtoMan.TryIndex(jobProto, out var job) && job.AlternateTitles.Contains(title);
-    }
-    // Arcane-End
 
     /// <summary>
     /// Checks if a storage has contraband.

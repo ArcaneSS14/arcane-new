@@ -427,7 +427,10 @@ namespace Content.Server.GameTicking
             mob = mobMaybe!.Value;
 
             var newMind = Mind.CreateMind(data.UserId, Name(mob));
-            newMind.Comp.SpawnLoadouts = (character.Species, character.Loadouts); // Arcane
+            // Arcane-Start
+            EnsureComp<SpawnLoadoutsComponent>(newMind.Owner).Selection = (character.Species,
+                character.Loadouts.ToDictionary(pair => pair.Key, pair => pair.Value.Clone(), StringComparer.Ordinal));
+            // Arcane-End
             Mind.SetUserId(newMind, data.UserId);
 
             _playTimeTrackings.PlayerRolesChanged(player);
@@ -508,9 +511,7 @@ namespace Content.Server.GameTicking
                 var (mindId, mindComp) = Mind.CreateMind(player.UserId, name);
                 mind = (mindId, mindComp);
                 Mind.SetUserId(mind.Value, player.UserId);
-                // Arcane-Start
-                EnsureComp<UnplayedObserverMindComponent>(mindId).DeferredJob = deferredJob;
-                // Arcane-End
+                EnsureComp<UnplayedObserverMindComponent>(mindId).DeferredJob = deferredJob; // Arcane
                 makeObserver = true;
             }
 

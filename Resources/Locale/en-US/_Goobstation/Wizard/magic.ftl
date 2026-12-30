@@ -36,6 +36,7 @@ spell-fail-mindswap-heretic = You can't mindswap with the heretic!
 spell-fail-mindswap-ghoul = You can't mindswap with the ghoul!
 spell-fail-mindswap-ghost = You can't mindswap with the ghost!
 spell-fail-mindswap-temporary = You can't mindswap with temporary creatures!
+# Arcane
 spell-fail-mindswap-already-possessed = You can't mindswap with an already possessed body!
 spell-fail-mindswap-dead = You don't particularly want to be dead!
 

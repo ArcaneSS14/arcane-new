@@ -7,9 +7,11 @@ using Content.Shared.Inventory;
 using Content.Shared.Storage;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Power.EntitySystems;
-// Arcane-Edit-Start: Removed imports used only by the duplicate permission check.
-// System.Linq, Content.Shared.Roles, Content.Shared.Access.Systems.
-// Arcane-Edit-End
+/* // Arcane-Edit-Start
+using System.Linq;
+using Content.Shared.Roles;
+using Content.Shared.Access.Systems;
+*/ // Arcane-Edit-End
 
 namespace Content.Goobstation.Shared.Contraband;
 
@@ -190,8 +192,6 @@ public abstract partial class SharedContrabandDetectorSystem : EntitySystem
         if (!Resolve(contraband, ref component))
             return true;
 
-        // Arcane-Edit-Start: Reuse the same presented-ID permissions as examination and HUD.
-        return !_contrabandSystem.IsContraband((contraband, component), user, out _);
-        // Arcane-Edit-End
+        return !_contrabandSystem.IsContraband((contraband, component), user, out _); // Arcane-Edit: Use the same presented-ID check as examination and the HUD.
     }
 }

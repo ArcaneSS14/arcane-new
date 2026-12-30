@@ -11,7 +11,9 @@ public sealed partial class ExtraHandsEquipmentSystem
     public static IEnumerable<KeyValuePair<string, Hand>> GetEquipmentHandDefinitions(EntityPrototype prototype, IComponentFactory factory) =>
         prototype.TryComp<ExtraHandsEquipmentComponent>(out var extra, factory) ? extra.Hands : [];
 
-    /// <summary>Reads the hands supplied by this particular worn item, including runtime changes.</summary>
+    /// <summary>
+    /// Reads the hands supplied by this particular worn item, including runtime changes.
+    /// </summary>
     public IEnumerable<KeyValuePair<string, Hand>> GetEquipmentHandDefinitions(EntityUid entity) =>
         TryComp<ExtraHandsEquipmentComponent>(entity, out var extra) ? extra.Hands : [];
 
