@@ -8,4 +8,5 @@ knowledge-entry-experience = { $experience } / { $cost }
 knowledge-entry-experience-max = MAX
 knowledge-entry-tooltip = Learned: { $learned } | Role: { $role } | Antagonist: { $antag } | Chips after resistance: { $chips }
 knowledge-entry-equipment-tooltip = Equipment: { $equipment }
+knowledge-entry-unavailable-tooltip = Martial art currently unavailable. Learned level and experience are retained.
 knowledge-language-unknown = { $language }: unknown

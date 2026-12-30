@@ -8,4 +8,5 @@ knowledge-entry-experience = { $experience } / { $cost }
 knowledge-entry-experience-max = МАКС.
 knowledge-entry-tooltip = Изучено: { $learned } | Роль: { $role } | Антагонист: { $antag } | Чипы с учётом устойчивости: { $chips }
 knowledge-entry-equipment-tooltip = Снаряжение: { $equipment }
+knowledge-entry-unavailable-tooltip = Боевой стиль сейчас недоступен. Изученный уровень и опыт сохранены.
 knowledge-language-unknown = { $language }: не знает
