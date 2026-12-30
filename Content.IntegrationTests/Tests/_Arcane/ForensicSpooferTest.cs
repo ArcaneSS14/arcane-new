@@ -43,7 +43,7 @@ public sealed class ForensicSpooferTest : InteractionTest
 
         const ForensicSpooferUiKey key = ForensicSpooferUiKey.Key;
         await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Rename, 1, "Captain"), spooferNet);
-        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Rename, 1, new string('x', 33)), spooferNet);
+        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Rename, 1, new string('x', ForensicSpooferCommand.MaxNoteLength + 1)), spooferNet);
         await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Select, int.MaxValue), spooferNet);
         await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Apply), spooferNet);
         await Server.WaitAssertion(() =>
@@ -85,7 +85,7 @@ public sealed class ForensicSpooferTest : InteractionTest
         await Server.WaitPost(() =>
         {
             var traces = SEntMan.EnsureComponent<ForensicsComponent>(source);
-            for (var i = 0; i < 6; i++)
+            for (var i = 0; i <= ArcaneForensicSpooferSystem.LimitPerType; i++)
                 traces.Fingerprints.Add(HandFingerprint.OrganicCode($"training-{i}", "left"));
             traces.Fibers.Add("blue training fiber");
         });
@@ -106,12 +106,13 @@ public sealed class ForensicSpooferTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             var slots = State().Slots;
-            Assert.That(slots.Count(slot => !slot.Fiber), Is.EqualTo(5));
+            Assert.That(slots.Count(slot => !slot.Fiber), Is.EqualTo(ArcaneForensicSpooferSystem.LimitPerType));
             Assert.That(slots.Count(slot => slot.Fiber), Is.EqualTo(1));
-            remove = slots[0].Id;
-            keep = slots[1].Id;
+            remove = slots.First(slot => !slot.Fiber).Id;
+            keep = slots.Single(slot => slot.Fiber).Id;
         });
         await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Rename, keep, "Captain"), spooferNet);
+        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Select, remove), spooferNet);
         await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Apply), spooferNet);
         await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Delete, remove), spooferNet);
         await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Rename, remove, "Stale edit"), spooferNet);
@@ -120,7 +121,9 @@ public sealed class ForensicSpooferTest : InteractionTest
             var state = State();
             Assert.That(state.Selected, Is.Zero);
             Assert.That(state.Applying, Is.False);
-            Assert.That(state.Slots[0], Is.EqualTo(new ForensicSpooferSlot(keep, 1, false, "Captain")));
+            var retained = state.Slots.Single(slot => slot.Id == keep);
+            Assert.That(retained.Fiber, Is.True);
+            Assert.That(retained.Note, Is.EqualTo("Captain"));
             Assert.That(state.Slots.Any(slot => slot.Id == remove), Is.False);
         });
 
@@ -129,8 +132,8 @@ public sealed class ForensicSpooferTest : InteractionTest
         await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Delete, remove), spooferNet);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(State().Slots.Count(slot => !slot.Fiber), Is.EqualTo(5));
-            Assert.That(State().Slots[0].Note, Is.EqualTo("Captain"));
+            Assert.That(State().Slots.Count(slot => !slot.Fiber), Is.EqualTo(ArcaneForensicSpooferSystem.LimitPerType));
+            Assert.That(State().Slots.Single(slot => slot.Id == keep).Note, Is.EqualTo("Captain"));
             Assert.That(State().Slots.Any(slot => slot.Id == remove), Is.False);
         });
     }

@@ -14,13 +14,17 @@ public sealed class SceneCaptureTest
     [Test]
     public void CropSamplesTheSceneAndBlacksOutPixelsBeyondTheViewport()
     {
-        using var scene = new Image<Rgba32>(96, 96, new Rgba32(42, 75, 120));
-        scene[13, 9] = new Rgba32(240, 33, 2);
+        var side = ScenePhotoRules.Side;
+        var pixelsPerTile = (float) side / ScenePhotoRules.WorldSide;
+        var x = side / 4;
+        var y = side / 5;
+        using var scene = new Image<Rgba32>(side, side, new Rgba32(42, 75, 120));
+        scene[x, y] = new Rgba32(240, 33, 2);
 
-        var full = SceneCaptureSystem.Sample(scene, new Vector2(48, 48), 32);
-        var clipped = SceneCaptureSystem.Sample(scene, Vector2.Zero, 32);
+        var full = SceneCaptureSystem.Sample(scene, new Vector2(side / 2f, side / 2f), pixelsPerTile);
+        var clipped = SceneCaptureSystem.Sample(scene, Vector2.Zero, pixelsPerTile);
 
-        var index = (13 + 9 * 96) * 3;
+        var index = (x + y * side) * 3;
         Assert.Multiple(() =>
         {
             Assert.That(ScenePhotoRules.ValidImage(full), Is.True);
@@ -29,7 +33,7 @@ public sealed class SceneCaptureTest
             Assert.That(full[index + 1], Is.EqualTo(33));
             Assert.That(full[index + 2], Is.EqualTo(2));
             Assert.That(clipped[0], Is.Zero);
-            Assert.That(clipped[(48 + 48 * 96) * 3], Is.EqualTo(42));
+            Assert.That(clipped[(side / 2 + side / 2 * side) * 3], Is.EqualTo(42));
         });
     }
 

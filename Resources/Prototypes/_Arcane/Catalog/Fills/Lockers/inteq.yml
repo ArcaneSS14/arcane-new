@@ -30,6 +30,7 @@
     - id: FlashlightSeclite
     - id: Emag
     - id: PlasmaScythe
+    - id: GunpowderBottleFull
 
 - type: entity
   parent: LockerInteQVanguard
@@ -44,6 +45,7 @@
       prob: 0.25
     - id: MagazineBoxPistolInteQ
     - id: FlashlightSeclite
+    - id: GunpowderBottleFull
 
 - type: entity
   parent: LockerInteQVanguard
@@ -59,3 +61,4 @@
     - id: MagazineBoxPistolInteQ
     - id: FlashlightSeclite
     - id: MedkitCombatStandardFilled
+    - id: GunpowderBottleFull

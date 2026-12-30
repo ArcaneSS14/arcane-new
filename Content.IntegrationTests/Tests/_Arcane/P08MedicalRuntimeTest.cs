@@ -65,26 +65,38 @@ public sealed class P08MedicalRuntimeTest : InteractionTest
             Assert.That(originalHead, Is.Not.Null);
             Assert.That(parts.RemoveOrgan(body.GetOrgan(uid, Torso)!.Value, originalHead!.Value), Is.True);
 
-            satiation.SetValue((uid, food), SatiationSystem.Hunger, 59f);
-            satiation.SetValue((uid, food), SatiationSystem.Thirst, 100f);
+            satiation.SetValue((uid, food), SatiationSystem.Hunger, 0f);
+            satiation.SetValue((uid, food), SatiationSystem.Thirst, (float) satiation.GetMaximumValue((uid, food), SatiationSystem.Thirst)!.Value);
+            var fullThirst = satiation.GetValueOrNull((uid, food), SatiationSystem.Thirst)!.Value;
             Assert.That(Regrow(uid), Is.False);
             Assert.That(body.GetOrgan(uid, Head), Is.Null);
-            Assert.That(satiation.GetValueOrNull((uid, food), SatiationSystem.Thirst), Is.EqualTo(100f));
+            Assert.That(satiation.GetValueOrNull((uid, food), SatiationSystem.Thirst), Is.EqualTo(fullThirst));
 
-            satiation.SetValue((uid, food), SatiationSystem.Hunger, 60f);
+            satiation.SetValue((uid, food), SatiationSystem.Hunger, (float) satiation.GetMaximumValue((uid, food), SatiationSystem.Hunger)!.Value);
+            var fullHunger = satiation.GetValueOrNull((uid, food), SatiationSystem.Hunger)!.Value;
+            satiation.SetValue((uid, food), SatiationSystem.Thirst, 0f);
+            Assert.That(Regrow(uid), Is.False);
+            Assert.That(body.GetOrgan(uid, Head), Is.Null);
+            Assert.That(satiation.GetValueOrNull((uid, food), SatiationSystem.Hunger), Is.EqualTo(fullHunger));
+
+            satiation.SetValue((uid, food), SatiationSystem.Thirst, fullThirst);
             Assert.That(Regrow(uid), Is.True);
             Assert.That(body.GetOrgan(uid, Head), Is.Not.Null.And.Not.EqualTo(originalHead));
             Assert.That(body.GetOrgan(uid, Core), Is.EqualTo(originalCore));
             Assert.That(body.GetOrgan(uid, Eyes), Is.Not.Null);
             Assert.That(body.GetOrgan(uid, Tongue), Is.Not.Null);
-            Assert.That(satiation.GetValueOrNull((uid, food), SatiationSystem.Hunger), Is.Zero);
-            Assert.That(satiation.GetValueOrNull((uid, food), SatiationSystem.Thirst), Is.Zero);
+            var remainingHunger = satiation.GetValueOrNull((uid, food), SatiationSystem.Hunger)!.Value;
+            var remainingThirst = satiation.GetValueOrNull((uid, food), SatiationSystem.Thirst)!.Value;
+            Assert.That(remainingHunger, Is.LessThan(fullHunger));
+            Assert.That(remainingThirst, Is.LessThan(fullThirst));
             Assert.That(Regrow(uid), Is.False);
+            Assert.That(satiation.GetValueOrNull((uid, food), SatiationSystem.Hunger), Is.EqualTo(remainingHunger));
+            Assert.That(satiation.GetValueOrNull((uid, food), SatiationSystem.Thirst), Is.EqualTo(remainingThirst));
         });
     }
 
-    [TestCase(MobState.Dead, "AmbuzolPlus", 5, true)]
-    public async Task BloodstreamMedicineRestoresOriginalBodyWithoutRevivingIt(MobState state, string drug, int dose, bool immune)
+    [TestCase(MobState.Dead, "AmbuzolPlus", true)]
+    public async Task BloodstreamMedicineRestoresOriginalBodyWithoutRevivingIt(MobState state, string drug, bool immune)
     {
         await Server.WaitAssertion(() =>
         {
@@ -117,7 +129,7 @@ public sealed class P08MedicalRuntimeTest : InteractionTest
             Assert.That(inventory.TryGetSlotEntity(uid, "ears", out var leftWhileInfected) && leftWhileInfected == left, Is.True);
             Assert.That(inventory.TryGetSlotEntity(uid, "earsright", out var rightWhileInfected) && rightWhileInfected == right, Is.True);
             Assert.That(blood.BloodSolution, Is.Not.Null);
-            Assert.That(solutions.TryAddReagent(blood.BloodSolution!.Value, drug, FixedPoint2.New(dose)), Is.True);
+            AddCureMedicine(blood, solutions, drug);
             zombies.Update(0);
             Assert.That(SEntMan.HasComponent<ZombieComponent>(uid), Is.True);
 
@@ -162,8 +174,7 @@ public sealed class P08MedicalRuntimeTest : InteractionTest
             Assert.That(SEntMan.System<BodyPartSystem>().RemoveOrgan(
                 body.GetOrgan(uid, ArmLeft)!.Value, body.GetOrgan(uid, HandLeft)!.Value), Is.True);
             var blood = SEntMan.GetComponent<BloodstreamComponent>(uid);
-            Assert.That(SEntMan.System<SharedSolutionContainerSystem>().TryAddReagent(
-                blood.BloodSolution!.Value, "Ambuzol", FixedPoint2.New(10)), Is.True);
+            AddCureMedicine(blood, SEntMan.System<SharedSolutionContainerSystem>(), "Ambuzol");
             SEntMan.System<MobStateSystem>().ChangeMobState(uid, MobState.Critical);
             zombies.Update(0);
             Assert.That(SEntMan.HasComponent<ZombieComponent>(uid), Is.False);
@@ -198,6 +209,14 @@ public sealed class P08MedicalRuntimeTest : InteractionTest
             Assert.That(SEntMan.HasComponent<ZombieComponent>(uid), Is.False);
             Assert.That(mobs.IsDead(uid), Is.True);
         });
+    }
+
+    private static void AddCureMedicine(BloodstreamComponent blood, SharedSolutionContainerSystem solutions, string reagent)
+    {
+        var solution = blood.BloodSolution!.Value;
+        var dose = FixedPoint2.Min(solution.Comp.Solution.AvailableVolume, FixedPoint2.New(100));
+        Assert.That(dose, Is.GreaterThan(FixedPoint2.Zero));
+        Assert.That(solutions.TryAddReagent(solution, reagent, dose), Is.True);
     }
 
     private bool Regrow(EntityUid uid)

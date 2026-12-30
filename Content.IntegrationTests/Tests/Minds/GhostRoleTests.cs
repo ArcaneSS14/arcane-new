@@ -24,6 +24,36 @@ namespace Content.IntegrationTests.Tests.Minds;
 public sealed class GhostRoleTests : GameTest
 {
     // Arcane-Start
+    private const string ReinforcementJob = "TestArcaneReinforcementJob";
+    private const string ReinforcementTracker = "TestArcaneReinforcementTracker";
+
+    [TestPrototypes]
+    private const string ReinforcementPrototypes = """
+- type: playTimeTracker
+  id: TestArcaneReinforcementTracker
+
+- type: job
+  id: TestArcaneReinforcementJob
+  name: job-name-passenger
+  setPreference: false
+  playTimeTracker: TestArcaneReinforcementTracker
+  requirements:
+  - !type:OverallPlaytimeRequirement
+    time: 60
+  - !type:RoleTimeRequirement
+    role: TestArcaneReinforcementTracker
+    time: 120
+    inverted: true
+
+- type: entity
+  parent: [ReinforcementBeaconCadet]
+  id: TestArcaneReinforcementBeacon
+  components:
+  - type: DelayedGhostRole
+    fast: false
+    job: TestArcaneReinforcementJob
+""";
+
     [Test]
     [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.GameRoleTimers), true)]
     public async Task ReinforcementsIgnoreOnlyUpperPlaytimeLimits()
@@ -38,14 +68,14 @@ public sealed class GhostRoleTests : GameTest
             await Server.WaitPost(() =>
             {
                 Server.CfgMan.SetCVar(TraumaCVars.SlowReinforcementDelay, 0f);
-                beacon = SEntMan.SpawnEntity("ReinforcementBeaconCadet", map.GridCoords);
+                beacon = SEntMan.SpawnEntity("TestArcaneReinforcementBeacon", map.GridCoords);
             });
             await PoolManager.WaitUntil(Server, () => SEntMan.HasComponent<GhostRoleComponent>(beacon));
             Content.Shared.Ghost.Roles.GhostRoleInfo info = default;
             await Server.WaitAssertion(() =>
             {
                 info = SEntMan.System<GhostRoleSystem>().GetGhostRolesInfo(ServerSession)
-                    .Single(role => role.RolePrototypes.Item1?.Contains("SecurityCadet") == true);
+                    .Single(role => role.RolePrototypes.Item1?.Contains(ReinforcementJob) == true);
                 Assert.That(info.IgnoreUpperPlaytimeLimits, Is.True);
                 var lower = new IsRoleAllowedEvent(ServerSession!, info.RolePrototypes.Item1, null)
                 {
@@ -56,13 +86,13 @@ public sealed class GhostRoleTests : GameTest
             });
 
             Task adding = Task.CompletedTask;
-            await Server.WaitPost(() => adding = tracking.AddTimeToOverallPlaytime(ServerSession!, TimeSpan.FromHours(100)));
+            await Server.WaitPost(() => adding = tracking.AddTimeToOverallPlaytime(ServerSession!, TimeSpan.FromSeconds(120)));
             await adding;
-            await Server.WaitPost(() => adding = tracking.AddTimeToTracker(ServerSession!, "JobSecurityOfficer", TimeSpan.FromHours(100)));
+            await Server.WaitPost(() => adding = tracking.AddTimeToTracker(ServerSession!, ReinforcementTracker, TimeSpan.FromSeconds(120)));
             await adding;
             await Server.WaitPost(() => tracking.QueueSendTimers(ServerSession!));
             await Pair.RunTicksSync(2);
-            await PoolManager.WaitUntil(Client, () => requirements.FetchOverallPlaytime() >= TimeSpan.FromHours(100));
+            await PoolManager.WaitUntil(Client, () => requirements.FetchOverallPlaytime() >= TimeSpan.FromSeconds(120));
             await Server.WaitAssertion(() =>
             {
                 var ordinary = new IsRoleAllowedEvent(ServerSession!, info.RolePrototypes.Item1, null);

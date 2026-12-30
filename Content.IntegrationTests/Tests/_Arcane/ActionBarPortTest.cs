@@ -1,6 +1,7 @@
 #nullable enable
 using System.Linq;
 using Content.Arcane.Client.Actions;
+using Content.Arcane.Shared.Actions;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Players;
 using Content.Shared.Actions.Components;
@@ -223,6 +224,7 @@ public sealed class ActionBarPortTest : InteractionTest
     [Test]
     public async Task ServerCapsPinsAndReturnsItsAuthoritativeSet()
     {
+        const int maxPins = PinnedActionPositions.MaxPins;
         EntProtoId[] candidates = [];
         EntProtoId[] actions = [];
         await Client.WaitPost(() =>
@@ -238,9 +240,9 @@ public sealed class ActionBarPortTest : InteractionTest
             actions = Server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<EntityPrototype>()
                 .Where(p => !p.Abstract && candidates.Contains(p.ID)
                     && p.TryGetComponent<ActionComponent>(out _, SEntMan.ComponentFactory))
-                .OrderBy(p => p.ID, StringComparer.Ordinal).Take(33).Select(p => new EntProtoId(p.ID)).ToArray();
+                .OrderBy(p => p.ID, StringComparer.Ordinal).Take(maxPins + 1).Select(p => new EntProtoId(p.ID)).ToArray();
         });
-        Assert.That(actions, Has.Length.EqualTo(33));
+        Assert.That(actions, Has.Length.EqualTo(maxPins + 1));
         await Client.WaitPost(() =>
         {
             foreach (var action in actions)
@@ -251,7 +253,7 @@ public sealed class ActionBarPortTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             accepted = ServerSession!.ContentData()!.PinnedActions.Keys.ToArray();
-            Assert.That(accepted, Has.Length.EqualTo(32));
+            Assert.That(accepted, Has.Length.EqualTo(maxPins));
         });
         await Client.WaitAssertion(() =>
         {

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Linq;
 using Content.Arcane.Shared.Medical.Heart;
 using Content.Arcane.Shared.Surgery;
 using Content.Medical.Shared.Body;
@@ -11,7 +10,6 @@ using Content.Medical.Common.Body;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.FixedPoint;
-using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Medical;
@@ -29,7 +27,6 @@ public sealed class BrainDeathPortTest : GameTest
     {
         var map = await Pair.CreateTestMap();
         EntityUid patient = default, surgeon = default, brain = default;
-        var remaining = TimeSpan.Zero;
         await Server.WaitAssertion(() =>
         {
             patient = SSpawnAtPosition("MobHuman", map.GridCoords);
@@ -62,12 +59,8 @@ public sealed class BrainDeathPortTest : GameTest
             var hemostat = SSpawnAtPosition("Hemostat", map.GridCoords);
             Assert.That(Server.System<SharedHandsSystem>().TryPickup(surgeon, hemostat, checkActionBlocker: false), Is.True);
             Assert.That(Server.System<SurgerySystem>().TryDoSurgeryStep(patient, head, surgeon, "SurgeryTreatBrain", "SurgeryStepTreatBrain", out var error), Is.True, error.ToString());
-            remaining = SComp<DoAfterComponent>(surgeon).DoAfters.Values
-                .Where(after => !after.Completed && !after.Cancelled)
-                .Select(after => after.StartTime + after.Args.Delay - SGameTiming.CurTime)
-                .DefaultIfEmpty().Max();
         });
-        await RunSeconds((float) Math.Max(0, remaining.TotalSeconds) + 0.1f);
+        await Pair.RunTicksSync(180);
         await Server.WaitAssertion(() =>
         {
             var organ = SComp<InternalChildOrganComponent>(brain);
