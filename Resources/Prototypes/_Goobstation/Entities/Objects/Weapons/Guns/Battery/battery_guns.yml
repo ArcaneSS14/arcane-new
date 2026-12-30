@@ -368,9 +368,6 @@
   - type: AmmoSelectorMagazineVisuals
     magSteps: 5
     zeroVisible: true
-    chargeVisualMaxStep: 4
-    chargeZeroUnderlay: true
-    tintChargeFromAmmoSelection: true
     magStates:
       BulletEnergyGunClownshot: charge
       BulletEnergyGunPulse: charge
@@ -380,6 +377,10 @@
       BulletEnergyGunSleepshot: charge
       BulletEnergyGunLawyershot: charge
       BulletEnergyGunBigshot: charge
+  - type: AmmoSelectorMagazineOverlay
+    chargeVisualMaxStep: 4
+    chargeZeroUnderlay: true
+    tintChargeFromAmmoSelection: true
   # Arcane-Edit-End
   # Arcane-Start: Cover the former fixed label with shaded housing only while empty.
   - type: GenericVisualizer

@@ -28,6 +28,9 @@ public sealed partial class BatteryWeaponFireModesComponent : Component
     public int CurrentFireMode;
 
     // Arcane-Start
+    /// <summary>
+    /// Whether the native alternate input cycles to the next battery fire mode.
+    /// </summary>
     [DataField]
     public bool CycleOnAltClick;
     // Arcane-End
@@ -55,12 +58,21 @@ public sealed partial class BatteryWeaponFireMode
     public bool PacifismAllowedMode = false;
 
     // Arcane-Start
+    /// <summary>
+    /// Optional in-hand sprite prefix to apply when this mode is selected.
+    /// </summary>
     [DataField]
     public string? HeldPrefix;
 
+    /// <summary>
+    /// Optional wielded in-hand sprite prefix to apply when this mode is selected.
+    /// </summary>
     [DataField]
     public string? WieldedInhandPrefix;
 
+    /// <summary>
+    /// Optional clothing sprite prefix to apply when this mode is selected.
+    /// </summary>
     [DataField]
     public string? EquippedPrefix;
     // Arcane-End

@@ -17,7 +17,9 @@ public sealed partial class SelectableAmmoPrototype : IPrototype
     public string Desc = default!;
 
     // Arcane-Start
-    /// <summary>Localized mode name, when distinct from the projectile name.</summary>
+    /// <summary>
+    /// Localized mode name, when distinct from the projectile name.
+    /// </summary>
     [DataField]
     public LocId? ModeName;
     // Arcane-End

@@ -36,10 +36,10 @@ public sealed partial class WieldableSystem : SharedWieldableSystem
 
     public void OnGetEyeOffset(Entity<CursorOffsetRequiresWieldComponent> entity, ref HeldRelayedEvent<GetEyeOffsetRelayedEvent> args)
     {
-        // Arcane-Edit-Start: Native scope follows the selected mode and confirmed/predicted grip.
+        // Arcane-Edit-Start: The cursor scope follows its shared activation conditions.
         if (!IsWieldedCursorScopeActive(entity))
         {
-            if (entity.Comp.RequiredAmmoMode != null && TryComp<EyeCursorOffsetComponent>(entity, out var inactive))
+            if (TryComp<EyeCursorOffsetComponent>(entity, out var inactive))
                 inactive.CurrentPosition = inactive.TargetPosition = Vector2.Zero;
             return;
         }

@@ -1,10 +1,14 @@
 namespace Content.Arcane.Shared.Weapons.Ranged.Ricochet;
 
-/// <summary>Allows a projectile to use its hard bounce fixture for a limited number of wall contacts.</summary>
+/// <summary>
+/// Allows a projectile to use its hard bounce fixture for a limited number of wall contacts.
+/// </summary>
 [RegisterComponent]
 public sealed partial class ArcaneWallRicochetComponent : Component
 {
-    /// <summary>Remaining wall ricochets before normal projectile impacts resume.</summary>
+    /// <summary>
+    /// Remaining wall ricochets before normal projectile impacts resume.
+    /// </summary>
     [DataField(required: true)]
     public int RemainingBounces;
 

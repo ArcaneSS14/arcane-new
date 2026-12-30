@@ -1,5 +1,6 @@
 using Content.Client.Clothing;
 using Content.Client.Items.Systems;
+using Content.Client.Weapons.Ranged;
 using Content.Client.Weapons.Ranged.Components;
 using Content.Shared.Clothing;
 using Content.Shared.Clothing.Components;
@@ -17,16 +18,19 @@ using Robust.Client.GameStates;
 using Robust.Shared.Animations;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Timing;
 
-namespace Content.Trauma.Client.Weapons.Ranged;
+namespace Content.Arcane.Client.Weapons.Ranged;
 
-public sealed partial class AmmoSelectorMagazineVisualizerSystem
+public sealed partial class AmmoSelectorMagazineOverlaySystem : EntitySystem
 {
     private const string SwitchLayer = "arcane-modular-switch";
     private const string SwitchAnimation = "ammo-selector-switch";
 
     [Dependency] private AnimationPlayerSystem _animations = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private ISerializationManager _serialization = default!;
     [Dependency] private AppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private ItemSystem _items = default!;
@@ -36,17 +40,28 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<AmmoSelectorMagazineVisualsComponent, AnimationCompletedEvent>(OnSwitchComplete);
-        SubscribeLocalEvent<AmmoSelectorMagazineVisualsComponent, ReenteredPvsEvent>(OnSwitchReenteredPvs);
-        SubscribeLocalEvent<AmmoSelectorMagazineVisualsComponent, GetInhandVisualsEvent>(OnSwitchInhand,
+        SubscribeLocalEvent<AmmoSelectorMagazineOverlayComponent, MagazineVisualUpdateEvent>(OnVisualUpdate);
+        SubscribeLocalEvent<AmmoSelectorMagazineOverlayComponent, AnimationCompletedEvent>(OnSwitchComplete);
+        SubscribeLocalEvent<AmmoSelectorMagazineOverlayComponent, ReenteredPvsEvent>(OnSwitchReenteredPvs);
+        SubscribeLocalEvent<AmmoSelectorMagazineOverlayComponent, GetInhandVisualsEvent>(OnSwitchInhand,
             after: new[] { typeof(ItemSystem) });
-        SubscribeLocalEvent<AmmoSelectorMagazineVisualsComponent, GetEquipmentVisualsEvent>(OnSwitchEquipped,
+        SubscribeLocalEvent<AmmoSelectorMagazineOverlayComponent, GetEquipmentVisualsEvent>(OnSwitchEquipped,
             after: new[] { typeof(ClientClothingSystem) });
     }
 
-    private bool UpdateSwitchAnimation(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, string selection)
+    private void OnVisualUpdate(Entity<AmmoSelectorMagazineOverlayComponent> ent, ref MagazineVisualUpdateEvent args)
     {
-        if (component.SwitchAnimationPrefix is not { } prefix || !SpriteSystem.LayerMapTryGet(uid, SwitchLayer, out _, false))
+        if (UpdateSwitchAnimation(ent.Owner, ent.Comp, args.State.Mode))
+        {
+            args.Handled = true;
+            return;
+        }
+        UpdateChargeVisuals(ent.Owner, ent.Comp, args.State);
+    }
+
+    private bool UpdateSwitchAnimation(EntityUid uid, AmmoSelectorMagazineOverlayComponent component, string selection)
+    {
+        if (component.SwitchAnimationPrefix is not { } prefix || !_sprite.LayerMapTryGet(uid, SwitchLayer, out _, false))
             return false;
 
         if (component.PreviousSwitchSelection == selection)
@@ -111,7 +126,7 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
     private AnimationTrackPlaySound.KeyFrame SoundFrame(SoundSpecifier sound, float time)
         => new(_audio.ResolveSound(sound), time, () => sound.Params);
 
-    private void OnSwitchReenteredPvs(Entity<AmmoSelectorMagazineVisualsComponent> ent, ref ReenteredPvsEvent args)
+    private void OnSwitchReenteredPvs(Entity<AmmoSelectorMagazineOverlayComponent> ent, ref ReenteredPvsEvent args)
     {
         if (ent.Comp.SwitchAnimationPrefix == null)
             return;
@@ -126,7 +141,7 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
             _animations.Stop(ent.Owner, null, SwitchAnimation);
     }
 
-    private void OnSwitchComplete(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, AnimationCompletedEvent args)
+    private void OnSwitchComplete(EntityUid uid, AmmoSelectorMagazineOverlayComponent component, AnimationCompletedEvent args)
     {
         if (args.Key != SwitchAnimation || !component.SwitchAnimating)
             return;
@@ -143,41 +158,41 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
 
     private void SetSwitchLayers(EntityUid uid, bool switching)
     {
-        SpriteSystem.LayerSetVisible(uid, SwitchLayer, switching);
-        if (SpriteSystem.LayerMapTryGet(uid, GunVisualLayers.Base, out _, false))
-            SpriteSystem.LayerSetVisible(uid, GunVisualLayers.Base, !switching);
+        _sprite.LayerSetVisible(uid, SwitchLayer, switching);
+        if (_sprite.LayerMapTryGet(uid, GunVisualLayers.Base, out _, false))
+            _sprite.LayerSetVisible(uid, GunVisualLayers.Base, !switching);
         if (!switching)
             return; // The ordinary magazine visualizer restores the charge layer from current appearance data.
-        if (SpriteSystem.LayerMapTryGet(uid, GunVisualLayers.Mag, out _, false))
-            SpriteSystem.LayerSetVisible(uid, GunVisualLayers.Mag, false);
-        if (SpriteSystem.LayerMapTryGet(uid, GunVisualLayers.MagUnshaded, out _, false))
-            SpriteSystem.LayerSetVisible(uid, GunVisualLayers.MagUnshaded, false);
+        if (_sprite.LayerMapTryGet(uid, GunVisualLayers.Mag, out _, false))
+            _sprite.LayerSetVisible(uid, GunVisualLayers.Mag, false);
+        if (_sprite.LayerMapTryGet(uid, GunVisualLayers.MagUnshaded, out _, false))
+            _sprite.LayerSetVisible(uid, GunVisualLayers.MagUnshaded, false);
     }
 
-    private Color GetChargeColor(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, int step)
+    private Color GetChargeColor(EntityUid uid, AmmoSelectorMagazineOverlayComponent component, int step)
         => component.TintChargeFromAmmoSelection && step > 0 &&
            _appearance.TryGetData<Color>(uid, ToggleableVisuals.Color, out var color)
             ? color
             : Color.White;
 
-    private static bool ShouldShowCharge(AmmoSelectorMagazineVisualsComponent component, int step)
-        => component.ChargeVisualMaxStep is { } maxStep && step <= maxStep &&
-           (step != 0 || component.ZeroVisible);
+    private static bool ShouldShowCharge(AmmoSelectorMagazineOverlayComponent component, MagazineVisualState visual)
+        => component.ChargeVisualMaxStep is { } maxStep && visual.Step <= maxStep &&
+           (visual.Step != 0 || visual.ZeroVisible);
 
-    private void UpdateChargeVisuals(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, string state, int step)
+    private void UpdateChargeVisuals(EntityUid uid, AmmoSelectorMagazineOverlayComponent component, MagazineVisualState visual)
     {
         if (!component.TintChargeFromAmmoSelection && component.ChargeVisualMaxStep == null)
             return;
 
-        var color = GetChargeColor(uid, component, step);
+        var color = GetChargeColor(uid, component, visual.Step);
         if (component.TintChargeFromAmmoSelection &&
-            SpriteSystem.LayerMapTryGet(uid, GunVisualLayers.MagUnshaded, out _, false))
-            SpriteSystem.LayerSetColor(uid, GunVisualLayers.MagUnshaded, color);
+            _sprite.LayerMapTryGet(uid, GunVisualLayers.MagUnshaded, out _, false))
+            _sprite.LayerSetColor(uid, GunVisualLayers.MagUnshaded, color);
 
         if (component.ChargeVisualMaxStep == null)
             return;
 
-        var overlay = ShouldShowCharge(component, step) ? $"{state}-{step}" : null;
+        var overlay = ShouldShowCharge(component, visual) ? $"{visual.State}-{visual.Step}" : null;
         if (overlay == component.ChargeVisualState && color == component.ChargeVisualColor)
             return;
 
@@ -186,21 +201,20 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
         _items.VisualsChanged(uid);
     }
 
-    private (string State, int Step, Color Color)? GetChargeVisual(EntityUid uid, AmmoSelectorMagazineVisualsComponent component)
+    private (string State, int Step, Color Color)? GetChargeVisual(EntityUid uid, AmmoSelectorMagazineOverlayComponent component)
     {
-        if (component.ChargeVisualMaxStep == null ||
-            !_appearance.TryGetData<string>(uid, AmmoSelectorVisuals.Selected, out var selection) ||
-            !component.MagStates.TryGetValue(selection, out var state))
+        if (component.ChargeVisualMaxStep == null)
             return null;
 
-        var count = _appearance.TryGetData<int>(uid, AmmoVisuals.AmmoCount, out var current) ? current : 0;
-        var capacity = _appearance.TryGetData<int>(uid, AmmoVisuals.AmmoMax, out var max) ? max : int.MaxValue;
-        var step = GetChargeStep(component, selection, count, capacity);
-        return ShouldShowCharge(component, step) ? (state, step, GetChargeColor(uid, component, step)) : null;
+        var ev = new GetMagazineVisualStateEvent();
+        RaiseLocalEvent(uid, ref ev);
+        if (ev.State is not { } visual || !ShouldShowCharge(component, visual))
+            return null;
+        return (visual.State, visual.Step, GetChargeColor(uid, component, visual.Step));
     }
 
     private static void AddChargeLayers(
-        AmmoSelectorMagazineVisualsComponent component,
+        AmmoSelectorMagazineOverlayComponent component,
         List<(string, PrototypeLayerData)> layers,
         string key, string suffix, (string State, int Step, Color Color) visual,
         string? rsi = null, Vector2? scale = null)
@@ -226,7 +240,7 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
         }));
     }
 
-    private void AddInhandChargeVisual(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, GetInhandVisualsEvent args)
+    private void AddInhandChargeVisual(EntityUid uid, AmmoSelectorMagazineOverlayComponent component, GetInhandVisualsEvent args)
     {
         if (args.Layers.Count == 0 || GetChargeVisual(uid, component) is not { } visual)
             return;
@@ -242,7 +256,7 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
         AddChargeLayers(component, args.Layers, $"inhand-{side}-arcane-charge", suffix, visual);
     }
 
-    private void AddEquippedChargeVisual(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, GetEquipmentVisualsEvent args)
+    private void AddEquippedChargeVisual(EntityUid uid, AmmoSelectorMagazineOverlayComponent component, GetEquipmentVisualsEvent args)
     {
         if (args.Layers.Count == 0 || !component.EquippedChargeSlots.Contains(args.Slot) ||
             !TryComp<ClothingComponent>(uid, out var clothing) || clothing.RsiPath == null ||
@@ -253,7 +267,7 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
             clothing.RsiPath, clothing.Scale);
     }
 
-    private void OnSwitchInhand(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, GetInhandVisualsEvent args)
+    private void OnSwitchInhand(EntityUid uid, AmmoSelectorMagazineOverlayComponent component, GetInhandVisualsEvent args)
     {
         if (!component.SwitchAnimating)
         {
@@ -269,7 +283,7 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
         ReplaceSwitchLayer(args.Layers, item.RsiPath, suffix, $"{prefix}-{suffix}");
     }
 
-    private void OnSwitchEquipped(Entity<AmmoSelectorMagazineVisualsComponent> ent, ref GetEquipmentVisualsEvent args)
+    private void OnSwitchEquipped(Entity<AmmoSelectorMagazineOverlayComponent> ent, ref GetEquipmentVisualsEvent args)
     {
         if (!ent.Comp.SwitchAnimating)
         {
@@ -285,7 +299,7 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
         ReplaceSwitchLayer(args.Layers, clothing.RsiPath, suffix, $"{prefix}-{suffix}");
     }
 
-    private static void ReplaceSwitchLayer(List<(string, PrototypeLayerData)> layers, string? rsi, string suffix, string state)
+    private void ReplaceSwitchLayer(List<(string, PrototypeLayerData)> layers, string? rsi, string suffix, string state)
     {
         // Replace only the native item's mode art, not any other sprite layers contributed by other systems.
         for (var i = 0; i < layers.Count; i++)
@@ -294,7 +308,10 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
             if (rsi == null || (layer.RsiPath != rsi && layer.RsiPath != $"/Textures/{rsi}") ||
                 layer.State?.EndsWith(suffix, StringComparison.Ordinal) != true)
                 continue;
-            layers[i] = (key, new PrototypeLayerData { RsiPath = layer.RsiPath, State = state, MapKeys = layer.MapKeys });
+            PrototypeLayerData replacement = new();
+            _serialization.CopyTo(layer, ref replacement, notNullableOverride: true);
+            replacement.State = state;
+            layers[i] = (key, replacement);
         }
     }
 }

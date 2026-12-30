@@ -36,7 +36,7 @@
   copyright: "Taken from CM-SS13"
   source: "https://gitlab.com/cmdevs/colonial-warfare/-/tree/32cb5892413243cc74bb2d11df8e3085f8ef1164/sound/weapons"
 
-- files: ["rocket-launcher.ogg"]
+- files: ["rocket-launcher.ogg"] # Arcane-Edit: taser2.ogg has separate attribution
   license: "CC-BY-SA-3.0"
   copyright: "Taken from tgstation"
   source: "https://github.com/tgstation/tgstation/tree/88d7dbfc105fbf40284d7b7c4587f8d23c0ac3ac"

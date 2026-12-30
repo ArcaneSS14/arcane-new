@@ -9,6 +9,7 @@ using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
+using Content.Shared.Wieldable;
 using Content.Shared.Wieldable.Components;
 using Content.Trauma.Common.Weapons.AmmoSelector;
 using Robust.Shared.Network;
@@ -33,6 +34,7 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
         SubscribeLocalEvent<ArcaneModularGunModesComponent, AttemptMeleeEvent>(OnMelee);
         SubscribeLocalEvent<ArcaneModularGunModesComponent, GunRefreshModifiersEvent>(OnRefreshModifiers);
         SubscribeLocalEvent<ArcaneModularGunModesComponent, AmmoModeStateAppliedEvent>(OnModeStateApplied);
+        SubscribeLocalEvent<ArcaneModularGunModesComponent, WieldedCursorScopeAttemptEvent>(OnScopeAttempt);
     }
 
     private void OnChanging(Entity<ArcaneModularGunModesComponent> ent, ref AmmoModeChangingEvent args)
@@ -69,54 +71,17 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
             }
         }
 
+        ModularGunMode? previousMode = null;
+        if (args.Previous is { } previous)
+            ent.Comp.Modes.TryGetValue(previous, out previousMode);
         if (TryComp<MeleeWeaponComponent>(ent, out var melee))
+            ApplyMeleeMode(ent, melee, mode, previousMode);
+
+        if (ent.Comp.RequiredScopeMode is { } required &&
+            (args.Previous == required || args.Selected == required))
         {
-            if (mode.MeleeDamage is { } damage)
-            {
-                melee.Damage = new DamageSpecifier(damage);
-                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Damage));
-                // The old input hold must not stick across a ranged/melee mode switch.
-                if (melee.Attacking)
-                {
-                    melee.Attacking = false;
-                    DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Attacking));
-                }
-            }
-            if (mode.MeleeHitSound is { } hitSound)
-            {
-                melee.HitSound = hitSound;
-                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.HitSound));
-            }
-            if (mode.MeleeAngle is { } angle)
-            {
-                melee.Angle = angle;
-                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Angle));
-            }
-            if (mode.MeleeWideAnimationRotation is { } rotation)
-            {
-                melee.WideAnimationRotation = rotation;
-                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.WideAnimationRotation));
-            }
-            if (mode.MeleeAnimation is { } animation)
-            {
-                melee.Animation = animation;
-                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Animation));
-            }
-            if (mode.MeleeAnimationRotation is { } animationRotation)
-            {
-                melee.AnimationRotation = animationRotation;
-                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.AnimationRotation));
-            }
-            if (mode.MeleeFlipAnimation is { } flipAnimation)
-            {
-                melee.FlipAnimation = flipAnimation;
-                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.FlipAnimation));
-            }
-            if (mode.MeleeMissAnimation is { } missAnimation)
-            {
-                melee.MissAnimation = missAnimation;
-                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.MissAnimation));
-            }
+            var ev = new WieldedCursorScopeChangedEvent();
+            RaiseLocalEvent(ent.Owner, ref ev);
         }
 
         var heldPrefix = mode.Prefix;
@@ -148,8 +113,88 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
                 else
                     _gun.UpdateShots((ent.Owner, battery));
             }
-
         }
+    }
+
+    private void ApplyMeleeMode(Entity<ArcaneModularGunModesComponent> ent, MeleeWeaponComponent melee,
+        ModularGunMode mode, ModularGunMode? previous)
+    {
+        // A client may first see the weapon in any mode, so recover its original profile
+        // from the entity prototype rather than the current, already-modified melee state.
+        if (ent.Comp.MeleeBaseline == null)
+        {
+            var baseline = MetaData(ent.Owner).EntityPrototype is { } prototype &&
+                           prototype.TryGetComponent<MeleeWeaponComponent>(out var original, EntityManager.ComponentFactory)
+                ? original
+                : melee;
+            ent.Comp.MeleeBaseline = ModularMeleeBaseline.From(baseline);
+        }
+        var defaults = ent.Comp.MeleeBaseline;
+
+        // Suppress a held attack across any switch on a weapon with mode-specific melee damage.
+        if (melee.Attacking && HasMeleeDamageOverride(ent.Comp))
+        {
+            melee.Attacking = false;
+            DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Attacking));
+        }
+
+        if (mode.MeleeDamage != null || previous?.MeleeDamage != null)
+        {
+            melee.Damage = new DamageSpecifier(mode.MeleeDamage ?? defaults.Damage);
+            DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Damage));
+        }
+        if (mode.MeleeHitSound != null || previous?.MeleeHitSound != null)
+        {
+            melee.HitSound = mode.MeleeHitSound ?? defaults.HitSound;
+            DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.HitSound));
+        }
+        if (mode.MeleeAngle != null || previous?.MeleeAngle != null)
+        {
+            melee.Angle = mode.MeleeAngle ?? defaults.Angle;
+            DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Angle));
+        }
+        if (mode.MeleeWideAnimationRotation != null || previous?.MeleeWideAnimationRotation != null)
+        {
+            melee.WideAnimationRotation = mode.MeleeWideAnimationRotation ?? defaults.WideAnimationRotation;
+            DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.WideAnimationRotation));
+        }
+        if (mode.MeleeAnimation != null || previous?.MeleeAnimation != null)
+        {
+            melee.Animation = mode.MeleeAnimation ?? defaults.Animation;
+            DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Animation));
+        }
+        if (mode.MeleeAnimationRotation != null || previous?.MeleeAnimationRotation != null)
+        {
+            melee.AnimationRotation = mode.MeleeAnimationRotation ?? defaults.AnimationRotation;
+            DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.AnimationRotation));
+        }
+        if (mode.MeleeFlipAnimation != null || previous?.MeleeFlipAnimation != null)
+        {
+            melee.FlipAnimation = mode.MeleeFlipAnimation ?? defaults.FlipAnimation;
+            DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.FlipAnimation));
+        }
+        if (mode.MeleeMissAnimation != null || previous?.MeleeMissAnimation != null)
+        {
+            melee.MissAnimation = mode.MeleeMissAnimation ?? defaults.MissAnimation;
+            DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.MissAnimation));
+        }
+    }
+
+    private static bool HasMeleeDamageOverride(ArcaneModularGunModesComponent component)
+    {
+        foreach (var mode in component.Modes.Values)
+        {
+            if (mode.MeleeDamage != null)
+                return true;
+        }
+        return false;
+    }
+
+    private void OnScopeAttempt(Entity<ArcaneModularGunModesComponent> ent, ref WieldedCursorScopeAttemptEvent args)
+    {
+        if (ent.Comp.RequiredScopeMode is { } required &&
+            (!TryComp<AmmoSelectorComponent>(ent, out var selector) || selector.CurrentlySelected != required))
+            args.Cancelled = true;
     }
 
     private void OnShoot(Entity<ArcaneModularGunModesComponent> ent, ref ShotAttemptedEvent args)
