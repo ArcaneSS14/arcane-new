@@ -18,5 +18,5 @@ research-experiment-goal-condition-anyfish = любая рыба
 research-experiment-goal-condition-rarefish = редкая рыба
 research-experiment-goal-condition-ipcorcyborg = КПБ, синт или киборг
 research-experiment-goal-condition-hasaugmentedorgans = аугментированные органы
-research-experiment-goal-condition-nonbaselinehumanoid =  не человек, синт или КПБ
+research-experiment-goal-condition-nonbaselinehumanoid = не человек, не синт и не КПБ
 research-experiment-goal-condition-damaged = повреждённый объект

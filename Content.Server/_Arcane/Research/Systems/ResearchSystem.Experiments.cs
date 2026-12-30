@@ -21,6 +21,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Research;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Tag;
 
 namespace Content.Server.Research.Systems;
@@ -505,6 +506,9 @@ public sealed partial class ResearchSystem
 
     private bool IsIpcOrCyborg(EntityUid subject)
     {
+        if (HasComp<BorgChassisComponent>(subject))
+            return true;
+
         // The silicon component lives in Trauma.Shared, which the server project does not reference.
         if (Factory.TryGetRegistration("Silicon", out var silicon) && HasComp(subject, silicon.Type))
             return true;

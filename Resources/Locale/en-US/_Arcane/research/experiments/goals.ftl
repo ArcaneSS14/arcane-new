@@ -18,5 +18,5 @@ research-experiment-goal-condition-anyfish = any fish
 research-experiment-goal-condition-rarefish = rare fish
 research-experiment-goal-condition-ipcorcyborg = IPC, synth or cyborg
 research-experiment-goal-condition-hasaugmentedorgans = augmented organs
-research-experiment-goal-condition-nonbaselinehumanoid = non-human, non-synth or non-IPC
+research-experiment-goal-condition-nonbaselinehumanoid = non-human, non-synth and non-IPC
 research-experiment-goal-condition-damaged = damaged subject
