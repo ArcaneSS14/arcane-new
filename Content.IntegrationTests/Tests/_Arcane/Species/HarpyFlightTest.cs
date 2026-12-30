@@ -35,10 +35,10 @@ public sealed class HarpyFlightTest : InteractionTest
             Assert.That(flight.On, Is.True);
             Assert.That(stamina.ActiveDrains.ContainsKey(flight.StaminaDrainKey), Is.True);
             var drain = stamina.ActiveDrains[flight.StaminaDrainKey].DrainRate;
-            Assert.That(drain, Is.EqualTo(15f).Within(0.001f));
+            Assert.That(drain, Is.EqualTo(12.5f).Within(0.001f));
             var movement = SComp<MovementSpeedModifierComponent>(SPlayer);
             Assert.That(movement.BaseSprintSpeed, Is.EqualTo(5f));
-            Assert.That(movement.WeightlessSprintSpeed, Is.EqualTo(14.56f).Within(0.001f));
+            Assert.That(movement.WeightlessSprintSpeed, Is.EqualTo(12f).Within(0.001f));
             // Leave half a second of flight instead of simulating a full stamina bar.
             SEntMan.System<SharedStaminaSystem>().TakeStaminaDamage(SPlayer,
                 stamina.CritThreshold - stamina.StaminaDamage - drain / 2f, stamina, visual: false, ignoreResist: true);
