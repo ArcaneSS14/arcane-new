@@ -22,6 +22,43 @@ public sealed partial class OutfitEditorTest : InteractionTest
     private const string Hat = "ClothingHeadHatBeret";
     private const string Shoes = "ClothingShoesColorBlack";
 
+    [TestPrototypes]
+    private const string LoadoutPrototypes = """
+        - type: playTimeTracker
+          id: OutfitEditorTestRoleTime
+        - type: job
+          id: OutfitEditorTestRole
+          name: job-name-passenger
+          playTimeTracker: OutfitEditorTestRoleTime
+          startingGear: OutfitEditorTestRoleGear
+          setPreference: false
+        - type: chameleonOutfit
+          id: OutfitEditorTestRoleChameleonOutfit
+          job: OutfitEditorTestRole
+        - type: startingGear
+          id: OutfitEditorTestRoleGear
+          equipment:
+            jumpsuit: ClothingUniformJumpsuitColorGrey
+        - type: roleLoadout
+          id: JobOutfitEditorTestRole
+          groups:
+          - OutfitEditorTestBag
+        - type: loadoutGroup
+          id: OutfitEditorTestBag
+          name: generic-unknown
+          loadouts:
+          - OutfitEditorTestBagDefault
+          - OutfitEditorTestBagSelected
+        - type: loadout
+          id: OutfitEditorTestBagDefault
+          equipment:
+            back: ClothingBackpack
+        - type: loadout
+          id: OutfitEditorTestBagSelected
+          equipment:
+            back: ClothingBackpackSatchel
+        """;
+
     [Test]
     public async Task RejectsAnOperatorWithoutTheSetOutfitPermission()
     {
@@ -38,9 +75,10 @@ public sealed partial class OutfitEditorTest : InteractionTest
     }
 
     [Test]
-    public async Task BrigmedicPreviewAndIssueUseOnlyTheTargetsValidatedLoadout()
+    public async Task PreviewAndIssueUseOnlyTheTargetsValidatedLoadout()
     {
-        const string gear = "BrigmedicGear", roleId = "JobBrigmedic", group = "BrigmedicBackpack", choice = "BrigmedicSatchel";
+        const string gear = "OutfitEditorTestRoleGear", roleId = "JobOutfitEditorTestRole",
+            group = "OutfitEditorTestBag", choice = "OutfitEditorTestBagSelected";
         const string clownName = "Outfit Test Alias";
         var target = await Spawn("MobHuman", PlayerCoords);
         var other = await Spawn("MobHuman", PlayerCoords);

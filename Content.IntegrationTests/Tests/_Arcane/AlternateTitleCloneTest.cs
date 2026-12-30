@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Server.Cloning;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
@@ -24,15 +25,18 @@ public sealed class AlternateTitleCloneTest : GameTest
             var ids = SEntMan.System<SharedIdCardSystem>();
             var records = SEntMan.System<StationRecordsSystem>();
             var cloning = SEntMan.System<CloningSystem>();
-            ProtoId<JobPrototype> chef = "Chef";
-            ProtoId<JobAlternateTitlePrototype> alternate = "ChefSousChef";
-            ids.TryChangeJobPrototype(originalId, chef, original);
+            var jobs = SProtoMan.EnumeratePrototypes<JobPrototype>().ToArray();
+            var allowedJob = jobs.First(job => job.AlternateTitles.Count != 0);
+            ProtoId<JobPrototype> job = allowedJob.ID;
+            var alternate = allowedJob.AlternateTitles.First();
+            var otherJob = jobs.First(candidate => candidate.ID != job.Id && !candidate.AlternateTitles.Contains(alternate));
+            ids.TryChangeJobPrototype(originalId, job, original);
             ids.TryChangeJobTitle(originalId, SProtoMan.Index(alternate).LocalizedName(null),
-                original, alternateTitle: alternate, alternateTitleJob: chef);
+                original, alternateTitle: alternate, alternateTitleJob: job);
 
             var station = SSpawnAtPosition(null, map.GridCoords);
             SEntMan.EnsureComponent<StationRecordsComponent>(station);
-            var record = new GeneralStationRecord { Name = "Test cook", JobPrototype = chef };
+            var record = new GeneralStationRecord { Name = "Alternate title test", JobPrototype = job };
             var key = records.AddRecordEntry(station, record);
             records.SetIdKey(originalId, key);
 
@@ -46,11 +50,11 @@ public sealed class AlternateTitleCloneTest : GameTest
             }
 
             var valid = CloneCard();
-            Assert.That(records.GetOfficialAlternateTitleJob(valid), Is.EqualTo(chef));
+            Assert.That(records.GetOfficialAlternateTitleJob(valid), Is.EqualTo(job));
             Assert.That(valid.Comp.AlternateTitle, Is.EqualTo(alternate));
 
             // A linked record overrides a stale card prototype and title selection.
-            record.JobPrototype = "Passenger";
+            record.JobPrototype = otherJob.ID;
             var stale = CloneCard();
             Assert.That(records.GetOfficialAlternateTitleJob(stale), Is.Null);
             Assert.That(stale.Comp.AlternateTitle, Is.Null);

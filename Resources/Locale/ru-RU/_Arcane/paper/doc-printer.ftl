@@ -1716,3 +1716,5 @@ doc-text-printer-report-study-object =
                                 ⠀[italic]Место для печатей[/italic]
 printer-autofill-off = Отключить автозаполнение
 printer-autofill-on = Включить автозаполнение
+portable-printer-slot-pen = Ручка
+portable-printer-slot-stamp = Печать

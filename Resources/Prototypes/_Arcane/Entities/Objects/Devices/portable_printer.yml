@@ -1,0 +1,116 @@
+- type: entity
+  parent: BaseHandheldComputer
+  id: BriefcasePrinterIAA
+  name: briefcase printer
+  description: An ordinary-looking briefcase. When it gets unfolded in the middle of a department, its head suddenly remembers to follow the SOP.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Devices/briefcase_printer.rsi
+    drawdepth: SmallObjects 
+    noRot: true
+    layers:
+    - state: icon
+      map: ["foldedLayer"]
+    - state: open
+      map: ["unfoldedLayer", "enum.LatheVisualLayers.IsRunning"]
+      visible: false
+    - state: screen
+      map: ["screenLayer"]
+      shader: unshaded
+      visible: false
+    - state: inserting
+      map: ["enum.MaterialStorageVisualLayers.Inserting"]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.AnchorVisuals.Anchored: 
+        foldedLayer:
+          True: { visible: false }
+          False: { visible: true }
+        unfoldedLayer:
+          True: { visible: true }
+          False: { visible: false }
+        enum.MaterialStorageVisualLayers.Inserting: 
+          True: { color: "#FFFFFFFF" }
+          False: { color: "#FFFFFF00" }
+      enum.ToggleableVisuals.Enabled:
+        screenLayer:
+          True: { visible: true }
+          False: { visible: false }
+      enum.LatheVisuals.IsRunning:
+        screenLayer:
+          True: { state: screen-printing }
+          False: { state: screen }
+  - type: Item
+    size: Ginormous
+    sprite: _Arcane/Objects/Devices/briefcase_printer.rsi
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 8
+  - type: Rotatable
+    rotateWhileAnchored: true
+    increment: 90
+  - type: Anchorable
+  - type: ManualAnchoring
+  - type: ContainerContainer
+    containers:
+      cell_slot: !type:ContainerSlot
+      pen_slot: !type:ContainerSlot
+      stamp_slot: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellSmall
+        priority: -3
+      pen_slot:
+        name: portable-printer-slot-pen
+        startingItem: PenCentcom
+        priority: -1
+        whitelist:
+          tags:
+          - Write
+      stamp_slot:
+        name: portable-printer-slot-stamp
+        startingItem: RubberStampIAA
+        priority: -2
+        whitelist:
+          components:
+          - Stamp
+  - type: ItemToggle
+    onActivate: false
+  - type: PowerCellDraw
+    drawRate: 1 
+    useCharge: 0
+  - type: ActivatableUI
+    key: enum.LatheUiKey.Key
+  - type: ActivatableUIRequiresAnchor
+  - type: UserInterface
+    interfaces:
+      enum.LatheUiKey.Key:
+        type: LatheBoundUserInterface
+  - type: MaterialStorage
+    ignoreColor: true
+    storage:
+      Paper: 250
+    compositionWhitelist:
+      components:
+      - Paper
+    whitelist:
+      tags:
+      - Document
+      - Sheet
+  - type: Lathe
+    trackQueueActors: true
+    finalTimeMultiplier: 1.66 
+    producingSound: /Audio/Machines/short_print_and_rip.ogg
+    idleState: open
+    runningState: printing
+    staticPacks:
+    - PaperForms
+  - type: DocumentPrinter
+  - type: EmagLatheRecipes
+    emagStaticPacks:
+    - PaperFormsSyndicate

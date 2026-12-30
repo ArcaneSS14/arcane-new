@@ -64,8 +64,6 @@
     sprite: _Arcane/Clothing/Hands/Gloves/sheriff_gloves.rsi
   - type: Clothing
     sprite: _Arcane/Clothing/Hands/Gloves/sheriff_gloves.rsi
-  - type: EquippedGunUseRestriction
-    rules: {} # Combat exception
 
 - type: entity
   parent: ClothingHandsGlovesCaptain
@@ -77,8 +75,6 @@
       sprite: _Arcane/Clothing/Hands/Gloves/centcom_naval.rsi
     - type: Clothing
       sprite: _Arcane/Clothing/Hands/Gloves/centcom_naval.rsi
-    - type: EquippedGunUseRestriction
-      rules: {} # Combat exception
 
 - type: entity
   parent: ClothingHandsGlovesSyntheticBase

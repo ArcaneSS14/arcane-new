@@ -113,7 +113,7 @@
         Shock: 0.75
 
 - type: entity
-  parent: [ClothingHandModsuitBase, BaseModsuitPieceEngineer, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: [ ClothingHandModsuitBase, BaseModsuitPieceEngineer ] > [ClothingHandModsuitBase, BaseModsuitPieceEngineer, BaseInsulatedGlovesGunRestriction]
+  parent: [ ClothingHandModsuitBase, BaseModsuitPieceEngineer ]
   id: ClothingModsuitGauntletsEngineer
   name: sapper modsuit gauntlets
   description: Oil stained modular suit gloves for easily pushing buttons on an RCD.
@@ -131,7 +131,7 @@
         Shock: 0.5
 
 - type: entity
-  parent: [ClothingHandModsuitBase, BaseModsuitPieceAtmos, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: [ ClothingHandModsuitBase, BaseModsuitPieceAtmos ] > [ClothingHandModsuitBase, BaseModsuitPieceAtmos, BaseInsulatedGlovesGunRestriction]
+  parent: [ ClothingHandModsuitBase, BaseModsuitPieceAtmos ]
   id: ClothingModsuitGauntletsAtmostech
   name: aeolus modsuit gauntlets
   description: Asbestos-lined modular suit gloves for easily pushing buttons on an RPD.
@@ -150,7 +150,7 @@
         Shock: 0.75
 
 - type: entity
-  parent: [ClothingHandModsuitBase, BaseModsuitPieceRD, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: [ ClothingHandModsuitBase, BaseModsuitPieceRD ] > [ClothingHandModsuitBase, BaseModsuitPieceRD, BaseInsulatedGlovesGunRestriction]
+  parent: [ ClothingHandModsuitBase, BaseModsuitPieceRD ]
   id: ClothingModsuitGauntletsResearchDirector
   name: minerva modsuit gauntlets
   description: For keeping your digits at 10 after the artifact goes thermonuclear on you.
@@ -168,7 +168,7 @@
         Shock: 0.75
 
 - type: entity
-  parent: [ClothingHandModsuitBase, BaseModsuitPieceCaptain, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: [ ClothingHandModsuitBase, BaseModsuitPieceCaptain ] > [ClothingHandModsuitBase, BaseModsuitPieceCaptain, BaseInsulatedGlovesGunRestriction]
+  parent: [ ClothingHandModsuitBase, BaseModsuitPieceCaptain ]
   id: ClothingModsuitGauntletsCaptain
   name: magnate modsuit gauntlets
   description: Has specialised grooves and cuts for holding dat fukn diiisskk easier.

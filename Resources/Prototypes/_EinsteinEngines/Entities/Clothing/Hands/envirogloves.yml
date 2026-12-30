@@ -451,7 +451,7 @@
     fiberColor: fibers-blue
 
 - type: entity
-  parent: [ClothingHandsGlovesEnviroglovesHoP, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: ClothingHandsGlovesEnviroglovesHoP > [ClothingHandsGlovesEnviroglovesHoP, BaseInsulatedGlovesGunRestriction]
+  parent: ClothingHandsGlovesEnviroglovesHoP
   id: ClothingHandsGlovesEnviroglovesCaptain
   name: captain's envirogloves
   description: Covers up those scandalous, bony hands in a fancy way.
