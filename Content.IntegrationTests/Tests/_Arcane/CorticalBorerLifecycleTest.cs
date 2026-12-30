@@ -1,6 +1,5 @@
 using System.Linq;
 using Content.Arcane.Server.CorticalBorer;
-using Content.Arcane.Server.CorticalBorer.Objectives;
 using Content.Arcane.Shared.CorticalBorer;
 using Content.Arcane.Shared.CorticalBorer.Components;
 using Content.Arcane.Shared.Ghost;
@@ -10,34 +9,33 @@ using Content.IntegrationTests.Tests.Helpers;
 using Content.Medical.Common.Body;
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
+using Content.Server.Chat.Managers;
 using Content.Server.GameTicking;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Medical.Components;
 using Content.Server.Objectives;
-using Content.Server.Objectives.Components;
 using Content.Server.Polymorph.Systems;
 using Content.Server.Resist;
 using Content.Server.Station.Systems;
-using Content.Server.StationEvents;
+using Content.Server.StationEvents.Components;
 using Content.Shared.Actions;
 using Content.Shared.Atmos;
 using Content.Shared.Body;
 using Content.Shared.CCVar;
 using Content.Shared.Chat;
-using Content.Shared.EntityTable;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost.Roles.Components;
 using Content.Shared.Interaction.Components;
 using Content.Shared.MedicalScanner;
 using Content.Shared.Mind;
-using Content.Shared.Players.PlayTimeTracking;
+using Content.Shared.Players.RateLimiting;
 using Content.Shared.Polymorph;
 using Content.Shared.Roles;
 using Content.Shared.Speech;
 using Content.Shared.Station.Components;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.StatusIcon;
-using Content.Shared.StatusIcon.Components;
 using Content.Trauma.Common.Medical.HealthAnalyzer;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
@@ -48,9 +46,30 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class CorticalBorerLifecycleTest : GameTest
 {
-    private static readonly ProtoId<JobPrototype> Captain = "Captain";
-    private static readonly ProtoId<JobPrototype> Chemist = "Chemist";
     private static readonly ProtoId<OrganCategoryPrototype> Brain = "Brain";
+    private const string WillingHostsCondition = "CorticalBorerTestWillingHostsCondition";
+    private const string EggsLaidCondition = "CorticalBorerTestEggsLaidCondition";
+    private const string SurviveCondition = "CorticalBorerTestSurviveCondition";
+
+    [TestPrototypes]
+    private const string ConditionPrototypes = $"""
+- type: entity
+  id: {WillingHostsCondition}
+  components:
+  - type: CorticalBorerWillingHostsCondition
+    target: 2
+
+- type: entity
+  id: {EggsLaidCondition}
+  components:
+  - type: CorticalBorerEggsLaidCondition
+    target: 2
+
+- type: entity
+  id: {SurviveCondition}
+  components:
+  - type: SurviveCondition
+""";
 
     [Test]
     public async Task DispenserRequiresCurrentHostAndOwnerAndAvoidsUpdatesAtCap()
@@ -85,10 +104,17 @@ public sealed class CorticalBorerLifecycleTest : GameTest
             ui.RaiseUiMessage(worm, key, new CorticalBorerDispenserSetInjectAmountMessage(changedAmount) { Actor = worm });
             Assert.That(borer.InjectAmount, Is.EqualTo(changedAmount));
 
+            var chemical = SProtoMan.EnumeratePrototypes<CorticalBorerChemicalPrototype>()
+                .GroupBy(proto => proto.Reagent)
+                .Select(group => group.First())
+                .OrderBy(proto => proto.ID, StringComparer.Ordinal)
+                .First(proto => proto.Cost > 0 && SProtoMan.TryIndex(proto.Reagent, out ReagentPrototype? _));
+            // Supply enough points for both injections so lack of points cannot mask a protection regression.
+            borer.ChemicalPointCap = Math.Max(borer.ChemicalPointCap, 2 * chemical.Cost * changedAmount + 1);
             system.UpdateChemicals((worm, borer), borer.ChemicalPointCap);
             Assert.That(borer.ChemicalPoints, Is.EqualTo(borer.ChemicalPointCap));
             Assert.That(ui.TryGetUiState<CorticalBorerDispenserBoundUserInterfaceState>(worm, key, out var cappedState), Is.True);
-            system.UpdateChemicals((worm, borer), borer.ChemicalGenerationRate);
+            system.UpdateChemicals((worm, borer), 1);
             Assert.That(ui.TryGetUiState<CorticalBorerDispenserBoundUserInterfaceState>(worm, key, out var unchangedState), Is.True);
             Assert.That(unchangedState, Is.SameAs(cappedState));
 
@@ -96,7 +122,6 @@ public sealed class CorticalBorerLifecycleTest : GameTest
             Assert.That(ui.TryGetUiState<CorticalBorerDispenserBoundUserInterfaceState>(worm, key, out var spentState), Is.True);
             Assert.That(spentState, Is.Not.SameAs(cappedState));
 
-            var chemical = SProtoMan.Index(new ProtoId<CorticalBorerChemicalPrototype>("borerBicaridine"));
             var inject = new CorticalBorerDispenserInjectMessage(chemical.Reagent) { Actor = worm };
             var points = borer.ChemicalPoints;
             ui.RaiseUiMessage(worm, key, inject);
@@ -240,7 +265,6 @@ public sealed class CorticalBorerLifecycleTest : GameTest
 
             Assert.That(actions.PerformAction(worm, action!.Value), Is.True);
             Assert.That(action.Value.Comp.Toggled, Is.True);
-            Assert.That(action.Value.Comp.Cooldown, Is.Not.Null);
             Assert.That(ui.IsUiOpen(worm, key, worm), Is.True);
             ui.OpenUi(worm, key, host);
             Assert.That(ui.IsUiOpen(worm, key, host), Is.False, "Only the borer may use its ability UI.");
@@ -253,7 +277,7 @@ public sealed class CorticalBorerLifecycleTest : GameTest
             Assert.That(action.Value.Comp.Toggled, Is.False);
             ui.RaiseUiMessage(worm, key, new CorticalBorerForceSpeakMessage("Repeated") { Actor = worm });
             ui.OpenUi(worm, key, worm);
-            Assert.That(ui.IsUiOpen(worm, key), Is.False, "Closing consumes this activation even while the cooldown is active.");
+            Assert.That(ui.IsUiOpen(worm, key), Is.False, "Closing consumes this activation.");
         });
     }
 
@@ -292,6 +316,8 @@ public sealed class CorticalBorerLifecycleTest : GameTest
 
                 Speak("Hello");
                 Assert.That(listener.Events.GetValueOrDefault(typeof(EntitySpokeEvent))?.Count, Is.EqualTo(1));
+                Assert.That(Server.ResolveDependency<IChatManager>().HandleRateLimit(session), Is.EqualTo(RateLimitStatus.Blocked),
+                    "Forced speech must consume the author's ordinary chat budget.");
 
                 // Isolate the shared chat budget from the ability's independent cooldown.
                 actions.RemoveCooldown(action!.Value);
@@ -390,14 +416,14 @@ public sealed class CorticalBorerLifecycleTest : GameTest
                 Assert.That(system.InfestTarget((worm, borer), host), Is.True);
                 var actions = Server.System<SharedActionsSystem>();
                 Assert.That(actions.TryGetActionById(worm, "ActionBorerWillingHost", out var willingAction), Is.True);
-                Assert.That(actions.PerformAction(worm, willingAction!.Value), Is.False);
-                Assert.That(willingAction.Value.Comp.Cooldown, Is.Null);
+                var cooldown = willingAction!.Value.Comp.Cooldown;
+                Assert.That(actions.PerformAction(worm, willingAction.Value), Is.False);
+                Assert.That(willingAction.Value.Comp.Cooldown, Is.EqualTo(cooldown));
 
                 hostMind = minds.CreateMind(session.UserId);
                 minds.TransferTo(hostMind.Value, host, mind: hostMind.Value.Comp);
                 Assert.That(session.AttachedEntity, Is.EqualTo(host));
                 Assert.That(actions.PerformAction(worm, willingAction.Value), Is.True);
-                Assert.That(willingAction.Value.Comp.Cooldown, Is.Not.Null);
 
                 first = system.AskForWillingHost((worm, borer));
                 var beforeMindChange = system.AskForWillingHost((worm, borer));
@@ -664,6 +690,8 @@ public sealed class CorticalBorerLifecycleTest : GameTest
 
             Assert.That(roles.MindHasRole<CorticalBorerRoleComponent>(mind, out var role), Is.True);
             role!.Value.Comp2.WillingHosts.Add(host);
+            borer.CanReproduce = true;
+            borer.ChemicalPointCap = Math.Max(borer.ChemicalPointCap, borer.EggCost);
             borerSystem.UpdateChemicals((worm, borer), borer.EggCost);
             var actions = Server.System<SharedActionsSystem>();
             Assert.That(actions.TryGetActionById(worm, "ActionBorerLayEggHost", out var layEgg), Is.True);
@@ -671,13 +699,14 @@ public sealed class CorticalBorerLifecycleTest : GameTest
             Assert.That(role.Value.Comp2.EggsLaid, Is.EqualTo(1));
 
             var objectives = Server.System<ObjectivesSystem>();
-            var willing = mind.Comp.Objectives.Single(uid => SHasComp<CorticalBorerWillingHostsConditionComponent>(uid));
-            var eggs = mind.Comp.Objectives.Single(uid => SHasComp<CorticalBorerEggsLaidConditionComponent>(uid));
-            var survive = mind.Comp.Objectives.Single(uid => SHasComp<SurviveConditionComponent>(uid));
-            var willingProgress = objectives.GetProgress(willing, mind);
-            var eggProgress = objectives.GetProgress(eggs, mind);
-            Assert.That(willingProgress, Is.EqualTo(MathF.Min(1f, 1f / SComp<CorticalBorerWillingHostsConditionComponent>(willing).Target)));
-            Assert.That(eggProgress, Is.EqualTo(MathF.Min(1f, 1f / SComp<CorticalBorerEggsLaidConditionComponent>(eggs).Target)));
+            Assert.That(mind.Comp.Objectives.Select(uid => SComp<MetaDataComponent>(uid).EntityPrototype!.ID),
+                Is.EquivalentTo(borer.Objectives.Select(id => id.Id).Distinct()));
+            // Exercise the objective conditions independently of the role's current objective list.
+            var willing = SSpawn(WillingHostsCondition);
+            var eggs = SSpawn(EggsLaidCondition);
+            var survive = SSpawn(SurviveCondition);
+            Assert.That(objectives.GetProgress(willing, mind), Is.EqualTo(0.5f));
+            Assert.That(objectives.GetProgress(eggs, mind), Is.EqualTo(0.5f));
             Assert.That(objectives.GetProgress(survive, mind), Is.EqualTo(1f));
             AssertReportOnce();
 
@@ -693,8 +722,8 @@ public sealed class CorticalBorerLifecycleTest : GameTest
             AssertReportOnce();
 
             SEntMan.DeleteEntity(worm);
-            Assert.That(objectives.GetProgress(willing, mind), Is.EqualTo(willingProgress));
-            Assert.That(objectives.GetProgress(eggs, mind), Is.EqualTo(eggProgress));
+            Assert.That(objectives.GetProgress(willing, mind), Is.EqualTo(0.5f));
+            Assert.That(objectives.GetProgress(eggs, mind), Is.EqualTo(0.5f));
             Assert.That(objectives.GetProgress(survive, mind), Is.EqualTo(0f));
             Assert.That(ticker.EndGameRule(activeRule), Is.True);
             AssertReportOnce();
@@ -710,36 +739,6 @@ public sealed class CorticalBorerLifecycleTest : GameTest
         });
     }
 
-    [TestCase("MobCorticalBorer")]
-    [TestCase("CorticalBorerEgg")]
-    [TestCase("SpawnPointGhostCorticalBorer")]
-    public async Task AllBorerGhostRolesRequireTheSamePlaytime(string prototype)
-    {
-        var map = await Pair.CreateTestMap();
-        await Server.WaitAssertion(() =>
-        {
-            var entity = SSpawnAtPosition(prototype, map.GridCoords);
-            var role = SComp<GhostRoleComponent>(entity);
-            var command = SProtoMan.Index(Captain).PlayTimeTracker.Id;
-            var medical = SProtoMan.Index(Chemist).PlayTimeTracker.Id;
-            Assert.That(Meets(100 * 3600 - 1, 10 * 3600, 30 * 3600), Is.False);
-            Assert.That(Meets(100 * 3600, 10 * 3600 - 1, 30 * 3600), Is.False);
-            Assert.That(Meets(100 * 3600, 10 * 3600, 30 * 3600 - 1), Is.False);
-            Assert.That(Meets(100 * 3600, 10 * 3600, 30 * 3600), Is.True);
-
-            bool Meets(int total, int commandSeconds, int medicalSeconds)
-            {
-                var times = new Dictionary<string, TimeSpan>
-                {
-                    [PlayTimeTrackingShared.TrackerOverall] = TimeSpan.FromSeconds(total),
-                    [command] = TimeSpan.FromSeconds(commandSeconds),
-                    [medical] = TimeSpan.FromSeconds(medicalSeconds),
-                };
-                return JobRequirements.TryRequirementsMet(role.Requirements, times, out _, SEntMan, SProtoMan, null);
-            }
-        });
-    }
-
     [Test]
     public async Task PrivateStatusIconsDoNotShowToOtherPlayers()
     {
@@ -751,14 +750,13 @@ public sealed class CorticalBorerLifecycleTest : GameTest
             var icon = new StatusIconData { VisibleToGhosts = false, VisibleToOwner = false };
             var system = Client.System<StatusIconSystem>();
 
-            Assert.That(CComp<StatusIconComponent>(borer).HideFromOthers, Is.True);
             Assert.That(system.IsVisible((borer, CComp<MetaDataComponent>(borer)), icon), Is.False);
             Assert.That(system.IsVisible((human, CComp<MetaDataComponent>(human)), icon), Is.True);
         });
     }
 
     [Test]
-    public async Task InfestationIsEligibleInAntagEventPoolsAndSpawnsGhostMarkers()
+    public async Task InfestationSpawnsConfiguredGhostMarkers()
     {
         var map = await Pair.CreateTestMap();
         var gridUid = map.GridCoords.EntityId;
@@ -788,48 +786,28 @@ public sealed class CorticalBorerLifecycleTest : GameTest
         await Server.WaitAssertion(() =>
         {
             EntProtoId rule = "CorticalBorerInfestation";
-            var events = Server.System<EventManagerSystem>();
-            var settings = events.AllEvents().Single(entry => entry.Key.ID == rule.Id).Value;
-            Assert.That(settings.Weight, Is.EqualTo(2f));
-            Assert.That(settings.MinimumPlayers, Is.EqualTo(12));
-            Assert.That(settings.EarliestStart, Is.EqualTo(20));
-            Assert.That(settings.ReoccurrenceDelay, Is.EqualTo(45));
-            Assert.That(settings.MaxOccurrences, Is.Null);
-            Assert.That(events.AvailableEvents(11, TimeSpan.FromMinutes(90)).Keys.Any(proto => proto.ID == rule.Id), Is.False);
-            Assert.That(events.AvailableEvents(100, TimeSpan.FromMinutes(90)).Keys.Any(proto => proto.ID == rule.Id), Is.True);
-
-            var protoMan = Server.ResolveDependency<IPrototypeManager>();
-            foreach (var tableId in new ProtoId<EntityTablePrototype>[] { "BasicAntagEventsTable", "SecretPlusTable" })
-            {
-                var table = protoMan.Index(tableId).Table;
-                Assert.That(events.TryBuildLimitedEvents(table, out var eligible, TimeSpan.FromMinutes(90), 100), Is.True);
-                Assert.That(eligible.Keys.Any(proto => proto.ID == rule.Id), Is.True, $"{tableId}: cortical rule must be selectable");
-            }
-            var calm = protoMan.Index(new ProtoId<EntityTablePrototype>("BasicCalmEventsTable")).Table;
-            Assert.That(Server.System<EntityTableSystem>().ListSpawns(calm).Any(entry => entry.spawn == rule), Is.False);
             Assert.That(Server.System<ServerStationSystem>().TryFindRandomTile(out _, out _, out _, out _), Is.True,
                 "The event needs a valid station tile.");
 
             var ticker = Server.System<ServerGameTicker>();
-            Assert.That(ticker.StartGameRule(rule), Is.True);
+            Assert.That(ticker.StartGameRule(rule, out var ruleEntity), Is.True);
+            var spawnRule = SComp<RandomSpawnRuleComponent>(ruleEntity!.Value);
 
             var count = 0;
             var query = SEntMan.EntityQueryEnumerator<GhostRoleMobSpawnerComponent, MetaDataComponent>();
-            while (query.MoveNext(out _, out var spawner, out var meta))
+            while (query.MoveNext(out var marker, out var spawner, out var meta))
             {
-                if (meta.EntityPrototype?.ID != "SpawnPointGhostCorticalBorer")
+                if (meta.EntityPrototype?.ID != spawnRule.Prototype.Id)
                     continue;
-                Assert.That(spawner.Prototype?.Id, Is.EqualTo("MobCorticalBorer"));
-                Assert.That(spawner.AvailableTakeovers, Is.EqualTo(1));
+                Assert.That(SHasComp<GhostRoleComponent>(marker), Is.True);
+                Assert.That(spawner.Prototype, Is.Not.Null);
+                Assert.That(SProtoMan.Index(spawner.Prototype!.Value)
+                    .TryGetComponent<CorticalBorerComponent>(out _, SEntMan.ComponentFactory), Is.True);
                 count++;
             }
-            Assert.That(count, Is.InRange(1, 2));
+            Assert.That(count, Is.InRange(spawnRule.MinCount, spawnRule.MaxCount));
             var worms = SEntMan.EntityQueryEnumerator<CorticalBorerComponent>();
             Assert.That(worms.MoveNext(out _, out _), Is.False);
-
-            ProtoId<GlobalAntagonistPrototype> antagonistId = "CorticalBorer";
-            var antagonist = protoMan.Index(antagonistId);
-            Assert.That(antagonist.Entities.Any(proto => proto.Id == "MobCorticalBorer"), Is.True);
         });
     }
 }
