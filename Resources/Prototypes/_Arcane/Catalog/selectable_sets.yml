@@ -181,12 +181,17 @@
   name: selectable-set-ert-standard-energy-name
   description: selectable-set-ert-standard-energy-description
   sprite:
-    sprite: Objects/Weapons/Guns/Battery/pulse_carbine.rsi
+    sprite: _Goobstation/Objects/Weapons/Guns/Battery/cell_smg.rsi
     state: icon
   content:
-  - WeaponPulseCarbine
-  - WeaponPulsePistol
-  - PortableRecharger
+  - WeaponLaserCellSMG
+  - PowerCellOverchargedSMG
+  - PowerCellOverchargedSMG
+  - PowerCellIRSMG
+  - PowerCellIRSMG
+  - PowerCellIRSMG
+  - PowerCellIRSMG
+  - PowerCellIRSMG
 
 - type: selectableSet
   id: ERTAdvancedSMG

@@ -23,8 +23,8 @@ selectable-set-ert-standard-smg-description =
 
 selectable-set-ert-standard-energy-name = Стандартный набор бойца с энергооружием
 selectable-set-ert-standard-energy-description =
-    Стандартное снаряжение бойца ОБР с импульсным карабином.
-    В комплекте импульсный карабин, импульсный пистолет и переносной зарядник.
+    Стандартное снаряжение бойца ОБР с ER-5 «Поток».
+    В комплекте ER-5 «Поток», 2 перегруженные и 5 обычных батарей для ПП.
 
 selectable-set-ert-advanced-smg-name = Продвинутый набор бойца с ПП
 selectable-set-ert-advanced-smg-description =

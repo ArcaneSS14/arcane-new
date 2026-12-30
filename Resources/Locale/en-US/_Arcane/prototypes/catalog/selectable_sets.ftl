@@ -28,8 +28,8 @@ selectable-set-ert-standard-smg-description =
 
 selectable-set-ert-standard-energy-name = Standard energy weapons kit
 selectable-set-ert-standard-energy-description =
-    Standard equipment for an ERT operative with a pulse carbine.
-    Includes a pulse carbine, a pulse pistol and a portable recharger.
+    Standard equipment for an ERT operative with an ER-5 energy SMG.
+    Includes an ER-5, 2 overclocked SMG power cells and 5 standard SMG power cells.
 
 selectable-set-ert-advanced-smg-name = Advanced SMG kit
 selectable-set-ert-advanced-smg-description =
