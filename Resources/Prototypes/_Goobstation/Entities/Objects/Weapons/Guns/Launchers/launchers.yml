@@ -6,10 +6,6 @@
   id: WeaponLauncherNonLethal
   description: Essentially a scaled up flare gun that takes 40mm shells; mechanical safety features prevent the loading and firing of lethal grenades.
   components:
-  # Arcane-Start
-  - type: Tag
-    tags: []
-  # Arcane-End
   - type: WeaponClass
     class: MeleeWeapon # Arcane-Edit: class: NonLethal > class: MeleeWeapon
   - type: Sprite
