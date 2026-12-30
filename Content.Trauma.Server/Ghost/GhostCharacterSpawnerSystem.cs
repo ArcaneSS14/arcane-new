@@ -9,6 +9,11 @@ using Content.Shared.Preferences;
 using Content.Shared.Station.Systems;
 using Content.Trauma.Shared.Ghost;
 using Robust.Shared.Map;
+// Arcane-Start
+using Content.Server.Chat.Managers;
+using Content.Shared.StationRecords.Components;
+using Content.Shared.StationRecords.Systems;
+// Arcane-End
 
 namespace Content.Trauma.Server.Ghost;
 
@@ -23,6 +28,11 @@ public sealed partial class GhostCharacterSpawnerSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StationSpawningSystem _spawning = default!;
     [Dependency] private EntityQuery<GhostRoleComponent> _roleQuery = default!;
+    // Arcane-Start
+    [Dependency] private IChatManager _chat = default!;
+    [Dependency] private StationSystem _station = default!;
+    [Dependency] private StationRecordsSystem _records = default!;
+    // Arcane-End
 
     public override void Initialize()
     {
@@ -41,8 +51,32 @@ public sealed partial class GhostCharacterSpawnerSystem : EntitySystem
 
         var coords = Transform(ent).Coordinates;
         var user = args.Player.UserId;
-        var profile = GetDesiredProfile(user)
-            ?? HumanoidCharacterProfile.RandomWithSpecies(ent.Comp.DefaultSpecies);
+        // Arcane-Edit-Start
+        Entity<StationRecordsComponent>? recordStation = null;
+        if (ent.Comp.RegisterStationRecords)
+        {
+            if (ghostRole.JobProto is null || _station.GetOwningStation(ent) is not { } station ||
+                !TryComp(station, out StationRecordsComponent? records))
+            {
+                _chat.DispatchServerMessage(args.Player, Loc.GetString("arcane-reinforcement-no-station"), suppressLog: true);
+                return;
+            }
+
+            recordStation = (station, records);
+        }
+
+        var profile = GetDesiredProfile(user);
+        if (recordStation is null || _character.GetGhostRoleSlot(user) is null)
+            profile ??= HumanoidCharacterProfile.RandomWithSpecies(ent.Comp.DefaultSpecies);
+
+        if (profile is null || recordStation is { } target &&
+            (_character.HasCharacterSpawned(user, profile.Name) ||
+             _records.GetRecordByName(target.AsNullable(), profile.Name) is not null))
+        {
+            _chat.DispatchServerMessage(args.Player, Loc.GetString("arcane-reinforcement-character-unavailable"), suppressLog: true);
+            return;
+        }
+        // Arcane-Edit-End
 
         // no using the same slot twice
         _character.AddSpawnedCharacter(user, profile.Name);
@@ -58,9 +92,12 @@ public sealed partial class GhostCharacterSpawnerSystem : EntitySystem
         var ev = new GhostRoleSpawnerUsedEvent(ent, mob);
         RaiseLocalEvent(mob, ref ev, true);
 
-        _ghostRole.GhostRoleInternalCreateMindAndTransfer(args.Player, ent, mob, ghostRole);
+        // Arcane-Edit-Start
+        if (recordStation is { } stationRecords)
+            _records.CreateGeneralRecord(stationRecords, mob, profile, ghostRole.JobProto?.Id);
 
-        // TODO: add to station records if it's desired in the future
+        _ghostRole.GhostRoleInternalCreateMindAndTransfer(args.Player, ent, mob, ghostRole);
+        // Arcane-Edit-End
 
         args.TookRole = true;
 
