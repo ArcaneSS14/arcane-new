@@ -25,8 +25,10 @@ public sealed partial class StationRecordsSystem
             jobId = record.JobPrototype;
         }
 
-        return jobId is { } jobProto && jobProto == card.Comp.AlternateTitleJob &&
-               ProtoMan.TryIndex(jobProto, out var job) && job.AlternateTitles.Contains(title)
-            ? jobProto : null;
+        if (jobId is { } jobProto && jobProto == card.Comp.AlternateTitleJob &&
+            ProtoMan.TryIndex(jobProto, out var job) && job.AlternateTitles.Contains(title))
+            return jobProto;
+
+        return null;
     }
 }
