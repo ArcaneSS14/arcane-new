@@ -110,7 +110,8 @@ public sealed partial class CnsRebooterSystem : EntitySystem
 
     private void OnBeforeStatus(Entity<CnsRebooterUserComponent> ent, ref BeforeStatusEffectAddedEvent args)
     {
-        if (args.Effect == SharedStunSystem.StunId && IsProtected(ent))
+        if ((args.Effect == SharedStunSystem.StunId || args.Effect == MovementModStatusSystem.LinkedElectrodeSlowdown) &&
+            IsProtected(ent))
             args.Cancelled = true;
     }
 

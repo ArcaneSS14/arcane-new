@@ -374,7 +374,7 @@ public sealed partial class LinkedStaminaGunSystem : EntitySystem
         var resistance = _stamina.GetStaminaResistanceMultiplier(target);
         var slow = settings.Slowdown * Math.Clamp(resistance, 0f, 1f);
         var modifier = float.IsFinite(slow) ? 1f - Math.Clamp(slow, 0f, 1f) : 1f;
-        if (modifier >= 1f)
+        if (modifier >= 1f || !_status.CanAddStatusEffect(target, settings.SlowStatus))
         {
             ClearTargetEffect(target, ref contact.AppliedSlow);
             return;
