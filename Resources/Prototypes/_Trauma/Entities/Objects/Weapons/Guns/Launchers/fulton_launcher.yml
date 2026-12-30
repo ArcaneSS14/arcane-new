@@ -7,6 +7,11 @@
   suffix: fulton launcher
   description: The Falkenberg Multi-Role Rocket Launcher, modified to fire high-speed fultons. For when your running speed is the bottleneck to growing your army.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: WeaponClass
     class: Ranged # Arcane-Edit: class: Heavy > class: Ranged
   - type: Sprite

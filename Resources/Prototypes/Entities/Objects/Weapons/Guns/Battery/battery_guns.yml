@@ -613,6 +613,7 @@
     - type: Tag # Goobstation
       tags:
       - Rifle
+      - WideTriggerGuard # Arcane
 
 - type: entity
   name: x-ray cannon
@@ -989,6 +990,12 @@
   id: WeaponPistolCHIMP
   description: Just because it's a little C.H.I.M.P. doesn't mean it can't punch like an A.P.E.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - Sidearm
+    - WideTriggerGuard
+  # Arcane-End
   - type: Sprite
     sprite: Objects/Weapons/Guns/Revolvers/chimp.rsi
     layers:

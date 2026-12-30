@@ -320,7 +320,7 @@
     fiberColor: fibers-black
 
 - type: entity # Goobstation
-  parent: [ClothingHandsBase, BaseSlicingRefinable]
+  parent: [ClothingHandsBase, BaseSlicingRefinable, BaseInsulatedGlovesGunRestriction] # Arcane-Edit: [ClothingHandsBase, BaseSlicingRefinable] > [ClothingHandsBase, BaseSlicingRefinable, BaseInsulatedGlovesGunRestriction]
   id: ClothingHandsGlovesColorYellowBase
   abstract: true
   components:
@@ -394,6 +394,10 @@
   id: ClothingHandsGlovesConducting
   suffix: Conducting
   components:
+  # Arcane-Start
+  - type: EquippedGunUseRestriction
+    rules: {}
+  # Arcane-End
   - type: Insulated
     coefficient: 5 # zap em good
   - type: Tag

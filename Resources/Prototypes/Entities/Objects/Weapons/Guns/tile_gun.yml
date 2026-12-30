@@ -4,6 +4,11 @@
   name: tile gun
   description: A strange gun that shoots tiles. Shoot them with the floor!
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: Appearance
   - type: Sprite
     sprite: Objects/Weapons/Guns/Basic/tilegun.rsi
