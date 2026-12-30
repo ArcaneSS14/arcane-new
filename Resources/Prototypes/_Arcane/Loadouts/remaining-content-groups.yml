@@ -12,4 +12,31 @@
   maxLimit: 1
   loadouts:
   - SecurityGunMk58Arcane
+  - SecurityGunG22Arcane
+  - SecurityGunPhaserArcane
+  - SecurityGunMiniEnergyArcane
   - SecurityGunMk58Gold
+
+- type: loadoutGroup
+  parent: SecuritySidearmArcane
+  id: HeadOfSecuritySidearmArcane
+  loadouts:
+  - SecurityGunVP78Arcane
+
+- type: loadoutGroup
+  id: SecurityStunWeaponArcane
+  name: loadout-group-arcane-security-stun-weapon
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - SecurityDisablerArcane
+  - SecurityTaserArcane
+
+- type: loadoutGroup
+  id: BrigmedicStunWeaponArcane
+  name: loadout-group-arcane-security-stun-weapon
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - BrigmedicDisablerArcane
+  - BrigmedicTaserArcane

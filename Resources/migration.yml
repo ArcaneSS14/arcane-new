@@ -63,7 +63,7 @@ BoxMagazineMagnumSubMachineGun: BoxMagazineRifle
 PosterLegitHelio: null
 
 # 2026-01-07
-GunSafeDisabler: GunSafePhaser
+GunSafeDisabler: GunSafeStunnerSecure # Arcane-Edit: GunSafePhaser > GunSafeStunnerSecure
 # Arcane-Edit: Restore the existing WeaponDisabler for saved spawns
 # WeaponDisabler: WeaponLaserSidearm
 
@@ -150,7 +150,7 @@ AiRemoteBrain: null
 PanicButton: null
 
 # 2026-04-29 Riot Launcher to trauma version
-GunSafeLauncherNonLethal: GunSafeRiotLauncher
+GunSafeLauncherNonLethal: GunSafeSpecialEquipmentSecureBlue # Arcane-Edit: GunSafeRiotLauncher > GunSafeSpecialEquipmentSecureBlue
 
 # 2026-05-31
 BSOManual: null
@@ -163,7 +163,7 @@ SodaDispenser: EnergySodaDispenser
 MaterialSilo: MachineMasterMaterialSilo
 
 # 2026-06-21
-GunSafeLaserSpec: GunSafeSurplusBallistics
+GunSafeLaserSpec: GunSafeSurplusSecureAmber # Arcane-Edit: GunSafeSurplusBallistics > GunSafeSurplusSecureAmber
 
 # 2026-07-25
 WehMedipen: WehMedipenTiny
@@ -1679,4 +1679,25 @@ CartridgeHeavyMinigun: CartridgeLowCaliber
 BulletHeavyMinigun: BulletLowCaliber
 BulletTurret: BulletLowCaliber
 WeaponBillyClub: PolymerBaton
+
+GunSafeEmptyBlue: GunSafeSecureBlue
+GunSafeEmptyRed: GunSafeSecureAmber
+GunSafePistolMk58: GunSafePistolSecureBlue
+GunSafeJudo: GunSafeLaserPistolSecureBlue
+GunSafeSubMachineGunDrozd: GunSafeSubMachineGunSecureAmber
+GunSafeRifleLecter: GunSafeLightRifleSecureAmber
+GunSafeShotgunKammerer: GunSafeShotgunPumpSecureAmber
+GunSafeShotgunEnforcer: GunSafeShotgunAutoSecureAmber
+GunSafeLaserCarbine: GunSafeLaserRifleSecureAmber
+GunSafeLaserCarbineOutdated: GunSafeLaserRifleSecureAmber
+GunSafeSurplusBallistics: GunSafeEnergyWeaponsSecureAmber
+GunSafeLaserRandom: GunSafeEnergyWeaponsSecureAmber
+GunSafeShotguns: GunSafeHeavyWeaponsSecureAmber
+GunSafeMelee: GunSafeMeleeWeaponsSecureBlue
+GunSafeTruncheon: GunSafeMeleeWeaponsSecureBlue
+GunSafeRiotLauncher: GunSafeSpecialEquipmentSecureBlue
+GunSafeSpecialEquipmentSecureAmber: GunSafeSpecialEquipmentSecureBlue
+GunSafePhaser: GunSafeStunnerSecure
+GunSafeSubMachineGunWt550: GunSafeSurplusSecureAmber
+GunSafeBallisticRandom: GunSafeRandomBallisticSecureAmber
 # Arcane-End

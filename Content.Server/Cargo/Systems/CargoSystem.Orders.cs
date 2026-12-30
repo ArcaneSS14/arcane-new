@@ -263,8 +263,9 @@ namespace Content.Server.Cargo.Systems
                 }
             }
 
-            // can't buy guns on green, also handle if the destination was deleted
-            if (!CheckAlertPopup((uid, component), player, product, station.Value))
+            // Arcane-Edit-Start: Evaluate the current product restrictions at approval.
+            if (!CheckProductRestrictionsPopup((uid, component), player, product, station.Value))
+            // Arcane-Edit-End
                 return;
 
             if (GetEntity(component.Destination) is not {} dest || Deleted(dest) || Transform(dest).MapID != Transform(uid).MapID)

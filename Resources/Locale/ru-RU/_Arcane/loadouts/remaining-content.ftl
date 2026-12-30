@@ -1,4 +1,5 @@
-loadout-group-arcane-security-sidearm = Личное оружие
+loadout-group-arcane-security-sidearm = Летальное оружие
+loadout-group-arcane-security-stun-weapon = Нелетальное оружие
 
 ntr-executive-mk58-gold-name = Золотой МК 58
 

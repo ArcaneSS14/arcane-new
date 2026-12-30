@@ -39,7 +39,7 @@
     shoes: ClothingShoesBootsJackFilled
     belt: ClothingBeltSecurityFilled
     id: SecurityPDA
-    pocket1: WeaponLaserSidearm
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
     ears: ClothingHeadsetAltSecurityRegular
     gloves: ClothingHandsGlovesSecurity
 
@@ -50,7 +50,7 @@
     head: ClothingHeadHelmetBasicAlt
     outerClothing: ClothingOuterArmorBasicSlim
     belt: ClothingBeltSecurityFilled
-    pocket1: WeaponLaserSidearm
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
     suitstorage: WeaponLaserCarbine
 
 - type: startingGear
@@ -60,7 +60,7 @@
     head: ClothingHeadHelmetRiot
     outerClothing: ClothingOuterArmorRiot
     belt: ClothingBeltSecurityFilled
-    pocket1: WeaponLaserSidearm
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
   inhand:
   - PolymerBaton
   - RiotShield
@@ -76,7 +76,7 @@
     head: ClothingHeadHelmetRiot
     outerClothing: ClothingOuterArmorRiot
     belt: ClothingBeltSecurityFilled
-    pocket1: WeaponLaserSidearm
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
     suitstorage: WeaponShotgunEnforcerRubber
   storage:
     back:
@@ -92,7 +92,7 @@
     head: ClothingHeadHelmetBasicAlt
     outerClothing: ClothingOuterArmorBasicSlim
     belt: ClothingBeltSecurityFilled
-    pocket1: WeaponLaserSidearm
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
     suitstorage: WeaponLaserCannon
 
 - type: startingGear
@@ -102,7 +102,7 @@
     head: ClothingHeadHelmetBasicAlt
     outerClothing: ClothingOuterArmorBasicSlim
     belt: ClothingBeltSecurityFilled
-    pocket1: WeaponLaserSidearm
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
     pocket2: WeaponPistolMk58
   inhand:
   - RiotBulletShield
@@ -124,7 +124,7 @@
     gloves: ClothingHandsGlovesNitrile
     outerClothing: ClothingOuterCoatAMG
     belt: ClothingBeltMedicalEMTFilled
-    pocket1: WeaponLaserSidearm
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
   storage:
     back:
     - MedkitCombatFilled

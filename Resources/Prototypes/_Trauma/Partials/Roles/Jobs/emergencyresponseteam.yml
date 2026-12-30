@@ -38,7 +38,7 @@
   id: ERTLeaderGearEVA
   equipment:
     neck: ExecutiveIDCard
-    pocket2: WeaponLaserSidearm
+    pocket2: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
   storage:
     back:
     - !Remove PhoneInstrument
@@ -105,7 +105,7 @@
     - !Remove MagazinePistol
     - ChaplainUndeterminedBible
     - Nullrod
-    - WeaponLaserSidearm
+    - WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
 
 # Engineer
 # Arcane-Start
@@ -153,7 +153,7 @@
     belt:
     - !Remove WeaponPistolMk58
     - !Remove MagazinePistol
-    - WeaponLaserSidearm
+    - WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
 
 # Security
 # Arcane-Start
@@ -201,13 +201,13 @@
     belt:
     - !Remove WeaponPistolMk58
     - !Remove MagazinePistol
-    - WeaponLaserSidearm
+    - WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
 
 - type: startingGear
   id: ERTSecurityGearArmedRifle
   equipment:
     neck: ExecutiveIDCard
-    pocket2: WeaponLaserSidearm
+    pocket2: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
   inhand:
   - !Remove WeaponLaserCannon
   - !Remove PortableRecharger
@@ -220,7 +220,7 @@
     belt:
     - !Remove WeaponPistolMk58
     - !Remove MagazinePistol
-    - WeaponLaserSidearm
+    - WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
 
 - type: startingGear
   id: ERTSecurityGearArmedVanguard
@@ -230,7 +230,7 @@
     back:
     - !Remove WeaponPistolMk58
     - !Remove MagazinePistol
-    - WeaponLaserSidearm
+    - WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
 
 - type: startingGear
   id: ERTSecurityGearArmedShotgun
@@ -240,7 +240,7 @@
     back:
     - !Remove WeaponPistolMk58
     - !Remove MagazinePistol
-    - WeaponLaserSidearm
+    - WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
 
 # Medical
 # Arcane-Start
@@ -303,7 +303,7 @@
   id: ERTMedicalGearArmed
   equipment:
     suitstorage: WeaponLaserCannon
-    pocket2: WeaponLaserSidearm
+    pocket2: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
   storage:
     # Parented from ERTMedicalGearEVA
     back: !Remove
@@ -357,4 +357,4 @@
     - !Remove WeaponPistolMk58
     - !Remove MagazinePistol
     - WireBrushElectrical
-    - WeaponLaserSidearm
+    - WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler

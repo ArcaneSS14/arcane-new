@@ -1,0 +1,31 @@
+# These starting gear variants are used without role loadouts.
+
+- type: startingGear
+  parent: SecurityCadetGear
+  id: SecurityCadetGearFixedDisabler
+  equipment:
+    pocket1: WeaponDisabler
+
+- type: startingGear
+  parent: SecurityOfficerGear
+  id: SecurityOfficerGearFixedDisabler
+  equipment:
+    pocket1: WeaponDisabler
+
+- type: startingGear
+  parent: DetectiveGear
+  id: DetectiveGearFixedDisabler
+  equipment:
+    pocket1: WeaponDisabler
+
+- type: startingGear
+  parent: WardenGear
+  id: WardenGearFixedDisabler
+  equipment:
+    pocket1: WeaponDisabler
+
+- type: startingGear
+  parent: HoSGear
+  id: HoSGearFixedDisabler
+  equipment:
+    pocket1: WeaponDisabler

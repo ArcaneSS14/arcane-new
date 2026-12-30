@@ -66,10 +66,12 @@
   components:
   - type: Loadout
     prototypes:
-    - SecurityCadetGear
-    - SecurityOfficerGear
-    - DetectiveGear
-    - WardenGear
+    # Arcane-Edit-Start
+    - SecurityCadetGearFixedDisabler
+    - SecurityOfficerGearFixedDisabler
+    - DetectiveGearFixedDisabler
+    - WardenGearFixedDisabler
+    # Arcane-Edit-End
 
 - type: entity
   parent: SalvageHumanCorpse
@@ -81,7 +83,7 @@
     - HoPGear
     - MobRandomCommandCorpseCentComm # Goobstation Nerfed CentComm Space Salvage Gear
     - CaptainGear
-    - HoSGear
+    - HoSGearFixedDisabler # Arcane-Edit: HoSGear > HoSGearFixedDisabler
     - ResearchDirectorGear
     - CMOGear
     - ChiefEngineerGear

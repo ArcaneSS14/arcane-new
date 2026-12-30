@@ -27,7 +27,7 @@
   id: HoSGear
   equipment:
     gloves: !Remove # replaced with loadouts
-    pocket1: !Remove # no ballistics
+    # Arcane-Edit: Pocket1 stun weapon is supplied by SecurityStunWeaponArcane.
   storage:
     back:
     - !Remove MagazinePistol

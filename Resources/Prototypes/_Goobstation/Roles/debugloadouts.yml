@@ -5,6 +5,7 @@
   id: BrigmedicGearDebug
   parent: BrigmedicGear
   equipment:
+    pocket2: WeaponDisabler # Arcane
     head: ClothingHeadHatBeretBrigmedic
     outerClothing: ClothingOuterCoatAMG
     jumpsuit: ClothingUniformJumpsuitBrigmedic
@@ -13,7 +14,7 @@
 
 - type: startingGear
   id: WardenGearDebug
-  parent: WardenGear
+  parent: WardenGearFixedDisabler # Arcane-Edit: WardenGear > WardenGearFixedDisabler
   equipment:
     head: ClothingHeadHatWarden
     outerClothing: ClothingOuterCoatWarden
@@ -23,7 +24,7 @@
 
 - type: startingGear
   id: HoSGearDebug
-  parent: HoSGear
+  parent: HoSGearFixedDisabler # Arcane-Edit: HoSGear > HoSGearFixedDisabler
   equipment:
     head: ClothingHeadHatHoshat
     outerClothing: ClothingOuterCoatHoSTrench
@@ -33,7 +34,7 @@
 
 - type: startingGear
   id: SecurityOfficerGearDebug
-  parent: SecurityOfficerGear
+  parent: SecurityOfficerGearFixedDisabler # Arcane-Edit: SecurityOfficerGear > SecurityOfficerGearFixedDisabler
   equipment:
     jumpsuit: ClothingUniformJumpsuitSec
     gloves: ClothingHandsGlovesColorBlack
