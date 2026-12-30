@@ -6,6 +6,7 @@ using System.Numerics; // Arcane
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Utility; // Arcane
+using Content.Shared.Construction.Components; // Arcane
 
 namespace Content.Server.Materials;
 
@@ -164,14 +165,24 @@ public sealed partial class OreSiloSystem : SharedOreSiloSystem
             }
 
             _openPools.Clear();
+            // Arcane-Start
             foreach (var (ui, key) in _userInterface.GetActorUis(actorUid))
             {
-                if (!Equals(key, OreSiloUiKey.Key) || !TryComp<OreSiloComponent>(ui, out var openSilo))
-                    continue;
-
-                if (Transform(ui).GridUid == actorGrid)
-                    _openPools.Add(openSilo.PoolId);
+                if (Equals(key, OreSiloUiKey.Key) && TryComp<OreSiloComponent>(ui, out var openSilo))
+                {
+                    if (Transform(ui).GridUid == actorGrid)
+                        _openPools.Add(openSilo.PoolId);
+                }
+                else if (Equals(key, FlatpackCreatorUIKey.Key) &&
+                         TryComp<OreSiloClientComponent>(ui, out var client) &&
+                         client.Silo is { } linkedSilo &&
+                         TryComp<OreSiloComponent>(linkedSilo, out var linkedSiloComp))
+                {
+                    if (Transform(ui).GridUid == actorGrid && Transform(linkedSilo).GridUid == actorGrid)
+                        _openPools.Add(linkedSiloComp.PoolId);
+                }
             }
+            // Arcane-End
 
             if (_silosToAdd.Count == 0 && _openPools.Count == 0 && !_grantedSilos.ContainsKey(actorComp.PlayerSession.UserId))
                 continue;

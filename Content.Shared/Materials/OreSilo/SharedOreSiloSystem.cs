@@ -144,12 +144,34 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         RefilePool(ent.Owner);
     }
 
+    // Arcane-Start
     private void OnClientParentChanged(Entity<OreSiloClientComponent> ent, ref EntParentChangedMessage args)
     {
+        if (ent.Comp.Silo is { } silo && _transform.GetGrid(ent.Owner) != _transform.GetGrid(silo))
+        {
+            UnfileClient(ent.Owner);
+
+            if (TryComp<OreSiloComponent>(silo, out var siloComp))
+            {
+                siloComp.Clients.Remove(ent.Owner);
+                Dirty(silo, siloComp);
+            }
+
+            ent.Comp.Silo = null;
+            Dirty(ent.Owner, ent.Comp);
+
+            if (_transform.GetGrid(silo) is { } oldSiloGrid && TryComp<OreSiloComponent>(silo, out var oldSiloComp))
+            {
+                NotifyGridPool(oldSiloGrid, oldSiloComp.PoolId, new List<EntityUid> { ent.Owner });
+                RefreshGridSiloUis(oldSiloGrid);
+            }
+            return;
+        }
+
         if (!_clientKey.TryGetValue(ent.Owner, out var oldKey))
         {
-            if (ent.Comp.Silo is { } silo)
-                IndexPoolClient(ent, silo);
+            if (ent.Comp.Silo is { } currentSilo)
+                IndexPoolClient(ent, currentSilo);
             return;
         }
 
@@ -159,6 +181,7 @@ public abstract partial class SharedOreSiloSystem : EntitySystem
         if (ent.Comp.Silo is { } linked)
             IndexPoolClient(ent, linked);
     }
+    // Arcane-End
 
     private void RefilePool(EntityUid silo)
     {
