@@ -617,7 +617,7 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
     public async Task ReviverLecterFatalGunshots()
     {
         const int distance = 2;
-        // Keep the original severe-but-treatable injury budget (25 x 13); 19 x 17 is comparable.
+        // Use a severe but recoverable injury, independent of magazine capacity.
         const int shots = 19;
         await AddAtmosphere();
         for (var x = 2; x <= distance + 1; x++)
@@ -652,7 +652,7 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
         var target = SEntMan.GetNetEntity(patient);
         var rifle = ToServer(gun);
         var startingAmmo = SGun.GetAmmoCount(rifle);
-        Assert.That(startingAmmo, Is.EqualTo(30));
+        Assert.That(startingAmmo, Is.GreaterThanOrEqualTo(shots));
         var remainingAmmo = startingAmmo - shots;
 
         // Holding the trigger sends a new request whenever the gun is ready.

@@ -19,6 +19,7 @@ public sealed class EntryPoint : GameServer
         base.Init();
 
         Dependencies.BuildGraph();
+        Dependencies.Resolve<IComponentFactory>().RegisterIgnore("AmmoSelectorMagazineOverlay");
     }
 
     public override void PostInit()

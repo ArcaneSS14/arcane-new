@@ -23,7 +23,9 @@ using Robust.Shared.Timing;
 
 namespace Content.Arcane.Shared.Weapons.Ranged;
 
-/// <summary>Joins the native projectile, embed, battery, status and delayed-knockdown contracts.</summary>
+/// <summary>
+/// Joins the native projectile, embed, battery, status and delayed-knockdown contracts.
+/// </summary>
 public sealed partial class LinkedStaminaGunSystem : EntitySystem
 {
     [Dependency] private INetManager _net = default!;

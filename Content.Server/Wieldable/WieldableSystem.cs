@@ -5,10 +5,7 @@ using Content.Shared.Hands;
 using Content.Shared.Movement.Components;
 using Content.Shared.Wieldable;
 using Content.Shared.Wieldable.Components;
-// Arcane-Start
-using Content.Shared.Hands.EntitySystems;
-using Content.Trauma.Common.Weapons.AmmoSelector;
-// Arcane-End
+using Content.Shared.Hands.EntitySystems; // Arcane
 
 namespace Content.Server.Wieldable;
 
@@ -24,15 +21,13 @@ public sealed partial class WieldableSystem : SharedWieldableSystem
         SubscribeLocalEvent<CursorOffsetRequiresWieldComponent, ItemUnwieldedEvent>(OnEyeOffsetUnwielded);
         SubscribeLocalEvent<CursorOffsetRequiresWieldComponent, ItemWieldedEvent>(OnEyeOffsetWielded);
         SubscribeLocalEvent<CursorOffsetRequiresWieldComponent, HeldRelayedEvent<GetEyePvsScaleRelayedEvent>>(OnGetEyePvsScale);
-        SubscribeLocalEvent<CursorOffsetRequiresWieldComponent, AmmoModeChangedEvent>(OnScopeModeChanged); // Arcane
+        SubscribeLocalEvent<CursorOffsetRequiresWieldComponent, WieldedCursorScopeChangedEvent>(OnScopeAvailabilityChanged); // Arcane
     }
 
     // Arcane-Start
-    private void OnScopeModeChanged(Entity<CursorOffsetRequiresWieldComponent> ent, ref AmmoModeChangedEvent args)
+    private void OnScopeAvailabilityChanged(Entity<CursorOffsetRequiresWieldComponent> ent, ref WieldedCursorScopeChangedEvent args)
     {
-        if (ent.Comp.RequiredAmmoMode is { } required &&
-            (args.Previous == required || args.Selected == required) &&
-            TryComp<WieldableComponent>(ent, out var wieldable) && wieldable.Wielded &&
+        if (TryComp<WieldableComponent>(ent, out var wieldable) && wieldable.Wielded &&
             _hands.IsHeld(ent.Owner, out var user))
             _eye.UpdatePvsScale(user.Value);
     }
@@ -51,7 +46,7 @@ public sealed partial class WieldableSystem : SharedWieldableSystem
     private void OnGetEyePvsScale(Entity<CursorOffsetRequiresWieldComponent> entity,
         ref HeldRelayedEvent<GetEyePvsScaleRelayedEvent> args)
     {
-        if (!TryComp(entity, out EyeCursorOffsetComponent? eyeCursorOffset) || !IsWieldedCursorScopeActive(entity)) // Arcane-Edit: Wielded > shared wield and ammo-mode gate
+        if (!TryComp(entity, out EyeCursorOffsetComponent? eyeCursorOffset) || !IsWieldedCursorScopeActive(entity)) // Arcane-Edit: Wielded > shared scope conditions
             return;
 
         args.Args.Scale += eyeCursorOffset.PvsIncrease;

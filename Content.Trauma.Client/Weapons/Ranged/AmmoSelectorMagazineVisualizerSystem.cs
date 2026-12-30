@@ -4,11 +4,32 @@ using Content.Client.Weapons.Ranged.Components;
 using Content.Trauma.Shared.Weapons.AmmoSelector;
 using Content.Shared.Rounding;
 using Content.Shared.Weapons.Ranged.Systems;
+using Content.Client.Weapons.Ranged; // Arcane
 
 namespace Content.Trauma.Client.Weapons.Ranged;
 
 public sealed partial class AmmoSelectorMagazineVisualizerSystem : VisualizerSystem<AmmoSelectorMagazineVisualsComponent> // Arcane-Edit: class > partial class
 {
+    // Arcane-Start
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<AmmoSelectorMagazineVisualsComponent, GetMagazineVisualStateEvent>(OnGetVisualState);
+    }
+
+    private void OnGetVisualState(Entity<AmmoSelectorMagazineVisualsComponent> ent, ref GetMagazineVisualStateEvent args)
+    {
+        if (!AppearanceSystem.TryGetData<string>(ent.Owner, AmmoSelectorVisuals.Selected, out var selection) ||
+            !ent.Comp.MagStates.TryGetValue(selection, out var state))
+            return;
+
+        var count = AppearanceSystem.TryGetData<int>(ent.Owner, AmmoVisuals.AmmoCount, out var current) ? current : 0;
+        var capacity = AppearanceSystem.TryGetData<int>(ent.Owner, AmmoVisuals.AmmoMax, out var max) ? max : int.MaxValue;
+        var step = GetChargeStep(ent.Comp, selection, count, capacity);
+        args.State = new MagazineVisualState(selection, state, step, ent.Comp.ZeroVisible);
+    }
+    // Arcane-End
+
     protected override void OnAppearanceChange(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, ref AppearanceChangeEvent args)
     {
         args.AppearanceData.TryGetValue(AmmoVisuals.AmmoCount, out var count);
@@ -19,20 +40,18 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem : VisualizerSys
         if (!args.AppearanceData.TryGetValue(AmmoSelectorVisuals.Selected, out var selection))
             return;
 
-        // Arcane-Start
-        if (UpdateSwitchAnimation(uid, component, (string)selection))
-            return;
-        // Arcane-End
-
         if (!component.MagStates.TryGetValue((string) selection, out var state))
         {
             Log.Error($"{ToPrettyString(uid)} cannot handle ammo selection {selection}.");
             return;
         }
 
-        // Arcane-Start: Preserve the original charge segment count for each mode and refresh opt-in held overlays.
+        // Arcane-Start: Preserve mode-specific charge steps and allow presentation extensions.
         var step = GetChargeStep(component, (string)selection, (int)count, (int)capacity);
-        UpdateChargeVisuals(uid, component, state, step);
+        var update = new MagazineVisualUpdateEvent(new MagazineVisualState((string)selection, state, step, component.ZeroVisible));
+        RaiseLocalEvent(uid, ref update);
+        if (update.Handled)
+            return;
         // Arcane-End
 
         // have to check if the layers exist because otherwise it will throw error logs

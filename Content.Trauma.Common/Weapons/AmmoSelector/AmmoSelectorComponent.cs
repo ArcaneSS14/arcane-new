@@ -17,6 +17,9 @@ public sealed partial class AmmoSelectorComponent : Component
     public SoundSpecifier? SoundSelect = new SoundPathSpecifier("/Audio/Weapons/Guns/Misc/selector.ogg");
 
     // Arcane-Start
+    /// <summary>
+    /// Whether using the item in hand cycles through its available ammunition modes.
+    /// </summary>
     [DataField]
     public bool CycleOnUse;
     // Arcane-End

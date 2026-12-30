@@ -9,11 +9,6 @@
     - Green
     - Blue
     - Yellow
-  # Arcane-Start
-    bypassAccess: [Captain, CentralCommand]
-  - type: AccessReader
-    access: [[Armory], [Captain], [CentralCommand]]
-  # Arcane-End
 
 - type: entity
   abstract: true

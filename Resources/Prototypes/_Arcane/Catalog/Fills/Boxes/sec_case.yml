@@ -9,11 +9,13 @@
     grid:
     - 0,0,3,1
     - 5,0,6,1
-  - type: StorageFill
-    contents:
-    - id: WeaponSubMachineGunP90
-    - id: MagazineSMGP90
-      amount: 2
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponSubMachineGunP90
+        - id: MagazineSMGP90
+          amount: 2
 
 - type: entity
   parent: [CaseSecurity]
@@ -25,11 +27,13 @@
     grid:
     - 0,0,3,1
     - 5,0,7,1
-  - type: StorageFill
-    contents:
-    - id: WeaponSubMachineGunVector
-    - id: MagazineSMGVector
-      amount: 3
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponSubMachineGunVector
+        - id: MagazineSMGVector
+          amount: 3
 
 - type: entity
   parent: [CaseSecurity]
@@ -41,12 +45,14 @@
     grid:
     - 0,0,2,1
     - 4,0,6,1
-  - type: StorageFill
-    contents:
-    - id: WeaponSubMachineGunWt550
-    - id: MagazinePistolSubMachineGunTopMounted
-      amount: 2
-    - id: MagazinePistolSubMachineGunTopMountedEmpty
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponSubMachineGunWt550
+        - id: MagazinePistolSubMachineGunTopMounted
+          amount: 2
+        - id: MagazinePistolSubMachineGunTopMountedEmpty
 
 # Rifles
 - type: entity
@@ -77,11 +83,13 @@
     grid:
     - 0,0,4,2
     - 6,0,7,1
-  - type: StorageFill
-    contents:
-    - id: WeaponRifleM28
-    - id: MagazineRifle762
-      amount: 2
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponRifleM28
+        - id: MagazineRifle762
+          amount: 2
 
 - type: entity
   parent: [CaseSecurity]
@@ -93,11 +101,13 @@
     grid:
     - 0,0,4,2
     - 6,0,8,1
-  - type: StorageFill
-    contents:
-    - id: WeaponRifleBR64
-    - id: MagazineHeavyRifleBR64
-      amount: 3
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponRifleBR64
+        - id: MagazineHeavyRifleBR64
+          amount: 3
 
 - type: entity
   parent: CaseSecurity
@@ -126,14 +136,16 @@
     grid:
     - 0,0,4,2
     - 6,0,10,1
-  - type: StorageFill
-    contents:
-    - id: WeaponRifleMMR2543E
-    - id: MagazineRifle762
-    - id: MagazineLightRifle
-    - id: MagazineRifleIncendiary
-    - id: MagazinePistolSubMachineGunUranium
-    - id: MagazinePistolSubMachineGunIncendiary
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponRifleMMR2543E
+        - id: MagazineRifle762
+        - id: MagazineLightRifle
+        - id: MagazineRifleIncendiary
+        - id: MagazinePistolSubMachineGunUranium
+        - id: MagazinePistolSubMachineGunIncendiary
 
 # Shotguns
 - type: entity

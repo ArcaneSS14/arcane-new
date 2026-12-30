@@ -2,7 +2,7 @@
 
 - type: entity
   abstract: true
-  parent: [AlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband] # Arcane-Edit: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] > [AlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband]
+  parent: [ArmoryAlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband] # Arcane-Edit: [GunSafeBaseSecure, BaseSecurityContraband, AlertLevelLock] > [ArmoryAlertLevelLock, GunSafeBaseSecure, BaseSecurityContraband]
   id: BaseTraumaGunSafe
   name: gun safe
   suffix: Alert Level Lock

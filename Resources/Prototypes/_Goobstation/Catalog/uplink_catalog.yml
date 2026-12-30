@@ -1046,7 +1046,7 @@
   icon: { sprite: _Goobstation/Objects/Weapons/Guns/Ammunition/Magazine/heavy_shotgun.rsi, state: icon }
   productEntity: MagazineShotgunHeavy
   cost:
-    Telecrystal: 20 # Arcane-Edit: 30 > 20
+    Telecrystal: 20
   categories:
   - UplinkAmmo
 
@@ -1057,7 +1057,7 @@
   icon: { sprite: _Goobstation/Objects/Weapons/Guns/Ammunition/Magazine/heavy_shotgun.rsi, state: icon2 }
   productEntity: MagazineShotgunHeavySlug
   cost:
-    Telecrystal: 30 # Arcane-Edit: 40 > 30
+    Telecrystal: 30
   categories:
   - UplinkAmmo
 

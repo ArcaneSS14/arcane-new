@@ -9,7 +9,9 @@ using Robust.Shared.Physics.Systems;
 
 namespace Content.Arcane.Shared.Weapons.Ranged.Ricochet;
 
-/// <summary>Routes wall contacts to native elastic physics while preserving the normal projectile hit path elsewhere.</summary>
+/// <summary>
+/// Routes wall contacts to native elastic physics while preserving the normal projectile hit path elsewhere.
+/// </summary>
 public sealed partial class ArcaneWallRicochetSystem : EntitySystem
 {
     private const string BounceFixture = "bounce";

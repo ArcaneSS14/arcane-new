@@ -1,2 +1,2 @@
-arcane-armory-alert-level-denied = С текущим кодом сейф может отпереть только капитан или сотрудник ЦК.
-arcane-armory-alert-level-lock-examined = Без специального доступа нельзя отпереть сейф при следующих уровнях угрозы станции: { $levels }.
+arcane-station-alert-level-bypass-denied = Для снятия блокировки при текущем коде тревоги нужен специальный доступ.
+arcane-station-alert-level-bypass-examined = Без специального доступа нельзя снять блокировку при следующих уровнях угрозы станции: { $levels }.

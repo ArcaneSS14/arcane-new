@@ -90,7 +90,7 @@ ent-GunSafeSpecialEquipmentSecure = сейф особого снаряжения
     .suffix = Оружейная
     .desc = { ent-GunSafeBaseSecure.desc }
 
-ent-GunSafeSpecialEquipmentSecureAmber = сейф особого снаряжения
+ent-GunSafeSpecialEquipmentSecureBlue = сейф особого снаряжения
     .suffix = Оружейная, синий код
     .desc = { ent-GunSafeBaseSecure.desc }
 

@@ -1,2 +1,2 @@
-arcane-armory-alert-level-denied = At the current alert level, only the captain or Central Command can unlock this safe.
-arcane-armory-alert-level-lock-examined = Without special access, it cannot be unlocked at these station alert levels: { $levels }.
+arcane-station-alert-level-bypass-denied = Special access is required to unlock this at the current alert level.
+arcane-station-alert-level-bypass-examined = Without special access, it cannot be unlocked at these station alert levels: { $levels }.

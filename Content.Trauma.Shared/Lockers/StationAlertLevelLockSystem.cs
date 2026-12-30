@@ -67,7 +67,7 @@ public sealed partial class StationAlertLevelLockSystem : EntitySystem
         // Arcane-End
 
         if (!args.Silent)
-            _popup.PopupEntity(Loc.GetString(hasBypassAccess ? "arcane-armory-alert-level-denied" : "access-failed-wrong-station-alert-level"), ent, args.User); // Arcane-Edit: access-failed-wrong-station-alert-level > arcane-armory-alert-level-denied when hasBypassAccess
+            _popup.PopupEntity(Loc.GetString(hasBypassAccess ? "arcane-station-alert-level-bypass-denied" : "access-failed-wrong-station-alert-level"), ent, args.User); // Arcane-Edit: access-failed-wrong-station-alert-level > arcane-station-alert-level-bypass-denied when hasBypassAccess
 
         args.Cancelled = true;
     }
@@ -93,7 +93,7 @@ public sealed partial class StationAlertLevelLockSystem : EntitySystem
         var levels = string.Join(", ", ent.Comp.LockedAlertLevels.Select(id => ProtoMan.Index(id).LocalizedName.ToLowerInvariant()));
         // Arcane-Edit-Start
         var examineKey = ent.Comp.BypassAccess.Count != 0
-            ? "arcane-armory-alert-level-lock-examined"
+            ? "arcane-station-alert-level-bypass-examined"
             : "station-alert-level-lock-examined";
         args.PushMarkup(Loc.GetString(examineKey, ("levels", levels)));
         // Arcane-Edit-End

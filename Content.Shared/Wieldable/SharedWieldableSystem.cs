@@ -29,7 +29,6 @@ using Content.Shared.Wieldable.Components;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Collections;
 using Robust.Shared.Timing;
-using Content.Trauma.Common.Weapons.AmmoSelector; // Arcane
 
 namespace Content.Shared.Wieldable;
 
@@ -87,8 +86,9 @@ public abstract partial class SharedWieldableSystem : EntitySystem
         if (!TryComp<WieldableComponent>(ent, out var wieldable) || !wieldable.Wielded)
             return false;
 
-        return ent.Comp.RequiredAmmoMode is not { } required ||
-               TryComp<AmmoSelectorComponent>(ent, out var selector) && selector.CurrentlySelected == required;
+        var ev = new WieldedCursorScopeAttemptEvent();
+        RaiseLocalEvent(ent.Owner, ref ev);
+        return !ev.Cancelled;
     }
     // Arcane-End
 

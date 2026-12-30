@@ -75,7 +75,7 @@ public sealed partial class ViewconeAngleSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnScopeModify(Entity<CursorOffsetRequiresWieldComponent> ent, ref HeldRelayedEvent<ModifyViewconeAngleEvent> args)
     {
-        if (_wieldable.IsWieldedCursorScopeActive(ent)) // Arcane-Edit: Wielded > shared wield and ammo-mode gate
+        if (_wieldable.IsWieldedCursorScopeActive(ent)) // Arcane-Edit: Wielded > shared scope conditions
             args.Args.ModifyAngle(ent.Comp.ViewAngleMultiplier);
     }
 

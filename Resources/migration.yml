@@ -150,7 +150,7 @@ AiRemoteBrain: null
 PanicButton: null
 
 # 2026-04-29 Riot Launcher to trauma version
-GunSafeLauncherNonLethal: GunSafeSpecialEquipmentSecureAmber # Arcane-Edit: GunSafeRiotLauncher > GunSafeSpecialEquipmentSecureAmber
+GunSafeLauncherNonLethal: GunSafeSpecialEquipmentSecureBlue # Arcane-Edit: GunSafeRiotLauncher > GunSafeSpecialEquipmentSecureBlue
 
 # 2026-05-31
 BSOManual: null
@@ -1695,7 +1695,8 @@ GunSafeLaserRandom: GunSafeEnergyWeaponsSecureAmber
 GunSafeShotguns: GunSafeHeavyWeaponsSecureAmber
 GunSafeMelee: GunSafeMeleeWeaponsSecureBlue
 GunSafeTruncheon: GunSafeMeleeWeaponsSecureBlue
-GunSafeRiotLauncher: GunSafeSpecialEquipmentSecureAmber
+GunSafeRiotLauncher: GunSafeSpecialEquipmentSecureBlue
+GunSafeSpecialEquipmentSecureAmber: GunSafeSpecialEquipmentSecureBlue
 GunSafePhaser: GunSafeStunnerSecure
 GunSafeSubMachineGunWt550: GunSafeSurplusSecureAmber
 GunSafeBallisticRandom: GunSafeRandomBallisticSecureAmber
