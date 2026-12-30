@@ -17,3 +17,36 @@
     - HermitClown
     - HermitAssistant
     maxSelectedSets: 1
+
+- type: entity
+  parent: [BaseItem, BaseSetSelector, BaseCentcommContraband]
+  id: ERTGearWeapon
+  name: Red alert ERT equipment selector
+  description: A handheld terminal for selecting one emergency response team equipment kit.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Devices/ert_gear_weapon.rsi
+    state: radio
+  - type: Item
+    size: Small
+    sprite: Objects/Devices/communication.rsi
+    heldPrefix: radio
+  - type: SetSelector
+    possibleSets:
+    - ERTStandardRifle
+    - ERTStandardSMG
+    - ERTStandardEnergy
+    maxSelectedSets: 1
+
+- type: entity
+  parent: [ERTGearWeapon]
+  id: ERTGearWeaponGamma
+  name: Gamma alert ERT equipment selector
+  components:
+  - type: SetSelector
+    possibleSets:
+    - ERTAdvancedSMG
+    - ERTAdvancedRifle
+    - ERTStandardRifle
+    - ERTStandardSMG
+    - ERTStandardEnergy
