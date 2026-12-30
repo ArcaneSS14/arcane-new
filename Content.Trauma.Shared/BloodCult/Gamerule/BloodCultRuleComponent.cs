@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom; // Arcane
+
 namespace Content.Trauma.Shared.BloodCult.Gamerule;
 
 [RegisterComponent, NetworkedComponent]
 [AutoGenerateComponentState(fieldDeltas: true)]
+[AutoGenerateComponentPause] // Arcane
 public sealed partial class BloodCultRuleComponent : Component
 {
     [DataField]
@@ -12,20 +15,25 @@ public sealed partial class BloodCultRuleComponent : Component
     [DataField]
     public Color EyeColor = Color.FromHex("#f80000");
 
+    // Arcane-Edit-Start
     /// <summary>
-    /// How many cultists are needed for the whole cult to have their eyes turn red.
+    /// Fraction of living round participants that must belong to this cult to reveal their red eyes.
     /// </summary>
-    /// <remarks>
-    /// *eyes turn red
-    /// </remarks>
     [DataField]
-    public int RedEyeThreshold = 5;
+    public double RedEyeRatioThreshold = 0.175;
 
     /// <summary>
-    /// How many cultists are needed for the whole cult to gain a pentagram overlay.
+    /// Fraction of living round participants that must belong to this cult to reveal their pentagrams.
     /// </summary>
     [DataField]
-    public int PentagramThreshold = 8;
+    public double PentagramRatioThreshold = 0.30;
+
+    /// <summary>
+    /// Delay from reaching a reveal threshold to applying its appearance.
+    /// </summary>
+    [DataField]
+    public TimeSpan AppearanceRevealDelay = TimeSpan.FromSeconds(20);
+    // Arcane-Edit-End
 
     [DataField]
     public bool LeaderSelected;
@@ -90,6 +98,26 @@ public sealed partial class BloodCultRuleComponent : Component
 
     [DataField]
     public CultStage Stage = CultStage.Start;
+
+    // Arcane-Start
+    /// <summary>
+    /// Time when the pending red-eye reveal is applied.
+    /// </summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+    public TimeSpan? RedEyesRevealAt;
+
+    /// <summary>
+    /// Time when the pending pentagram reveal is applied.
+    /// </summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+    public TimeSpan? PentagramRevealAt;
+
+    /// <summary>
+    /// Earliest time to evaluate unreached appearance thresholds again.
+    /// </summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+    public TimeSpan NextStageCheckAt;
+    // Arcane-End
 
     [DataField]
     public CultWinCondition WinCondition = CultWinCondition.Draw;
