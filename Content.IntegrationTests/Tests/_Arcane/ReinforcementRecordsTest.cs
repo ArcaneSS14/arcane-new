@@ -55,14 +55,17 @@ public sealed class ReinforcementRecordsTest : GameTest
 
         var prefs = Server.ResolveDependency<IServerPreferencesManager>().GetPreferences(user);
         var name = prefs.SelectedCharacter.Name;
+        string jobId = null!;
         await Server.WaitAssertion(() =>
         {
             characters.SetGhostRoleSlot(user, prefs.SelectedCharacterIndex);
             var prior = session.AttachedEntity;
             var firstRole = SComp<GhostRoleComponent>(first);
+            Assert.That(firstRole.JobProto, Is.Not.Null);
+            jobId = firstRole.JobProto!.Value.Id;
             Assert.That(roles.Takeover(session, firstRole.Identifier), Is.False, "An unaffiliated grid must not use another station's manifest.");
             Server.System<ServerStationSystem>().AddGridToStation(station, map.GridCoords.EntityId);
-            var foreign = records.AddRecordEntry(station, new GeneralStationRecord { Name = name, JobPrototype = "Chaplain" });
+            var foreign = records.AddRecordEntry(station, new GeneralStationRecord { Name = name, JobPrototype = jobId });
             records.Synchronize(foreign);
             Assert.That(characters.HasCharacterSpawned(user, name), Is.False);
             Assert.That(roles.Takeover(session, firstRole.Identifier), Is.False);
@@ -71,7 +74,7 @@ public sealed class ReinforcementRecordsTest : GameTest
             Assert.That(records.GetRecordByName(station, name), Is.EqualTo(foreign.Id));
 
             Assert.That(records.RemoveRecord(foreign), Is.True);
-            var other = records.AddRecordEntry(otherStation, new GeneralStationRecord { Name = name, JobPrototype = "Chaplain" });
+            var other = records.AddRecordEntry(otherStation, new GeneralStationRecord { Name = name, JobPrototype = jobId });
             Assert.That(roles.Takeover(session, firstRole.Identifier), Is.True);
             Assert.That(records.GetRecordByName(otherStation, name), Is.EqualTo(other.Id));
         });
@@ -82,7 +85,7 @@ public sealed class ReinforcementRecordsTest : GameTest
             var mob = session.AttachedEntity!.Value;
             var manifest = Server.System<CrewManifestSystem>().GetCrewManifest(station).entries;
             Assert.That(manifest, Is.Not.Null);
-            Assert.That(manifest!.Entries.Single(e => e.Name == name).JobPrototype, Is.EqualTo("Chaplain"));
+            Assert.That(manifest!.Entries.Single(e => e.Name == name).JobPrototype, Is.EqualTo(jobId));
             var id = records.GetRecordByName(station, name);
             Assert.That(id, Is.Not.Null);
             var key = new StationRecordKey(id!.Value, station);
