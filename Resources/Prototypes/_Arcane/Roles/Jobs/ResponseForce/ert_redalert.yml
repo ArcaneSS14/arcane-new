@@ -15,6 +15,8 @@
     belt: ClothingBeltAssaultFilled # Goobstation
     pocket1: WeaponPulsePistol
     pocket2: FlashlightSeclite
+  inhand:
+  - ERTGearWeapon
   storage:
     back:
     - MedkitCombatStandardFilled # Goobstation - No reason not to.
@@ -36,6 +38,8 @@
     id: ERTJanitorPDA
     ears: ClothingHeadsetAltCentCom
     belt: ClothingBeltJanitorFilled
+  inhand:
+  - ERTGearWeapon
   storage:
     back:
     - LightReplacer
@@ -61,6 +65,8 @@
     ears: ClothingHeadsetAltCentCom
     belt: ClothingBeltChiefEngineerFilled
     pocket2: GasAnalyzer
+  inhand:
+  - ERTGearWeapon
   storage:
     back:
     - trayScanner
@@ -91,6 +97,8 @@
     belt: ClothingBeltAssaultFilled # Goobstation
     pocket1: WeaponRevolverDeckard
     pocket2: FlashlightSeclite
+  inhand:
+  - ERTGearWeapon
   storage:
     back:
     - MedkitCombatStandardFilled # Goobstation - No reason not to.
@@ -128,3 +136,4 @@
     - MagazinePistol
   inhand:
   - MedicalBeamGunBattery
+  - ERTGearWeapon

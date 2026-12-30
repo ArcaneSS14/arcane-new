@@ -137,3 +137,98 @@
     - Lantern
     - WeaponProtoKineticPistol # Pussy-mode
     - CircuitImprinterMachineCircuitboard # Make fun
+
+# ERT
+
+- type: selectableSet
+  id: ERTStandardRifle
+  name: selectable-set-ert-standard-rifle-name
+  description: selectable-set-ert-standard-rifle-description
+  sprite:
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/famas/big.rsi
+    state: icon
+  content:
+  - WeaponRifleFamas
+  - MagazineRifle
+  - MagazineRifle
+  - MagazineRifle
+  - MagazineRifle
+  - MagazineRifle
+  - MagazineBoxRifle
+  - MagazineBoxRifle
+
+- type: selectableSet
+  id: ERTStandardSMG
+  name: selectable-set-ert-standard-smg-name
+  description: selectable-set-ert-standard-smg-description
+  sprite:
+    sprite: _Arcane/Objects/Weapons/Guns/SMG/p90.rsi
+    state: icon
+  content:
+  - WeaponSubMachineGunP90
+  - MagazineSMGP90
+  - MagazineSMGP90
+  - MagazineSMGP90
+  - MagazineSMGP90
+  - MagazineSMGP90
+  - MagazineSMGP90
+  - MagazineBoxPistol
+  - MagazineBoxPistol
+  - MagazineBoxPistol
+
+- type: selectableSet
+  id: ERTStandardEnergy
+  name: selectable-set-ert-standard-energy-name
+  description: selectable-set-ert-standard-energy-description
+  sprite:
+    sprite: _Goobstation/Objects/Weapons/Guns/Battery/cell_smg.rsi
+    state: icon
+  content:
+  - WeaponLaserCellSMG
+  - PowerCellOverchargedSMG
+  - PowerCellOverchargedSMG
+  - PowerCellIRSMG
+  - PowerCellIRSMG
+  - PowerCellIRSMG
+  - PowerCellIRSMG
+  - PowerCellIRSMG
+
+- type: selectableSet
+  id: ERTAdvancedSMG
+  name: selectable-set-ert-advanced-smg-name
+  description: selectable-set-ert-advanced-smg-description
+  sprite:
+    sprite: Objects/Weapons/Guns/SMGs/atreides.rsi
+    state: icon
+  content:
+  - WeaponSubMachineGunAtreides
+  - MagazinePistolSubMachineGun
+  - MagazinePistolSubMachineGun
+  - MagazinePistolSubMachineGun
+  - MagazinePistolSubMachineGun
+  - MagazinePistolSubMachineGunIncendiary
+  - MagazinePistolSubMachineGunIncendiary
+  - MagazineBoxPistol
+  - MagazineBoxPistol
+  - MagazineBoxPistol
+  - TelescopicShield
+  - TelescopicShield
+  - TelescopicShield
+
+- type: selectableSet
+  id: ERTAdvancedRifle
+  name: selectable-set-ert-advanced-rifle-name
+  description: selectable-set-ert-advanced-rifle-description
+  sprite:
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/m16/big.rsi
+    state: icon
+  content:
+  - WeaponRifleM16A4
+  - MagazineRifle
+  - MagazineRifle
+  - MagazineRifle
+  - MagazineRifle
+  - MagazineRifleIncendiary
+  - MagazineRifleIncendiary
+  - MagazineBoxRifle
+  - MagazineBoxRifle

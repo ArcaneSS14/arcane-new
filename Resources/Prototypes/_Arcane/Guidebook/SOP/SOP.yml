@@ -85,6 +85,7 @@
     - SOP-Security-Detective
     - SOP-Security-Officer
     - SOP-Security-Cadet
+    - SOP-Security-SecurityClown
 
 - type: guideEntry
   id: SOP-Security-HeadOfSecurity
@@ -121,6 +122,12 @@
   name: guide-entry-sop-security-cadet
   priority: 6
   text: "/ServerInfo/_Arcane/Guidebook/SOP/Security/Cadet.xml"
+
+- type: guideEntry
+  id: SOP-Security-SecurityClown
+  name: guide-entry-sop-security-security_clown
+  priority: 7
+  text: "/ServerInfo/_Arcane/Guidebook/SOP/Security/SecurityClown.xml"
 
 - type: guideEntry
   id: SOP-Legal
@@ -344,6 +351,7 @@
     - SOP-Service-Reporter
     - SOP-Service-Musician
     - SOP-Service-Barber
+    - SOP-Service-Passenger
 
 - type: guideEntry
   id: SOP-Service-HeadOfPersonnel
@@ -422,3 +430,9 @@
   name: guide-entry-sop-service-barber
   priority: 13
   text: "/ServerInfo/_Arcane/Guidebook/SOP/Service/Barber.xml"
+
+- type: guideEntry
+  id: SOP-Service-Passenger
+  name: guide-entry-sop-service-passenger
+  priority: 14
+  text: "/ServerInfo/_Arcane/Guidebook/SOP/Service/Passenger.xml"
