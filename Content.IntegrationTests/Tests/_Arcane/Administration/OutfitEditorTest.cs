@@ -32,6 +32,9 @@ public sealed partial class OutfitEditorTest : InteractionTest
           playTimeTracker: OutfitEditorTestRoleTime
           startingGear: OutfitEditorTestRoleGear
           setPreference: false
+        - type: chameleonOutfit
+          id: OutfitEditorTestRoleChameleonOutfit
+          job: OutfitEditorTestRole
         - type: startingGear
           id: OutfitEditorTestRoleGear
           equipment:
