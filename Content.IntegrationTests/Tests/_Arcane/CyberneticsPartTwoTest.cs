@@ -682,7 +682,7 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(SGun.GetAmmoCount(rifle), Is.EqualTo(startingAmmo - 1));
-            Assert.That(damage.GetAllDamage(patient).DamageDict["Ballistic"], Is.Positive);
+            Assert.That(damage.GetAllDamage(patient).DamageDict["Ballistic"], Is.GreaterThan(FixedPoint2.Zero));
             Assert.That(states.IsDead(patient), Is.True);
         });
 
