@@ -4769,3 +4769,15 @@ Entries:
   prNumber: 381
   labels: []
   media: []
+- author: UmbiMax
+  changes:
+  - type: Tweak
+    message: Красные глаза культистов проявляются через 20 секунд после того, как доля культистов среди живых игроков достигнет 17,5%. Для пентаграмм доля должна достичь 30%.
+  - type: Fix
+    message: Исправлена ошибка при повторном выборе лидера кровавого культа.
+  id: 249
+  time: '2026-12-31T15:05:36.000Z'
+  url: https://github.com/ArcaneSS14/arcane-new/pull/386
+  prNumber: 386
+  labels: []
+  media: []
