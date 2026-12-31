@@ -57,37 +57,42 @@ public sealed partial class LoadoutWindow : FancyWindow
             RoleNameEdit.OnTextChanged += args => OnNameChanged?.Invoke(args.Text);
         }
 
-        // Hide if no groups
-        if (proto.Groups.Count == 0)
+        // Arcane-Edit-Start: Omit groups with no applicable loadouts.
+        foreach (var group in proto.Groups)
+        {
+            if (!protoManager.Resolve(group, out var groupProto))
+                continue;
+
+            if (groupProto.Hidden)
+                continue;
+
+            var container = new LoadoutGroupContainer(profile, loadout, groupProto, session, collection);
+            if (!container.HasVisibleLoadouts)
+            {
+                container.Dispose();
+                continue;
+            }
+
+            LoadoutGroupsContainer.AddTab(container, Loc.GetString(groupProto.Name));
+            _groups.Add(container);
+
+            container.OnLoadoutPressed += args =>
+            {
+                OnLoadoutPressed?.Invoke(group, args);
+            };
+
+            container.OnLoadoutUnpressed += args =>
+            {
+                OnLoadoutUnpressed?.Invoke(group, args);
+            };
+        }
+
+        if (_groups.Count == 0)
         {
             LoadoutGroupsContainer.Visible = false;
             SetSize = Vector2.Zero;
         }
-        else
-        {
-            foreach (var group in proto.Groups)
-            {
-                if (!protoManager.Resolve(group, out var groupProto))
-                    continue;
-
-                if (groupProto.Hidden)
-                    continue;
-
-                var container = new LoadoutGroupContainer(profile, loadout, protoManager.Index(group), session, collection);
-                LoadoutGroupsContainer.AddTab(container, Loc.GetString(groupProto.Name));
-                _groups.Add(container);
-
-                container.OnLoadoutPressed += args =>
-                {
-                    OnLoadoutPressed?.Invoke(group, args);
-                };
-
-                container.OnLoadoutUnpressed += args =>
-                {
-                    OnLoadoutUnpressed?.Invoke(group, args);
-                };
-            }
-        }
+        // Arcane-Edit-End
     }
 
     public void RefreshLoadouts(RoleLoadout loadout, ICommonSession session, IDependencyCollection collection)

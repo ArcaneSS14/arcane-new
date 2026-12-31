@@ -24,6 +24,13 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
 
     private readonly LoadoutGroupPrototype _groupProto;
 
+    // Arcane-Start
+    /// <summary>
+    /// Whether any loadouts are visible independently of selection locks.
+    /// </summary>
+    public bool HasVisibleLoadouts { get; private set; }
+    // Arcane-End
+
     public event Action<ProtoId<LoadoutPrototype>>? OnLoadoutPressed;
     public event Action<ProtoId<LoadoutPrototype>>? OnLoadoutUnpressed;
 
@@ -92,7 +99,10 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
         // Arcane-End
 
         // Get all loadout prototypes for this group.
-        var validProtos = groupLoadouts.Select(id => protoMan.Index(id)); // Arcane-Edit: _groupProto.Loadouts > groupLoadouts
+        // Arcane-Edit-Start: Preserve sponsor choices and hide inapplicable loadouts before grouping.
+        var validProtos = groupLoadouts.Select(id => protoMan.Index(id))
+            .Where(p => p.Effects.All(effect => effect.IsVisible(profile, protoMan)));
+        // Arcane-Edit-End
 
         /*
          * Group the prototypes based on their GroupBy field.
@@ -108,6 +118,8 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
                          ? p.ID
                          : p.GroupBy)
         .ToDictionary(g => g.Key, g => g.ToList());
+
+        HasVisibleLoadouts = groups.Count > 0; // Arcane
 
         foreach (var kvp in groups)
         {
@@ -132,6 +144,17 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
                     uiElements.Add(elem);
                 }
                 // </Trauma>
+
+                // Arcane-Start
+                if (uiElements.Count == 0)
+                    continue;
+
+                if (uiElements.Count == 1)
+                {
+                    LoadoutsContainer.AddChild(uiElements[0]);
+                    continue;
+                }
+                // Arcane-End
 
                 /*
                 * Determine which element should be displayed first:
