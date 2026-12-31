@@ -143,12 +143,6 @@ binds:
   type: State
   mod1: Shift
   key: Apostrophe
-# Arcane-Start
-- function: FocusNearbyEmoteWindow
-  type: State
-  mod1: Control
-  key: Apostrophe
-# Arcane-End
 - function: FocusWhisperChatWindow
   type: State
   key: Comma
@@ -721,4 +715,11 @@ binds:
 - function: PosingRotatePositive
   type: State
   key: E
+# Arcane-End
+
+# Arcane-Start
+- function: FocusNearbyEmoteWindow
+  type: State
+  mod1: Control
+  key: Apostrophe
 # Arcane-End

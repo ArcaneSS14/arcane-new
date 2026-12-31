@@ -50,7 +50,7 @@
     baseSprintSpeed: 5.8
   # Arcane-Start
   - type: TypingIndicator
-    bodyAnchor: 0.03125, -0.15625
+    bodyAnchor: -0.03125, 0
   # Arcane-End
   # - type: GuideHelp
   #   guides:

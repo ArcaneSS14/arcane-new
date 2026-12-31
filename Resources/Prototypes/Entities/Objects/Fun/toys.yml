@@ -176,7 +176,7 @@
     statusEffects:
     - StatusEffectVentriloquistPuppetMuted
   - type: TypingIndicator
-    proto: robot
+    proto: default # Arcane-Edit: robot > default
   - type: Actions
   - type: MobState
     allowedStates:

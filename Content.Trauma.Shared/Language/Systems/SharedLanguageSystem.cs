@@ -149,8 +149,10 @@ public abstract partial class SharedLanguageSystem : CommonLanguageSystem
 
         ent.Comp.CurrentLanguage = language;
         Dirty(ent);
-        var refresh = new TypingIndicatorRefreshEvent(); // Arcane
-        RaiseLocalEvent(ent.Owner, ref refresh); // Arcane
+        // Arcane-Start
+        var refresh = new TypingIndicatorRefreshEvent();
+        RaiseLocalEvent(ent.Owner, ref refresh);
+        // Arcane-End
     }
 
     public override void AddLanguage(Entity<LanguageSpeakerComponent?> ent, ProtoId<LanguagePrototype> language, bool addSpoken = true, bool addUnderstood = true)
@@ -203,8 +205,10 @@ public abstract partial class SharedLanguageSystem : CommonLanguageSystem
 
         ent.Comp.CurrentLanguage = ent.Comp.Speaks.FirstOrDefault(UniversalPrototype);
         Dirty(ent);
-        var refresh = new TypingIndicatorRefreshEvent(); // Arcane
-        RaiseLocalEvent(ent.Owner, ref refresh); // Arcane
+        // Arcane-Start
+        var refresh = new TypingIndicatorRefreshEvent();
+        RaiseLocalEvent(ent.Owner, ref refresh);
+        // Arcane-End
         return true;
     }
 

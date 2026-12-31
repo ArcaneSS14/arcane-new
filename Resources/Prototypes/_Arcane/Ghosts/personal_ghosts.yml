@@ -67,7 +67,7 @@
   - type: MovementSpeedModifier
     baseSprintSpeed: 18
   - type: TypingIndicator
-    bodyAnchor: 0, 0.375
+    bodyAnchor: 0.03125, 0.5
 
 - type: customGhost
   parent: CkeyPersonal

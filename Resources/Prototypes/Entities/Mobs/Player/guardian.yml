@@ -99,8 +99,11 @@
     - type: Speech
       speechVerb: Robotic
     - type: TypingIndicator
-      proto: guardian
-      bodyAnchor: -0.125, -0.03125 # Arcane
+      # Arcane-Edit-Start
+      proto: default
+      bodyAnchor: 0.125, 0.03125
+      useBodyForModes: [ Emote ]
+      # Arcane-Edit-End
     - type: Pullable
     - type: MeleeWeapon
       hidden: false
@@ -150,8 +153,10 @@
     - type: GhostTakeoverAvailable
     - type: NameIdentifier
       group: Holoparasite
-    - type: TypingIndicator
-      proto: holo
+# Arcane-Edit-Start: Inherit body typing visual
+#     - type: TypingIndicator
+#       proto: holo
+# Arcane-Edit-End
     - type: Sprite
       layers:
         - state: tech_base
@@ -236,8 +241,10 @@
         collection: FootstepClown
     - type: Speech
       speechVerb: Cluwne
-    - type: TypingIndicator
-      proto: holo
+# Arcane-Edit-Start: Inherit body typing visual
+#     - type: TypingIndicator
+#       proto: holo
+# Arcane-Edit-End
     - type: RandomSprite
       available:
         - enum.DamageStateVisualLayers.Base:

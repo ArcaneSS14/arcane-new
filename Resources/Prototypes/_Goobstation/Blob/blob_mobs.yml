@@ -120,7 +120,8 @@
   # Arcane-Start
   - type: TypingIndicator
     proto: arcaneBlob
-    bodyAnchor: -0.0625, -0.09375
+    bodyAnchor: -0.03125, 0
+    useBodyForModes: [ Emote ]
   # Arcane-End
 
 # Blobbernaut
@@ -238,6 +239,8 @@
   # Arcane-Start
   - type: TypingIndicator
     proto: arcaneBlob
+    bodyAnchor: 0.0625, 0.125
+    useBodyForModes: [ Emote ]
   # Arcane-End
 
 # TODO: base mob protos

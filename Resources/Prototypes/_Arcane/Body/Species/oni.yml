@@ -102,7 +102,7 @@
     speechSounds: Baritone
     speechVerb: Oni
   - type: TypingIndicator
-    proto: oni
+    proto: default
   - type: Fixtures
     fixtures:
       fix1:

@@ -56,7 +56,7 @@
     doAfterDelay: 8
   - type: Anchorable
   - type: TypingIndicator
-    proto: robot
+    proto: default
   - type: Speech
     speechVerb: Robotic
     speechSounds: Vending

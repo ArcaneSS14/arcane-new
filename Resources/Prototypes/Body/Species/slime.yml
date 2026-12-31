@@ -126,7 +126,7 @@
     speechSounds: Slime
     allowedEmotes: ['Squish']
   - type: TypingIndicator
-    proto: slime
+    proto: default # Arcane-Edit: slime > default
   - type: Vocal
     emoteSounds: MaleSlime
   - type: Damageable

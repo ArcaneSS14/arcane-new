@@ -154,7 +154,7 @@
     speechVerb: Vulpkanin
     allowedEmotes: [ 'Bark', 'Snarl', 'Whine', 'Howl', 'Growl' ]
   - type: TypingIndicator
-    proto: vulpkanin
+    proto: default # Arcane-Edit: vulpkanin > default
   - type: Vocal
     emoteSounds: MaleVulpkanin
   - type: Damageable

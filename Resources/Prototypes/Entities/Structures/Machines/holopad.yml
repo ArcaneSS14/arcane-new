@@ -154,7 +154,7 @@
   - type: Sprite # Sprite data is dynamically set in Client.HolopadSystem
   - type: Appearance
   - type: TypingIndicator
-    proto: robot
+    proto: default # Arcane-Edit: robot > default
   - type: Speech
     speechVerb: Robotic
     speechSounds: Borg

@@ -77,8 +77,11 @@
     speechSounds: Arachnid
     allowedEmotes: ['Click', 'Chitter']
   - type: TypingIndicator
+    # Arcane-Edit-Start
     proto: spider
-    bodyAnchor: 0.03125, -0.25 # Arcane
+    bodyAnchor: -0.125, 0.09375
+    useBodyForModes: [ Emote ]
+    # Arcane-Edit-End
   - type: Fauna
 
 - type: entity
@@ -152,7 +155,7 @@
         Poison: 5
   # Arcane-Start
   - type: TypingIndicator
-    bodyAnchor: -0.09375, -0.28125
+    bodyAnchor: -0.03125, -0.09375
   # Arcane-End
 
 - type: entity
@@ -190,5 +193,5 @@
         Poison: 12
   # Arcane-Start
   - type: TypingIndicator
-    bodyAnchor: -0.09375, -0.28125
+    bodyAnchor: -0.03125, -0.09375
   # Arcane-End

@@ -197,7 +197,7 @@
     speechVerb: Moth
     allowedEmotes: ['Chitter', 'Squeak', 'Flap']
   - type: TypingIndicator
-    proto: moth
+    proto: default # Arcane-Edit: moth > default
   - type: CreamPied
     sprite:
       sprite: Effects/creampie.rsi

@@ -48,11 +48,12 @@ using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
-using Content.Arcane.Common.Ghost; // Arcane
 
-using Robust.Shared.Network; // Arcane
-
-using Content.Shared.Chat.TypingIndicator; // Arcane
+// Arcane-Start
+using Content.Arcane.Common.Ghost;
+using Content.Shared.Chat.TypingIndicator;
+using Robust.Shared.Network;
+// Arcane-End
 
 namespace Content.Server.Ghost
 {
@@ -482,8 +483,10 @@ namespace Content.Server.Ghost
                     _visibilitySystem.RemoveLayer((uid, vis), (int) VisibilityFlags.Normal, false);
                 }
                 _visibilitySystem.RefreshVisibility(uid, visibilityComponent: vis);
-                var refresh = new TypingIndicatorRefreshEvent(); // Arcane
-                RaiseLocalEvent(uid, ref refresh); // Arcane
+                // Arcane-Start
+                var refresh = new TypingIndicatorRefreshEvent();
+                RaiseLocalEvent(uid, ref refresh);
+                // Arcane-End
             }
         }
 

@@ -683,7 +683,10 @@
     factions:
     - Mouse
   - type: TypingIndicator
-    proto: moth
+    # Arcane-Edit-Start
+    proto: default
+    useBodyForModes: [ Emote ]
+    # Arcane-Edit-End
   - type: Destructible
     thresholds:
     - trigger:
@@ -1991,7 +1994,10 @@
   - type: BodyEmotes
     soundsId: ReptilianBodyEmotes
   - type: TypingIndicator
-    proto: lizard
+    # Arcane-Edit-Start
+    proto: default
+    useBodyForModes: [ Emote ]
+    # Arcane-Edit-End
   - type: InteractionPopup
     successChance: 0.9
     interactSuccessString: petting-success-monkey
@@ -3024,8 +3030,11 @@
   - type: Vocal
     emoteSounds: UnisexArachnid
   - type: TypingIndicator
+    # Arcane-Edit-Start
     proto: spider
-    bodyAnchor: -0.03125, -0.125 # Arcane
+    bodyAnchor: 0, 0.1875
+    useBodyForModes: [ Emote ]
+    # Arcane-Edit-End
   - type: Tag
     tags:
     - DoorBumpOpener

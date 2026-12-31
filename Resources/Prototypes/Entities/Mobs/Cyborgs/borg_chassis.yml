@@ -116,7 +116,7 @@
     # Arcane-Start
     - type: TypingIndicator
       proto: arcaneSyndicateRobot
-      bodyAnchor: -0.03125, -0.03125
+      bodyAnchor: 0, 0.03125
     # Arcane-End
 
 - type: entity
@@ -160,7 +160,7 @@
     # Arcane-Start
     - type: TypingIndicator
       proto: arcaneSyndicateRobot
-      bodyAnchor: -0.03125, -0.03125
+      bodyAnchor: 0, 0.03125
     # Arcane-End
 
 - type: entity
@@ -400,5 +400,5 @@
   # Arcane-Start
   - type: TypingIndicator
     proto: arcaneSyndicateRobot
-    bodyAnchor: -0.03125, -0.03125
+    bodyAnchor: 0, 0.03125
   # Arcane-End

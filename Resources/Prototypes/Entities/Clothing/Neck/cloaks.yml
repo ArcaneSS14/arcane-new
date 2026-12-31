@@ -186,8 +186,10 @@
   - type: ContainerContainer
     containers:
       toggleable-clothing: !type:ContainerSlot {}
-  - type: TypingIndicatorClothing
-    proto: moth
+# Arcane-Edit-Start: Removed obsolete typing override
+#   - type: TypingIndicatorClothing
+#     proto: moth
+# Arcane-Edit-End
 
 - type: entity
   parent: ClothingNeckBase
@@ -205,8 +207,10 @@
   - type: ContainerContainer
     containers:
       toggleable-clothing: !type:ContainerSlot {}
-  - type: TypingIndicatorClothing
-    proto: alien
+# Arcane-Edit-Start: Removed obsolete typing override
+#   - type: TypingIndicatorClothing
+#     proto: alien
+# Arcane-Edit-End
 
 - type: entity
   parent: ClothingNeckBase

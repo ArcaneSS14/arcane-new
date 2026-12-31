@@ -106,7 +106,7 @@
     speechSounds: Squeak
     allowedEmotes: [ 'Squeak' ]
   - type: TypingIndicator
-    proto: rodentia
+    proto: default
   - type: Vocal
     emoteSounds: MaleRodentia
   - type: Satiation

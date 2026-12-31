@@ -76,7 +76,7 @@
         layer:
           - MobLayer
   - type: TypingIndicator
-    proto: gingerbread
+    proto: default # Arcane-Edit: gingerbread > default
 
 - type: entity
   parent: OrganBaseOrganic

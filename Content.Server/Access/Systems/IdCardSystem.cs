@@ -16,10 +16,7 @@ using Content.Shared.Popups;
 using Robust.Shared.Random;
 using Content.Server.Kitchen.EntitySystems;
 
-// Arcane-Start
-using Content.Shared.PDA;
-using Content.Shared.Verbs;
-// Arcane-End
+using Content.Shared.Verbs; // Arcane
 
 namespace Content.Server.Access.Systems;
 
@@ -36,26 +33,13 @@ public sealed partial class IdCardSystem : SharedIdCardSystem
         base.Initialize();
 
         SubscribeLocalEvent<IdCardComponent, BeingMicrowavedEvent>(OnMicrowaved);
-        // Arcane-Start
-        SubscribeLocalEvent<IdCardComponent, GetVerbsEvent<Verb>>(OnTypingIndicatorVerb);
-        SubscribeLocalEvent<PdaComponent, GetVerbsEvent<Verb>>(OnPdaTypingIndicatorVerb);
-        // Arcane-End
+        SubscribeLocalEvent<GetVerbsEvent<Verb>>(OnTypingIndicatorVerb); // Arcane
     }
 
     // Arcane-Start
-    private void OnTypingIndicatorVerb(EntityUid uid, IdCardComponent component, GetVerbsEvent<Verb> args)
+    private void OnTypingIndicatorVerb(GetVerbsEvent<Verb> args)
     {
-        AddTypingIndicatorVerb(uid, args);
-    }
-
-    private void OnPdaTypingIndicatorVerb(EntityUid uid, PdaComponent component, GetVerbsEvent<Verb> args)
-    {
-        if (!HasComp<IdCardComponent>(uid))
-            AddTypingIndicatorVerb(uid, args);
-    }
-
-    private void AddTypingIndicatorVerb(EntityUid owner, GetVerbsEvent<Verb> args)
-    {
+        var owner = args.Target;
         if (!args.CanAccess || !args.CanInteract || !TryGetIdCard(owner, out var card))
             return;
 

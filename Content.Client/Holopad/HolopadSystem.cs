@@ -7,9 +7,11 @@ using Robust.Shared.Timing;
 using System.Linq;
 using System.Numerics;
 using DrawDepth = Content.Shared.DrawDepth.DrawDepth;
-using Content.Client.Sprites; // Arcane
 
-using Content.Client.Chat.TypingIndicator; // Arcane
+// Arcane-Start
+using Content.Client.Chat.TypingIndicator;
+using Content.Client.Sprites;
+// Arcane-End
 
 namespace Content.Client.Holopad;
 
@@ -61,7 +63,16 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
             !TryComp<HolopadHologramComponent>(hologram, out var holopadhologram))
             return;
 
-        Vector2? bodyAnchor = null; // Arcane
+        // Arcane-Start
+        Vector2? bodyAnchor = null;
+        (RSI Rsi, RSI.StateId State, float Time)? previousTyping = null;
+        if (_sprite.TryGetLayer((hologram, hologramSprite), TypingIndicatorLayers.Base, out var oldTypingLayer, false) &&
+            oldTypingLayer.Visible && oldTypingLayer.ActualRsi is { } oldRsi &&
+            oldRsi.TryGetState(oldTypingLayer.State, out var oldState) && oldState.IsAnimated)
+        {
+            previousTyping = (oldRsi, oldTypingLayer.State, oldTypingLayer.AnimationTime);
+        }
+        // Arcane-End
 
         // Remove all sprite layers
         for (var i = hologramSprite.AllLayers.Count() - 1; i >= 0; i--)
@@ -114,7 +125,16 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
             _sprite.AddLayer((hologram, hologramSprite), layer, null);
         }
 
-        UpdateHologramTyping(hologram, hologramSprite, bodyAnchor); // Arcane
+        // Arcane-Start
+        UpdateHologramTyping(hologram, hologramSprite, bodyAnchor);
+        // The hologram is rebuilt every render. Restore its own phase only if the visual did not change.
+        if (previousTyping is { } previous &&
+            _sprite.TryGetLayer((hologram, hologramSprite), TypingIndicatorLayers.Base, out var currentTypingLayer, false) &&
+            currentTypingLayer.Visible && currentTypingLayer.ActualRsi == previous.Rsi && currentTypingLayer.State == previous.State)
+        {
+            _sprite.LayerSetAnimationTime(currentTypingLayer, previous.Time);
+        }
+        // Arcane-End
 
         // Override specific values
         _sprite.SetColor((hologram, hologramSprite), Color.White);

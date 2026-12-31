@@ -24,6 +24,7 @@ public partial class ChatBox
 
     private void OnAnnouncementCultureChanged(CultureInfo previous, CultureInfo current)
     {
+        _controller.UpdateSelectedChannel(this);
         Repopulate();
     }
 

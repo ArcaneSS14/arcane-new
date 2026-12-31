@@ -50,8 +50,10 @@ public sealed partial class GhostVisibilitySystem : SharedGhostVisibilitySystem
             _visibilitySystem.RemoveLayer((uid, vis), (int) VisibilityFlags.Ghost, false);
 
             _visibilitySystem.RefreshVisibility(uid, visibilityComponent: vis);
-            var refresh = new TypingIndicatorRefreshEvent(); // Arcane
-            RaiseLocalEvent(uid, ref refresh); // Arcane
+            // Arcane-Start
+            var refresh = new TypingIndicatorRefreshEvent();
+            RaiseLocalEvent(uid, ref refresh);
+            // Arcane-End
         }
     }
 

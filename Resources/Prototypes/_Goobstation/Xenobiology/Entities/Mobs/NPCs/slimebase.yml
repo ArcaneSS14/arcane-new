@@ -122,8 +122,11 @@
     speechVerb: Slime
     speechSounds: Slime
   - type: TypingIndicator
-    proto: slime
-    bodyAnchor: -0.09375, -0.25 # Arcane
+    # Arcane-Edit-Start
+    proto: default
+    bodyAnchor: 0, 0.03125
+    useBodyForModes: [ Emote ]
+    # Arcane-Edit-End
   - type: LanguageSpeaker # Einstein Engines - Language
     speaks:
     - Bubblish

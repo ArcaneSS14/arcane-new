@@ -1,12 +1,15 @@
 using System.Linq;
+using System.Numerics;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.PDA;
 using Content.Shared.StatusIcon;
 using Content.Shared.StatusIcon.Components;
+using Content.Shared.Verbs;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane.Chat;
@@ -29,6 +32,9 @@ public sealed class DepartmentTypingIndicatorTest : GameTest
             var inventory = Server.System<InventorySystem>();
             var access = Server.System<SharedAccessSystem>();
             var reader = Server.System<AccessReaderSystem>();
+            var verbs = Server.System<SharedVerbSystem>();
+            var hideTyping = Loc.GetString("id-card-hide-department-typing");
+            var showTyping = Loc.GetString("id-card-show-department-typing");
             var status = SComp<JobStatusComponent>(actor);
 
             // Distinct icons and access are test inputs, not assumptions about job balance.
@@ -37,6 +43,9 @@ public sealed class DepartmentTypingIndicatorTest : GameTest
             ids.TryChangeJobIcon(card, otherIcon, card.Comp);
             Assert.That(card.Comp.JobIcon, Is.Not.EqualTo(pdaCard.Comp.JobIcon));
             Assert.That(access.TrySetTags(card, [accessTag]), Is.True);
+            ProtoId<AccessLevelPrototype> pdaAccessTag = SProtoMan.EnumeratePrototypes<AccessLevelPrototype>()
+                .First(tag => tag.ID != accessTag.Id).ID;
+            Assert.That(access.TrySetTags(pdaCard, [pdaAccessTag]), Is.True);
 
             Assert.That(inventory.TryEquip(actor, pda, "id", force: true), Is.True);
             Assert.That(AssertSelectedCard().Owner, Is.EqualTo(pdaCard.Owner));
@@ -44,10 +53,10 @@ public sealed class DepartmentTypingIndicatorTest : GameTest
             Assert.That(AssertSelectedCard().Owner, Is.EqualTo(card.Owner));
 
             var originalAccess = reader.FindAccessTags(actor).ToArray();
-            Assert.That(originalAccess, Does.Contain(accessTag));
+            Assert.That(originalAccess, Does.Contain(accessTag).And.Contain(pdaAccessTag));
             Assert.That(card.Comp.ShowDepartmentTypingIndicator, Is.True);
             Assert.That(pdaCard.Comp.ShowDepartmentTypingIndicator, Is.True);
-            ids.ToggleDepartmentTypingIndicator(card);
+            ToggleThroughVerb(card, currentlyShown: true);
             Assert.That(card.Comp.ShowDepartmentTypingIndicator, Is.False);
             Assert.That(pdaCard.Comp.ShowDepartmentTypingIndicator, Is.True);
             Assert.That(AssertSelectedCard().Owner, Is.EqualTo(card.Owner));
@@ -61,7 +70,8 @@ public sealed class DepartmentTypingIndicatorTest : GameTest
             {
                 if (hands.GetActiveHand(actor) != hand)
                     Assert.That(hands.TrySetActiveHand(actor, hand), Is.True);
-                AssertSelectedCard();
+                var expectedCard = hands.GetHeldItem(actor, hand) == pda ? pdaCard : card;
+                Assert.That(AssertSelectedCard().Owner, Is.EqualTo(expectedCard.Owner));
             }
             Assert.That(reader.FindAccessTags(actor), Is.EquivalentTo(originalAccess));
 
@@ -71,8 +81,40 @@ public sealed class DepartmentTypingIndicatorTest : GameTest
             Assert.That(AssertSelectedCard().Owner, Is.EqualTo(pdaCard.Owner));
             Assert.That(pdaCard.Comp.ShowDepartmentTypingIndicator, Is.True);
 
-            ids.ToggleDepartmentTypingIndicator(card);
+            var pdaAccess = reader.FindAccessTags(actor).ToArray();
+            Assert.That(pdaAccess, Does.Contain(pdaAccessTag));
+            ToggleThroughVerb(pda, currentlyShown: true);
+            Assert.That(pdaCard.Comp.ShowDepartmentTypingIndicator, Is.False);
+            Assert.That(card.Comp.ShowDepartmentTypingIndicator, Is.False);
+            Assert.That(AssertSelectedCard().Owner, Is.EqualTo(pdaCard.Owner));
+            Assert.That(reader.FindAccessTags(actor), Is.EquivalentTo(pdaAccess));
+            ToggleThroughVerb(pda, currentlyShown: false);
+            Assert.That(pdaCard.Comp.ShowDepartmentTypingIndicator, Is.True);
+
+            Assert.That(TypingVerbs(actor), Is.Empty);
+            var transforms = Server.System<SharedTransformSystem>();
+            transforms.SetCoordinates(actor,
+                map.GridCoords.Offset(new Vector2(SharedInteractionSystem.InteractionRange + 1f, 0f)));
+            Assert.That(TypingVerbs(card), Is.Empty);
+            transforms.SetCoordinates(actor, map.GridCoords);
+
+            ToggleThroughVerb(card, currentlyShown: false);
             Assert.That(card.Comp.ShowDepartmentTypingIndicator, Is.True);
+            Assert.That(pdaCard.Comp.ShowDepartmentTypingIndicator, Is.True);
+            Assert.That(reader.FindAccessTags(actor), Is.EquivalentTo(pdaAccess));
+
+            Verb[] TypingVerbs(EntityUid target) => verbs.GetLocalVerbs(target, actor, typeof(Verb))
+                .Where(verb => verb.Text == hideTyping || verb.Text == showTyping).ToArray();
+
+            void ToggleThroughVerb(EntityUid target, bool currentlyShown)
+            {
+                var available = TypingVerbs(target);
+                Assert.That(available, Has.Length.EqualTo(1));
+                var verb = available[0];
+                Assert.That(verb.Text, Is.EqualTo(currentlyShown ? hideTyping : showTyping));
+                Assert.That(verb.Disabled, Is.False);
+                verbs.ExecuteVerb(verb, actor, target);
+            }
 
             Entity<IdCardComponent> AssertSelectedCard()
             {

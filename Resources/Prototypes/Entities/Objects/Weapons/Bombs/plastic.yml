@@ -85,7 +85,7 @@
   components:
   # <Trauma>
   - type: TypingIndicator
-    proto: robot
+    proto: default # Arcane-Edit: robot > default
   - type: Speech
     speechVerb: Robotic
     speechSounds: Pai

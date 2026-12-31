@@ -119,7 +119,11 @@
         Slash: 10
         Piercing: 10
   - type: TypingIndicator
-    proto: arcaneAlien # Arcane-Edit: alien > arcaneAlien
+    # Arcane-Edit-Start
+    proto: arcaneAlien
+    bodyAnchor: 0.03125, 0
+    useBodyForModes: [ Emote ]
+    # Arcane-Edit-End
   - type: AtmosExposed
   - type: Temperature
     temperature: 310.15

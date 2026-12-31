@@ -72,8 +72,11 @@
     speechVerb: SlaughterDemon
     speechSounds: ShadowDemon
   - type: TypingIndicator
-    proto: guardian
-    bodyAnchor: -0.03125, -0.03125 # Arcane
+    # Arcane-Edit-Start
+    proto: default
+    bodyAnchor: 0.125, 0.0625
+    useBodyForModes: [ Emote ]
+    # Arcane-Edit-End
   - type: Crawler
   - type: RotationVisuals
     defaultRotation: 90

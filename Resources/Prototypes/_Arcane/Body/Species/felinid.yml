@@ -132,7 +132,7 @@
     speechSounds: Alto
     speechVerb: Felinid
   - type: TypingIndicator
-    proto: felinid
+    proto: default
   - type: Vocal
     emoteSounds: MaleFelinid
   - type: OwOAccent

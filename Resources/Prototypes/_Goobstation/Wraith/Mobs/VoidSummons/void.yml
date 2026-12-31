@@ -88,7 +88,7 @@
     speechVerb: Skeleton
   - type: SkeletonAccent
   - type: TypingIndicator
-    proto: skeleton
+    proto: default # Arcane-Edit: skeleton > default
   - type: Destructible
     thresholds:
       - trigger:

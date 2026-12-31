@@ -30,7 +30,7 @@
     boardName: wires-board-name-arcade
   - type: WiresVisuals
   - type: TypingIndicator
-    proto: robot
+    proto: default # Arcane-Edit: robot > default
   - type: Speech
     speechVerb: Robotic
     speechSounds: Vending

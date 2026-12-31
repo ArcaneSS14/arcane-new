@@ -198,8 +198,10 @@
     sprite: Clothing/Head/Misc/fancycrown.rsi
   - type: Clothing
     sprite: Clothing/Head/Misc/fancycrown.rsi
-  - type: TypingIndicatorClothing
-    proto: regal
+# Arcane-Edit-Start: Removed obsolete typing override
+#   - type: TypingIndicatorClothing
+#     proto: regal
+# Arcane-Edit-End
   - type: StaticPrice
     price: 3000
   - type: MobsterAccent

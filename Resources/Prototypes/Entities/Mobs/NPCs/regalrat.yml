@@ -53,7 +53,10 @@
       state: eyes
       shader: unshaded
   - type: TypingIndicator
-    proto: regal
+    # Arcane-Edit-Start
+    proto: default
+    useBodyForModes: [ Emote ]
+    # Arcane-Edit-End
   - type: Physics
     bodyType: KinematicController
   - type: Puller

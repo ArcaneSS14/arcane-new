@@ -32,7 +32,7 @@
   - type: TypingIndicator
     # Arcane-Edit-Start
     proto: arcaneAlienRoyal
-    bodyAnchor: 0.15625, 1.0625
+    bodyAnchor: 0.625, 1.28125
     # Arcane-Edit-End
   - type: Fixtures
     fixtures:

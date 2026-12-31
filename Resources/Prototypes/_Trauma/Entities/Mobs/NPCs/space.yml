@@ -78,7 +78,7 @@
         Base: spider_crab_dead
   # Arcane-Start
   - type: TypingIndicator
-    bodyAnchor: -0.03125, -0.46875
+    bodyAnchor: 0.03125, -0.21875
   # Arcane-End
 
 - type: entity
@@ -181,7 +181,8 @@
   - type: TypingIndicator
     # Arcane-Edit-Start
     proto: arcaneFish
-    bodyAnchor: -0.125, -0.3125
+    bodyAnchor: -0.03125, -0.15625
+    useBodyForModes: [ Emote ]
     # Arcane-Edit-End
   - type: Tag
     tags:

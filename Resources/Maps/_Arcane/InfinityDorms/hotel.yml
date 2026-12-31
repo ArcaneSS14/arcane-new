@@ -2942,8 +2942,6 @@ entities:
     components:
     - type: Transform
       parent: 8
-    - type: TypingIndicatorClothing
-      gotEquippedTime: 71242.2287577
     - type: Clothing
       inSlot: neck
       inSlotFlag: NECK

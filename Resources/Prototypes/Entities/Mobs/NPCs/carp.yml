@@ -73,7 +73,8 @@
     - type: TypingIndicator
       # Arcane-Edit-Start
       proto: arcaneFish
-      bodyAnchor: 0, -0.125
+      bodyAnchor: 0, 0.03125
+      useBodyForModes: [ Emote ]
       # Arcane-Edit-End
     - type: Tag
       tags:
@@ -116,8 +117,10 @@
   components:
   - type: Sprite
     sprite: Mobs/Aliens/Carps/magic.rsi
-  - type: TypingIndicator
-    proto: guardian
+# Arcane-Edit-Start: Inherit body typing visual
+#   - type: TypingIndicator
+#     proto: guardian
+# Arcane-Edit-End
 
 - type: entity
   parent: BaseMobCarp
@@ -139,8 +142,10 @@
         - MobMask
         layer:
         - Opaque
-  - type: TypingIndicator
-    proto: robot
+# Arcane-Edit-Start: Inherit body typing visual
+#   - type: TypingIndicator
+#     proto: robot
+# Arcane-Edit-End
 
 - type: entity
   parent: MobCarp
@@ -251,7 +256,7 @@
         Bloodloss: 5
   # Arcane-Start
   - type: TypingIndicator
-    bodyAnchor: 0, 0.09375
+    bodyAnchor: -0.125, 0.3125
   # Arcane-End
 
 - type: entity

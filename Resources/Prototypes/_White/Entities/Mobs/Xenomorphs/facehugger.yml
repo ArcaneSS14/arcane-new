@@ -164,7 +164,8 @@
   - type: TypingIndicator
     # Arcane-Edit-Start
     proto: arcaneAlien
-    bodyAnchor: 0.3125, -0.0625
+    bodyAnchor: 0, 0.1875
+    useBodyForModes: [ Emote ]
     # Arcane-Edit-End
   - type: ZombieImmune
   - type: NoSlip

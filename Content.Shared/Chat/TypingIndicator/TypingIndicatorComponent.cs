@@ -26,5 +26,12 @@ public sealed partial class TypingIndicatorComponent : Component
     /// </summary>
     [DataField("bodyAnchor"), AutoNetworkedField]
     public Vector2 BodyAnchor;
+
+    /// <summary>
+    /// Authorized chat modes that retain the entity's public body indicator instead of
+    /// the common mode visual. This does not grant permission to use a mode.
+    /// </summary>
+    [DataField("useBodyForModes")]
+    public HashSet<TypingIndicatorMode>? UseBodyForModes;
     // Arcane-End
 }

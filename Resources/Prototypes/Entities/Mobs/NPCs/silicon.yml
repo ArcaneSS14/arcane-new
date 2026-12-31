@@ -66,7 +66,7 @@
     speechVerb: Robotic
     speechSounds: Borg
   - type: TypingIndicator
-    proto: robot
+    proto: default # Arcane-Edit: robot > default
   - type: Vocal
     emoteSounds: UnisexSilicon
   - type: Emoting

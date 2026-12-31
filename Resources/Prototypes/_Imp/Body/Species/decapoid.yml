@@ -220,7 +220,7 @@
   - type: Speech
     speechSounds: Decapoid
   - type: TypingIndicator
-    proto: robot
+    proto: default # Arcane-Edit: robot > default
   - type: Exoskeleton # Prevents injections with syringes. Ideally it'd be on their body parts instead but eh.
   - type: Satiation
     satiations:

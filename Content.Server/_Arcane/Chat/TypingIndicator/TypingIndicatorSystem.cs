@@ -294,6 +294,15 @@ public sealed partial class TypingIndicatorSystem
         Presentation Ordinary(bool relay = false) => new(request.State, DepartmentIndicator(source, policy, resolvedCard),
             relay ? request.State : TypingIndicatorState.None);
 
+        Presentation ExplicitMode(TypingIndicatorMode indicatorMode, ProtoId<TypingIndicatorPrototype> indicator)
+        {
+            if (TryComp<TypingIndicatorComponent>(source, out var typing) &&
+                typing.UseBodyForModes?.Contains(indicatorMode) == true)
+                indicator = typing.TypingIndicatorPrototype;
+
+            return new Presentation(request.State, indicator.Id, TypingIndicatorState.None);
+        }
+
         if (!_cfg.GetCVar(CCVars.ChatShowTypingIndicator) ||
             !policy.Channels.TryGetValue(request.Channel, out var mode) ||
             mode == TypingIndicatorMode.None)
@@ -338,7 +347,7 @@ public sealed partial class TypingIndicatorSystem
             return mode switch
             {
                 TypingIndicatorMode.Ordinary => Ordinary(),
-                TypingIndicatorMode.Emote => new Presentation(request.State, policy.Emote.Id, TypingIndicatorState.None),
+                TypingIndicatorMode.Emote => ExplicitMode(mode, policy.Emote),
                 _ => hidden,
             };
         }
@@ -362,7 +371,7 @@ public sealed partial class TypingIndicatorSystem
                 return headsetAvailable || _radio.CanTransmitIntrinsic(source, channel) ? hidden : Ordinary();
 
             if (mode == TypingIndicatorMode.Radio && radioMode == TypingIndicatorMode.Radio && headsetAvailable)
-                return new Presentation(request.State, policy.Radio.Id, TypingIndicatorState.None);
+                return ExplicitMode(mode, policy.Radio);
 
             // Intrinsic or hidden transmitters do not imply a public radio device.
             return Ordinary();

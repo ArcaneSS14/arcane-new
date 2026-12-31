@@ -138,7 +138,7 @@
   - type: Vocal
     emoteSounds: MaleFeroxi
   - type: TypingIndicator
-    proto: feroxi
+    proto: default
   - type: Satiation
     satiations:
       Hunger:

@@ -56,10 +56,9 @@ using Robust.Shared.Timing;
 // Arcane-Start
 using Content.Server.Spawners.Components;
 using Content.Server.Spawners.EntitySystems;
+using Content.Shared.Chat.TypingIndicator;
 using Content.Shared._Arcane.Administration;
 // Arcane-End
-
-using Content.Shared.Chat.TypingIndicator; // Arcane
 
 namespace Content.Trauma.Server.CosmicCult;
 

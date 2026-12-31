@@ -370,9 +370,7 @@ public abstract partial class SharedHandsSystem
         if (TryGetActiveItem(ent, out var oldHeld))
             RaiseLocalEvent(oldHeld.Value, new HandDeselectedEvent(ent));
 
-        // Arcane-Start
-        var changed = new ActiveHandChangedEvent();
-        // Arcane-End
+        var changed = new ActiveHandChangedEvent(); // Arcane
         if (handId == null)
         {
             ent.Comp.ActiveHandId = null;

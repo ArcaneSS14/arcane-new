@@ -101,7 +101,8 @@
   - type: TypingIndicator
     # Arcane-Edit-Start
     proto: arcaneAlien
-    bodyAnchor: 0.3125, -0.0625
+    bodyAnchor: -0.125, 0.25
+    useBodyForModes: [ Emote ]
     # Arcane-Edit-End
   - type: Temperature
     temperature: 310.15
@@ -201,7 +202,7 @@
         Base: dead
   # Arcane-Start
   - type: TypingIndicator
-    bodyAnchor: 0.0625, -0.6875
+    bodyAnchor: -0.03125, -0.34375
   # Arcane-End
 
 - type: entity
@@ -244,7 +245,7 @@
         Base: dead
   # Arcane-Start
   - type: TypingIndicator
-    bodyAnchor: 0, 0.09375
+    bodyAnchor: 0.28125, 0.25
   # Arcane-End
 
 - type: entity
@@ -287,7 +288,7 @@
         Base: dead
   # Arcane-Start
   - type: TypingIndicator
-    bodyAnchor: 0.03125, -0.15625
+    bodyAnchor: -0.03125, 0
   # Arcane-End
 
 - type: entity
@@ -329,7 +330,7 @@
     actionProto: ActionDashGeneric
   # Arcane-Start
   - type: TypingIndicator
-    bodyAnchor: 0.0625, 0.28125
+    bodyAnchor: -0.09375, 0.65625
   # Arcane-End
 
 - type: entity
@@ -388,8 +389,8 @@
         volume: -6
   # Arcane-Start
   - type: TypingIndicator
-    proto: alien
-    bodyAnchor: -0.0625, 0.40625
+    proto: arcaneAlien
+    bodyAnchor: 0.125, 0.6875
   # Arcane-End
 
 - type: entity
@@ -466,7 +467,7 @@
   # Arcane-Start
   - type: TypingIndicator
     proto: arcaneAlienRoyal
-    bodyAnchor: 0.15625, 0.46875
+    bodyAnchor: 0.625, 0.6875
   # Arcane-End
 
 - type: entity
@@ -530,8 +531,8 @@
     - id: RogueTailWeapon
   # Arcane-Start
   - type: TypingIndicator
-    proto: alien
-    bodyAnchor: -0.03125, 0.4375
+    proto: arcaneAlien
+    bodyAnchor: 0.125, 0.71875
   # Arcane-End
 
 - type: entity
