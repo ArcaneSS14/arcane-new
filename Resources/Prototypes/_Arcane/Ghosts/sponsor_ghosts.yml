@@ -60,7 +60,7 @@
     - state: sombrero_penguin
       shader: unshaded
   - type: TypingIndicator
-    bodyAnchor: 0.21875, -0.09375
+    bodyAnchor: 0.1875, -0.15625
 
 - type: customGhost
   parent: ArcaneSponsorGhost

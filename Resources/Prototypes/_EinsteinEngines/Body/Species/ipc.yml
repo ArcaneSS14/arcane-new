@@ -205,7 +205,6 @@
       Dead: BorgDead
   - type: TypingIndicator
     proto: arcaneMachine # Arcane-Edit: robot > arcaneMachine
-    useBodyForModes: [ Emote ] # Arcane
   - type: Destructible
     thresholds:
     - trigger:

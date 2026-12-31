@@ -12,17 +12,17 @@ namespace Content.Shared.Chat.TypingIndicator;
 /// </summary>
 public abstract partial class SharedTypingIndicatorSystem : EntitySystem
 {
-    // Arcane-Edit-Start: Move raw permission validation to the server system.
+    /* // Arcane-Edit-Start: Move raw permission validation to the server system.
+    [Dependency] private ActionBlockerSystem _actionBlocker = default!;
+    */ // Arcane-Edit-End
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private IGameTiming _timing = default!;
-    // Arcane-Edit-End
 
     /// <summary>
     ///     Default ID of <see cref="TypingIndicatorPrototype"/>
     /// </summary>
     public static readonly ProtoId<TypingIndicatorPrototype> InitialIndicatorId = "default";
 
-    // Arcane-Edit-Start: Only the server receives typing network requests.
     public override void Initialize()
     {
         base.Initialize();
@@ -32,8 +32,9 @@ public abstract partial class SharedTypingIndicatorSystem : EntitySystem
         SubscribeLocalEvent<TypingIndicatorClothingComponent, ClothingGotEquippedEvent>(OnGotEquipped);
         SubscribeLocalEvent<TypingIndicatorClothingComponent, ClothingGotUnequippedEvent>(OnGotUnequipped);
         SubscribeLocalEvent<TypingIndicatorClothingComponent, InventoryRelayedEvent<BeforeShowTypingIndicatorEvent>>(BeforeShow);
+
+        // SubscribeAllEvent<TypingChangedEvent>(OnTypingChanged); // Arcane-Edit: Validation is server-owned
     }
-    // Arcane-Edit-End
 
     private void OnPlayerAttached(PlayerAttachedEvent ev)
     {
@@ -71,6 +72,14 @@ public abstract partial class SharedTypingIndicatorSystem : EntitySystem
     {
         args.Args.TryUpdateTimeAndIndicator(entity.Comp.TypingIndicatorPrototype, entity.Comp.GotEquippedTime);
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Returns the validated outgoing speech state for an existing relay.
+    /// </summary>
+    public TypingIndicatorState GetSpeechRelayState(EntityUid source)
+        => TryComp<TypingIndicatorComponent>(source, out var typing) ? typing.SpeechRelay : TypingIndicatorState.None;
+    // Arcane-End
 
     // Arcane-Edit-Start: Only validated server state can select an indicator or be relayed.
     protected void SetTypingIndicatorState(EntityUid uid, TypingIndicatorState state, string indicator = "")

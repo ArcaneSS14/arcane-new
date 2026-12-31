@@ -27,7 +27,7 @@
       ChloralHydrate: 5 # Goobstation - new chemical
   - type: TypingIndicator
     # Arcane-Edit-Start
-    proto: arcaneAlien
+    proto: alien
     bodyAnchor: 0.03125, 1.0625
     # Arcane-Edit-End
   - type: Fixtures

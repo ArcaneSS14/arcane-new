@@ -162,11 +162,8 @@
         recursive: false
   - type: LarvaInfestationVision
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: arcaneAlien
-    bodyAnchor: 0, 0.1875
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: alien
+    bodyAnchor: 0.09375, 0.09375 # Arcane
   - type: ZombieImmune
   - type: NoSlip
   - type: ShowHealthIcons

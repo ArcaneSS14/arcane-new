@@ -98,12 +98,6 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
                 if (TryComp<TypingIndicatorComponent>(target.Value, out var sourceTyping))
                     bodyAnchor = sourceTyping.BodyAnchor;
 
-                // The copy keeps the source layer order; hide the transient typing layer even before
-                // the front-facing adjustments, independently of copied layer-map metadata.
-                if (_sprite.LayerMapTryGet((target.Value, targetSprite), TypingIndicatorLayers.Base, out var sourceTypingLayer, false) &&
-                    _sprite.TryGetLayer((hologram, hologramSprite), sourceTypingLayer, out _, false))
-                    _sprite.LayerSetVisible((hologram, hologramSprite), sourceTypingLayer, false);
-
                 var copied = new FrontFacingSpriteCopiedEvent((hologram, hologramSprite));
                 RaiseLocalEvent(target.Value, ref copied);
                 // Arcane-End

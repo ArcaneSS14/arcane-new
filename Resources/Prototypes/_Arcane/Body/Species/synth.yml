@@ -146,7 +146,6 @@
     speechSounds: Borg
   - type: TypingIndicator
     proto: arcaneMachine
-    useBodyForModes: [ Emote ]
   - type: Vocal
     emoteSounds: UnisexSilicon
   - type: BodyEmotes

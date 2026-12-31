@@ -1,19 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Arcane-Edit-Start: Disabled legacy typing visuals
-# - type: typingIndicator
-#   id: plasmaman
-#   spritePath: /Textures/_EinsteinEngines/Effects/speech.rsi
-#   typingState: plasmaman0
-#   idleState: plasmaman1
-#   offset: 0, 0.125
+- type: typingIndicator
+  id: plasmaman
+  parent: [ default ] # Arcane-Edit: plasmaman0/plasmaman1 at (0, 0.125) > default
 
-# - type: typingIndicator
-#   id: skeleton
-#   spritePath: /Textures/_EinsteinEngines/Effects/speech.rsi
-#   typingState: skeleton0
-#   idleState: skeleton1
-#   offset: 0, 0.125
-# Arcane-Edit-End
-
-[] # Arcane
+- type: typingIndicator
+  id: skeleton
+  parent: [ default ] # Arcane-Edit: skeleton0/skeleton1 at (0, 0.125) > default

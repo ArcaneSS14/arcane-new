@@ -56,10 +56,12 @@ public sealed partial class ChatSystem
         var recipients = new List<INetChannel> { player.Channel };
         if (origin.MapId != MapId.Nullspace)
         {
+            var sourceMask = MetaData(source).VisibilityMask;
+            var sourceContainer = _nearbyContainers.GetContainingContainers(source).FirstOrDefault(c => !c.ShowContents);
             foreach (var session in _playerManager.Sessions)
             {
                 if (session == player || session.AttachedEntity is not { Valid: true } listener ||
-                    !CanReceiveNearbyEmote(source, origin, listener))
+                    !CanReceiveNearbyEmote(origin, sourceMask, sourceContainer, listener))
                     continue;
 
                 recipients.Add(session.Channel);
@@ -80,9 +82,10 @@ public sealed partial class ChatSystem
     /// </summary>
     public bool CanReceiveNearbyEmote(EntityUid source, EntityUid listener)
         => IsNearbyEmoteParticipant(source) &&
-           CanReceiveNearbyEmote(source, _nearbyTransform.GetMapCoordinates(source), listener);
+           CanReceiveNearbyEmote(_nearbyTransform.GetMapCoordinates(source), MetaData(source).VisibilityMask,
+               _nearbyContainers.GetContainingContainers(source).FirstOrDefault(c => !c.ShowContents), listener);
 
-    private bool CanReceiveNearbyEmote(EntityUid source, MapCoordinates origin, EntityUid listener)
+    private bool CanReceiveNearbyEmote(MapCoordinates origin, ushort sourceMask, BaseContainer? sourceContainer, EntityUid listener)
     {
         if (origin.MapId == MapId.Nullspace || !IsNearbyEmoteParticipant(listener) ||
             !TryComp<EyeComponent>(listener, out var viewer))
@@ -93,16 +96,11 @@ public sealed partial class ChatSystem
             Vector2.DistanceSquared(origin.Position, destination.Position) > NearbyEmoteRange * NearbyEmoteRange)
             return false;
 
-        // Use the physical recipient's own eye visibility, never the session's
-        // combined camera or remote-view subscriptions.
-        var sourceMask = MetaData(source).VisibilityMask;
-        if ((viewer.VisibilityMask & sourceMask) != sourceMask ||
-            !_nearbyContainers.IsInSameOrTransparentContainer(listener, source))
+        // Use only the recipient's own eye, not remote-view subscriptions.
+        if ((viewer.VisibilityMask & sourceMask) != sourceMask)
             return false;
 
-        // Also compare the full containing ancestry: a body can be parented to
-        // another entity inside closed storage without itself being in its container.
-        var sourceContainer = _nearbyContainers.GetContainingContainers(source).FirstOrDefault(c => !c.ShowContents);
+        // Compare the full ancestry, including uncontained children of contained bodies.
         var listenerContainer = _nearbyContainers.GetContainingContainers(listener).FirstOrDefault(c => !c.ShowContents);
         return sourceContainer == listenerContainer &&
                _nearbyOccluder.InRangeUnoccluded(origin, destination, NearbyEmoteRange, ignoreTouching: false);

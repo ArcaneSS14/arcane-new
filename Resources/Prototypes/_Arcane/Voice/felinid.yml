@@ -51,3 +51,6 @@
     CatMeow:
       collection: CatMeows
 
+- type: typingIndicator
+  id: felinid
+  parent: [ default ]

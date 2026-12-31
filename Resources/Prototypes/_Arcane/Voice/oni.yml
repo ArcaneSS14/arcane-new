@@ -7,3 +7,6 @@
   - chat-speech-verb-oni-3
   - chat-speech-verb-oni-4
 
+- type: typingIndicator
+  id: oni
+  parent: [ default ]

@@ -27,11 +27,17 @@ public sealed partial class TypingIndicatorComponent : Component
     [DataField("bodyAnchor"), AutoNetworkedField]
     public Vector2 BodyAnchor;
 
-    /// <summary>
-    /// Authorized chat modes that retain the entity's public body indicator instead of
-    /// the common mode visual. This does not grant permission to use a mode.
-    /// </summary>
-    [DataField("useBodyForModes")]
-    public HashSet<TypingIndicatorMode>? UseBodyForModes;
+    // Transient server input and validated relay state; never serialized or networked.
+    public TypingRequest? Request;
+    public TypingIndicatorState SpeechRelay;
+    public Dictionary<EntityUid, TypingIndicatorState>? ReceivedRelays;
     // Arcane-End
 }
+
+// Arcane-Start
+public readonly record struct TypingRequest(TypingIndicatorState State, ChatSelectChannel Channel, char Prefix, char Key)
+{
+    public string PrefixText => Prefix == '\0' ? string.Empty
+        : Key == '\0' ? Prefix.ToString() : string.Concat(Prefix.ToString(), Key.ToString());
+}
+// Arcane-End

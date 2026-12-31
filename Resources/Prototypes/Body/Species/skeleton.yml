@@ -100,7 +100,7 @@
     - AnomalyHost
     - Undead
   - type: TypingIndicator
-    proto: default # Arcane-Edit: skeleton > default
+    proto: skeleton
   - type: FacehuggerImmune
   # </Trauma>
   - type: Damageable

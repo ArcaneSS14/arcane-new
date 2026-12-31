@@ -105,7 +105,7 @@
     speechVerb: Chitinid
     allowedEmotes: [ 'Chitter', 'Click', 'Hiss', 'Scream' ]
   - type: TypingIndicator
-    proto: default
+    proto: chitinid
   - type: Vocal
     emoteSounds: UnisexChitinid
   - type: Satiation

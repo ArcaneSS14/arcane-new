@@ -22,7 +22,7 @@
       - MindRoleGhostRoleFamiliar
     - type: GhostTakeoverAvailable
     - type: TypingIndicator
-      proto: default # Arcane-Edit: alien > default
+      proto: alien
     - type: Speech
       speechVerb: HolierThanThou
       speechSounds: Hastur

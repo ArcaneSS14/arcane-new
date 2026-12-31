@@ -15,10 +15,7 @@
         Quantity: 650
     bleedReductionAmount: 30
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: default
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: alien
   - type: Sprite
     sprite: _EinsteinEngines/Mobs/shadowling_ascend.rsi
     layers:

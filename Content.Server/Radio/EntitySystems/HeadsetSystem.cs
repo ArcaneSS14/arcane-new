@@ -10,9 +10,10 @@ using Content.Shared.Radio.EntitySystems;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 
-using Content.Shared.Zombies; // Arcane
-
-using Content.Shared.Chat.TypingIndicator; // Arcane
+// Arcane-Start
+using Content.Shared.Chat.TypingIndicator;
+using Content.Shared.Zombies;
+// Arcane-End
 
 namespace Content.Server.Radio.EntitySystems;
 

@@ -195,11 +195,7 @@
     allowed:
     - Flashed
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: arcaneRobot
-    bodyAnchor: 0.03125, 0
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: robot
   - type: Speech
     speechVerb: Robotic
     speechSounds: Borg
@@ -576,10 +572,8 @@
       tags:
       - XenoborgModuleGeneric
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: default
-    bodyAnchor: 0.1875, -0.03125
-    # Arcane-Edit-End
+    proto: xenoborg
+    bodyAnchor: 0.1875, -0.03125 # Arcane
   - type: Speech
     speechVerb: Robotic
     speechSounds: Xenoborg

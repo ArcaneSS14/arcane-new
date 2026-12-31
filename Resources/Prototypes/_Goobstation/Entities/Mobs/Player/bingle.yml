@@ -81,10 +81,7 @@
       params:
         volume: 3
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: default
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: alien
   - type: Speech
     speechVerb: Bingle
     speechSounds: Slime

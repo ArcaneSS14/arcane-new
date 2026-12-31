@@ -10,8 +10,6 @@ using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Speech;
 using Content.Shared.Throwing;
 
-using Content.Shared.Chat.TypingIndicator; // Arcane
-
 namespace Content.Shared.Administration;
 
 // TODO deduplicate with BlockMovementComponent
@@ -44,17 +42,8 @@ public sealed partial class AdminFrozenSystem : EntitySystem
     public void FreezeAndMute(EntityUid uid)
     {
         var comp = EnsureComp<AdminFrozenComponent>(uid);
-        // Arcane-Start
-        if (comp.Muted)
-            return;
-        // Arcane-End
         comp.Muted = true;
         Dirty(uid, comp);
-
-        // Arcane-Start
-        var refresh = new TypingIndicatorRefreshEvent();
-        RaiseLocalEvent(uid, ref refresh);
-        // Arcane-End
     }
 
     private void OnInteractAttempt(Entity<AdminFrozenComponent> ent, ref InteractionAttemptEvent args)
@@ -64,7 +53,7 @@ public sealed partial class AdminFrozenSystem : EntitySystem
 
     private void OnSpeakAttempt(EntityUid uid, AdminFrozenComponent component, SpeakAttemptEvent args)
     {
-        if (!component.Muted || component.LifeStage > ComponentLifeStage.Running) // Arcane-Edit: Respect actual unmute during shutdown
+        if (!component.Muted)
             return;
 
         args.Cancel();
@@ -115,14 +104,6 @@ public sealed partial class AdminFrozenSystem : EntitySystem
     private void OnShutdown(Entity<AdminFrozenComponent> ent, ref ComponentShutdown args)
     {
         _blocker.UpdateCanMove(ent);
-
-        // Arcane-Start
-        if (ent.Comp.Muted)
-        {
-            var refresh = new TypingIndicatorRefreshEvent();
-            RaiseLocalEvent(ent.Owner, ref refresh);
-        }
-        // Arcane-End
     }
 
     private void UpdateCanMove(EntityUid uid, AdminFrozenComponent component, EntityEventArgs args)
@@ -132,7 +113,7 @@ public sealed partial class AdminFrozenSystem : EntitySystem
 
     private void OnEmoteAttempt(EntityUid uid, AdminFrozenComponent component, EmoteAttemptEvent args)
     {
-        if (component.Muted && component.LifeStage <= ComponentLifeStage.Running) // Arcane-Edit: Respect actual unmute during shutdown
+        if (component.Muted)
             args.Cancel();
     }
 }

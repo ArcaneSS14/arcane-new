@@ -243,7 +243,6 @@ public abstract partial class SharedIdCardSystem : EntitySystem
     public void ToggleDepartmentTypingIndicator(Entity<IdCardComponent> card)
     {
         card.Comp.ShowDepartmentTypingIndicator = !card.Comp.ShowDepartmentTypingIndicator;
-        Dirty(card);
         _jobStatus.UpdateIdHolderStatus(card.Owner);
     }
     // Arcane-End

@@ -100,11 +100,8 @@
         Blunt: 5
         Structural: 60
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: default
-    bodyAnchor: -0.0625, 0.25
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: guardian
+    bodyAnchor: -0.0625, 0.25 # Arcane
   - type: Puller
     needsHands: false
   - type: ActionsContainer

@@ -156,8 +156,7 @@ public partial class ChatBox : UIWidget
 
     private void OnChannelSelect(ChatSelectChannel channel)
     {
-        _controller.UpdateSelectedChannel(this);
-        _controller.NotifyChatChannelChange(this); // Arcane
+        _controller.NotifyChatChannelChange(this); // Arcane-Edit: Update selector and typing together
     }
 
     // Goobstation moved to .Goob.cs
@@ -298,11 +297,7 @@ public partial class ChatBox : UIWidget
 
     private void OnTextChanged(LineEditEventArgs args)
     {
-        // Update channel select button to correct channel if we have a prefix.
-        _controller.UpdateSelectedChannel(this);
-
-        // Warn typing indicator about change
-        _controller.NotifyChatTextChange(this); // Arcane-Edit: Extend typing presentation
+        _controller.NotifyChatTextChange(this); // Arcane-Edit: Update selector and typing together
     }
 
     private void OnFocusEnter(LineEditEventArgs args)

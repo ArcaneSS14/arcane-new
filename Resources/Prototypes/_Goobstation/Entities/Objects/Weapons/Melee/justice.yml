@@ -61,7 +61,7 @@
     - MindRoleGhostRoleFamiliar
   - type: GhostTakeoverAvailable
   - type: TypingIndicator
-    proto: default # Arcane-Edit: robot > default
+    proto: robot
   - type: Speech
     speechVerb: Robotic
     speechSounds: Pai

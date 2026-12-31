@@ -41,7 +41,7 @@
   - type: DoAfter
   - type: Actions
   - type: TypingIndicator
-    proto: default # Arcane-Edit: robot > default
+    proto: robot
   - type: Speech
     speechSounds: Pai
   - type: ItemSlots
@@ -116,7 +116,7 @@
     - type: DoAfter
     - type: Actions
     - type: TypingIndicator
-      proto: default # Arcane-Edit: robot > default
+      proto: robot
     - type: Speech
       speechSounds: Pai
     - type: Alerts

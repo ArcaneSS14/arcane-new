@@ -302,10 +302,8 @@
     sprite: Clothing/Head/Hats/cardborg_h.rsi
   - type: Clothing
     sprite: Clothing/Head/Hats/cardborg_h.rsi
-# Arcane-Edit-Start: Removed obsolete typing override
-#   - type: TypingIndicatorClothing
-#     proto: robot
-# Arcane-Edit-End
+  - type: TypingIndicatorClothing
+    proto: robot
   - type: IdentityBlocker
   - type: IngestionBlocker
 

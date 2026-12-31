@@ -1242,11 +1242,8 @@
     baseWalkSpeed: 0.25
     baseSprintSpeed: 0.25
   - type: TypingIndicator
-    # Arcane-Edit-Start
     proto: spider
-    bodyAnchor: -0.09375, -0.15625
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    bodyAnchor: -0.09375, -0.15625 # Arcane
   - type: Tag
     tags:
     - FootstepSound

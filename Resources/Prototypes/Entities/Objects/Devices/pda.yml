@@ -161,7 +161,7 @@
   - type: BlockMovement
     blockInteraction: false # lets the PDA toggle its own flashlight
   - type: TypingIndicator
-    proto: default # Arcane-Edit: robot > default
+    proto: robot
   - type: Speech
     speechVerb: Robotic
   - type: LanguageSpeaker # Einstein Engines - Language

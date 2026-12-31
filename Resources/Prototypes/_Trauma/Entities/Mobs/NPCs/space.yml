@@ -181,8 +181,7 @@
   - type: TypingIndicator
     # Arcane-Edit-Start
     proto: arcaneFish
-    bodyAnchor: -0.03125, -0.15625
-    useBodyForModes: [ Emote ]
+    bodyAnchor: -0.03125, -0.1875
     # Arcane-Edit-End
   - type: Tag
     tags:

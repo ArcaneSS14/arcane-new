@@ -33,8 +33,6 @@ using Robust.Shared.Physics.Dynamics.Joints;
 using Robust.Shared.Player;
 using Content.Shared.Movement.Components; // Arcane
 
-using Content.Shared.Chat.TypingIndicator; // Arcane
-
 namespace Content.Shared.Movement.Pulling.Systems;
 
 /// <summary>
@@ -283,19 +281,10 @@ public sealed partial class PullingSystem
 
     public bool TrySetGrabStages(Entity<PullerComponent> puller, Entity<PullableComponent> pullable, GrabStage stage, float escapeAttemptModifier = 1f)
     {
-        var speechBlockedChanged = (pullable.Comp.GrabStage == GrabStage.Suffocate) != (stage == GrabStage.Suffocate); // Arcane
         puller.Comp.GrabStage = stage;
         Dirty(puller);
         pullable.Comp.GrabStage = stage;
         Dirty(pullable);
-
-        // Arcane-Start
-        if (speechBlockedChanged)
-        {
-            var refresh = new TypingIndicatorRefreshEvent();
-            RaiseLocalEvent(pullable.Owner, ref refresh);
-        }
-        // Arcane-End
 
         // harder grabs force you closer together, you can't use mind powers to choke someone 3m away
         var stageLength = stage switch

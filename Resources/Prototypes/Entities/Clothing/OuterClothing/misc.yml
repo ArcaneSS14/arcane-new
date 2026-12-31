@@ -104,10 +104,8 @@
     sprite: Clothing/OuterClothing/Misc/cardborg.rsi
   - type: Clothing
     sprite: Clothing/OuterClothing/Misc/cardborg.rsi
-# Arcane-Edit-Start: Removed obsolete typing override
-#   - type: TypingIndicatorClothing
-#     proto: robot
-# Arcane-Edit-End
+  - type: TypingIndicatorClothing
+    proto: robot
   - type: Tag
     tags:
     - WhitelistChameleon

@@ -159,7 +159,7 @@
   - type: Vocal
     emoteSounds: UnisexDiona
   - type: TypingIndicator
-    proto: default # Arcane-Edit: diona > default
+    proto: diona
   - type: BodyEmotes
     soundsId: DionaBodyEmotes
   - type: IgnoreKudzu

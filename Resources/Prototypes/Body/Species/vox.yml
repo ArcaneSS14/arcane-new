@@ -203,7 +203,7 @@
     speechSounds: Vox
     allowedEmotes: ['Click', 'Chitter', 'Bagawk'] # Trauma - readd goob "bagawk"
   - type: TypingIndicator
-    proto: default # Arcane-Edit: vox > default
+    proto: vox
   - type: CreamPied
     sprite:
       sprite: Effects/creampie.rsi

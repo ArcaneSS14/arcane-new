@@ -7,6 +7,10 @@
   - chat-speech-verb-feroxi-3
   - chat-speech-verb-feroxi-4
 
+- type: typingIndicator
+  id: feroxi
+  parent: [ default ]
+
 - type: soundCollection
   id: FeroxiGnashes
   files:

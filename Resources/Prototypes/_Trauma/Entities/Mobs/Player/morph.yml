@@ -139,11 +139,8 @@
     - id: FoodMeatDragon
       amount: 2
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: default
-    bodyAnchor: 0.25, 0.03125
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: slime
+    bodyAnchor: 0.21875, 0 # Arcane
   - type: Prying
     pryPowered: true
     force: true

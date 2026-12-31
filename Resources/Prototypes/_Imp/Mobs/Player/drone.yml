@@ -96,7 +96,7 @@
   - type: Targeting
   - type: FlashVulnerable
   - type: TypingIndicator
-    proto: default # Arcane-Edit: robot > default
+    proto: robot
   - type: Speech
     speechVerb: Robotic
     speechSounds: Borg
@@ -229,10 +229,7 @@
     - DroneTalk
     - TauCetiBasic
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: default
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: robot
   - type: Speech
     speechVerb: Robotic
     speechSounds: Pai

@@ -133,11 +133,8 @@
   - type: VoiceOverride
     nameOverride: MOTHERSHIP CORE
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: default
-    bodyAnchor: 0.1875, 0
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: xenoborg
+    bodyAnchor: 0.1875, 0 # Arcane
   - type: Speech
     speechVerb: Robotic
     speechSounds: Xenoborg

@@ -11,7 +11,7 @@
   spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
   typingState: radio
   idleState: radio_idle
-  offset: 0.09375, 0.09375
+  offset: 0.0625, 0
   anchorSide: Right
 
 - type: typingIndicator
@@ -71,44 +71,26 @@
   anchorSide: Left
 
 - type: typingIndicator
-  id: arcaneRobot
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
-  typingState: robot
-  idleState: robot_idle
-  offset: -0.1875, 0.03125
-  anchorSide: Left
-
-- type: typingIndicator
   id: arcaneMachine
   spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
   typingState: machine
   idleState: machine_idle
   offset: -0.1875, 0.03125
   anchorSide: Left
+  useBodyForEmotes: true
 
 - type: typingIndicator
   id: arcaneSyndicateRobot
   spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
   typingState: syndibot
   idleState: syndibot_idle
-  offset: -0.1875, 0.03125
+  offset: -0.1875, 0.0625
   anchorSide: Left
 
 - type: typingIndicator
   id: arcaneAlien
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
-  typingState: alien
-  idleState: alien_idle
-  offset: -0.21875, 0.0625
-  anchorSide: Left
-
-- type: typingIndicator
-  id: arcaneAlienRoyal
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
-  typingState: alienroyal
-  idleState: alienroyal_idle
-  offset: -0.4375, 0.25
-  anchorSide: Left
+  parent: [ alien ]
+  useBodyForEmotes: true
 
 - type: typingIndicator
   id: arcaneHydrakin
@@ -117,13 +99,14 @@
   idleState: hydrakin_idle
   offset: -0.09375, 0.09375
   anchorSide: Left
+  useBodyForEmotes: true
 
 - type: typingIndicator
   id: arcaneBlob
   spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
   typingState: blob
   idleState: blob_idle
-  offset: -0.28125, 0.34375
+  offset: -0.25, 0.34375
   anchorSide: Left
 
 - type: typingIndicator
@@ -131,5 +114,5 @@
   spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
   typingState: fish
   idleState: fish_idle
-  offset: -0.09375, 0.09375
+  offset: -0.09375, 0.125
   anchorSide: Left

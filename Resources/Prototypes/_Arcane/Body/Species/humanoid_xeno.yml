@@ -209,7 +209,6 @@
   - type: TypingIndicator
     proto: arcaneAlien
     bodyAnchor: 0.15625, 0.09375
-    useBodyForModes: [ Emote ]
   - type: Speech
     speechVerb: LargeMob
     allowedEmotes: [ 'Hiss', 'Roars', 'Rumbles', 'Growl', 'Scream' ]

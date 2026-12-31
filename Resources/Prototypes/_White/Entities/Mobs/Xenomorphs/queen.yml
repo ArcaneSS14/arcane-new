@@ -30,10 +30,8 @@
     inject:
       ChloralHydrate: 10
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: arcaneAlienRoyal
-    bodyAnchor: 0.625, 1.28125
-    # Arcane-Edit-End
+    proto: alien_royal
+    bodyAnchor: 0.625, 1.28125 # Arcane
   - type: Fixtures
     fixtures:
       fix1:

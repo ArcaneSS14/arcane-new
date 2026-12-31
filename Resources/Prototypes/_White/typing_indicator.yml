@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Arcane-Edit-Start: Disabled legacy typing visual
-# - type: typingIndicator
-#   id: alien_royal
-#   typingState: alienroyal0
-#   idleState: alienroyal0
-#   offset: 0.64, 0.32
-# Arcane-Edit-End
-
-[] # Arcane
+- type: typingIndicator
+  id: alien_royal
+  # Arcane-Edit-Start
+  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  typingState: alienroyal
+  idleState: alienroyal_idle
+  offset: -0.4375, 0.25
+  anchorSide: Left
+  # Arcane-Edit-End

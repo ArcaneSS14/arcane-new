@@ -26,8 +26,9 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
     private bool _isClientEmoteTyping;
     private ChatBox? _focusedChat;
     private ChatSelectChannel _channel;
-    private string _prefix = string.Empty;
-    private (EntityUid Entity, TypingIndicatorState State, ChatSelectChannel Channel, string Prefix)? _lastSent;
+    private char _prefix;
+    private char _prefixKey;
+    private (EntityUid Entity, TypingIndicatorState State, ChatSelectChannel Channel, char Prefix, char PrefixKey)? _lastSent;
     // Arcane-Edit-End
     private bool _isClientEmoteWindowActive; // Arcane
 
@@ -86,13 +87,14 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         ClientUpdateTyping();
     }
 
-    public void ClientChangedChatText(ChatBox box, ChatSelectChannel channel, string prefix)
+    public void ClientChangedChatText(ChatBox box, ChatSelectChannel channel, char prefix, char prefixKey)
     {
         if (_focusedChat != box)
             return;
 
         _channel = channel;
         _prefix = prefix;
+        _prefixKey = prefixKey;
         _isClientChatTyping = true;
         _lastChatTextChange = _time.CurTime;
         ClientUpdateTyping();
@@ -118,13 +120,14 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         ClientUpdateTyping();
     }
 
-    public void ClientChangedChatFocus(ChatBox box, bool isFocused, ChatSelectChannel channel, string prefix)
+    public void ClientChangedChatFocus(ChatBox box, bool isFocused, ChatSelectChannel channel, char prefix, char prefixKey)
     {
         if (isFocused)
         {
             _focusedChat = box;
             _channel = channel;
             _prefix = prefix;
+            _prefixKey = prefixKey;
             _isClientChatTyping = false;
         }
         else if (_focusedChat == box)
@@ -136,13 +139,14 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         ClientUpdateTyping();
     }
 
-    public void ClientChangedChatChannel(ChatBox box, ChatSelectChannel channel, string prefix)
+    public void ClientChangedChatChannel(ChatBox box, ChatSelectChannel channel, char prefix, char prefixKey)
     {
         if (_focusedChat != box)
             return;
 
         _channel = channel;
         _prefix = prefix;
+        _prefixKey = prefixKey;
         ClientUpdateTyping();
     }
     // Arcane-Edit-End
@@ -181,7 +185,8 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
 
         var state = TypingIndicatorState.None;
         var channel = _focusedChat != null ? _channel : ChatSelectChannel.Emotes;
-        var prefix = _focusedChat != null ? _prefix : string.Empty;
+        var prefix = _focusedChat != null ? _prefix : '\0';
+        var prefixKey = _focusedChat != null ? _prefixKey : '\0';
         if (_cfg.GetCVar(CCVars.ChatShowTypingIndicator) && (_focusedChat != null || _isClientEmoteWindowActive))
         {
             var typing = _focusedChat != null ? _isClientChatTyping : _isClientEmoteTyping;
@@ -190,16 +195,16 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         else
         {
             channel = ChatSelectChannel.None;
-            prefix = string.Empty;
+            prefix = '\0';
+            prefixKey = '\0';
         }
 
-        var update = (entity, state, channel, prefix);
+        var update = (entity, state, channel, prefix, prefixKey);
         if (_lastSent == update)
             return;
 
         _lastSent = update;
-        RaiseNetworkEvent(new TypingChangedEvent(GetNetEntity(entity), state, channel,
-            prefix.Length > 0 ? prefix[0] : '\0', prefix.Length > 1 ? prefix[1] : '\0'));
+        RaiseNetworkEvent(new TypingChangedEvent(GetNetEntity(entity), state, channel, prefix, prefixKey));
     }
 
     private void OnShowTypingChanged(bool showTyping)

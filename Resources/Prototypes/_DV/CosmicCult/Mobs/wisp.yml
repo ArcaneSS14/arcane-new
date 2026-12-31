@@ -30,7 +30,7 @@
     speechVerb: Ghost
     allowedEmotes: []
   - type: TypingIndicator
-    proto: default # Arcane-Edit: alien > default
+    proto: alien
   - type: DamageStateVisuals
     states:
       Alive:

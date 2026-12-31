@@ -61,7 +61,7 @@
   name: Urist McSling
   components:
   - type: TypingIndicator
-    proto: default # Arcane-Edit: alien > default
+    proto: alien
   - type: Damageable
     damageModifierSet: Shadowling
   - type: Inventory

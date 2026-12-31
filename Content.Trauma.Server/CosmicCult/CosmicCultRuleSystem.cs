@@ -757,14 +757,10 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
         var transmitter = EnsureComp<IntrinsicRadioTransmitterComponent>(uid);
         var radio = EnsureComp<ActiveRadioComponent>(uid);
         radio.Channels = ["CosmicRadio"];
-        var transmitterChanged = !transmitter.Channels.Contains("CosmicRadio"); // Arcane
         transmitter.Channels = ["CosmicRadio"];
         // Arcane-Start
-        if (transmitterChanged)
-        {
-            var refresh = new TypingIndicatorRefreshEvent();
-            RaiseLocalEvent(uid, ref refresh);
-        }
+        var refresh = new TypingIndicatorRefreshEvent();
+        RaiseLocalEvent(uid, ref refresh);
         // Arcane-End
 
         cultComp.DamageTransferActionEntity = _actions.AddAction(uid, cultComp.DamageTransferAction);

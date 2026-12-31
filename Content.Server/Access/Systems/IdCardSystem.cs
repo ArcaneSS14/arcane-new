@@ -47,11 +47,7 @@ public sealed partial class IdCardSystem : SharedIdCardSystem
         {
             Text = Loc.GetString(card.Comp.ShowDepartmentTypingIndicator
                 ? "id-card-hide-department-typing" : "id-card-show-department-typing"),
-            Act = () =>
-            {
-                if (TryGetIdCard(owner, out var current) && current.Owner == card.Owner)
-                    ToggleDepartmentTypingIndicator(current);
-            },
+            Act = () => ToggleDepartmentTypingIndicator(card),
         });
     }
     // Arcane-End

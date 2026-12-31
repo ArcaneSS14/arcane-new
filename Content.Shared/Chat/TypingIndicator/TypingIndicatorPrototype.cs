@@ -1,6 +1,7 @@
 using System.Numerics;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Array; // Arcane
 
 namespace Content.Shared.Chat.TypingIndicator;
 
@@ -8,10 +9,21 @@ namespace Content.Shared.Chat.TypingIndicator;
 ///     Prototype to store chat typing indicator visuals.
 /// </summary>
 [Prototype]
-public sealed partial class TypingIndicatorPrototype : IPrototype
+public sealed partial class TypingIndicatorPrototype : IPrototype, IInheritingPrototype // Arcane-Edit: IPrototype > IPrototype, IInheritingPrototype
 {
     [IdDataField]
     public string ID { get; private set; } = default!;
+
+    // Arcane-Start
+    /// <inheritdoc />
+    [ParentDataField(typeof(AbstractPrototypeIdArraySerializer<TypingIndicatorPrototype>))]
+    public string[]? Parents { get; private set; }
+
+    /// <inheritdoc />
+    [NeverPushInheritance]
+    [AbstractDataField]
+    public bool Abstract { get; private set; }
+    // Arcane-End
 
     [DataField("spritePath")]
     public ResPath SpritePath = new("/Textures/Effects/speech.rsi");
@@ -35,6 +47,12 @@ public sealed partial class TypingIndicatorPrototype : IPrototype
     /// </summary>
     [DataField("anchorSide")]
     public TypingIndicatorAnchorSide AnchorSide;
+
+    /// <summary>
+    /// Whether a humanoid with this public body visual also uses it for emotes.
+    /// </summary>
+    [DataField]
+    public bool UseBodyForEmotes;
     // Arcane-End
 }
 

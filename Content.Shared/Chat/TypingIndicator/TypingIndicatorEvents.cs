@@ -79,7 +79,7 @@ public sealed class BeforeShowTypingIndicatorEvent : IInventoryRelayEvent
 public readonly record struct TypingIndicatorUpdatedEvent(TypingIndicatorState RelayState);
 
 [ByRefEvent]
-public readonly record struct TypingIndicatorRefreshEvent(bool ForceRelay = false);
+public readonly record struct TypingIndicatorRefreshEvent;
 
 [ByRefEvent]
 public readonly record struct TypingIndicatorRelayChangedEvent(EntityUid Source, TypingIndicatorState State);

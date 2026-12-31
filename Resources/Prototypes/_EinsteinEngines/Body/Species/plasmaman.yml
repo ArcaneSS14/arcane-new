@@ -148,7 +148,7 @@
   - type: Flammable
     firestackFade: -0.05
   - type: TypingIndicator
-    proto: default # Arcane-Edit: plasmaman > default
+    proto: plasmaman
   - type: LanguageSpeaker
     speaks:
     - TauCetiBasic

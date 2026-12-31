@@ -67,7 +67,7 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
         SubscribeLocalEvent<HolopadComponent, TelephoneMessageSentEvent>(OnTelephoneMessageSent);
 
         // Networked events
-        SubscribeLocalEvent<HolopadUserComponent, TypingIndicatorUpdatedEvent>(OnTypingChanged); // Arcane-Edit: validated local state, not a second client packet
+        SubscribeLocalEvent<HolopadUserComponent, TypingIndicatorUpdatedEvent>(OnTypingChanged); // Arcane-Edit: Validated local state, not a second client packet
 
         // Component start/shutdown events
         SubscribeLocalEvent<HolopadComponent, ComponentInit>(OnHolopadInit);

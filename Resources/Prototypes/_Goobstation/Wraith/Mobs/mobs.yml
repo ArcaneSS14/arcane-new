@@ -91,7 +91,7 @@
     emoteSounds: Skeleton
   - type: SkeletonAccent
   - type: TypingIndicator
-    proto: default # Arcane-Edit: skeleton > default
+    proto: skeleton
 
 - type: entity
   parent: [ BaseMob, MobCombat ]

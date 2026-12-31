@@ -348,11 +348,7 @@
         Slash: 10
         Structural: 10
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: arcaneFish
-    bodyAnchor: 0, 0.03125
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: arcaneFish # Arcane-Edit: alien > arcaneFish
   - type: Tag
     tags:
     - Carp

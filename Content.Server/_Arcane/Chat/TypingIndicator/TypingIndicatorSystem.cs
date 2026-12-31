@@ -1,4 +1,3 @@
-using System.Linq;
 using Content.Server.Chat.Systems;
 using Content.Server.Players.RateLimiting;
 using Content.Server.Radio.EntitySystems;
@@ -12,12 +11,11 @@ using Content.Shared.Chat.TypingIndicator;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Eye;
 using Content.Shared.Ghost.Components;
-using Content.Shared.Inventory.Events;
+using Content.Shared.Humanoid;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Players;
 using Content.Shared.Players.RateLimiting;
-using Content.Shared.StatusEffectNew.Components;
 using Content.Shared.StatusIcon.Components;
 using Content.Shared.Zombies;
 using Content.Trauma.Common.CollectiveMind;
@@ -45,15 +43,6 @@ public sealed partial class TypingIndicatorSystem
     private static readonly ProtoId<TypingIndicatorPolicyPrototype> Policy = "ArcaneTypingIndicators";
     private const string RateLimitKey = "TypingIndicator";
 
-    private readonly Dictionary<EntityUid, TypingRequest> _requests = new();
-    private readonly Dictionary<EntityUid, TypingIndicatorState> _speechRelays = new();
-    private readonly Dictionary<EntityUid, Dictionary<EntityUid, TypingIndicatorState>> _receivedRelays = new();
-
-    private readonly record struct TypingRequest(TypingIndicatorState State, ChatSelectChannel Channel, char Prefix, char Key)
-    {
-        public string PrefixText => Prefix == '\0' ? string.Empty
-            : Key == '\0' ? Prefix.ToString() : string.Concat(Prefix.ToString(), Key.ToString());
-    }
     private readonly record struct Presentation(TypingIndicatorState State, string Indicator, TypingIndicatorState RelayState);
 
     public override void Initialize()
@@ -70,8 +59,6 @@ public sealed partial class TypingIndicatorSystem
         SubscribeLocalEvent<TypingIndicatorComponent, MobStateChangedEvent>(OnMobStateChanged);
         SubscribeLocalEvent<TypingIndicatorComponent, SleepStateChangedEvent>(OnSleepStateChanged);
         SubscribeLocalEvent<TypingIndicatorComponent, EntityZombifiedEvent>(OnZombified);
-        SubscribeLocalEvent<TypingIndicatorComponent, DidEquipEvent>(OnEquipmentChanged);
-        SubscribeLocalEvent<TypingIndicatorComponent, DidUnequipEvent>(OnEquipmentRemoved);
         SubscribeLocalEvent<TypingIndicatorComponent, EntInsertedIntoContainerMessage>(OnContainerInserted);
         SubscribeLocalEvent<TypingIndicatorComponent, EntRemovedFromContainerMessage>(OnContainerRemoved);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
@@ -80,12 +67,13 @@ public sealed partial class TypingIndicatorSystem
     private void OnTypingChanged(TypingChangedEvent ev, EntitySessionEventArgs args)
     {
         if (args.SenderSession.AttachedEntity is not { Valid: true } source ||
-            !HasComp<TypingIndicatorComponent>(source) || GetNetEntity(source) != ev.Source)
+            !TryComp<TypingIndicatorComponent>(source, out var typing) || GetNetEntity(source) != ev.Source)
             return;
 
+        var ent = (source, typing);
         if (ev.State == TypingIndicatorState.None)
         {
-            ClearRequest(source);
+            ClearRequest(ent);
             return;
         }
 
@@ -95,37 +83,38 @@ public sealed partial class TypingIndicatorSystem
             !ProtoMan.TryIndex(Policy, out var policy) ||
             !policy.Channels.TryGetValue(ev.Channel, out var mode) || mode == TypingIndicatorMode.None)
         {
-            ClearRequest(source);
+            ClearRequest(ent);
             return;
         }
 
         var prefix = ev.Channel is ChatSelectChannel.Radio or ChatSelectChannel.CollectiveMind ? ev.Prefix : '\0';
-        var key = prefix != '\0' && prefix != SharedChatSystem.RadioCommonPrefix ? ev.PrefixKey : '\0';
+        var key = prefix != '\0' && prefix != SharedChatSystem.RadioCommonPrefix ? char.ToLower(ev.PrefixKey) : '\0';
         var request = new TypingRequest(ev.State, ev.Channel, prefix, key);
-        if (_requests.TryGetValue(source, out var previous) && previous == request)
+        if (typing.Request == request)
             return;
 
         if (_rateLimit.CountAction(args.SenderSession, RateLimitKey) != RateLimitStatus.Allowed)
         {
-            ClearRequest(source);
+            ClearRequest(ent);
             return;
         }
 
-        _requests[source] = request;
-        Refresh(source);
+        typing.Request = request;
+        Refresh(ent);
     }
 
     protected override void OnPlayerDetached(EntityUid uid, TypingIndicatorComponent component, PlayerDetachedEvent args)
     {
         base.OnPlayerDetached(uid, component, args);
-        ClearRequest(uid);
+        component.Request = null;
+        Refresh((uid, component));
     }
 
     private void OnTypingShutdown(Entity<TypingIndicatorComponent> ent, ref ComponentShutdown args)
     {
-        _requests.Remove(ent.Owner);
-        _receivedRelays.Remove(ent.Owner);
-        UpdateSpeechRelay(ent.Owner, TypingIndicatorState.None);
+        ent.Comp.Request = null;
+        ent.Comp.ReceivedRelays = null;
+        UpdateSpeechRelay(ent, TypingIndicatorState.None);
         if (!TerminatingOrDeleted(ent.Owner))
             SetTypingIndicatorState(ent.Owner, TypingIndicatorState.None);
     }
@@ -135,90 +124,82 @@ public sealed partial class TypingIndicatorSystem
         if (enabled)
             return;
 
-        foreach (var source in _requests.Keys.ToArray())
-            ClearRequest(source);
+        var query = AllEntityQuery<TypingIndicatorComponent>();
+        while (query.MoveNext(out var uid, out var typing))
+            ClearRequest((uid, typing));
     }
 
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
     {
-        if (!args.WasModified<TypingIndicatorPolicyPrototype>())
+        if (!args.WasModified<TypingIndicatorPolicyPrototype>() && !args.WasModified<TypingIndicatorPrototype>())
             return;
 
-        foreach (var source in _requests.Keys.Concat(_receivedRelays.Keys).Distinct().ToArray())
-            Refresh(source);
+        var query = AllEntityQuery<TypingIndicatorComponent>();
+        while (query.MoveNext(out var uid, out var typing))
+            RefreshActive((uid, typing));
     }
 
     private void OnRefresh(Entity<TypingIndicatorComponent> ent, ref TypingIndicatorRefreshEvent args)
-        => Refresh(ent.Owner, args.ForceRelay);
+        => RefreshActive(ent);
 
     private void OnJobStatusUpdated(Entity<TypingIndicatorComponent> ent, ref JobStatusUpdatedEvent args)
-        => Refresh(ent.Owner, resolvedCard: args.Card);
+        => RefreshActive(ent, args.Card);
 
     private void OnMobStateChanged(Entity<TypingIndicatorComponent> ent, ref MobStateChangedEvent args)
-        => Refresh(ent.Owner);
+        => RefreshActive(ent);
 
     private void OnSleepStateChanged(Entity<TypingIndicatorComponent> ent, ref SleepStateChangedEvent args)
-        => Refresh(ent.Owner);
+        => RefreshActive(ent);
 
     private void OnZombified(Entity<TypingIndicatorComponent> ent, ref EntityZombifiedEvent args)
-        => Refresh(ent.Owner);
-
-    private void OnEquipmentChanged(EntityUid uid, TypingIndicatorComponent component, DidEquipEvent args)
-    {
-        if (!HasComp<JobStatusComponent>(uid))
-            Refresh(uid);
-    }
-
-    private void OnEquipmentRemoved(EntityUid uid, TypingIndicatorComponent component, DidUnequipEvent args)
-    {
-        if (!HasComp<JobStatusComponent>(uid))
-            Refresh(uid);
-    }
+        => RefreshActive(ent);
 
     private void OnContainerInserted(EntityUid uid, TypingIndicatorComponent component, EntInsertedIntoContainerMessage args)
     {
-        if (args.Container.ID == StatusEffectContainerComponent.ContainerId ||
-            TryComp<CuffableComponent>(uid, out var cuffable) && args.Container == cuffable.Container)
-            Refresh(uid);
+        if (TryComp<CuffableComponent>(uid, out var cuffable) && args.Container == cuffable.Container)
+            RefreshActive((uid, component));
     }
 
     private void OnContainerRemoved(EntityUid uid, TypingIndicatorComponent component, EntRemovedFromContainerMessage args)
     {
-        if (args.Container.ID == StatusEffectContainerComponent.ContainerId ||
-            TryComp<CuffableComponent>(uid, out var cuffable) && args.Container == cuffable.Container)
-            Refresh(uid);
+        if (TryComp<CuffableComponent>(uid, out var cuffable) && args.Container == cuffable.Container)
+            RefreshActive((uid, component));
     }
 
-    private void ClearRequest(EntityUid source)
+    private void ClearRequest(Entity<TypingIndicatorComponent> ent)
     {
-        if (!_requests.Remove(source) && !_speechRelays.ContainsKey(source))
+        if (ent.Comp.Request == null)
             return;
 
-        Refresh(source, clearIfInactive: true);
+        ent.Comp.Request = null;
+        Refresh(ent);
     }
 
-    private void Refresh(EntityUid source, bool forceRelay = false, EntityUid? resolvedCard = null, bool clearIfInactive = false)
+    private void RefreshActive(Entity<TypingIndicatorComponent> ent, EntityUid? resolvedCard = null)
     {
-        var hasRequest = _requests.TryGetValue(source, out var request);
-        var hasIncoming = _receivedRelays.TryGetValue(source, out var relays);
-        if (!hasRequest && !hasIncoming && !_speechRelays.ContainsKey(source) && !clearIfInactive && !forceRelay)
+        if (ent.Comp.Request != null || ent.Comp.ReceivedRelays != null)
+            Refresh(ent, resolvedCard);
+    }
+
+    private void Refresh(Entity<TypingIndicatorComponent> ent, EntityUid? resolvedCard = null)
+    {
+        var source = ent.Owner;
+        if (TerminatingOrDeleted(source))
             return;
 
-        if (!Exists(source) || TerminatingOrDeleted(source) || !HasComp<TypingIndicatorComponent>(source))
-            return;
-
-        if (!ProtoMan.TryIndex(Policy, out var policy))
+        if ((ent.Comp.Request == null && ent.Comp.ReceivedRelays == null) ||
+            !ProtoMan.TryIndex(Policy, out var policy))
         {
             SetTypingIndicatorState(source, TypingIndicatorState.None);
-            UpdateSpeechRelay(source, TypingIndicatorState.None, forceRelay);
+            UpdateSpeechRelay(ent, TypingIndicatorState.None);
             return;
         }
 
-        var presentation = hasRequest
-            ? ResolvePresentation(source, request, policy, resolvedCard)
+        var presentation = ent.Comp.Request is { } request
+            ? ResolvePresentation(ent, request, policy, resolvedCard)
             : new Presentation(TypingIndicatorState.None, string.Empty, TypingIndicatorState.None);
 
-        UpdateSpeechRelay(source, presentation.RelayState, forceRelay);
+        UpdateSpeechRelay(ent, presentation.RelayState);
 
         // A non-public body may have an actual speech relay (e.g. DarkWhisper),
         // but its own hidden physical marker must not advertise typing.
@@ -227,7 +208,7 @@ public sealed partial class TypingIndicatorSystem
         if (!HasComp<GhostComponent>(source) && !bodyPublic)
             presentation = new Presentation(TypingIndicatorState.None, string.Empty, presentation.RelayState);
 
-        if (bodyPublic && presentation.State == TypingIndicatorState.None && hasIncoming && relays != null)
+        if (bodyPublic && presentation.State == TypingIndicatorState.None && ent.Comp.ReceivedRelays is { } relays)
         {
             var state = TypingIndicatorState.None;
             foreach (var relay in relays.Values)
@@ -242,53 +223,37 @@ public sealed partial class TypingIndicatorSystem
         SetTypingIndicatorState(source, presentation.State, presentation.Indicator);
     }
 
-    /// <summary>
-    /// Server-only validated speech state used by existing holopad connections.
-    /// </summary>
-    public TypingIndicatorState GetSpeechRelayState(EntityUid source)
-        => _speechRelays.GetValueOrDefault(source);
-
-    private void UpdateSpeechRelay(EntityUid source, TypingIndicatorState state, bool force = false)
+    private void UpdateSpeechRelay(Entity<TypingIndicatorComponent> ent, TypingIndicatorState state)
     {
-        var previous = _speechRelays.GetValueOrDefault(source);
-        if (previous == state && !force)
+        if (ent.Comp.SpeechRelay == state)
             return;
 
-        if (state == TypingIndicatorState.None)
-            _speechRelays.Remove(source);
-        else
-            _speechRelays[source] = state;
-
+        ent.Comp.SpeechRelay = state;
         var ev = new TypingIndicatorUpdatedEvent(state);
-        RaiseLocalEvent(source, ref ev);
+        RaiseLocalEvent(ent.Owner, ref ev);
     }
 
     private void OnRelayChanged(Entity<TypingIndicatorComponent> ent, ref TypingIndicatorRelayChangedEvent args)
     {
         if (args.State == TypingIndicatorState.None)
         {
-            if (!_receivedRelays.TryGetValue(ent.Owner, out var active) || !active.Remove(args.Source))
+            if (ent.Comp.ReceivedRelays is not { } active || !active.Remove(args.Source))
                 return;
 
             if (active.Count == 0)
-                _receivedRelays.Remove(ent.Owner);
+                ent.Comp.ReceivedRelays = null;
         }
         else
         {
-            if (!_receivedRelays.TryGetValue(ent.Owner, out var active))
-            {
-                active = new();
-                _receivedRelays.Add(ent.Owner, active);
-            }
-
-            active[args.Source] = args.State;
+            (ent.Comp.ReceivedRelays ??= new())[args.Source] = args.State;
         }
 
-        Refresh(ent.Owner, clearIfInactive: true);
+        Refresh(ent);
     }
 
-    private Presentation ResolvePresentation(EntityUid source, TypingRequest request, TypingIndicatorPolicyPrototype policy, EntityUid? resolvedCard)
+    private Presentation ResolvePresentation(Entity<TypingIndicatorComponent> ent, TypingRequest request, TypingIndicatorPolicyPrototype policy, EntityUid? resolvedCard)
     {
+        var source = ent.Owner;
         var hidden = new Presentation(TypingIndicatorState.None, string.Empty, TypingIndicatorState.None);
 
         Presentation Ordinary(bool relay = false) => new(request.State, DepartmentIndicator(source, policy, resolvedCard),
@@ -296,9 +261,9 @@ public sealed partial class TypingIndicatorSystem
 
         Presentation ExplicitMode(TypingIndicatorMode indicatorMode, ProtoId<TypingIndicatorPrototype> indicator)
         {
-            if (TryComp<TypingIndicatorComponent>(source, out var typing) &&
-                typing.UseBodyForModes?.Contains(indicatorMode) == true)
-                indicator = typing.TypingIndicatorPrototype;
+            if (indicatorMode == TypingIndicatorMode.Emote &&
+                (!HasComp<HumanoidProfileComponent>(source) || ProtoMan.Index(ent.Comp.TypingIndicatorPrototype).UseBodyForEmotes))
+                indicator = ent.Comp.TypingIndicatorPrototype;
 
             return new Presentation(request.State, indicator.Id, TypingIndicatorState.None);
         }

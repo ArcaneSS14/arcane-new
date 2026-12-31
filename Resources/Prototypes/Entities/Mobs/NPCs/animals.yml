@@ -683,10 +683,7 @@
     factions:
     - Mouse
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: default
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: moth
   - type: Destructible
     thresholds:
     - trigger:
@@ -1994,10 +1991,7 @@
   - type: BodyEmotes
     soundsId: ReptilianBodyEmotes
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: default
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: lizard
   - type: InteractionPopup
     successChance: 0.9
     interactSuccessString: petting-success-monkey
@@ -2768,6 +2762,10 @@
     - Penguin
     - TauCetiBasic
   # </Trauma>
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: 0, -0.15625
+  # Arcane-End
   - type: Sprite
     drawdepth: Mobs
     layers:
@@ -3030,11 +3028,8 @@
   - type: Vocal
     emoteSounds: UnisexArachnid
   - type: TypingIndicator
-    # Arcane-Edit-Start
     proto: spider
-    bodyAnchor: 0, 0.1875
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    bodyAnchor: 0, 0.1875 # Arcane
   - type: Tag
     tags:
     - DoorBumpOpener

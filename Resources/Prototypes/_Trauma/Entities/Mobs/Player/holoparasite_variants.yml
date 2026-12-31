@@ -17,10 +17,8 @@
   - type: GhostTakeoverAvailable
   - type: NameIdentifier
     group: Holoparasite
-# Arcane-Edit-Start: Inherit body typing visual
-#   - type: TypingIndicator
-#     proto: holo
-# Arcane-Edit-End
+  - type: TypingIndicator
+    proto: holo
   - type: HTN
     rootTask:
       task: SimpleHumanoidHostileCompound

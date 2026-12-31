@@ -199,7 +199,7 @@
     speechVerb: Reptilian
     allowedEmotes: ['Thump']
   - type: TypingIndicator
-    proto: default # Arcane-Edit: lizard > default
+    proto: lizard
   - type: CreamPied
     sprite:
       sprite: Effects/creampie.rsi

@@ -7,6 +7,10 @@
   - chat-speech-verb-chitinid-3
   - chat-speech-verb-chitinid-4
 
+- type: typingIndicator
+  id: chitinid
+  parent: [ default ]
+
 - type: emoteSounds
   id: UnisexChitinid
   params:

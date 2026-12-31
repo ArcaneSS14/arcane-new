@@ -19,6 +19,7 @@ public sealed partial class DarkWhisperSystem : EntitySystem
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private EntityQuery<DarkWhisperComponent> _darkWhisperQuery = default!;
     */ // Arcane-Edit-End
+    [Dependency] private SharedTypingIndicatorSystem _typingIndicators = default!; // Arcane
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -73,10 +74,7 @@ public sealed partial class DarkWhisperSystem : EntitySystem
         ent.Comp.Active = true;
         Dirty(ent);
 
-        // Arcane-Start
-        var refresh = new TypingIndicatorRefreshEvent(ForceRelay: true);
-        RaiseLocalEvent(ent.Owner, ref refresh);
-        // Arcane-End
+        SetTypingRelay(ent.Owner, args.Target, _typingIndicators.GetSpeechRelayState(ent.Owner)); // Arcane
 
         args.Handled = true;
     }

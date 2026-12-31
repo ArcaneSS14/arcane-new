@@ -104,7 +104,7 @@ public sealed class NearbyEmoteTest : GameTest
             Assert.That(chat.CanReceiveNearbyEmote(source, listener), Is.True);
         });
 
-        await AssertLiteralSelfDispatch(source);
+        await AssertLiteralSelfDispatch(listener);
 
         await Server.WaitAssertion(() =>
         {
@@ -182,6 +182,8 @@ public sealed class NearbyEmoteTest : GameTest
                     if (createdMind)
                     {
                         minds.WipeMind(mind);
+                        // The detached body retains LastMind until it is deleted.
+                        SDeleteNow(source);
                         SDeleteNow(mind);
                     }
                     else

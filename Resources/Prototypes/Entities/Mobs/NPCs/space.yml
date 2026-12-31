@@ -285,11 +285,8 @@
   - type: Vocal
     emoteSounds: UnisexArachnid
   - type: TypingIndicator
-    # Arcane-Edit-Start
     proto: spider
-    bodyAnchor: 0, 0.1875
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    bodyAnchor: 0, 0.1875 # Arcane
 
 - type: entity
   parent: [SolutionWeapon, SolutionTiny]

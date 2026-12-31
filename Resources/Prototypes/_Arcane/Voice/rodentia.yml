@@ -7,6 +7,10 @@
   - chat-speech-verb-rodentia-3
   - chat-speech-verb-rodentia-4
 
+- type: typingIndicator
+  id: rodentia
+  parent: [ default ]
+
 - type: emoteSounds
   id: MaleRodentia
   params:

@@ -110,11 +110,7 @@
     speechVerb: Slime
     speechSounds: Slime
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: default
-    bodyAnchor: 0, 0.03125
-    useBodyForModes: [ Emote ]
-    # Arcane-Edit-End
+    proto: slime
 
 - type: entity
   name: basic slime
@@ -144,10 +140,8 @@
     speechVerb: Slime
     speechSounds: Slime
     allowedEmotes: ['Squish', 'Bubble', 'Pop'] # Imp: add Bubble, Pop
-# Arcane-Edit-Start: Inherit body typing visual
-#   - type: TypingIndicator
-#     proto: slime
-# Arcane-Edit-End
+  - type: TypingIndicator
+    proto: slime
   - type: NpcFactionMember
     factions:
     - SimpleNeutral
