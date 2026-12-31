@@ -13,6 +13,7 @@ public abstract partial class SharedDrunkSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<LightweightDrunkComponent, DrunkEvent>(OnLightweightDrinking);
+        SubscribeLocalEvent<DrunkennessModifierComponent, DrunkEvent>(OnDrunkennessModifier); // Arcane
     }
 
     public void TryApplyDrunkenness(EntityUid uid, TimeSpan boozePower)
@@ -20,7 +21,7 @@ public abstract partial class SharedDrunkSystem : EntitySystem
         var ev = new DrunkEvent(boozePower);
         RaiseLocalEvent(uid, ref ev);
 
-        Status.TryAddStatusEffectDuration(uid, Drunk, ev.Duration);
+        Status.TryAddStatusEffectDuration(uid, Drunk, ev.Duration * ev.DurationMultiplier); // Arcane-Edit: Accumulate multipliers before rounding duration
     }
 
     public void TryRemoveDrunkenness(EntityUid uid)
@@ -35,9 +36,16 @@ public abstract partial class SharedDrunkSystem : EntitySystem
 
     private void OnLightweightDrinking(Entity<LightweightDrunkComponent> entity, ref DrunkEvent args)
     {
-        args.Duration *= entity.Comp.BoozeStrengthMultiplier;
+        args.DurationMultiplier *= entity.Comp.BoozeStrengthMultiplier; // Arcane-Edit: Duration > DurationMultiplier
     }
 
+    // Arcane-Start
+    private void OnDrunkennessModifier(Entity<DrunkennessModifierComponent> entity, ref DrunkEvent args)
+    {
+        args.DurationMultiplier *= entity.Comp.DurationMultiplier;
+    }
+    // Arcane-End
+
     [ByRefEvent]
-    public record struct DrunkEvent(TimeSpan Duration);
+    public record struct DrunkEvent(TimeSpan Duration, double DurationMultiplier = 1d); // Arcane-Edit: Accumulate multipliers
 }

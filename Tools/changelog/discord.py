@@ -164,7 +164,10 @@ def link_fallback(payload):
     pages.append(text)
     for index, text in enumerate(pages):
         content = [{"type": 10, "content": text}]
-        if "id" in components[0]:
+        if "id" not in card:
+            # Preserve receipt identities for frozen plans from before component IDs.
+            content.insert(0, components[0])
+        elif "id" in components[0]:
             content[0]["id"] = components[0]["id"]
         if index == len(pages) - 1 and counter:
             content.append(counter)

@@ -2,7 +2,6 @@
 
 using System.Linq;
 using Content.Goobstation.Shared.Devil;
-using Content.Medical.Common.Body;
 using Content.Medical.Shared.Wounds;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
@@ -25,7 +24,7 @@ public sealed partial class DevilContractSystem
     [SubscribeLocalEvent]
     private void OnLosePart(DevilContractLosePartEvent args)
     {
-        var parts = _part.GetBodyParts(args.Target, BodyPartType.Hand);
+        var parts = _part.GetBodyParts(args.Target, args.Part); // Arcane-Edit: BodyPartType.Hand > args.Part
         if (parts.Count <= 0)
             return;
 

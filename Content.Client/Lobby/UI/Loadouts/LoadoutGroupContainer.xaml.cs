@@ -84,7 +84,7 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
             });
         }
 
-        LoadoutsContainer.RemoveAllChildren();
+        LoadoutsContainer.DisposeAllChildren(); // Arcane-Edit: Dispose rows to release their preview entities.
 
         // Arcane-Start: sponsor loadouts are injected into the inventory group
         var groupLoadouts = _groupProto.Loadouts;

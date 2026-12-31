@@ -178,6 +178,51 @@ class DiscordChangelogTest(unittest.TestCase):
                 restored.deliver_entry(value, render_entry, send)
             self.assertEqual(send.call_count, sum(map(len, plans)))
 
+    def test_legacy_frozen_plans_with_shared_media_keep_distinct_fallback_receipts(self):
+        link = "https://example.org/shared.png"
+        entries = [entry(id=number, url=f"https://github.com/ArcaneSS14/arcane-new/pull/{number}")
+                   for number in (42, 43)]
+        plans = {}
+        expected = []
+        for original in entries:
+            url = original["url"]
+            header = {"type": 10, "content": f"## Изменения Arcane · [PR #{original['id']}]({url})\n-# Автор: **Автор** · <t:1793786400:d>"}
+            components = [
+                header,
+                {"type": 14, "divider": True, "spacing": 1},
+                {"type": 10, "content": "### 🐛 Исправлено\n• Исправлена ошибка."},
+                {"type": 12, "items": [{"media": {"url": link}, "description": "Медиа к изменению"}]},
+                {"type": 10, "content": "-# Arcane Station · Журнал изменений"},
+            ]
+            box = {"type": 17, "accent_color": 0xD1BA6E, "components": components}
+            original_payload = {"flags": 1 << 15, "allowed_mentions": {"parse": []}, "components": [box]}
+            plans[url] = [original_payload]
+            expected.extend([
+                original_payload,
+                {**original_payload, "components": [{**box, "components": [c for c in components if c["type"] != 12]}]},
+                {**original_payload, "components": [{**box, "components": [header, {"type": 10, "content": f"### Медиа к изменению\n<{link}>"}]}]},
+            ])
+        with tempfile.TemporaryDirectory() as directory:
+            filename = Path(directory) / "delivery.json"
+            old_state = DeliveryState(filename)
+            old_state.planned = plans
+            old_state.prepared = True
+            old_state.save()
+            restored = DeliveryState(filename)
+            restored.absorb(json.loads(filename.read_text()))
+            send = Mock(side_effect=lambda payload: link_fallback(payload) or None)
+            for original in entries:
+                restored.deliver_entry(original, render_entry, send)
+            restored.finish()
+            self.assertEqual(send.call_count, len(expected))
+            self.assertEqual([call.args[0] for call in send.call_args_list], expected)
+            self.assertTrue(all(delivery.payload_key(payload) in restored.confirmed for payload in expected))
+            retry = DeliveryState(filename)
+            retry.absorb(json.loads(filename.read_text()))
+            for original in entries:
+                retry.deliver_entry(original, render_entry, send)
+            self.assertEqual(send.call_count, len(expected))
+
     def test_identical_body_fallbacks_from_different_pages_have_distinct_receipts(self):
         original = entry(changes=[{"type": "Fix", "message": "a" * 14000}],
                          media=[f"https://example.org/{i}.png" for i in range(40)])

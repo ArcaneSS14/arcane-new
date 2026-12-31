@@ -95,6 +95,15 @@ public sealed partial class LoadoutWindow : FancyWindow
         // Arcane-Edit-End
     }
 
+    // Arcane-Start
+    public override void Close()
+    {
+        base.Close();
+        // Loadout rows own preview entities until disposed.
+        Dispose();
+    }
+    // Arcane-End
+
     public void RefreshLoadouts(RoleLoadout loadout, ICommonSession session, IDependencyCollection collection)
     {
         foreach (var group in _groups)
@@ -104,7 +113,7 @@ public sealed partial class LoadoutWindow : FancyWindow
             // Arcane-Start: Removing a stale selected item can make its whole tab inapplicable.
             if (!group.HasVisibleLoadouts)
             {
-                Dispose();
+                Close();
                 return;
             }
             // Arcane-End

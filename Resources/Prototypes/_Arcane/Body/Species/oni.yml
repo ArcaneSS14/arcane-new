@@ -121,8 +121,8 @@
     damage:
       types:
         Blunt: 8
-  - type: LightweightDrunk
-    boozeStrengthMultiplier: 0.5
+  - type: DrunkennessModifier
+    durationMultiplier: 0.5
   - type: Butcherable
     spawned:
     - id: FoodMeatHuman
