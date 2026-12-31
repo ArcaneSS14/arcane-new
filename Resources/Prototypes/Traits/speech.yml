@@ -3,7 +3,7 @@
 # Free
 
 - type: trait
-  id: AccentLess
+  id: Accentless
   name: trait-accentless-name
   description: trait-accentless-desc
   category: SpeechTraits
@@ -15,7 +15,8 @@
     - type: MothAccent
     - type: ReplacementAccent
       accent: dwarf
-    - type: BirdAccent # Arcane
+    - type: CharactersAccent # Arcane
+      chars: {}
     - type: BoganAccent # goob edit
 
 # 1 Cost

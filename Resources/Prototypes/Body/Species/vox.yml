@@ -183,6 +183,7 @@
   parent:
   - AppearanceVox
   - BaseSpeciesMobOrganicUnperishable # Trauma - vox don't rot
+  - BaseMobBirdAccent # Arcane
   id: MobVox
   name: Urist McVox
   components:
@@ -210,9 +211,6 @@
       state: creampie_vox
   - type: Vocal
     emoteSounds: UnisexVox
-  # Arcane-Start
-  - type: BirdAccent
-  # Arcane-End
   - type: Butcherable
     spawned:
     - id: FoodMeatChicken
