@@ -143,16 +143,16 @@ public abstract partial class SharedArmorSystem : EntitySystem
         {
             foreach (var coefficientArmor in armorModifiers.Coefficients)
             {
-                // Arcane-Edit-Start: Protection classes with intermediate levels
+                // Arcane-Edit-Start
                 var protection = (1f - coefficientArmor.Value) * 100f;
                 if (protection == 0f)
                     continue;
 
                 // Remove floating-point noise before truncating to the display band.
                 var percent = (int) MathF.Round(MathF.Abs(protection), 3);
-                var level = percent / 10;
+                var (level, remainder) = Math.DivRem(percent, 10);
                 var armorClass = level == 0 ? "0" : RomanNumerals.ToRoman(level);
-                if (percent % 10 >= 5)
+                if (remainder >= 5)
                     armorClass += "+";
 
                 msg.PushNewline();
