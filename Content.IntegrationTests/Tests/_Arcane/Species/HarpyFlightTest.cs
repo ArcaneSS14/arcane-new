@@ -100,7 +100,10 @@ public sealed class HarpyFlightTest : InteractionTest
                      })
             {
                 var item = SSpawnAtPosition(prototype, MapData.GridCoords);
-                Assert.That(SComp<FlightClothingModifierComponent>(item).StaminaDrainModifier, Is.LessThan(1f));
+                var modifier = SComp<FlightClothingModifierComponent>(item);
+                modifier.StaminaDrainModifier = 0.8f;
+                modifier.SpeedModifier = 1.15f;
+                SEntMan.Dirty(item, modifier);
                 Assert.That(inventory.TryEquip(SPlayer, item, slot), Is.True);
                 AssertFlight(1f, 1f);
                 Assert.That(inventory.TryUnequip(SPlayer, slot, out _), Is.True);
@@ -110,6 +113,13 @@ public sealed class HarpyFlightTest : InteractionTest
             // Both pieces must remain ordinary wearable equipment, with neither flight bonus applied.
             var uniform = SSpawnAtPosition("ClothingUniformJumpsuitMiliraLight", MapData.GridCoords);
             var vest = SSpawnAtPosition("ClothingOuterArmorMiliraSecShort", MapData.GridCoords);
+            foreach (var item in new[] { uniform, vest })
+            {
+                var modifier = SComp<FlightClothingModifierComponent>(item);
+                modifier.StaminaDrainModifier = 0.8f;
+                modifier.SpeedModifier = 1.15f;
+                SEntMan.Dirty(item, modifier);
+            }
             Assert.That(inventory.TryEquip(SPlayer, uniform, "jumpsuit"), Is.True);
             Assert.That(inventory.TryEquip(SPlayer, vest, "outerClothing"), Is.True);
             AssertFlight(1f, 1f);

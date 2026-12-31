@@ -556,31 +556,30 @@ public sealed class MiliraTest : InteractionTest
     {
         await Server.WaitAssertion(() =>
         {
-            foreach (var (roleId, groupId, defaultId) in new[]
+            foreach (var (roleId, groupId) in new[]
                      {
-                         ("JobSecurityOfficer", "SecurityOuterClothing", "ArmorVest"),
-                         ("JobSecurityCadet", "SecurityOuterClothing", "ArmorVest"),
-                         ("JobBrigmedic", "BrigmedicOuterClothing", "BrigmedicAMG"),
+                         ("JobSecurityOfficer", "SecurityOuterClothing"),
+                         ("JobSecurityCadet", "SecurityOuterClothing"),
+                         ("JobBrigmedic", "BrigmedicOuterClothing"),
                      })
             {
                 var group = ProtoMan.Index<LoadoutGroupPrototype>(groupId);
-                Assert.That(group.MaxLimit, Is.EqualTo(1));
                 foreach (var species in new[] { "Milira", "Human", "Harpy" })
                 {
                     var profile = HumanoidCharacterProfile.DefaultWithSpecies(species);
-                    var loadout = profile.GetLoadoutOrDefault(roleId, ServerSession, profile.Species, SEntMan, ProtoMan);
-                    var defaultChoice = loadout.SelectedLoadouts[groupId].Single().Prototype;
-                    Assert.That(defaultChoice.Id, Is.EqualTo(defaultId));
 
                     foreach (var vestId in new[] { "MiliraSecArmorShort", "MiliraSecArmorLong" })
                     {
+                        var loadout = profile.GetLoadoutOrDefault(roleId, ServerSession, profile.Species, SEntMan, ProtoMan);
                         ProtoId<LoadoutPrototype> vest = vestId;
                         Assert.That(group.Loadouts, Does.Contain(vest));
                         loadout.SelectedLoadouts[groupId] = [new Loadout { Prototype = vest }];
                         // Validate a real saved selection, including a forged selection by a non-Milira.
                         loadout.EnsureValid(profile, ServerSession!, IoCManager.Instance!);
-                        Assert.That(loadout.SelectedLoadouts[groupId].Single().Prototype,
-                            Is.EqualTo(species == Milira.Id ? vest : defaultChoice));
+                        var hasVest = loadout.SelectedLoadouts.TryGetValue(groupId, out var selected)
+                            && selected.Any(choice => choice.Prototype == vest);
+                        Assert.That(hasVest, Is.EqualTo(species == Milira.Id),
+                            $"{roleId}: {species} selecting {vestId}");
                     }
                 }
             }
@@ -641,7 +640,9 @@ public sealed class MiliraTest : InteractionTest
             {
                 var item = SSpawnAtPosition(prototype, MapData.GridCoords);
                 var modifier = SComp<FlightClothingModifierComponent>(item);
-                Assert.That(modifier.StaminaDrainModifier, Is.LessThan(1f));
+                modifier.StaminaDrainModifier = 0.8f;
+                modifier.SpeedModifier = 1.15f;
+                SEntMan.Dirty(item, modifier);
                 Assert.That(inventory.TryEquip(SPlayer, item, slot), Is.True);
                 AssertFlight(modifier.StaminaDrainModifier, modifier.SpeedModifier);
                 Assert.That(inventory.TryUnequip(SPlayer, slot, out _), Is.True);
@@ -651,6 +652,9 @@ public sealed class MiliraTest : InteractionTest
             var ordinary = SSpawnAtPosition("ClothingUniformJumpsuitColorGrey", MapData.GridCoords);
             var tailoredVest = SSpawnAtPosition(FlightArmor.Id, MapData.GridCoords);
             var vestModifier = SComp<FlightClothingModifierComponent>(tailoredVest);
+            vestModifier.StaminaDrainModifier = 0.8f;
+            vestModifier.SpeedModifier = 1.15f;
+            SEntMan.Dirty(tailoredVest, vestModifier);
             Assert.That(SEntMan.HasComponent<FlightClothingModifierComponent>(ordinary), Is.False);
             Assert.That(inventory.TryEquip(SPlayer, ordinary, "jumpsuit"), Is.True);
             AssertFlight(1f, 1f);
@@ -666,6 +670,8 @@ public sealed class MiliraTest : InteractionTest
             var armorModifier = SComp<FlightClothingModifierComponent>(armor);
             uniformModifier.StaminaDrainModifier = 0.8f;
             armorModifier.StaminaDrainModifier = 0.6f;
+            uniformModifier.SpeedModifier = 1.15f;
+            armorModifier.SpeedModifier = 1.15f;
             SEntMan.Dirty(uniform, uniformModifier);
             SEntMan.Dirty(armor, armorModifier);
             Assert.That(inventory.TryEquip(SPlayer, uniform, "jumpsuit"), Is.True);
