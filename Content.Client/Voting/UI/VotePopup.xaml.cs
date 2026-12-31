@@ -78,6 +78,7 @@ namespace Content.Client.Voting.UI
                     remainingCount++;
                 }
 
+                // Reserve space for later votes if their natural heights do not fit.
                 availableSize.Y = Math.Max(availableSize.Y / remainingCount, availableSize.Y - followingHeight);
             }
 

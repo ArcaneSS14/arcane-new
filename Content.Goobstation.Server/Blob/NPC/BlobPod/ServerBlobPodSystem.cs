@@ -172,6 +172,10 @@ public sealed partial class ServerBlobPodSystem : BlobPodSystem
     public override bool NpcStartZombify(Entity<BlobPodComponent> ent, EntityUid target)
         => StartZombify(ent, target);
 
+    /// <summary>
+    /// Attempts to start turning a valid corpse into a blob zombie.
+    /// </summary>
+    /// <returns>Whether zombification was started.</returns>
     public bool StartZombify(Entity<BlobPodComponent> ent, EntityUid target)
     {
         if (ent.Comp.IsZombifying || !CanZombifyCorpse(ent, target) || !_blocker.CanInteract(ent, target))
