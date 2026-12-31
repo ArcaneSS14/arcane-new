@@ -67,7 +67,7 @@
       storagebase: !type:AllSelector
         children: !Clear
         - id: Suture
-        - id: RegenerativeMeshClosed
+        - id: RegenerativeMesh
         - id: SyringeEphedrine
         - id: SyringeSaline
         - id: PillAntiBrute
@@ -82,7 +82,7 @@
         children: !Clear
         - id: Suture
           amount: 2
-        - id: RegenerativeMeshClosed
+        - id: RegenerativeMesh
           amount: 2
         - id: MedicalPatchPrefilledSynthflesh
           amount: 3

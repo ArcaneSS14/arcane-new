@@ -127,18 +127,63 @@ public sealed partial class UiMotionUIController : UIController
     private void VisibilityChanged(Control control)
     {
         if (control.VisibleInTree)
-            Queue(control);
+            Queue(control, visibilityChanged: true);
         else
             Cancel(control);
     }
 
-    private void Queue(Control control)
+    private static bool IsTabPage(Control control)
     {
-        if (control is AlertControl or ReagentButton || IsInsideRebuiltList(control))
+        if (control.Parent is TabContainer)
+            return true;
+
+        // VerticalTabContainer exposes no selected-page API; its XAML owns the actual page host.
+        if (control.Parent is not BoxContainer { Name: "ContentsContainer" } parent)
+            return false;
+
+        for (var ancestor = parent.Parent; ancestor != null; ancestor = ancestor.Parent)
+        {
+            if (ancestor is VerticalTabContainer tabs)
+                return tabs.FindControl<BoxContainer>("ContentsContainer") == parent;
+        }
+
+        return false;
+    }
+
+    private bool IsAppearanceTarget(Control control) => control is BaseWindow or BaseButton or Popup or ActionButton or ItemGridPiece
+        || IsTabPage(control) || IsListRow(control) || control.Parent == UIManager.PopupRoot;
+
+    private bool IsAppearanceBoundary(Control control, bool visibilityChanged) => control is BaseWindow or Popup
+        || control.Parent == UIManager.PopupRoot || control.Parent == UIManager.StateRoot
+        || visibilityChanged && (IsTabPage(control) || control is RadialContainer);
+
+    private bool HasPendingAppearanceBoundary(Control control)
+    {
+        // Only a presentation queued in this batch starts a child sequence.
+        // An already-running window fade must not animate later data refreshes.
+        if (_pendingSet.Count == 0)
+            return false;
+
+        for (var parent = control.Parent; parent != null; parent = parent.Parent)
+        {
+            if (_pendingSet.Contains(parent) && IsAppearanceBoundary(parent, visibilityChanged: true))
+                return true;
+        }
+
+        return false;
+    }
+
+    private void Queue(Control control, bool visibilityChanged = false, bool explicitAppearance = false)
+    {
+        if (!control.VisibleInTree || control is AlertControl or ReagentButton)
             return;
-        if (control.VisibleInTree && (control is BaseWindow or BaseButton or Popup or ActionButton or ItemGridPiece
-            || control.Parent is TabContainer
-            || IsListRow(control) || control.Parent == UIManager.PopupRoot) && _pendingSet.Add(control))
+
+        var boundary = IsAppearanceBoundary(control, visibilityChanged);
+        if (!boundary && (!IsAppearanceTarget(control) ||
+            !explicitAppearance && control is not (ActionButton or ItemGridPiece) && !HasPendingAppearanceBoundary(control)))
+            return;
+
+        if (!IsInsideRebuiltList(control) && _pendingSet.Add(control))
             _pending.Add(control);
     }
 
@@ -149,7 +194,7 @@ public sealed partial class UiMotionUIController : UIController
     }
 
     /// <summary>Queue a changed content control in its parent's appearance sequence.</summary>
-    public void QueueAppearance(Control control) => Queue(control);
+    public void QueueAppearance(Control control) => Queue(control, explicitAppearance: true);
 
     /// <summary>Animate one already-visible panel after its owner switches content or visibility.</summary>
     public void AnimatePanel(Control control)
@@ -398,7 +443,7 @@ public sealed partial class UiMotionUIController : UIController
         _indices.Clear();
         foreach (var control in _pending)
         {
-            if (!control.IsInsideTree || !control.VisibleInTree || control is ContextMenuPopup
+            if (!IsAppearanceTarget(control) || !control.IsInsideTree || !control.VisibleInTree || control is ContextMenuPopup
                 || IsInsideRebuiltList(control) || IsInsideAnimatedParent(control))
                 continue;
             var parent = control.Parent?.Parent is TreeItem tree && tree.Button == control
@@ -423,7 +468,7 @@ public sealed partial class UiMotionUIController : UIController
                     travel: travel, expressive: travel > 0,
                     suppressChildren: control is PdaWindow or HealthAnalyzerWindow);
             }
-            else if (control.Parent is TabContainer)
+            else if (IsTabPage(control))
                 Start(control, UiMotionSettings.Tabs, Read(UiMotionSettings.TabsEnterMs, 0, 1000), 0,
                     suppressChildren: true);
             else

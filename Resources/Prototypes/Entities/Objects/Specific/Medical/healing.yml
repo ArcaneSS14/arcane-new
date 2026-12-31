@@ -64,56 +64,17 @@
     stackType: Ointment
     count: 1
 
+# Arcane-Edit-Start: Restore sealed mesh
 - type: entity
   name: regenerative mesh
-  description: Used to treat even the nastiest burns. Also effective against caustic burns.
-  parent: BaseHealingItem
+  description: Used to treat even the nastiest burns. Also effective against caustic burns. It's still in a wrapper.
+  parent: BaseHealingItemClosed
   id: RegenerativeMesh
   suffix: Full
   components:
-  - type: Tag
-    tags:
-    - Ointment
-  - type: Sprite
-    # Arcane-Edit-Start
-    layers:
-    - state: regenerative-mesh-3
-      map:
-      - base
-    # Arcane-Edit-End
-  - type: Item
-    heldPrefix: regenerative-mesh
-  - type: Healing
-    damageContainers:
-      - Biological
-    damage:
-      types:
-        Heat: -15
-        Cold: -15
-        Shock: -15
-        Caustic: -15 #Was 10 per type, Buffed due to limb damage changes (Goobstation)
-    healingBeginSound:
-      path: "/Audio/Items/Medical/ointment_begin.ogg"
-      params:
-        volume: 1.0
-        variation: 0.125
-    healingEndSound:
-      path: "/Audio/Items/Medical/ointment_end.ogg"
-      params:
-        volume: 1.0
-        variation: 0.125
-  - type: Stack
-    stackType: RegenerativeMesh
-    count: 15 #Was 10, Buffed due to limb damage changes (Goobstation)
-    # Arcane-Start
-    baseLayer: base
-    layerStates:
-    - regenerative-mesh
-    - regenerative-mesh-2
-    - regenerative-mesh-3
-    # Arcane-End
-  - type: StackPrice
+  - type: StaticPrice
     price: 20
+# Arcane-Edit-End
 
 - type: entity
   id: OintmentAdvanced1
