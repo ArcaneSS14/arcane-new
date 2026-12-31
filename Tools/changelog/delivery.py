@@ -55,8 +55,9 @@ class DeliveryState:
             self.planned[identity] = list(render(entry))
             self.prepared = True
             self.save()
-        for payload in self.planned[identity]:
-            self.deliver(payload, send)
+        plan = self.planned[identity]
+        for index, payload in enumerate(plan, 1):
+            self.deliver(payload, send, f"{identity} ({index}/{len(plan)})")
 
     def validate_snapshot(self, entries):
         if not self.planned.keys() <= {entry_identity(entry) for entry in entries}:
@@ -69,7 +70,7 @@ class DeliveryState:
         self.complete = True
         self.save()
 
-    def deliver(self, payload, send):
+    def deliver(self, payload, send, heading=None):
         key = payload_key(payload)
         if key in self.confirmed:
             return
@@ -78,14 +79,16 @@ class DeliveryState:
         if key in self.fallbacks:
             # Resume the chosen representation, even if Discord would now accept the gallery.
             for message in self.fallbacks[key]:
-                self.deliver(message, send)
+                self.deliver(message, send, heading)
             self.confirmed.add(key)
             self.save()
             return
         self.prepared = True
         self.pending.add(key)
         components = payload["components"][0]["components"]
-        self.messages[key] = {"heading": components[0]["content"], "footer": components[-1].get("content", "")}
+        footer = components[-1].get("content", "")
+        self.messages[key] = {"heading": heading or components[0].get("content", "Медиа к изменению"),
+                              "footer": footer if footer.startswith("-# ") else ""}
         self.save()
         try:
             fallback = send(payload)
@@ -99,7 +102,7 @@ class DeliveryState:
             self.fallbacks[key] = fallback
             self.save()
             for message in fallback:
-                self.deliver(message, send)
+                self.deliver(message, send, heading)
         elif isinstance(fallback, dict):
             self.messages[key].update(fallback)
         self.confirmed.add(key)
