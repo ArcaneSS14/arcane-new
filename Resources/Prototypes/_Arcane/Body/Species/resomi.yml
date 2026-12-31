@@ -329,6 +329,9 @@
     damage:
       types:
         Slash: 5
+  # Arcane-Start
+  - type: BirdAccent
+  # Arcane-End
   - type: PseudoItem
     storedOffset: 20,0
     shape:

@@ -210,6 +210,9 @@
       state: creampie_vox
   - type: Vocal
     emoteSounds: UnisexVox
+  # Arcane-Start
+  - type: BirdAccent
+  # Arcane-End
   - type: Butcherable
     spawned:
     - id: FoodMeatChicken
