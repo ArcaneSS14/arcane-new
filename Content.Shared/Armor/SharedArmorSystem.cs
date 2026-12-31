@@ -145,14 +145,14 @@ public abstract partial class SharedArmorSystem : EntitySystem
             {
                 // Arcane-Edit-Start: Protection classes with intermediate levels
                 var protection = (1f - coefficientArmor.Value) * 100f;
-                var percent = (int) MathF.Round(MathF.Abs(protection), MidpointRounding.AwayFromZero);
-                if (percent == 0)
+                if (protection == 0f)
                     continue;
 
-                var remainder = percent % 10;
-                var level = percent / 10 + (remainder > 5 ? 1 : 0);
+                // Remove floating-point noise before truncating to the display band.
+                var percent = (int) MathF.Round(MathF.Abs(protection), 3);
+                var level = percent / 10;
                 var armorClass = level == 0 ? "0" : RomanNumerals.ToRoman(level);
-                if (remainder is > 0 and <= 5)
+                if (percent % 10 >= 5)
                     armorClass += "+";
 
                 msg.PushNewline();
