@@ -123,6 +123,7 @@
     speechSounds: Slime
   - type: TypingIndicator
     proto: slime
+    bodyAnchor: -0.09375, -0.25 # Arcane
   - type: LanguageSpeaker # Einstein Engines - Language
     speaks:
     - Bubblish

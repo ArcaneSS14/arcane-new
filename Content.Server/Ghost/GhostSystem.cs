@@ -52,6 +52,8 @@ using Content.Arcane.Common.Ghost; // Arcane
 
 using Robust.Shared.Network; // Arcane
 
+using Content.Shared.Chat.TypingIndicator; // Arcane
+
 namespace Content.Server.Ghost
 {
     /// <summary>
@@ -480,6 +482,8 @@ namespace Content.Server.Ghost
                     _visibilitySystem.RemoveLayer((uid, vis), (int) VisibilityFlags.Normal, false);
                 }
                 _visibilitySystem.RefreshVisibility(uid, visibilityComponent: vis);
+                var refresh = new TypingIndicatorRefreshEvent(); // Arcane
+                RaiseLocalEvent(uid, ref refresh); // Arcane
             }
         }
 

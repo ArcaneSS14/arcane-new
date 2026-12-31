@@ -1,6 +1,8 @@
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 
+using System.Numerics; // Arcane
+
 namespace Content.Shared.Chat.TypingIndicator;
 
 /// <summary>
@@ -16,4 +18,13 @@ public sealed partial class TypingIndicatorComponent : Component
     /// </summary>
     [DataField("proto"), AutoNetworkedField]
     public ProtoId<TypingIndicatorPrototype> TypingIndicatorPrototype = "default";
+
+    // Arcane-Start
+    /// <summary>
+    /// Outward horizontal and upward vertical clearance of the entity's body.
+    /// The resolved visual's anchor side determines the horizontal direction.
+    /// </summary>
+    [DataField("bodyAnchor"), AutoNetworkedField]
+    public Vector2 BodyAnchor;
+    // Arcane-End
 }

@@ -4,6 +4,11 @@ using Robust.Client.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
 
+// Arcane-Start
+using Content.Client.UserInterface.Systems.Chat.Widgets;
+using Content.Shared.Chat;
+// Arcane-End
+
 namespace Content.Client.Chat.TypingIndicator;
 
 // Client-side typing system tracks user input in chat box
@@ -14,9 +19,16 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
     [Dependency] private IConfigurationManager _cfg = default!;
 
     private readonly TimeSpan _typingTimeout = TimeSpan.FromSeconds(2);
-    private TimeSpan _lastTextChange;
-    private bool _isClientTyping;
-    private bool _isClientChatFocused;
+    // Arcane-Edit-Start: The directional window and main chat are independent inputs.
+    private TimeSpan _lastChatTextChange;
+    private TimeSpan _lastEmoteTextChange;
+    private bool _isClientChatTyping;
+    private bool _isClientEmoteTyping;
+    private ChatBox? _focusedChat;
+    private ChatSelectChannel _channel;
+    private string _prefix = string.Empty;
+    private (EntityUid Entity, TypingIndicatorState State, ChatSelectChannel Channel, string Prefix)? _lastSent;
+    // Arcane-Edit-End
     private bool _isClientEmoteWindowActive; // Arcane
 
     public override void Initialize()
@@ -24,49 +36,116 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         base.Initialize();
 
         Subs.CVar(_cfg, CCVars.ChatShowTypingIndicator, OnShowTypingChanged);
+        // Arcane-Start
+        _playerManager.LocalPlayerAttached += OnLocalPlayerAttached;
+        _playerManager.LocalPlayerDetached += OnLocalPlayerDetached;
+        // Arcane-End
     }
+
+    // Arcane-Start
+    public override void Shutdown()
+    {
+        _playerManager.LocalPlayerAttached -= OnLocalPlayerAttached;
+        _playerManager.LocalPlayerDetached -= OnLocalPlayerDetached;
+        base.Shutdown();
+    }
+
+    private void OnLocalPlayerAttached(EntityUid uid)
+    {
+        _lastSent = null;
+        _isClientChatTyping = false;
+        _isClientEmoteTyping = false;
+        ClientUpdateTyping();
+    }
+
+    private void OnLocalPlayerDetached(EntityUid uid)
+    {
+        _lastSent = null;
+        _isClientChatTyping = false;
+        _isClientEmoteTyping = false;
+    }
+    // Arcane-End
 
     // Arcane-Start
     public void ClientChangedWindowStatus(bool isOpen)
     {
         _isClientEmoteWindowActive = isOpen;
+        _isClientEmoteTyping = false;
         ClientUpdateTyping();
     }
     // Arcane-End
 
+    // Arcane-Edit-Start: Focus and selection are tracked independently of the opt-out.
     public void ClientChangedChatText()
     {
-        // don't update it if player don't want to show typing indicator
-        if (!_cfg.GetCVar(CCVars.ChatShowTypingIndicator))
+        if (!_isClientEmoteWindowActive)
             return;
 
-        // client typed something - show typing indicator
-        _isClientTyping = true;
+        _isClientEmoteTyping = true;
+        _lastEmoteTextChange = _time.CurTime;
         ClientUpdateTyping();
-        _lastTextChange = _time.CurTime;
+    }
+
+    public void ClientChangedChatText(ChatBox box, ChatSelectChannel channel, string prefix)
+    {
+        if (_focusedChat != box)
+            return;
+
+        _channel = channel;
+        _prefix = prefix;
+        _isClientChatTyping = true;
+        _lastChatTextChange = _time.CurTime;
+        ClientUpdateTyping();
     }
 
     public void ClientSubmittedChatText()
     {
-        // don't update it if player don't want to show typing
-        if (!_cfg.GetCVar(CCVars.ChatShowTypingIndicator))
-            return;
-
-        // client submitted text - hide typing indicator
-        _isClientTyping = false;
+        // The directional window closes after its own submission.
+        _isClientEmoteTyping = false;
+        _isClientEmoteWindowActive = false;
         ClientUpdateTyping();
     }
 
-    public void ClientChangedChatFocus(bool isFocused)
+    public void ClientSubmittedChatText(ChatBox box)
     {
-        // don't update it if player don't want to show typing
-        if (!_cfg.GetCVar(CCVars.ChatShowTypingIndicator))
+        // The main chat clears and releases only this input immediately afterwards.
+        // Ignore the intermediate programmatic text-changed notification.
+        if (_focusedChat != box)
             return;
 
-        // client submitted text - hide typing indicator
-        _isClientChatFocused = isFocused;
+        _focusedChat = null;
+        _isClientChatTyping = false;
         ClientUpdateTyping();
     }
+
+    public void ClientChangedChatFocus(ChatBox box, bool isFocused, ChatSelectChannel channel, string prefix)
+    {
+        if (isFocused)
+        {
+            _focusedChat = box;
+            _channel = channel;
+            _prefix = prefix;
+            _isClientChatTyping = false;
+        }
+        else if (_focusedChat == box)
+        {
+            _focusedChat = null;
+            _isClientChatTyping = false;
+        }
+
+        ClientUpdateTyping();
+    }
+
+    public void ClientChangedChatChannel(ChatBox box, ChatSelectChannel channel, string prefix)
+    {
+        if (_focusedChat != box)
+            return;
+
+        _channel = channel;
+        _prefix = prefix;
+        ClientUpdateTyping();
+    }
+    // Arcane-Edit-End
 
     public override void Update(float frameTime)
     {
@@ -75,40 +154,59 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         if (!_time.IsFirstTimePredicted)
             return;
 
-        // check if client didn't changed chat text box for a long time
-        if (_isClientTyping)
+        // Arcane-Edit-Start: Expire each input's typing state independently.
+        var changed = false;
+        if (_isClientChatTyping && _time.CurTime - _lastChatTextChange > _typingTimeout)
         {
-            var dif = _time.CurTime - _lastTextChange;
-            if (dif > _typingTimeout)
-            {
-                // client didn't typed anything for a long time - change indicator
-                _isClientTyping = false;
-                ClientUpdateTyping();
-            }
+            _isClientChatTyping = false;
+            changed = true;
         }
+
+        if (_isClientEmoteTyping && _time.CurTime - _lastEmoteTextChange > _typingTimeout)
+        {
+            _isClientEmoteTyping = false;
+            changed = true;
+        }
+
+        if (changed)
+            ClientUpdateTyping();
+        // Arcane-Edit-End
     }
 
+    // Arcane-Edit-Start: Only send state changes, and send None on opt-out.
     private void ClientUpdateTyping()
     {
-        // check if player controls any pawn
-        if (_playerManager.LocalEntity == null)
+        if (_playerManager.LocalEntity is not { } entity)
             return;
 
         var state = TypingIndicatorState.None;
-        if (_isClientChatFocused || _isClientEmoteWindowActive) // Arcane-Edit: directional emote window
-            state = _isClientTyping ? TypingIndicatorState.Typing : TypingIndicatorState.Idle;
+        var channel = _focusedChat != null ? _channel : ChatSelectChannel.Emotes;
+        var prefix = _focusedChat != null ? _prefix : string.Empty;
+        if (_cfg.GetCVar(CCVars.ChatShowTypingIndicator) && (_focusedChat != null || _isClientEmoteWindowActive))
+        {
+            var typing = _focusedChat != null ? _isClientChatTyping : _isClientEmoteTyping;
+            state = typing ? TypingIndicatorState.Typing : TypingIndicatorState.Idle;
+        }
+        else
+        {
+            channel = ChatSelectChannel.None;
+            prefix = string.Empty;
+        }
 
-        // send a networked event to server
-        RaisePredictiveEvent(new TypingChangedEvent(state));
+        var update = (entity, state, channel, prefix);
+        if (_lastSent == update)
+            return;
+
+        _lastSent = update;
+        RaiseNetworkEvent(new TypingChangedEvent(GetNetEntity(entity), state, channel,
+            prefix.Length > 0 ? prefix[0] : '\0', prefix.Length > 1 ? prefix[1] : '\0'));
     }
 
     private void OnShowTypingChanged(bool showTyping)
     {
-        // hide typing indicator immediately if player don't want to show it anymore
-        if (!showTyping)
-        {
-            _isClientTyping = false;
-            ClientUpdateTyping();
-        }
+        _isClientChatTyping = false;
+        _isClientEmoteTyping = false;
+        ClientUpdateTyping();
     }
+    // Arcane-Edit-End
 }

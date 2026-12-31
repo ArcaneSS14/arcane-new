@@ -348,7 +348,10 @@
         Slash: 10
         Structural: 10
   - type: TypingIndicator
-    proto: alien
+    # Arcane-Edit-Start
+    proto: arcaneFish
+    bodyAnchor: 0, -0.125
+    # Arcane-Edit-End
   - type: Tag
     tags:
     - Carp

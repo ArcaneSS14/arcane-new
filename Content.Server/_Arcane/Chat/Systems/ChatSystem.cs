@@ -24,17 +24,19 @@ public sealed partial class ChatSystem
         return false;
     }
 
-    private bool CanUseRadio(EntityUid source)
+    internal bool CanUseRadio(EntityUid source, bool quiet = false)
     {
         if (_mobStateSystem.IsCritical(source))
         {
-            _arcanePopup.PopupEntity(Loc.GetString("chat-manager-cannot-radio-while-critical"), source, source);
+            if (!quiet)
+                _arcanePopup.PopupEntity(Loc.GetString("chat-manager-cannot-radio-while-critical"), source, source);
             return false;
         }
 
         if (TryComp<CuffableComponent>(source, out var cuffable) && cuffable.CuffedHandCount > 0)
         {
-            _arcanePopup.PopupEntity(Loc.GetString("chat-manager-cannot-radio-with-bound-hands"), source, source);
+            if (!quiet)
+                _arcanePopup.PopupEntity(Loc.GetString("chat-manager-cannot-radio-with-bound-hands"), source, source);
             return false;
         }
 

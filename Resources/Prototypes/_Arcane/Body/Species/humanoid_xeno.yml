@@ -207,7 +207,7 @@
     statusEffects:
     - StatusEffectPressureImmunity
   - type: TypingIndicator
-    proto: alien
+    proto: arcaneAlien
   - type: Speech
     speechVerb: LargeMob
     allowedEmotes: [ 'Hiss', 'Roars', 'Rumbles', 'Growl', 'Scream' ]

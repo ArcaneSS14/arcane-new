@@ -1,0 +1,97 @@
+- type: typingIndicatorPolicy
+  id: ArcaneTypingIndicators
+  emote: arcaneEmote
+  radio: arcaneRadio
+  channels:
+    Local: Ordinary
+    Whisper: Ordinary
+    Radio: Radio
+    Emotes: Emote
+    NearbyEmotes: Emote
+    CollectiveMind: Ordinary
+    Dead: Ordinary
+    OOC: None
+    LOOC: None
+    Admin: None
+    Console: None
+  # Only an allowed channel through an actual worn radio can use the radio visual.
+  # Private and intrinsic-only routes never reveal a distinct channel or affiliation.
+  radioChannels:
+    Common: Radio
+    CentCom: Radio
+    Command: Radio
+    Engineering: Radio
+    Medical: Radio
+    Science: Radio
+    Security: Radio
+    Service: Radio
+    Supply: Radio
+    Legal: Radio
+    Syndicate: Ordinary
+    InteQ: Ordinary
+    Revolutionary: Ordinary
+    HeadRevolutionary: Ordinary
+    Binary: Ordinary
+    Xenoborg: Ordinary
+    Mothership: Ordinary
+    Freelance: Ordinary
+    Future: Ordinary
+    Handheld: Ordinary
+    EggRadio: Ordinary
+    RadioShow: Ordinary
+    CosmicRadio: None
+  collectiveMinds:
+    Dragonmind: Ordinary
+    Blobmind: Ordinary
+    Dronemind: Ordinary
+    Mousemind: Ordinary
+    Binglemind: Ordinary
+    Xenomorphivemind: Ordinary
+    HumanoidXenomind: Ordinary
+    Empathy: Ordinary
+    Lingmind: None
+    Tidemind: None
+    MansusLink: None
+    Abductormind: None
+    Shadowmind: None
+    Dantalion: None
+    Wraithmind: None
+    BloodCult: None
+  languageOverrides:
+    XenoHivemind: Ordinary
+  # The job icon on the same ID card used by the crew-status HUD is authoritative.
+  # Heads use their department; unmapped IDs retain the ordinary body/clothing visual.
+  jobIcons:
+    JobIconCaptain: arcaneDepartmentCommand
+    JobIconAdjutant: arcaneDepartmentCommand
+    JobIconCommandMaid: arcaneDepartmentCommand
+    JobIconChiefEngineer: arcaneDepartmentChiefEngineer
+    JobIconAtmosphericTechnician: arcaneDepartmentEngineering
+    JobIconStationEngineer: arcaneDepartmentEngineering
+    JobIconTechnicalAssistant: arcaneDepartmentEngineering
+    JobIconRoboticist: arcaneDepartmentEngineering
+    JobIconSeniorEngineer: arcaneDepartmentEngineering
+    JobIconChiefMedicalOfficer: arcaneDepartmentMedical
+    JobIconChemist: arcaneDepartmentMedical
+    JobIconMedicalDoctor: arcaneDepartmentMedical
+    JobIconMedicalIntern: arcaneDepartmentMedical
+    JobIconParamedic: arcaneDepartmentMedical
+    JobIconPsychologist: arcaneDepartmentMedical
+    JobIconVirologist: arcaneDepartmentMedical
+    JobIconSeniorPhysician: arcaneDepartmentMedical
+    JobIconResearchDirector: arcaneDepartmentScience
+    JobIconResearchAssistant: arcaneDepartmentScience
+    JobIconScientist: arcaneDepartmentScience
+    JobIconGeneticist: arcaneDepartmentScience
+    JobIconSeniorResearcher: arcaneDepartmentScience
+    JobIconHeadOfSecurity: arcaneDepartmentSecurity
+    JobIconBrigmedic: arcaneDepartmentSecurity
+    JobIconDetective: arcaneDepartmentSecurity
+    JobIconSecurityCadet: arcaneDepartmentSecurity
+    JobIconSecurityOfficer: arcaneDepartmentSecurity
+    JobIconWarden: arcaneDepartmentSecurity
+    JobIconSeniorOfficer: arcaneDepartmentSecurity
+    JobIconSecurityClown: arcaneDepartmentSecurity
+    JobIconCargoTechnician: arcaneDepartmentCargo
+    JobIconShaftMiner: arcaneDepartmentCargo
+    JobIconQuarterMaster: arcaneDepartmentCargo

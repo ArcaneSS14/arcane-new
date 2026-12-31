@@ -11,6 +11,8 @@ using Content.Trauma.Shared.Knowledge.Systems;
 using Content.Trauma.Shared.Language.Components;
 using Content.Trauma.Shared.Language.Events;
 
+using Content.Shared.Chat.TypingIndicator; // Arcane
+
 namespace Content.Trauma.Shared.Language.Systems;
 
 public abstract partial class SharedLanguageSystem : CommonLanguageSystem
@@ -147,6 +149,8 @@ public abstract partial class SharedLanguageSystem : CommonLanguageSystem
 
         ent.Comp.CurrentLanguage = language;
         Dirty(ent);
+        var refresh = new TypingIndicatorRefreshEvent(); // Arcane
+        RaiseLocalEvent(ent.Owner, ref refresh); // Arcane
     }
 
     public override void AddLanguage(Entity<LanguageSpeakerComponent?> ent, ProtoId<LanguagePrototype> language, bool addSpoken = true, bool addUnderstood = true)
@@ -199,6 +203,8 @@ public abstract partial class SharedLanguageSystem : CommonLanguageSystem
 
         ent.Comp.CurrentLanguage = ent.Comp.Speaks.FirstOrDefault(UniversalPrototype);
         Dirty(ent);
+        var refresh = new TypingIndicatorRefreshEvent(); // Arcane
+        RaiseLocalEvent(ent.Owner, ref refresh); // Arcane
         return true;
     }
 

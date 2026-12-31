@@ -15,6 +15,8 @@ using Robust.Server.GameObjects;
 using Robust.Server.GameStates;
 using Robust.Shared.Player;
 
+using Content.Shared.Chat.TypingIndicator; // Arcane
+
 namespace Content.Trauma.Server.Wizard.Systems;
 
 public sealed partial class GhostVisibilitySystem : SharedGhostVisibilitySystem
@@ -48,6 +50,8 @@ public sealed partial class GhostVisibilitySystem : SharedGhostVisibilitySystem
             _visibilitySystem.RemoveLayer((uid, vis), (int) VisibilityFlags.Ghost, false);
 
             _visibilitySystem.RefreshVisibility(uid, visibilityComponent: vis);
+            var refresh = new TypingIndicatorRefreshEvent(); // Arcane
+            RaiseLocalEvent(uid, ref refresh); // Arcane
         }
     }
 

@@ -167,7 +167,10 @@ public sealed partial class SleepingSystem : EntitySystem
     {
         if (HasComp<AllowNextCritSpeechComponent>(ent))
         {
-            RemCompDeferred<AllowNextCritSpeechComponent>(ent);
+            // Arcane-Edit-Start
+            if (!args.Quiet)
+                RemCompDeferred<AllowNextCritSpeechComponent>(ent);
+            // Arcane-Edit-End
             return;
         }
 

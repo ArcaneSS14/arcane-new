@@ -141,7 +141,7 @@
   - type: BodyEmotes
     soundsId: ReptilianBodyEmotes
   - type: TypingIndicator
-    proto: robot
+    proto: arcaneHydrakin
   - type: Satiation
     satiations:
       Hunger:

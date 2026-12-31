@@ -59,6 +59,8 @@ using Content.Server.Spawners.EntitySystems;
 using Content.Shared._Arcane.Administration;
 // Arcane-End
 
+using Content.Shared.Chat.TypingIndicator; // Arcane
+
 namespace Content.Trauma.Server.CosmicCult;
 
 /// <summary>
@@ -649,7 +651,13 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
         var transmitter = EnsureComp<IntrinsicRadioTransmitterComponent>(uid);
         var radio = EnsureComp<ActiveRadioComponent>(uid);
         radio.Channels.Add("CosmicRadio");
-        transmitter.Channels.Add("CosmicRadio");
+        // Arcane-Edit-Start: Refresh when the actual transmitter gains a channel.
+        if (transmitter.Channels.Add("CosmicRadio"))
+        {
+            var refresh = new TypingIndicatorRefreshEvent();
+            RaiseLocalEvent(uid, ref refresh);
+        }
+        // Arcane-Edit-End
 
         if (_player.TryGetSessionById(mind.UserId, out var session))
         {
@@ -750,7 +758,15 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
         var transmitter = EnsureComp<IntrinsicRadioTransmitterComponent>(uid);
         var radio = EnsureComp<ActiveRadioComponent>(uid);
         radio.Channels = ["CosmicRadio"];
+        var transmitterChanged = !transmitter.Channels.Contains("CosmicRadio"); // Arcane
         transmitter.Channels = ["CosmicRadio"];
+        // Arcane-Start
+        if (transmitterChanged)
+        {
+            var refresh = new TypingIndicatorRefreshEvent();
+            RaiseLocalEvent(uid, ref refresh);
+        }
+        // Arcane-End
 
         cultComp.DamageTransferActionEntity = _actions.AddAction(uid, cultComp.DamageTransferAction);
 
@@ -786,8 +802,13 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
             _actions.RemoveAction(action);
         }
 
-        if (TryComp<IntrinsicRadioTransmitterComponent>(ent, out var transmitter))
-            transmitter.Channels.Remove("CosmicRadio");
+        // Arcane-Edit-Start: Refresh only when the actual transmitter loses the channel.
+        if (TryComp<IntrinsicRadioTransmitterComponent>(ent, out var transmitter) && transmitter.Channels.Remove("CosmicRadio"))
+        {
+            var refresh = new TypingIndicatorRefreshEvent();
+            RaiseLocalEvent(ent.Owner, ref refresh);
+        }
+        // Arcane-Edit-End
 
         if (TryComp<ActiveRadioComponent>(ent, out var radio))
             radio.Channels.Remove("CosmicRadio");
@@ -834,8 +855,13 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
 
         _actions.RemoveAction(ent.Comp.DamageTransferActionEntity);
 
-        if (TryComp<IntrinsicRadioTransmitterComponent>(ent, out var transmitter))
-            transmitter.Channels.Remove("CosmicRadio");
+        // Arcane-Edit-Start: Refresh only when the actual transmitter loses the channel.
+        if (TryComp<IntrinsicRadioTransmitterComponent>(ent, out var transmitter) && transmitter.Channels.Remove("CosmicRadio"))
+        {
+            var refresh = new TypingIndicatorRefreshEvent();
+            RaiseLocalEvent(ent.Owner, ref refresh);
+        }
+        // Arcane-Edit-End
 
         if (TryComp<ActiveRadioComponent>(ent, out var radio))
             radio.Channels.Remove("CosmicRadio");

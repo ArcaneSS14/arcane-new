@@ -214,6 +214,11 @@ public sealed partial class ChatUIController : UIController
         _input.SetInputCommand(ContentKeyFunctions.FocusEmote,
             InputCmdHandler.FromDelegate(_ => FocusChannel(ChatSelectChannel.Emotes)));
 
+        // Arcane-Start
+        _input.SetInputCommand(ContentKeyFunctions.FocusNearbyEmote,
+            InputCmdHandler.FromDelegate(_ => FocusChannel(ChatSelectChannel.NearbyEmotes)));
+        // Arcane-End
+
         _input.SetInputCommand(ContentKeyFunctions.FocusWhisperChat,
             InputCmdHandler.FromDelegate(_ => FocusChannel(ChatSelectChannel.Whisper)));
 
@@ -402,6 +407,11 @@ public sealed partial class ChatUIController : UIController
 
     private void FocusChannel(ChatSelectChannel channel)
     {
+        // Arcane-Start
+        if (channel == ChatSelectChannel.NearbyEmotes && (CanSendChannels & channel) == 0)
+            return;
+        // Arcane-End
+
         foreach (var chat in _chats)
         {
             if (!chat.Main)
@@ -563,6 +573,7 @@ public sealed partial class ChatUIController : UIController
                 CanSendChannels |= ChatSelectChannel.Whisper;
                 CanSendChannels |= ChatSelectChannel.Radio;
                 CanSendChannels |= ChatSelectChannel.Emotes;
+                CanSendChannels |= ChatSelectChannel.NearbyEmotes; // Arcane
             }
         }
 
@@ -590,7 +601,7 @@ public sealed partial class ChatUIController : UIController
             CanSendChannels |= ChatSelectChannel.CollectiveMind;
         }
 
-        SelectableChannels = CanSendChannels;
+        SelectableChannels = CanSendChannels & ~ChatSelectChannel.NearbyEmotes; // Arcane-Edit: Exclude the bind-only channel
 
         // Necessary so that we always have a channel to fall back to.
         DebugTools.Assert((CanSendChannels & ChatSelectChannel.OOC) != 0, "OOC must always be available");
@@ -601,6 +612,19 @@ public sealed partial class ChatUIController : UIController
         CanSendChannelsChanged?.Invoke(CanSendChannels);
         FilterableChannelsChanged?.Invoke(FilterableChannels);
         SelectableChannelsChanged?.Invoke(SelectableChannels);
+        // Arcane-Start
+        if ((CanSendChannels & ChatSelectChannel.NearbyEmotes) == 0)
+        {
+            foreach (var chat in _chats)
+            {
+                if (chat.SelectedChannel != ChatSelectChannel.NearbyEmotes)
+                    continue;
+
+                var fallback = MapLocalIfGhost(ChatSelectChannel.Local);
+                chat.SafelySelectChannel((SelectableChannels & fallback) != 0 ? fallback : ChatSelectChannel.OOC);
+            }
+        }
+        // Arcane-End
     }
 
     public void ClearUnfilteredUnreads(ChatChannel channels)
@@ -730,6 +754,13 @@ public sealed partial class ChatUIController : UIController
 
     public void UpdateSelectedChannel(ChatBox box)
     {
+        // Arcane-Start
+        if (box.SelectedChannel == ChatSelectChannel.NearbyEmotes)
+        {
+            box.ChatInput.ChannelSelector.UpdateChannelSelectButton(ChatSelectChannel.NearbyEmotes, null);
+            return;
+        }
+        // Arcane-End
         // <Goobstation> - Starlight collective mind port
         var (prefixChannel, _, radioChannel, collectiveMind) = SplitInputContents(box.ChatInput.Input.Text.ToLower());
 
@@ -787,7 +818,7 @@ public sealed partial class ChatUIController : UIController
 
     public void SendMessage(ChatBox box, ChatSelectChannel channel)
     {
-        _typingIndicator?.ClientSubmittedChatText();
+        _typingIndicator?.ClientSubmittedChatText(box); // Arcane-Edit: Submit only this chat input
 
         var text = box.ChatInput.Input.Text;
         box.ChatInput.Input.Clear();
@@ -796,6 +827,21 @@ public sealed partial class ChatUIController : UIController
 
         if (string.IsNullOrWhiteSpace(text))
             return;
+
+        // Arcane-Start
+        if (channel == ChatSelectChannel.NearbyEmotes)
+        {
+            if ((CanSendChannels & channel) == 0)
+                return;
+            if (text.Length > MaxMessageLength)
+            {
+                box.AddLine(Loc.GetString("chat-manager-max-message-length", ("maxMessageLength", MaxMessageLength)), Color.Orange);
+                return;
+            }
+            _manager.SendMessage(text, channel);
+            return;
+        }
+        // Arcane-End
 
         (var prefixChannel, text, var _, var _) = SplitInputContents(text); // Goobstation - Starlight collective mind port
 
@@ -862,11 +908,13 @@ public sealed partial class ChatUIController : UIController
         var msg = message.Message;
         ProcessChatMessage(msg, !msg.HidePopup); // Trauma - added msg.HidePopup
 
-        if ((msg.Channel & ChatChannel.AdminRelated) == 0 ||
-            _config.GetCVar(CCVars.ReplayRecordAdminChat))
+        // Arcane-Edit-Start: Respect the server's explicit client replay opt-out.
+        if (!msg.SuppressReplay && ((msg.Channel & ChatChannel.AdminRelated) == 0 ||
+            _config.GetCVar(CCVars.ReplayRecordAdminChat)))
         {
             _replayRecording.RecordClientMessage(msg);
         }
+        // Arcane-Edit-End
     }
 
     public void ProcessChatMessage(ChatMessage msg, bool speechBubble = true)
@@ -1000,15 +1048,67 @@ public sealed partial class ChatUIController : UIController
         return MapLocalIfGhost(PreferredChannel);
     }
 
-    public void NotifyChatTextChange()
+    // Arcane-Edit-Start
+    private (ChatSelectChannel Channel, string Prefix) GetTypingChannel(ChatBox box)
     {
-        _typingIndicator?.ClientChangedChatText();
+        var selected = box.SelectedChannel;
+        if (selected == ChatSelectChannel.NearbyEmotes)
+            return (selected, string.Empty);
+
+        var text = box.ChatInput.Input.Text.TrimStart();
+        var (prefix, _, _, collectiveMind) = SplitInputContents(text);
+        var channel = prefix == ChatSelectChannel.None ? selected : prefix;
+        if (_ghost is { IsGhost: true } && channel is (ChatSelectChannel.Local or ChatSelectChannel.Whisper
+            or ChatSelectChannel.Radio or ChatSelectChannel.Emotes or ChatSelectChannel.CollectiveMind))
+            return (ChatSelectChannel.Dead, string.Empty);
+
+        if (channel == ChatSelectChannel.Radio)
+        {
+            if (prefix == ChatSelectChannel.None)
+                return (channel, ";");
+            if (text.StartsWith(SharedChatSystem.RadioCommonPrefix))
+                return (channel, ";");
+            return (channel, text[..Math.Min(2, text.Length)]);
+        }
+        if (channel == ChatSelectChannel.CollectiveMind && text.StartsWith(SharedChatSystem.CollectiveMindPrefix))
+        {
+            if (collectiveMind == null)
+                return (channel, "+");
+
+            // A default collective channel can consume just '+', followed by body
+            // text. Do not send that first character as if it were a channel key.
+            return (channel, text.Length >= 2 && char.ToLower(text[1]) == char.ToLower(collectiveMind.KeyCode)
+                ? text[..2] : "+ ");
+        }
+        return (channel, string.Empty);
     }
 
-    public void NotifyChatFocus(bool isFocused)
+    public void NotifyChatTextChange(ChatBox box)
     {
-        _typingIndicator?.ClientChangedChatFocus(isFocused);
+        var (channel, prefix) = GetTypingChannel(box);
+        _typingIndicator?.ClientChangedChatText(box, channel, prefix);
     }
+
+    public void NotifyChatFocus(ChatBox box, bool isFocused)
+    {
+        if (!isFocused)
+        {
+            _typingIndicator?.ClientChangedChatFocus(box, false, ChatSelectChannel.None, string.Empty);
+            return;
+        }
+
+        var (channel, prefix) = GetTypingChannel(box);
+        _typingIndicator?.ClientChangedChatFocus(box, true, channel, prefix);
+    }
+    // Arcane-Edit-End
+
+    // Arcane-Start
+    public void NotifyChatChannelChange(ChatBox box)
+    {
+        var (channel, prefix) = GetTypingChannel(box);
+        _typingIndicator?.ClientChangedChatChannel(box, channel, prefix);
+    }
+    // Arcane-End
 
     public void Repopulate()
     {

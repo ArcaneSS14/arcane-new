@@ -9,21 +9,25 @@ using System.Numerics;
 using DrawDepth = Content.Shared.DrawDepth.DrawDepth;
 using Content.Client.Sprites; // Arcane
 
+using Content.Client.Chat.TypingIndicator; // Arcane
+
 namespace Content.Client.Holopad;
 
 public sealed partial class HolopadSystem : SharedHolopadSystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private TypingIndicatorVisualizerSystem _typingIndicators = default!; // Arcane
 
+    // Arcane-Edit-Start: Remove the separate client typing packet path.
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<HolopadHologramComponent, ComponentStartup>(OnComponentStartup);
         SubscribeLocalEvent<HolopadHologramComponent, BeforePostShaderRenderEvent>(OnShaderRender);
-        SubscribeAllEvent<TypingChangedEvent>(OnTypingChanged);
     }
+    // Arcane-Edit-End
 
     private void OnComponentStartup(Entity<HolopadHologramComponent> entity, ref ComponentStartup ev)
     {
@@ -38,19 +42,17 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
         UpdateHologramSprite(entity, entity.Comp.LinkedEntity, ev.Shader);
     }
 
-    private void OnTypingChanged(TypingChangedEvent ev, EntitySessionEventArgs args)
+    // Arcane-Edit-Start: Draw the hologram's own validated speech state instead of forwarding source typing.
+    private void UpdateHologramTyping(EntityUid hologram, SpriteComponent hologramSprite, Vector2? bodyAnchor)
     {
-        var uid = args.SenderSession.AttachedEntity;
+        // Never forward the source's transient typing layer via a public sprite copy.
+        if (_sprite.LayerMapTryGet((hologram, hologramSprite), TypingIndicatorLayers.Base, out var typingLayer, false))
+            _sprite.LayerSetVisible((hologram, hologramSprite), typingLayer, false);
 
-        if (!Exists(uid))
-            return;
-
-        if (!HasComp<HolopadUserComponent>(uid))
-            return;
-
-        var netEv = new HolopadUserTypingChangedEvent(GetNetEntity(uid.Value), ev.State);
-        RaiseNetworkEvent(netEv);
+        if (TryComp<TypingIndicatorComponent>(hologram, out var typing))
+            _typingIndicators.RenderIndicator(hologram, typing, hologramSprite, bodyAnchor);
     }
+    // Arcane-Edit-End
 
     private void UpdateHologramSprite(EntityUid hologram, EntityUid? target, ShaderInstance? shader = null)
     {
@@ -58,6 +60,8 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
         if (!TryComp<SpriteComponent>(hologram, out var hologramSprite) ||
             !TryComp<HolopadHologramComponent>(hologram, out var holopadhologram))
             return;
+
+        Vector2? bodyAnchor = null; // Arcane
 
         // Remove all sprite layers
         for (var i = hologramSprite.AllLayers.Count() - 1; i >= 0; i--)
@@ -80,6 +84,15 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
             {
                 _sprite.CopySprite((target.Value, targetSprite), (hologram, hologramSprite));
                 // Arcane-Start
+                if (TryComp<TypingIndicatorComponent>(target.Value, out var sourceTyping))
+                    bodyAnchor = sourceTyping.BodyAnchor;
+
+                // The copy keeps the source layer order; hide the transient typing layer even before
+                // the front-facing adjustments, independently of copied layer-map metadata.
+                if (_sprite.LayerMapTryGet((target.Value, targetSprite), TypingIndicatorLayers.Base, out var sourceTypingLayer, false) &&
+                    _sprite.TryGetLayer((hologram, hologramSprite), sourceTypingLayer, out _, false))
+                    _sprite.LayerSetVisible((hologram, hologramSprite), sourceTypingLayer, false);
+
                 var copied = new FrontFacingSpriteCopiedEvent((hologram, hologramSprite));
                 RaiseLocalEvent(target.Value, ref copied);
                 // Arcane-End
@@ -100,6 +113,8 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
 
             _sprite.AddLayer((hologram, hologramSprite), layer, null);
         }
+
+        UpdateHologramTyping(hologram, hologramSprite, bodyAnchor); // Arcane
 
         // Override specific values
         _sprite.SetColor((hologram, hologramSprite), Color.White);

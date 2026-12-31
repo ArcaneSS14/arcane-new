@@ -134,6 +134,7 @@
     nameOverride: MOTHERSHIP CORE
   - type: TypingIndicator
     proto: xenoborg
+    bodyAnchor: 0, -0.0625 # Arcane
   - type: Speech
     speechVerb: Robotic
     speechSounds: Xenoborg

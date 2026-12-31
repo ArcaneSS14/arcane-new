@@ -16,6 +16,11 @@ using Content.Shared.Popups;
 using Robust.Shared.Random;
 using Content.Server.Kitchen.EntitySystems;
 
+// Arcane-Start
+using Content.Shared.PDA;
+using Content.Shared.Verbs;
+// Arcane-End
+
 namespace Content.Server.Access.Systems;
 
 public sealed partial class IdCardSystem : SharedIdCardSystem
@@ -31,7 +36,41 @@ public sealed partial class IdCardSystem : SharedIdCardSystem
         base.Initialize();
 
         SubscribeLocalEvent<IdCardComponent, BeingMicrowavedEvent>(OnMicrowaved);
+        // Arcane-Start
+        SubscribeLocalEvent<IdCardComponent, GetVerbsEvent<Verb>>(OnTypingIndicatorVerb);
+        SubscribeLocalEvent<PdaComponent, GetVerbsEvent<Verb>>(OnPdaTypingIndicatorVerb);
+        // Arcane-End
     }
+
+    // Arcane-Start
+    private void OnTypingIndicatorVerb(EntityUid uid, IdCardComponent component, GetVerbsEvent<Verb> args)
+    {
+        AddTypingIndicatorVerb(uid, args);
+    }
+
+    private void OnPdaTypingIndicatorVerb(EntityUid uid, PdaComponent component, GetVerbsEvent<Verb> args)
+    {
+        if (!HasComp<IdCardComponent>(uid))
+            AddTypingIndicatorVerb(uid, args);
+    }
+
+    private void AddTypingIndicatorVerb(EntityUid owner, GetVerbsEvent<Verb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract || !TryGetIdCard(owner, out var card))
+            return;
+
+        args.Verbs.Add(new Verb
+        {
+            Text = Loc.GetString(card.Comp.ShowDepartmentTypingIndicator
+                ? "id-card-hide-department-typing" : "id-card-show-department-typing"),
+            Act = () =>
+            {
+                if (TryGetIdCard(owner, out var current) && current.Owner == card.Owner)
+                    ToggleDepartmentTypingIndicator(current);
+            },
+        });
+    }
+    // Arcane-End
 
     private void OnMicrowaved(EntityUid uid, IdCardComponent component, BeingMicrowavedEvent args)
     {

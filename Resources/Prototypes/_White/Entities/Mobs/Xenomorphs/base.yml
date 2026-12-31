@@ -119,7 +119,7 @@
         Slash: 10
         Piercing: 10
   - type: TypingIndicator
-    proto: alien
+    proto: arcaneAlien # Arcane-Edit: alien > arcaneAlien
   - type: AtmosExposed
   - type: Temperature
     temperature: 310.15

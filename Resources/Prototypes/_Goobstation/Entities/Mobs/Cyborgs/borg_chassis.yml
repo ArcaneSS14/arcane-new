@@ -50,6 +50,11 @@
     tags:
     - NuclearOperative
     - SyndicateAgent
+  # Arcane-Start
+  - type: TypingIndicator
+    proto: arcaneSyndicateRobot
+    bodyAnchor: -0.03125, -0.03125
+  # Arcane-End
 
 - type: entity
   id: BorgChassisUrist

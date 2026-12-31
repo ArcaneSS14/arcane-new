@@ -5,7 +5,10 @@ namespace Content.Shared.Chat.TypingIndicator;
 [Serializable, NetSerializable]
 public enum TypingIndicatorVisuals : byte
 {
-    State
+    // Arcane-Edit-Start
+    State,
+    Indicator
+    // Arcane-Edit-End
 }
 
 [Serializable]

@@ -71,7 +71,10 @@
           Blunt: 5
           Slash: 7
     - type: TypingIndicator
-      proto: alien
+      # Arcane-Edit-Start
+      proto: arcaneFish
+      bodyAnchor: 0, -0.125
+      # Arcane-Edit-End
     - type: Tag
       tags:
       - Carp
@@ -246,6 +249,10 @@
       types:
         Slash: 10
         Bloodloss: 5
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: 0, 0.09375
+  # Arcane-End
 
 - type: entity
   parent: MobShark

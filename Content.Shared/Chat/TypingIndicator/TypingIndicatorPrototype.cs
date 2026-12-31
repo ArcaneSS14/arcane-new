@@ -28,4 +28,21 @@ public sealed partial class TypingIndicatorPrototype : IPrototype
     [DataField("shader")]
     public string Shader = "shaded";
 
+    // Arcane-Start
+    /// <summary>
+    /// Direction in which the body's horizontal clearance is applied.
+    /// Legacy visuals without a body anchor keep their original offset.
+    /// </summary>
+    [DataField("anchorSide")]
+    public TypingIndicatorAnchorSide AnchorSide;
+    // Arcane-End
 }
+
+// Arcane-Start
+public enum TypingIndicatorAnchorSide : byte
+{
+    None,
+    Left,
+    Right
+}
+// Arcane-End

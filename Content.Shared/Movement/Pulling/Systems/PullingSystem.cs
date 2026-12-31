@@ -38,6 +38,8 @@ using Robust.Shared.Player;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
+using Content.Shared.Chat.TypingIndicator; // Arcane
+
 namespace Content.Shared.Movement.Pulling.Systems;
 
 /// <summary>
@@ -423,6 +425,7 @@ public sealed partial class PullingSystem : EntitySystem
 
         pullableComp.PullJointId = null;
         pullableComp.Puller = null;
+        var wasSuffocating = pullableComp.GrabStage == GrabStage.Suffocate; // Arcane
         // <Goob>
         pullableComp.GrabStage = GrabStage.No;
         pullableComp.GrabEscapeChance = 1f;
@@ -430,6 +433,14 @@ public sealed partial class PullingSystem : EntitySystem
         // </Goob>
 
         Dirty(pullableUid, pullableComp);
+
+        // Arcane-Start
+        if (wasSuffocating)
+        {
+            var refresh = new TypingIndicatorRefreshEvent();
+            RaiseLocalEvent(pullableUid, ref refresh);
+        }
+        // Arcane-End
 
         // No more joints with puller -> force stop pull.
         if (TryComp<PullerComponent>(oldPuller, out var pullerComp))

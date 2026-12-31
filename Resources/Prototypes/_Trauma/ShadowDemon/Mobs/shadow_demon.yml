@@ -73,6 +73,7 @@
     speechSounds: ShadowDemon
   - type: TypingIndicator
     proto: guardian
+    bodyAnchor: -0.03125, -0.03125 # Arcane
   - type: Crawler
   - type: RotationVisuals
     defaultRotation: 90

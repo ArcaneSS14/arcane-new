@@ -1,4 +1,4 @@
-using Content.Shared.ActionBlocker;
+// using Content.Shared.ActionBlocker; // Arcane-Edit: Validation is server-owned
 using Content.Shared.Clothing;
 using Content.Shared.Inventory;
 using Robust.Shared.Player;
@@ -12,15 +12,17 @@ namespace Content.Shared.Chat.TypingIndicator;
 /// </summary>
 public abstract partial class SharedTypingIndicatorSystem : EntitySystem
 {
-    [Dependency] private ActionBlockerSystem _actionBlocker = default!;
+    // Arcane-Edit-Start: Move raw permission validation to the server system.
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private IGameTiming _timing = default!;
+    // Arcane-Edit-End
 
     /// <summary>
     ///     Default ID of <see cref="TypingIndicatorPrototype"/>
     /// </summary>
     public static readonly ProtoId<TypingIndicatorPrototype> InitialIndicatorId = "default";
 
+    // Arcane-Edit-Start: Only the server receives typing network requests.
     public override void Initialize()
     {
         base.Initialize();
@@ -30,9 +32,8 @@ public abstract partial class SharedTypingIndicatorSystem : EntitySystem
         SubscribeLocalEvent<TypingIndicatorClothingComponent, ClothingGotEquippedEvent>(OnGotEquipped);
         SubscribeLocalEvent<TypingIndicatorClothingComponent, ClothingGotUnequippedEvent>(OnGotUnequipped);
         SubscribeLocalEvent<TypingIndicatorClothingComponent, InventoryRelayedEvent<BeforeShowTypingIndicatorEvent>>(BeforeShow);
-
-        SubscribeAllEvent<TypingChangedEvent>(OnTypingChanged);
     }
+    // Arcane-Edit-End
 
     private void OnPlayerAttached(PlayerAttachedEvent ev)
     {
@@ -42,7 +43,7 @@ public abstract partial class SharedTypingIndicatorSystem : EntitySystem
         EnsureComp<AppearanceComponent>(ev.Entity);
     }
 
-    private void OnPlayerDetached(EntityUid uid, TypingIndicatorComponent component, PlayerDetachedEvent args)
+    protected virtual void OnPlayerDetached(EntityUid uid, TypingIndicatorComponent component, PlayerDetachedEvent args) // Arcane-Edit: Permit server cleanup
     {
         // player left entity body - hide typing indicator
         SetTypingIndicatorState(uid, TypingIndicatorState.None);
@@ -51,11 +52,19 @@ public abstract partial class SharedTypingIndicatorSystem : EntitySystem
     private void OnGotEquipped(Entity<TypingIndicatorClothingComponent> entity, ref ClothingGotEquippedEvent args)
     {
         entity.Comp.GotEquippedTime = _timing.CurTime;
+        // Arcane-Start
+        var refresh = new TypingIndicatorRefreshEvent();
+        RaiseLocalEvent(args.Wearer, ref refresh);
+        // Arcane-End
     }
 
     private void OnGotUnequipped(Entity<TypingIndicatorClothingComponent> entity, ref ClothingGotUnequippedEvent args)
     {
         entity.Comp.GotEquippedTime = null;
+        // Arcane-Start
+        var refresh = new TypingIndicatorRefreshEvent();
+        RaiseLocalEvent(args.Wearer, ref refresh);
+        // Arcane-End
     }
 
     private void BeforeShow(Entity<TypingIndicatorClothingComponent> entity, ref InventoryRelayedEvent<BeforeShowTypingIndicatorEvent> args)
@@ -63,31 +72,14 @@ public abstract partial class SharedTypingIndicatorSystem : EntitySystem
         args.Args.TryUpdateTimeAndIndicator(entity.Comp.TypingIndicatorPrototype, entity.Comp.GotEquippedTime);
     }
 
-    private void OnTypingChanged(TypingChangedEvent ev, EntitySessionEventArgs args)
+    // Arcane-Edit-Start: Only validated server state can select an indicator or be relayed.
+    protected void SetTypingIndicatorState(EntityUid uid, TypingIndicatorState state, string indicator = "")
     {
-        var uid = args.SenderSession.AttachedEntity;
-        if (!Exists(uid))
-        {
-            Log.Warning($"Client {args.SenderSession} sent TypingChangedEvent without an attached entity.");
-            return;
-        }
-
-        // check if this entity can speak or emote
-        if (!_actionBlocker.CanEmote(uid.Value) && !_actionBlocker.CanSpeak(uid.Value))
-        {
-            // nah, make sure that typing indicator is disabled
-            SetTypingIndicatorState(uid.Value, TypingIndicatorState.None);
-            return;
-        }
-
-        SetTypingIndicatorState(uid.Value, ev.State);
-    }
-
-    private void SetTypingIndicatorState(EntityUid uid, TypingIndicatorState state, AppearanceComponent? appearance = null)
-    {
-        if (!Resolve(uid, ref appearance, false))
+        if (!TryComp<AppearanceComponent>(uid, out var appearance))
             return;
 
         _appearance.SetData(uid, TypingIndicatorVisuals.State, state, appearance);
+        _appearance.SetData(uid, TypingIndicatorVisuals.Indicator, indicator, appearance);
     }
+    // Arcane-Edit-End
 }

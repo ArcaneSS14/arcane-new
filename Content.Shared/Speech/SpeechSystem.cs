@@ -1,3 +1,5 @@
+using Content.Shared.Chat.TypingIndicator; // Arcane
+
 namespace Content.Shared.Speech
 {
     public sealed partial class SpeechSystem : EntitySystem
@@ -22,6 +24,10 @@ namespace Content.Shared.Speech
             component.Enabled = value;
 
             Dirty(uid, component);
+            // Arcane-Start
+            var refresh = new TypingIndicatorRefreshEvent();
+            RaiseLocalEvent(uid, ref refresh);
+            // Arcane-End
         }
 
         private void OnSpeakAttempt(SpeakAttemptEvent args)

@@ -111,6 +111,7 @@
     speechSounds: Slime
   - type: TypingIndicator
     proto: slime
+    bodyAnchor: -0.09375, -0.1875 # Arcane
 
 - type: entity
   name: basic slime

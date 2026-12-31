@@ -370,9 +370,13 @@ public abstract partial class SharedHandsSystem
         if (TryGetActiveItem(ent, out var oldHeld))
             RaiseLocalEvent(oldHeld.Value, new HandDeselectedEvent(ent));
 
+        // Arcane-Start
+        var changed = new ActiveHandChangedEvent();
+        // Arcane-End
         if (handId == null)
         {
             ent.Comp.ActiveHandId = null;
+            RaiseLocalEvent(ent.Owner, ref changed); // Arcane
             return true;
         }
 
@@ -383,6 +387,7 @@ public abstract partial class SharedHandsSystem
             RaiseLocalEvent(newHeld.Value, new HandSelectedEvent(ent));
 
         DirtyField(ent, nameof(HandsComponent.ActiveHandId));
+        RaiseLocalEvent(ent.Owner, ref changed); // Arcane
         return true;
     }
 

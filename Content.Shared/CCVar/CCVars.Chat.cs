@@ -30,6 +30,15 @@ public sealed partial class CCVars
     public static readonly CVarDef<int> ChatRateLimitAnnounceAdminsDelay =
         CVarDef.Create("chat.rate_limit_announce_admins_delay", 15, CVar.SERVERONLY);
 
+    // Arcane-Start
+    /// <summary>Separate typing-indicator update budget; does not consume chat messages.</summary>
+    public static readonly CVarDef<float> TypingIndicatorRatePeriod =
+        CVarDef.Create("chat.typing_indicator_rate_period", 2f, CVar.SERVERONLY);
+
+    public static readonly CVarDef<int> TypingIndicatorRateCount =
+        CVarDef.Create("chat.typing_indicator_rate_count", 24, CVar.SERVERONLY);
+    // Arcane-End
+
     public static readonly CVarDef<int> ChatMaxMessageLength =
         CVarDef.Create("chat.max_message_length", 1000, CVar.SERVER | CVar.REPLICATED);
 

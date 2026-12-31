@@ -286,6 +286,7 @@
     emoteSounds: UnisexArachnid
   - type: TypingIndicator
     proto: spider
+    bodyAnchor: -0.03125, -0.125 # Arcane
 
 - type: entity
   parent: [SolutionWeapon, SolutionTiny]

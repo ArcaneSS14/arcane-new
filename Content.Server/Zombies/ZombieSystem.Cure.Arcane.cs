@@ -8,6 +8,7 @@ using Content.Server.StationEvents.Components;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
+using Content.Shared.Chat.TypingIndicator;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.CombatMode;
@@ -357,6 +358,8 @@ public sealed partial class ZombieSystem
         _nameMod.RefreshNameModifiers(uid);
         _identity.QueueIdentityUpdate(uid);
         _movementSpeedModifier.RefreshMovementSpeedModifiers(uid);
+        var typingRefresh = new TypingIndicatorRefreshEvent();
+        RaiseLocalEvent(uid, ref typingRefresh);
         _popup.PopupEntity(Loc.GetString("zombie-cure-success"), uid, PopupType.Medium);
     }
 }

@@ -24,9 +24,10 @@ public abstract partial class SharedAgentIdCardSystem : EntitySystem
     // </Trauma>
     [Dependency] private LockSystem _lock = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    // Arcane-Edit-Start: Job status is refreshed by the central ID card icon setter.
     [Dependency] private SharedIdCardSystem _card = default!;
     [Dependency] private SharedJobSystem _job = default!;
-    [Dependency] private SharedJobStatusSystem _jobStatus = default!;
+    // Arcane-Edit-End
 
     /// <summary>
     /// Steals access from interacted ids.
@@ -123,8 +124,7 @@ public abstract partial class SharedAgentIdCardSystem : EntitySystem
         if (_job.TryGetJobFromIcon(jobIcon.ID, out var job))
             _card.TryChangeJobDepartment(ent, job);
 
-        _jobStatus.UpdateIdHolderStatus(ent);
-        UpdateUi(ent);
+        UpdateUi(ent); // Arcane-Edit: Job status already refreshed by the icon setter
     }
 
     /// <summary>
