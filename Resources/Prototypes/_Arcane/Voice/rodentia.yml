@@ -8,8 +8,8 @@
   - chat-speech-verb-rodentia-4
 
 - type: typingIndicator
-  id: rodentia
   parent: [ default ]
+  id: rodentia
 
 - type: emoteSounds
   id: MaleRodentia

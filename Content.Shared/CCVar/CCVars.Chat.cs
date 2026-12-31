@@ -31,10 +31,16 @@ public sealed partial class CCVars
         CVarDef.Create("chat.rate_limit_announce_admins_delay", 15, CVar.SERVERONLY);
 
     // Arcane-Start
-    /// <summary>Separate typing-indicator update budget; does not consume chat messages.</summary>
+    /// <summary>
+    ///     Duration in seconds of the separate typing-indicator rate limit period.
+    ///     This budget does not consume the chat message rate limit.
+    /// </summary>
     public static readonly CVarDef<float> TypingIndicatorRatePeriod =
         CVarDef.Create("chat.typing_indicator_rate_period", 2f, CVar.SERVERONLY);
 
+    /// <summary>
+    ///     Maximum typing-indicator updates per player per <see cref="TypingIndicatorRatePeriod"/>.
+    /// </summary>
     public static readonly CVarDef<int> TypingIndicatorRateCount =
         CVarDef.Create("chat.typing_indicator_rate_count", 24, CVar.SERVERONLY);
     // Arcane-End

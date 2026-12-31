@@ -68,6 +68,9 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
     // Arcane-End
 
     // Arcane-Start
+    /// <summary>
+    /// Tracks the directional-emote window independently of the main chat input.
+    /// </summary>
     public void ClientChangedWindowStatus(bool isOpen)
     {
         _isClientEmoteWindowActive = isOpen;
@@ -77,6 +80,9 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
     // Arcane-End
 
     // Arcane-Edit-Start: Focus and selection are tracked independently of the opt-out.
+    /// <summary>
+    /// Marks text activity in the open directional-emote window without changing the main chat's state.
+    /// </summary>
     public void ClientChangedChatText()
     {
         if (!_isClientEmoteWindowActive)
@@ -87,6 +93,9 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         ClientUpdateTyping();
     }
 
+    /// <summary>
+    /// Updates text activity and the resolved channel for the currently focused main chat input.
+    /// </summary>
     public void ClientChangedChatText(ChatBox box, ChatSelectChannel channel, char prefix, char prefixKey)
     {
         if (_focusedChat != box)
@@ -100,6 +109,9 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         ClientUpdateTyping();
     }
 
+    /// <summary>
+    /// Clears directional-emote typing and window state after its own submission.
+    /// </summary>
     public void ClientSubmittedChatText()
     {
         // The directional window closes after its own submission.
@@ -108,6 +120,9 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         ClientUpdateTyping();
     }
 
+    /// <summary>
+    /// Clears typing ownership for the focused main chat before its programmatic text clear.
+    /// </summary>
     public void ClientSubmittedChatText(ChatBox box)
     {
         // The main chat clears and releases only this input immediately afterwards.
@@ -120,6 +135,9 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         ClientUpdateTyping();
     }
 
+    /// <summary>
+    /// Tracks the main chat input that owns typing state and clears stale activity on focus changes.
+    /// </summary>
     public void ClientChangedChatFocus(ChatBox box, bool isFocused, ChatSelectChannel channel, char prefix, char prefixKey)
     {
         if (isFocused)
@@ -139,6 +157,9 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         ClientUpdateTyping();
     }
 
+    /// <summary>
+    /// Updates the focused chat's presentation route without counting the change as text activity.
+    /// </summary>
     public void ClientChangedChatChannel(ChatBox box, ChatSelectChannel channel, char prefix, char prefixKey)
     {
         if (_focusedChat != box)

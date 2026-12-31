@@ -88,8 +88,8 @@
   anchorSide: Left
 
 - type: typingIndicator
-  id: arcaneAlien
   parent: [ alien ]
+  id: arcaneAlien
   useBodyForEmotes: true
 
 - type: typingIndicator

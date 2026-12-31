@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: typingIndicator
-  id: plasmaman
   parent: [ default ] # Arcane-Edit: plasmaman0/plasmaman1 at (0, 0.125) > default
+  id: plasmaman
 
 - type: typingIndicator
-  id: skeleton
   parent: [ default ] # Arcane-Edit: skeleton0/skeleton1 at (0, 0.125) > default
+  id: skeleton

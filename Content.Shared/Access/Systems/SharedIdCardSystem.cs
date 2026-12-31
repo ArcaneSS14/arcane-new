@@ -240,6 +240,9 @@ public abstract partial class SharedIdCardSystem : EntitySystem
     }
 
     // Arcane-Start
+    /// <summary>
+    /// Toggles whether this ID card exposes its department in typing visuals and refreshes the holder's status.
+    /// </summary>
     public void ToggleDepartmentTypingIndicator(Entity<IdCardComponent> card)
     {
         card.Comp.ShowDepartmentTypingIndicator = !card.Comp.ShowDepartmentTypingIndicator;

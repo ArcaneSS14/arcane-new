@@ -8,8 +8,8 @@
   - chat-speech-verb-feroxi-4
 
 - type: typingIndicator
-  id: feroxi
   parent: [ default ]
+  id: feroxi
 
 - type: soundCollection
   id: FeroxiGnashes

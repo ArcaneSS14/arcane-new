@@ -753,6 +753,10 @@ public sealed partial class ChatUIController : UIController
     }
 
     // Arcane-Edit-Start: Resolve the selector and typing presentation from one native parse.
+    /// <summary>
+    /// Updates the channel selector and returns the resolved channel and routing prefix for the typing
+    /// indicator, without transmitting draft text.
+    /// </summary>
     public (ChatSelectChannel Channel, char Prefix, char PrefixKey) UpdateSelectedChannel(ChatBox box)
     {
         var selected = box.SelectedChannel;
@@ -1075,12 +1079,18 @@ public sealed partial class ChatUIController : UIController
     }
 
     // Arcane-Edit-Start
+    /// <summary>
+    /// Resolves the current channel and reports text activity to the typing indicator.
+    /// </summary>
     public void NotifyChatTextChange(ChatBox box)
     {
         var (channel, prefix, key) = UpdateSelectedChannel(box);
         _typingIndicator?.ClientChangedChatText(box, channel, prefix, key);
     }
 
+    /// <summary>
+    /// Reports a focus change and resolves the route only when focus is obtained.
+    /// </summary>
     public void NotifyChatFocus(ChatBox box, bool isFocused)
     {
         if (!isFocused)
@@ -1095,6 +1105,9 @@ public sealed partial class ChatUIController : UIController
     // Arcane-Edit-End
 
     // Arcane-Start
+    /// <summary>
+    /// Reports a selected-channel change without treating it as new text activity.
+    /// </summary>
     public void NotifyChatChannelChange(ChatBox box)
     {
         var (channel, prefix, key) = UpdateSelectedChannel(box);

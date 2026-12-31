@@ -179,7 +179,7 @@
     - id: FoodMeatFish
       amount: 2
   - type: TypingIndicator
-    # Arcane-Edit-Start
+    # Arcane-Edit-Start: alien > arcaneFish
     proto: arcaneFish
     bodyAnchor: -0.03125, -0.1875
     # Arcane-Edit-End

@@ -428,9 +428,14 @@ internal sealed partial class ChatManager : IChatManager
     }
 
     // Arcane-Edit-Start: Forward optional client replay opt-out through the existing dispatch.
+    /// <inheritdoc />
     public void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, IEnumerable<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null, bool suppressClientReplay = false)
         => ChatMessageToMany(channel, message, wrappedMessage, source, hideChat, recordReplay, clients.ToList(), colorOverride, audioPath, audioVolume, author, suppressClientReplay: suppressClientReplay);
 
+    /// <summary>
+    /// Dispatches to the specified client list. <paramref name="suppressClientReplay"/> skips recipient
+    /// replay recording independently of <paramref name="recordReplay"/> for server recording.
+    /// </summary>
     public void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, List<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null, bool canCoalesce = true, bool suppressClientReplay = false)
         => ChatMessageToMany(null, channel, message, wrappedMessage, source, hideChat, recordReplay, clients, colorOverride, audioPath, audioVolume, author, suppressClientReplay);
     // Arcane-Edit-End

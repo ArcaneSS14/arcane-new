@@ -8,8 +8,8 @@
   - chat-speech-verb-chitinid-4
 
 - type: typingIndicator
-  id: chitinid
   parent: [ default ]
+  id: chitinid
 
 - type: emoteSounds
   id: UnisexChitinid
