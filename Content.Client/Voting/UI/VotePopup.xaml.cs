@@ -7,6 +7,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+using System.Numerics; // Arcane
 
 namespace Content.Client.Voting.UI
 {
@@ -60,6 +61,60 @@ namespace Content.Client.Voting.UI
             }
         }
 
+        // Arcane-Start
+        protected override Vector2 MeasureOverride(Vector2 availableSize)
+        {
+            if (float.IsFinite(availableSize.Y) && Parent is BoxContainer { Orientation: BoxContainer.LayoutOrientation.Vertical } stack)
+            {
+                var followingHeight = 0f;
+                var remainingCount = 1;
+                for (var i = GetPositionInParent() + 1; i < stack.ChildCount; i++)
+                {
+                    if (stack.GetChild(i) is not VotePopup { Visible: true } following)
+                        continue;
+
+                    following.Measure(availableSize with { Y = float.PositiveInfinity });
+                    followingHeight += following.DesiredSize.Y;
+                    remainingCount++;
+                }
+
+                availableSize.Y = Math.Max(availableSize.Y / remainingCount, availableSize.Y - followingHeight);
+            }
+
+            var contentSize = VoteContents.Margin.Deflate(availableSize);
+            var fixedRowsSize = contentSize with { Y = float.PositiveInfinity };
+            var separation = VoteContents.SeparationOverride.GetValueOrDefault();
+            var optionsHeight = contentSize.Y;
+            foreach (var child in VoteContents.Children)
+            {
+                if (child == VoteOptionsScroll || !child.Visible)
+                    continue;
+
+                child.Measure(fixedRowsSize);
+                optionsHeight -= child.DesiredSize.Y + separation;
+            }
+
+            optionsHeight = Math.Max(0f, optionsHeight);
+            if (VoteOptionsScroll.MaxHeight != optionsHeight)
+                VoteOptionsScroll.MaxHeight = optionsHeight;
+
+            return base.MeasureOverride(availableSize);
+        }
+
+        internal void InvalidatePrecedingVotes()
+        {
+            if (Parent is not BoxContainer { Orientation: BoxContainer.LayoutOrientation.Vertical } stack)
+                return;
+
+            var position = GetPositionInParent();
+            for (var i = 0; i < position; i++)
+            {
+                if (stack.GetChild(i) is VotePopup { Visible: true } preceding)
+                    preceding.InvalidateMeasure();
+            }
+        }
+        // Arcane-End
+
         public void UpdateData()
         {
             VoteTitle.SetMessage(FormattedMessage.FromUnformatted(_vote.Title));
@@ -83,6 +138,8 @@ namespace Content.Client.Voting.UI
                     option.Button.Pressed = true;
                 // Arcane-Edit-End
             }
+
+            InvalidatePrecedingVotes(); // Arcane
         }
 
         private void AttemptFollowVoteEntity()

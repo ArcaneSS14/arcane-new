@@ -163,6 +163,7 @@ namespace Content.Client.Voting
                 if (_votePopups.TryGetValue(voteId, out var toRemove))
                 {
 
+                    toRemove.InvalidatePrecedingVotes(); // Arcane
                     toRemove.Orphan();
                     _votePopups.Remove(voteId);
                 }
