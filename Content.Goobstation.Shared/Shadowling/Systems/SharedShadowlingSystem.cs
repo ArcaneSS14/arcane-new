@@ -160,6 +160,11 @@ public abstract partial class SharedShadowlingSystem : EntitySystem
         }
 
         var egg = PredictedSpawnAtPosition(comp.Egg, Transform(uid).Coordinates);
+        // Arcane-Start: Prediction cleanup must not delete the networked player with the temporary egg.
+        if (IsClientSide(egg))
+            return;
+        // Arcane-End
+
         if (TryComp<HatchingEggComponent>(egg, out var eggComp)
             && TryComp<EntityStorageComponent>(egg, out var eggStorage))
         {

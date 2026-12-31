@@ -1,0 +1,521 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "NovaSector/NovaSector, revision 987e22df42e43c9793622708ed1ccb9967cff1fa, modular_nova/modules/modular_weapons. Art introduced by Paxilmaniac (Nova PR #561, commit 77d73a74e4a), module attribution Floof Ball#0798 / Kathrin Morrison, Skyrat-SS13/Skyrat-tg PR #248. CC BY-SA 3.0. Sources icons/mob/company_and_or_faction_based/saibasan/guns_lefthand.dmi, guns_righthand.dmi, guns_worn.dmi; all modes and switch, four directions S/N/E/W, worn state duplicated for allowed slots. Arcane empty-charge held/wielded/worn derivative: existing full native mode art and silhouettes unchanged; static shaded housing and red/transparent 0.1/0.1 s blink overlays are placed only on original mode-colored indicator pixels. Red and off housing palette and blink timing from the same donor floor guns32x.dmi hoshi_kill_empty/hoshi_kill or guns48x.dmi hyeseong_kill_empty/hyeseong_kill; native held/worn donor only has static mode art. Fixed gold collars/labels and native occlusion preserved; identical worn slots share one overlay state per mode. Arcane in-hand north/south occlusion adjustment: transparent hand and torso cutouts, preserving the donor palette, other directions, world and equipped states.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "kill-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "kill-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "kill-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "kill-equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "blade-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "blade-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "blade-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "blade-equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "flare-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "flare-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "flare-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "flare-equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "shot-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "shot-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "shot-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "shot-equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "disable-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "disable-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "disable-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "disable-equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "kill-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "blade-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "flare-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "shot-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "disable-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "switch-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "switch-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "switch-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "switch-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "switch-equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "kill-dark-0-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "kill-unshaded-0-inhand-left",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "kill-dark-0-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "kill-unshaded-0-inhand-right",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "kill-dark-0-equipped",
+      "directions": 4
+    },
+    {
+      "name": "kill-unshaded-0-equipped",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "blade-dark-0-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "blade-unshaded-0-inhand-left",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "blade-dark-0-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "blade-unshaded-0-inhand-right",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "blade-dark-0-equipped",
+      "directions": 4
+    },
+    {
+      "name": "blade-unshaded-0-equipped",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "flare-dark-0-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "flare-unshaded-0-inhand-left",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "flare-dark-0-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "flare-unshaded-0-inhand-right",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "flare-dark-0-equipped",
+      "directions": 4
+    },
+    {
+      "name": "flare-unshaded-0-equipped",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "shot-dark-0-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "shot-unshaded-0-inhand-left",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "shot-dark-0-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "shot-unshaded-0-inhand-right",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "shot-dark-0-equipped",
+      "directions": 4
+    },
+    {
+      "name": "shot-unshaded-0-equipped",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "disable-dark-0-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "disable-unshaded-0-inhand-left",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "disable-dark-0-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "disable-unshaded-0-inhand-right",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "disable-dark-0-equipped",
+      "directions": 4
+    },
+    {
+      "name": "disable-unshaded-0-equipped",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    }
+  ]
+}

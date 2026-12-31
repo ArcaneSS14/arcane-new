@@ -23,7 +23,7 @@
   productEntity: SmokeGrenade
   # <Trauma>
   cost:
-    Telecrystal: 4 # was 1, 5x and cheaper
+    Telecrystal: 2 # Arcane-Edit: 4 > 2
   conditions: # nukies get them cheaper
   - !type:StoreWhitelistCondition
     blacklist:
@@ -133,10 +133,12 @@
   productEntity: EmpGrenade
   # <Trauma>
   cost:
-    Telecrystal: 5 # was 2, 5x and way cheaper. implanter is much stronger
+    Telecrystal: 2 # Arcane-Edit: 5 > 2
   restockTime: 5m
-  conditions: # cheaper for nukies
-  - !type:BuyerWhitelistCondition
+  # Arcane-Edit-Start
+  conditions:
+  - !type:StoreWhitelistCondition
+  # Arcane-Edit-End
     blacklist:
       tags:
       - NukeOpsUplink

@@ -81,11 +81,16 @@ public sealed partial class StationRecordsSystem : EntitySystem
         Synchronize(key);
     }
 
-    private void CreateGeneralRecord(
+    // Arcane-Edit-Start
+    /// <summary>
+    /// Creates a crew record using the spawned mob's equipped ID and forensic identifiers.
+    /// </summary>
+    public void CreateGeneralRecord(
         Entity<StationRecordsComponent> station,
         EntityUid player,
         HumanoidCharacterProfile profile,
         string? jobId)
+    // Arcane-Edit-End
     {
         // TODO make PlayerSpawnCompleteEvent.JobId a ProtoId
         if (string.IsNullOrEmpty(jobId)

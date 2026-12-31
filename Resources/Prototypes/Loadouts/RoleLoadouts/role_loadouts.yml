@@ -678,6 +678,11 @@
   - SecurityBelt
   - HeadofSecurityOuterClothing
   - HeadofSecurityShoes # Goobstation edit
+  # Arcane-Start
+  - HeadofSecurityMask
+  - SecurityStunWeaponArcane
+  - HeadOfSecuritySidearmArcane
+  # Arcane-End
   - AssistiveItems
   - SurvivalSecurity
   - Trinkets
@@ -706,6 +711,10 @@
   - SecurityBelt
   - WardenOuterClothing
   - SecurityShoes
+  # Arcane-Start
+  - SecurityStunWeaponArcane
+  - SecuritySidearmArcane
+  # Arcane-End
   - AssistiveItems
   - SurvivalSecurity
   - Trinkets
@@ -735,6 +744,10 @@
   - SecurityNeck
   - SecurityPDA
   - SecurityBelt
+  # Arcane-Start
+  - SecurityStunWeaponArcane
+  - SecuritySidearmArcane
+  # Arcane-End
   - AssistiveItems
   - SurvivalSecurity
   - Trinkets
@@ -761,6 +774,7 @@
   - SecurityBackpack
   - DetectiveOuterClothing
   - SecurityShoes
+  - SecurityStunWeaponArcane # Arcane
   - AssistiveItems
   - SurvivalSecurity
   - Trinkets
@@ -785,10 +799,13 @@
   - SecurityCadetJumpsuit
   - SecurityBackpack
   - SecurityMelee # Goobstation
-  - AssistiveItems
-  - SurvivalSecurity
   - SecurityNeck
   - SecurityOuterClothing # Goobstation - Why not.
+  - SecurityStunWeaponArcane # Arcane
+  # Arcane-Edit-Start
+  - AssistiveItems
+  - SurvivalSecurity
+  # Arcane-Edit-End
   - Trinkets
   # Arcane-Start: underwear (Orion #208)
   - Undershirt

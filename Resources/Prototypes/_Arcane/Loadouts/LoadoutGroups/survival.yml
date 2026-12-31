@@ -5,10 +5,22 @@
   hidden: true
   loadouts:
   - LoadoutSpeciesPlasma
-  - EmergencyPlasma
+  - EmergencyPlasmaMime
   - EmergencyVapor
   - EmergencySilicon
-  - EmergencyNitrogen
-  - EmergencyOxygen
+  - EmergencyNitrogenMime
+  - EmergencyOxygenMime
+  - EmergencySpeciesMothMime
+  - EmergencySpeciesReptilianMime
+  - EmergencyOxygenMeat
   - LoadoutSpeciesVoxNitrogen
   - EmergencyWaterVaporMime
+  - EmergencySynth
+
+- type: loadoutGroup
+  id: ERTEmergencyTank
+  name: loadout-group-EVA-tank
+  hidden: true
+  loadouts:
+  - ERTEmergencyNitrogenTank
+  - ERTEmergencyOxygenTank

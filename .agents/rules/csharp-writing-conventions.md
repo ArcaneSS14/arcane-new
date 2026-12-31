@@ -5,11 +5,12 @@ These rules are derived from conventions the upstream project already enforces, 
 
 ## File layout
 
-- Preserve license/header text; no leading blank lines. Place imports before the file-scoped namespace. Separate that namespace from preceding content, when present, and from following declarations with one blank line.
+- Preserve license/header text; no leading blank lines, and end files with a single trailing newline (EOF). Place imports before the file-scoped namespace. Separate that namespace from preceding content, when present, and from following declarations with one blank line. Keep single blank lines between member/method blocks (avoid stuck declarations or double blank lines).
 - Keep adjacent imports contiguous. Apply [Added usings](arcane-edit-markers.md#added-usings) for global/non-global ordering, sorting and inherited groups; owner-local imports need no markers.
 - One primary type per file, named after the file.
 - Fields and auto-properties before every method. Readers orient by looking at the data first.
 - Non-auto properties (`=> _field.Trim()`) are not fields. Keep them with the methods, not above them.
+- Omit redundant attributes (such as explicit `[DataField("sameName")]` matching default camelCase, or redundant `[ViewVariables]`) only when effective serialization and ViewVariables access remain unchanged (bare `[DataField]` defaults to `ReadWrite`, whereas bare `[ViewVariables]` defaults to `ReadOnly`).
 - Mark the type `sealed`, `static`, `abstract`, or `[Virtual]`. A class with no such marker is an oversight. `sealed` is the default choice; `sealed partial class` appears roughly 3000 times in `Content.Shared` alone.
 
 ## Reuse over duplication
@@ -102,19 +103,9 @@ DoWork();
 
 Do not nest more than two levels of control flow. Extract a method instead of adding a brace level.
 
-### Use `field` for trivial accessors
+### Use `field` only when a backing accessor actually needs it
 
-```csharp
-// Acceptable in new code when it removes a pure pass-through
-private int _count;
-public int Count
-{
-    get => field;
-    set => field = value;
-}
-```
-
-Prefer this only where the accessor is trivial. A setter with real logic still needs a backing field, and repository convention is still explicit backing fields, so match the file you are editing. Never introduce a member named `field`; see the diagnostics note in `.agents/skills/csharp-style/SKILL.md`.
+In C# 14, the contextual keyword `field` removes a separate `_backing` declaration when an accessor (such as an `init` guard or `[ViewVariables]` setter) must reference its backing storage. Do not also declare an unused `_field`, do not replace an ordinary auto-property with `get => field; set => field = value;`, and do not add mutation logic to ordinary component setters (see [Property setters](#property-setters)). Match surrounding explicit backing fields when editing existing files, and never introduce a member named `field`; see `.agents/skills/csharp-style/SKILL.md`.
 
 ### Use `extension` blocks only where they add something
 
@@ -162,7 +153,7 @@ GenderLabel.Text = gender.ToString();
 
 ## Property setters
 
-A property setter must assign the given `value` literally. Validation or clamping belongs in a system method, with `[Friend]` on the component restricting mutation to that owner.
+A property setter must assign the given `value` literally. Validation or clamping belongs in a system method, with `[Access]` on the component restricting mutation to that owner.
 
 ```csharp
 // Forbidden
@@ -181,4 +172,4 @@ Treat these as API. Before renaming or reshaping any of them, find every consume
 
 serialized field names, prototype IDs, component and system type names, event names, network message fields, database columns, CVars, and locale keys.
 
-Renum in the repository rather than to upstream. A same-named conflicting type is a different problem; do not resolve it by renaming.
+Rename only owned surfaces within this repository rather than renaming inherited upstream symbols. A same-named conflicting type is a different problem; do not resolve it by renaming.

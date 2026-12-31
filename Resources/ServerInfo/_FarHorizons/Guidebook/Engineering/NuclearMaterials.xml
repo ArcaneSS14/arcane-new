@@ -4,9 +4,12 @@
 
     Values for Neutron Stimulated Emmission Chance, Stimulated Emmission Chance, Neutron Decay Chance, and Decay Chance assume the material is fresh and has not undergone any interactions. These values will change as the material is used.
 
-    Neutron Stimulated Emmission Chance, Stimulated Emmission Chance, and Reflection Chance require that it passes the Neutron Interact Chance first.
+    Reflection is checked first. If the neutron is not reflected, the material must pass its interaction chance before either type of stimulated emission can occur. <!-- Arcane-Edit: Reflection after interaction > Reflection before interaction -->
 
     (*) means the statistic is multiplied by Neutron Cross Section, which changes based on rod type. Those statistics are written assuming Neutron Cross Section = 1.
+
+    [bold]Graphite neutron reflector.[/bold] Research Advanced Energy Manipulation and sync the nuclear fabricator with the research network. The recipe uses steel and charcoal from a charcoal oven, not mined coal. This reflector has a 99.7% reflection chance. <!-- Arcane -->
+
     <Table Columns="8">
         <ColorBox>
             <Box>

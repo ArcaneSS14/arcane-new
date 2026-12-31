@@ -3,6 +3,7 @@
 using Content.Shared.Power;
 using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
+using Content.Shared.Construction.Events; // Arcane
 
 namespace Content.Trauma.Shared.Power;
 
@@ -29,6 +30,33 @@ public abstract partial class ApcBatteryChargerSystem : EntitySystem
     {
         UpdateDrawRate(ent, args.NewState != BatteryState.Full);
     }
+
+    // Arcane-Start: Allow configured machine-part upgrades to the APC charger.
+    [SubscribeLocalEvent]
+    private void OnPartsRefresh(Entity<ApcBatteryChargerComponent> ent, ref RefreshPartsEvent args)
+    {
+        if (ent.Comp.ChargePart is not { } part)
+            return;
+
+        var baseRate = ent.Comp.BaseDrawRate ?? ent.Comp.DrawRate;
+        ent.Comp.BaseDrawRate = baseRate;
+        var tier = args.GetPartRating(part);
+        var drawRate = baseRate * RefreshPartsEvent.GetPositiveTierMultiplier(tier);
+        if (ent.Comp.DrawRate == drawRate)
+            return;
+
+        ent.Comp.DrawRate = drawRate;
+        Dirty(ent);
+        UpdateDrawRate(ent, !_battery.IsFull(ent.Owner));
+    }
+
+    [SubscribeLocalEvent]
+    private void OnUpgradeExamine(Entity<ApcBatteryChargerComponent> ent, ref UpgradeExamineEvent args)
+    {
+        if (ent.Comp.ChargePart != null && ent.Comp.BaseDrawRate is { } baseRate && baseRate > 0f)
+            args.AddPercentageUpgrade("machine-upgrade-charging-speed", ent.Comp.DrawRate / baseRate);
+    }
+    // Arcane-End
 
     /// <summary>
     /// Update how much APC power the entity should draw if it's charging or not.

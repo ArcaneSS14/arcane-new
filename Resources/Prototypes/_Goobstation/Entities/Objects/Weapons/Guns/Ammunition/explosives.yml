@@ -35,6 +35,7 @@
     tags:
      - Grenade
      - NonLethalGrenade
+     - RiotLauncherAmmo # Arcane
 
 - type: entity
   parent: [BaseItem, BaseCommandContraband]

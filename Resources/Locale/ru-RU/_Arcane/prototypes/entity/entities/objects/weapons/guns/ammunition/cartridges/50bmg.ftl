@@ -1,1 +1,1 @@
-ent-CartridgeHighCaliberAP = патрон (.50 бронебойный)
+ent-CartridgeHighCaliberAP = патрон (12.7 мм бронебойный)

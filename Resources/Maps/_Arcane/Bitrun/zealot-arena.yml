@@ -3433,7 +3433,16 @@ entities:
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
-- proto: ClothingOuterHardsuitMaxim
+- proto: WeaponLauncherRocket
+  entities:
+  - uid: 53
+    components:
+    - type: Transform
+      parent: 47
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+- proto: WeaponLightMachineGunL6
   entities:
   - uid: 79
     components:
@@ -3442,22 +3451,6 @@ entities:
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
-  - uid: 80
-    components:
-    - type: Transform
-      parent: 77
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-  - uid: 53
-    components:
-    - type: Transform
-      parent: 47
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-
-
 - proto: WeaponProtoKineticAccelerator
   entities:
   - uid: 10
@@ -3471,6 +3464,15 @@ entities:
     components:
     - type: Transform
       parent: 9
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+- proto: WeaponSniperHristov
+  entities:
+  - uid: 80
+    components:
+    - type: Transform
+      parent: 77
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage

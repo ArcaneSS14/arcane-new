@@ -16,7 +16,8 @@ public sealed partial class FlightClothingModifierComponent : Component
     public float SpeedModifier = 1f;
 
     /// <summary>
-    /// Multiplier applied to flight stamina drain rate. Values below 1 reduce stamina cost.
+    /// Multiplier applied to flight stamina drain. Among items worn in their <see cref="RequiredSlots"/>,
+    /// only the lowest multiplier below 1 applies; each multiplier of 1 or higher multiplies the result.
     /// </summary>
     [DataField, AutoNetworkedField]
     public float StaminaDrainModifier = 1f;

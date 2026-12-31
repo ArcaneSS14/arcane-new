@@ -1,0 +1,395 @@
+# Sidearms
+- type: entityTable
+  id: FillGunSafeBallisticPistolDraw
+  table: !type:GroupSelector
+    children:
+    - !type:AllSelector
+      weight: 70
+      children:
+      - !type:GroupSelector
+        children:
+        - id: WeaponPistolG22
+          weight: 35
+        - id: WeaponPistolMk58
+          weight: 35
+      - id: MagazinePistol
+      - id: MagazinePistolPractice
+    - id: CaseSecurityMiniInspector
+      weight: 5
+    - id: CaseSecurityMiniGauss
+      weight: 5
+    - id: CaseSecurityMiniDeckard
+      weight: 2.5
+    - id: CaseSecurityMiniVP78
+      weight: 2.5
+    - id: CaseSecurityMiniFlareGun
+      weight: 5
+    - !type:AllSelector
+      weight: 5
+      children:
+      - id: WeaponShotgunHandmade
+      - !type:NestedSelector
+        tableId: FillGunSafeShotgunAmmo
+    - id: CaseSecurityMiniDesertEagle
+      weight: 0.5
+
+- type: entityTable
+  id: FillGunSafePistolDraw
+  table: !type:GroupSelector
+    children:
+    - !type:NestedSelector
+      tableId: FillGunSafeBallisticPistolDraw
+      weight: 95.5
+    - id: WeaponWaterPistol
+      weight: 2
+    - id: CaseSecurityMiniCellRevolver
+      weight: 2
+    - id: WeaponBehonkerLaser
+      weight: 0.5
+
+- type: entityTable
+  id: FillGunSafePistol
+  table: !type:NestedSelector
+    tableId: FillGunSafePistolDraw
+    rolls: 3
+
+- type: entityTable
+  id: FillGunSafeLaserPistolDraw
+  table: !type:GroupSelector
+    children:
+    - id: WeaponLaserGun
+      weight: 25
+    - id: WeaponEnergyGunMini
+      weight: 25
+    - id: WeaponLaserSidearm
+      weight: 25
+    - id: WeaponLaserSvalinn
+      weight: 10
+    - id: WeaponMakeshiftLaser
+      weight: 2.5
+    - id: WeaponEnergyMagnum
+      weight: 2.5
+
+- type: entityTable
+  id: FillGunSafeLaserPistol
+  table: !type:NestedSelector
+    tableId: FillGunSafeLaserPistolDraw
+    rolls: 3
+
+# Ballistics
+- type: entityTable
+  id: FillGunSafeSubMachineGunDraw
+  table: !type:GroupSelector
+    children:
+    - !type:AllSelector
+      weight: 71.25
+      children:
+      - !type:GroupSelector
+        children:
+        - id: WeaponSubMachineGunDrozd
+          weight: 23.75
+        - id: WeaponSubMachineGunMP5
+          weight: 23.75
+        - id: WeaponSubMachineGunMP7
+          weight: 23.75
+      - id: MagazinePistolSubMachineGun
+      - id: MagazinePistolSubMachineGunPractice
+    - id: CaseSecurityWT550
+      weight: 23.75
+    - id: CaseSecurityP90
+      weight: 2.5
+    - id: CaseSecurityVector
+      weight: 2.5
+
+- type: entityTable
+  id: FillGunSafeSubMachineGun
+  table: !type:NestedSelector
+    tableId: FillGunSafeSubMachineGunDraw
+    rolls: 2
+
+- type: entityTable
+  id: FillGunSafeLightRifleDraw
+  table: !type:GroupSelector
+    children:
+    - !type:AllSelector
+      weight: 88
+      children:
+      - !type:GroupSelector
+        children:
+        - id: WeaponRifleLecter
+          weight: 22
+        - id: WeaponRifleAUG
+          weight: 22
+        - id: WeaponRifleM16A4
+          weight: 22
+        - id: WeaponRifleFamas
+          weight: 22
+      - id: MagazineRifle
+      - id: MagazineRiflePractice
+    - id: CaseSecurityAKM
+      weight: 12
+
+- type: entityTable
+  id: FillGunSafeLightRifle
+  table: !type:NestedSelector
+    tableId: FillGunSafeLightRifleDraw
+    rolls: 2
+
+- type: entityTable
+  id: FillGunSafeShotgunAmmo
+  table: !type:AllSelector
+    children:
+    - id: BoxLethalshot
+    - id: BoxBeanbag
+    - id: BoxShotgunSlug
+    - id: BoxShotgunPractice
+    - id: BoxShotgunTearGas
+
+- type: entityTable
+  id: FillGunSafeShotgunPumpDraw
+  table: !type:GroupSelector
+    children:
+    - !type:AllSelector
+      weight: 90
+      children:
+      - !type:GroupSelector
+        children:
+        - id: WeaponShotgunKammerer
+          weight: 30
+        - id: WeaponShotgunSpas
+          weight: 30
+        - id: WeaponShotgunPaladin
+          weight: 30
+      - !type:NestedSelector
+        tableId: FillGunSafeShotgunAmmo
+    - id: CaseSecurityDoubleShotguns
+      weight: 10
+
+- type: entityTable
+  id: FillGunSafeShotgunPump
+  table: !type:NestedSelector
+    tableId: FillGunSafeShotgunPumpDraw
+    rolls: 2
+
+- type: entityTable
+  id: FillGunSafeBallisticShotgunAutoDraw
+  table: !type:GroupSelector
+    children:
+    - !type:AllSelector
+      weight: 80
+      children:
+      - !type:GroupSelector
+        children:
+        - id: WeaponShotgunEnforcer
+          weight: 40
+        - id: WeaponShotgunXM1014
+          weight: 40
+      - !type:NestedSelector
+        tableId: FillGunSafeShotgunAmmo
+    - id: CaseSecurityAntelope
+      weight: 15
+
+- type: entityTable
+  id: FillGunSafeShotgunAutoDraw
+  table: !type:GroupSelector
+    children:
+    - !type:NestedSelector
+      tableId: FillGunSafeBallisticShotgunAutoDraw
+      weight: 95
+    - id: WeaponHeadOfSecurityShotgun
+      weight: 5
+
+- type: entityTable
+  id: FillGunSafeShotgunAuto
+  table: !type:NestedSelector
+    tableId: FillGunSafeShotgunAutoDraw
+    rolls: 2
+
+- type: entityTable
+  id: FillGunSafeHeavyWeaponsDraw
+  table: !type:GroupSelector
+    children:
+    - id: CaseSecurityBR64
+      weight: 25
+    - id: CaseSecurityM28
+      weight: 25
+    - id: CaseSecurityMMR2543E
+      weight: 25
+    - id: CaseSecurityDragunov
+      weight: 25
+
+- type: entityTable
+  id: FillGunSafeHeavyWeapons
+  table: !type:AllSelector
+    children:
+    - !type:NestedSelector
+      tableId: FillGunSafeHeavyWeaponsDraw
+    - id: WeaponGaussgun
+    - id: MagazineBoxGaussgunBullet
+      amount: 2
+    - id: PowerCellMedium
+    - id: BaseMagazineGaussgun
+      amount: 2
+    - id: MagazineGaussgunImprov
+    - id: CaseSecurityMosins
+
+# Energy weapons
+- type: entityTable
+  id: FillGunSafeLaserRifleDraw
+  table: !type:GroupSelector
+    children:
+    - id: WeaponLaserCarbine
+      weight: 24
+    - id: WeaponLaserGunCarbine
+      weight: 24
+    - id: WeaponLaserGunAssault
+      weight: 24
+    - id: WeaponLaserCannon
+      weight: 23
+    - id: SecurityTeleporterEL20
+      weight: 4
+    - id: WeaponLaserHellfireStreamlined
+      weight: 1
+
+- type: entityTable
+  id: FillGunSafeLaserRifle
+  table: !type:AllSelector
+    children:
+    - id: WeaponLaserCarbine
+    - !type:NestedSelector
+      tableId: FillGunSafeLaserRifleDraw
+      rolls: 2
+
+- type: entityTable
+  id: FillGunSafeEnergyWeaponsDraw
+  table: !type:GroupSelector
+    children:
+    - id: WeaponEnergyGun
+      weight: 15
+    - id: WeaponEnergyHoshi
+      weight: 15
+    - id: CaseSecurityLaserCellSMG
+      weight: 15
+    - id: WeaponLaserHellfire
+      weight: 15
+    - id: CaseSecurityCellSniper
+      weight: 15
+    - id: CaseSecurityEnergyRifle
+      weight: 15
+    - id: WeaponEnergyHyeseong
+      weight: 1
+
+- type: entityTable
+  id: FillGunSafeEnergyWeapons
+  table: !type:AllSelector
+    children:
+    - id: WeaponXrayCannon
+    - id: WeaponPlasmaRifle
+    - id: WeaponEnergyGun
+    - !type:NestedSelector
+      tableId: FillGunSafeEnergyWeaponsDraw
+
+# Utility and defensive equipment
+- type: entityTable
+  id: FillGunSafeMeleeWeapons
+  table: !type:AllSelector
+    children:
+    - id: Truncheon
+      amount: 4
+    - id: PoliceBaton
+      prob: 0.5
+    - id: SecBreachingHammer
+    - id: SecBreachingHammer
+      prob: 0.2
+    - id: RiotBulletShield
+    - id: RiotLaserShield
+    - id: RiotShield
+    - !type:GroupSelector
+      children:
+      - id: WebShield
+        weight: 40
+      - id: MakeshiftShield
+        weight: 40
+      - id: UEGShield
+        weight: 20
+
+- type: entityTable
+  id: FillGunSafeSpecialEquipment
+  table: !type:AllSelector
+    children:
+    - id: ClothingBeltSecurityRigGrenadierFilled
+    - id: WeaponEnergyDragnet
+    - id: WeaponEnergyIonRifle
+    - id: WeaponTemperatureGun
+    - id: Terminus
+      rolls: 2
+      prob: 0.5
+
+- type: entityTable
+  id: FillGunSafeStunner
+  table: !type:AllSelector
+    children:
+    - id: WeaponDisabler
+      amount: 2
+    - id: WeaponTaser
+      amount: 2
+    - id: WeaponDisablerSMG
+
+# Surplus safes draw from the same one-kit tables, not whole containers of supplies.
+# Each group weight is the sum of its eligible original item weights.
+- type: entityTable
+  id: FillGunSafeSurplus
+  table: !type:GroupSelector
+    rolls: 3
+    children:
+    - !type:NestedSelector
+      tableId: FillGunSafePistolDraw
+      weight: 100
+    - !type:NestedSelector
+      tableId: FillGunSafeLaserPistolDraw
+      weight: 90
+    - !type:NestedSelector
+      tableId: FillGunSafeSubMachineGunDraw
+      weight: 100
+    - !type:NestedSelector
+      tableId: FillGunSafeLightRifleDraw
+      weight: 100
+    - !type:NestedSelector
+      tableId: FillGunSafeShotgunPumpDraw
+      weight: 100
+    - !type:NestedSelector
+      tableId: FillGunSafeShotgunAutoDraw
+      weight: 100
+    - !type:NestedSelector
+      tableId: FillGunSafeHeavyWeaponsDraw
+      weight: 100
+    - !type:NestedSelector
+      tableId: FillGunSafeLaserRifleDraw
+      weight: 100
+    - !type:NestedSelector
+      tableId: FillGunSafeEnergyWeaponsDraw
+      weight: 91
+
+- type: entityTable
+  id: FillGunSafeRandomBallistic
+  table: !type:GroupSelector
+    rolls: 3
+    children:
+    - !type:NestedSelector
+      tableId: FillGunSafeBallisticPistolDraw
+      weight: 95.5
+    - !type:NestedSelector
+      tableId: FillGunSafeSubMachineGunDraw
+      weight: 100
+    - !type:NestedSelector
+      tableId: FillGunSafeLightRifleDraw
+      weight: 100
+    - !type:NestedSelector
+      tableId: FillGunSafeShotgunPumpDraw
+      weight: 100
+    - !type:NestedSelector
+      tableId: FillGunSafeBallisticShotgunAutoDraw
+      weight: 95
+    - !type:NestedSelector
+      tableId: FillGunSafeHeavyWeaponsDraw
+      weight: 100

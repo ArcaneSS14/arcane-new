@@ -2,13 +2,20 @@ using System;
 using Content.Shared.Clothing;
 using Content.Shared.Damage.Components;
 using Content.Shared.Examine;
+using Content.Shared.Hands.Components;
 using Content.Shared.Inventory;
+using Content.Shared.Inventory.VirtualItem;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Trauma.Common.Carrying;
+using Content.Trauma.Common.Heretic;
 
 namespace Content.Arcane.Shared.Flight;
 
 public abstract partial class SharedFlightSystem
 {
     [Dependency] private InventorySystem _inventory = default!;
+
+    private const int MaxCountedFlightHands = 2;
 
     [SubscribeLocalEvent]
     private void OnFlightClothingEquipped(Entity<FlightClothingModifierComponent> ent, ref ClothingGotEquippedEvent args)
@@ -66,7 +73,8 @@ public abstract partial class SharedFlightSystem
     private (float SpeedModifier, float StaminaDrainModifier) GetFlightClothingModifiers(EntityUid uid)
     {
         var speedMod = 1f;
-        var drainMod = 1f;
+        var bestDrainReduction = 1f;
+        var drainPenalty = 1f;
 
         var slots = _inventory.GetSlotEnumerator(uid, SlotFlags.All);
         while (slots.MoveNext(out var container, out var slot))
@@ -77,15 +85,60 @@ public abstract partial class SharedFlightSystem
                 continue;
 
             speedMod *= mod.SpeedModifier;
-            drainMod *= mod.StaminaDrainModifier;
+            if (mod.StaminaDrainModifier < 1f)
+                bestDrainReduction = MathF.Min(bestDrainReduction, mod.StaminaDrainModifier);
+            else
+                drainPenalty *= mod.StaminaDrainModifier;
         }
 
-        return (speedMod, drainMod);
+        return (speedMod, bestDrainReduction * drainPenalty);
+    }
+
+    private int GetOccupiedFlightHands(EntityUid uid)
+    {
+        if (!TryComp<HandsComponent>(uid, out var hands))
+            return 0;
+
+        var count = 0;
+        foreach (var hand in hands.SortedHands)
+        {
+            if (_hands.GetHeldItem((uid, hands), hand) is not { } held)
+                continue;
+
+            // Virtual hands count when they support a real load, not when they are blocked by restraints or clothing.
+            if (TryComp<VirtualItemComponent>(held, out var item)
+                && !_hands.IsHolding((uid, hands), item.BlockingEntity)
+                && !IsActiveFlightLoad(uid, item.BlockingEntity))
+                continue;
+
+            if (++count == MaxCountedFlightHands)
+                break;
+        }
+
+        return count;
+    }
+
+    private bool IsActiveFlightLoad(EntityUid uid, EntityUid blocker)
+    {
+        var pulled = CompOrNull<PullerComponent>(uid)?.Pulling;
+        var carried = CompOrNull<CarryingComponent>(uid)?.Carried;
+        if (blocker == pulled || blocker == carried)
+            return true;
+
+        // A virtual item can represent an interaction proxy instead of the real load.
+        return TryComp<TargetInteractionRelayComponent>(blocker, out var relay)
+            && relay.RelayPulls
+            && relay.RelayEntity is { } target
+            && Exists(target)
+            && (target == pulled || target == carried);
     }
 
     private float GetEffectiveFlightStaminaDrainRate(EntityUid uid, FlightComponent component)
     {
         var rate = component.StaminaDrainRate;
+        if (component.StaminaDrainPerOccupiedHand > 0f)
+            rate += component.StaminaDrainPerOccupiedHand * GetOccupiedFlightHands(uid);
+
         var modifier = 1f;
         var modified = false;
         foreach (var effect in _statusEffects.EnumerateStatusEffects<StaminaModifierStatusEffectComponent>(uid))

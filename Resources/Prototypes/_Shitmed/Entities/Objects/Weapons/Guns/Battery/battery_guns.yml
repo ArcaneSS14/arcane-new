@@ -6,6 +6,12 @@
   name: alien pistol
   description: Is this a war crime? Probably.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - Sidearm
+    - WideTriggerGuard
+  # Arcane-End
   - type: Sprite
     sprite: _Shitmed/Objects/Weapons/Guns/Battery/alien.rsi
     layers:
@@ -28,6 +34,10 @@
     magState: mag
     steps: 5
     zeroVisible: true
+  # Arcane-Start
+  - type: Gun
+    useChargePitch: true
+  # Arcane-End
 
 - type: entity
   parent: [BaseWeaponBattery, BaseGunWieldable, BaseMajorContraband]
@@ -35,6 +45,11 @@
   name: decloner
   description: Is this a war crime? Absolutely.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: Clothing
     sprite: _Shitmed/Objects/Weapons/Guns/Battery/decloner.rsi
   - type: Sprite

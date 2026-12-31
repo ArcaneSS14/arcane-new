@@ -3,7 +3,7 @@
 # Empty mags
 - type: entity
   id: BaseMagazineShotgunLeverRifle
-  name: "magazine (8 Gauge)"
+  name: "magazine (8G)" # Arcane-Edit: 8 Gauge > 8G
   parent: [ BaseItem, BaseSecurityContraband ]
   abstract: true
   components:
@@ -37,7 +37,7 @@
 
 - type: entity
   id: MagazineShotgunLeverRifle
-  name: "lever rifle magazine (8 Gauge)"
+  name: "lever rifle magazine (8G)" # Arcane-Edit: 8 Gauge > 8G
   parent: BaseMagazineShotgunLeverRifle
   components:
   - type: Tag

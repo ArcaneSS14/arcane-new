@@ -20,7 +20,7 @@ Follow `.agents/rules/change-history-analysis.md` when a port, revert, cherry-pi
 | gameplay system, component, event | root-level `Content.Arcane.Shared/`, `Content.Arcane.Server/`, or `Content.Arcane.Common/` |
 | client UI | root-level `Content.Arcane.Client/` |
 | prototype, map, texture | the existing Arcane-owned resource path, commonly `Resources/Prototypes/_Arcane/` or `Resources/Textures/_Arcane/` |
-| localization | existing `Resources/Locale/en-US/_Arcane/` path; update `ru-RU/_Arcane/` only when explicitly requested |
+| localization | existing `Resources/Locale/en-US/_Arcane/` path; update `ru-RU/_Arcane/` when requested or required for concrete entity prototypes per [content and localization](content-and-localization.md#english-is-structurally-canonical) |
 | a change to an existing base type that the port cannot avoid | the base file, smallest possible diff, Arcane markers, reported |
 
 Read root and nearest scoped `AGENTS.md` files for the chosen path. Verify the exact resource path and project references before writing. `Modules/Arcane` currently contains guidance files and is not a runtime destination.
@@ -55,13 +55,13 @@ git grep -n "FeatureName" -- '*.cs' '*.yml'
 git grep -n "feature-locale-key" -- Resources/Locale
 ```
 
-Port final intended behavior, not historical broken states. When the source had a bug that was later fixed, port the fix and say so in the delivery note. When the source relies on an API that has since changed, adapt to the current API rather than reproducing the old call.
+Follow `.agents/rules/change-history-analysis.md` when choosing the source revision: respect an explicitly pinned ref (report later fixes as risks/proposals unless included), or port final intended behavior when targeting current source. When the source relies on an API that has since changed, adapt to the current API rather than reproducing the old call.
 
 Do not port another fork's ownership into the tree. A source marker from `Trauma - ` or `Goobstation-` does not travel; the port gets Arcane markers.
 
 ## Localization
 
-`en-US` is the structural source of truth and is the required locale by default. Do not add or synchronize Russian as an automatic part of a port. If Russian is explicitly requested, preserve matching keys, attributes, variables, selectors, and ordering.
+`en-US` is the structural source of truth and is the default locale. Add nonblank `ru-RU` names and descriptions for ported concrete entity prototypes as required by CI per `.agents/rules/content-and-localization.md`; update other `ru-RU` strings only when explicitly requested, preserving matching keys, attributes, variables, selectors, and ordering.
 
 ## Assets and third-party material
 

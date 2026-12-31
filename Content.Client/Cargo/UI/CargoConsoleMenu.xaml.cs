@@ -164,6 +164,13 @@ namespace Content.Client.Cargo.UI
                         PointCost = { Text = Loc.GetString("cargo-console-menu-points-amount", ("amount", ModifyCost(prototype.Cost).ToString())) }, // Trauma - use ModifyCost
                         Icon = { Texture = _spriteSystem.Frame0(prototype.Icon) }
                     };
+                    // Arcane-Start
+                    if (prototype.RequiredAlerts != null || prototype.RequiredAccess != null || prototype.Cooldown > TimeSpan.Zero)
+                    {
+                        button.RestrictionIcon.Visible = true;
+                        button.RestrictionIcon.TooltipSupplier = _ => CreateProductRestrictionTooltip(prototype);
+                    }
+                    // Arcane-End
                     button.MainButton.OnPressed += args =>
                     {
                         OnItemSelected?.Invoke(button);

@@ -3,6 +3,10 @@
 using Content.Trauma.Shared.Physics.ComplexJoint;
 using Robust.Shared.Enums;
 using Robust.Shared.Timing;
+// Arcane-Start
+using Robust.Client.Timing;
+using Robust.Shared.Map;
+// Arcane-End
 
 namespace Content.Trauma.Client.Physics;
 
@@ -60,16 +64,62 @@ public sealed class ComplexJointVisualsOverlay : Overlay
                 var ourPos = coords.Position;
                 var targetPos = targetCoords.Position;
 
+                // Arcane-Start: Animate a fixed endpoint back to its live origin using the beam's native lifetime.
+                var visualTime = curTime;
+                if (data.RetractFrom is { } retractFrom)
+                {
+                    if (data.CreationTime is not { } startTime || data.Duration is not { } duration ||
+                        duration <= TimeSpan.Zero || !_entManager.TryGetEntity(retractFrom.NetEntity, out var anchor) ||
+                        !xformQuery.HasComp(anchor.Value))
+                        continue;
+
+                    var retractCoordinates = _transform.ToMapCoordinates(new EntityCoordinates(anchor.Value, retractFrom.Position));
+                    if (retractCoordinates.MapId != coords.MapId)
+                        continue;
+
+                    if (_timing is IClientGameTiming clientTiming && clientTiming.LastProcessedTick < _timing.CurTick)
+                    {
+                        // Replicated beams follow the received state timeline, not locally predicted time.
+                        var predictedTicks = (long) _timing.CurTick.Value - clientTiming.LastProcessedTick.Value;
+                        visualTime -= TimeSpan.FromTicks(_timing.TickPeriod.Ticks * predictedTicks);
+                    }
+
+                    var progress = (float) Math.Clamp((visualTime - startTime) / duration, 0.0, 1.0);
+                    if (progress >= 1f)
+                        continue;
+
+                    targetPos = Vector2.Lerp(retractCoordinates.Position, ourPos, progress);
+                    var offset = targetPos - ourPos;
+                    if (data.MaxRange is { } retractRange && offset.LengthSquared() > retractRange * retractRange)
+                        targetPos = ourPos + Vector2.Normalize(offset) * retractRange;
+                }
+                // Arcane-End
+
                 if (data.ReverseBeam)
                     (ourPos, targetPos) = (targetPos, ourPos);
 
                 var dir = targetPos - ourPos;
                 var dirLength = dir.Length();
+                // Arcane-Start: Keep opted-in leads visible at their range boundary until authoritative replacement.
+                if (data.ClipToMaxRange && data.RetractFrom == null &&
+                    data.MaxRange is { } maxRange && dirLength > maxRange)
+                {
+                    if (maxRange <= 0f || !float.IsFinite(dirLength))
+                        continue;
+
+                    dir *= maxRange / dirLength;
+                    dirLength = maxRange;
+                    if (data.ReverseBeam)
+                        ourPos = targetPos - dir;
+                    else
+                        targetPos = ourPos + dir;
+                }
+                // Arcane-End
                 var length = dirLength / data.Scale.Y;
                 if (length <= 0.01f)
                     continue;
 
-                var time = curTime - (data.CreationTime ?? TimeSpan.Zero);
+                var time = visualTime - (data.CreationTime ?? TimeSpan.Zero); // Arcane-Edit: curTime > visualTime
                 if (time < TimeSpan.Zero)
                     time = TimeSpan.Zero;
 
@@ -122,6 +172,16 @@ public sealed class ComplexJointVisualsOverlay : Overlay
                     var quadRotated = new Box2Rotated(quad, angle, pos);
                     handle.DrawTextureRect(tex ?? texture, quadRotated, data.Color);
                 }
+
+                // Arcane-Start: Keep the returning endpoint visible without a physical projectile entity.
+                if (data.RetractFrom != null && data.RetractTip is { } tip)
+                {
+                    handle.SetTransform(Matrix3x2.Identity);
+                    var tipTexture = _sprite.GetFrame(tip, time);
+                    var tipSize = (Vector2) tipTexture.Size / EyeManager.PixelsPerMeter;
+                    handle.DrawTextureRect(tipTexture, Box2.CenteredAround(targetPos, tipSize), data.RetractTipColor);
+                }
+                // Arcane-End
             }
         }
 

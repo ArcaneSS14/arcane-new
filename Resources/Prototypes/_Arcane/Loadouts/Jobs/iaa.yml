@@ -2,3 +2,8 @@
   id: IAAJumpsuit
   equipment:
     jumpsuit: ClothingUniformJumpsuitBlackSuit
+
+- type: loadout
+  id: IAAJumpskirt
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtBlackSuit

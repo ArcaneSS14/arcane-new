@@ -135,8 +135,10 @@
     sprite: _Trauma/Objects/Weapons/Guns/Gaussguns/gausspistol.rsi
     size: Small
     shape:
-    - 0,0,0,0
-    - 0,1,1,1
+    # Arcane-Edit-Start
+    - 0,0,1,0
+    - 0,1,0,1
+    # Arcane-Edit-End
   - type: Clothing
     sprite: _Trauma/Objects/Weapons/Guns/Gaussguns/gausspistol.rsi
     quickEquip: false

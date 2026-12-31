@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Gun parts kit sprite introduced by necromanceranne in tgstation/tgstation PR #56133 (2021-01-15); original pixel artist not separately credited. Source: NovaSector/NovaSector, commit 26c5b4306c9a794db9d714bc09db9dd8585f2ee1, icons/obj/weapons/improvised.dmi, state kitsuitcase. Extracted without pixel changes.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    }
+  ]
+}

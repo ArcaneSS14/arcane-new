@@ -1,4 +1,5 @@
-materials-charcoal = уголь
+# Arcane-Edit: уголь > древесный уголь
+materials-charcoal = древесный уголь
 
 materials-bone = кость
 materials-barbedwire = колючая проволока
@@ -9,3 +10,5 @@ materials-plasteel-ingot = пласталевый слиток
 materials-whetstone = точильный камень
 materials-bracing = распорка
 materials-drillhead = буровая головка
+
+materials-lead = свинец

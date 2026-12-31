@@ -164,6 +164,10 @@ public abstract partial class SharedInternalsSystem : EntitySystem
 
     private void OnInternalsShutdown(Entity<InternalsComponent> ent, ref ComponentShutdown args)
     {
+        // Arcane-Start: A dropped tank can outlive its wearer during the toggle cooldown.
+        if (ent.Comp.GasTankEntity is { } tank && !TerminatingOrDeleted(tank))
+            DisconnectTank(ent, forced: true);
+        // Arcane-End
         _alerts.ClearAlert(ent.Owner, ent.Comp.InternalsAlert);
     }
 

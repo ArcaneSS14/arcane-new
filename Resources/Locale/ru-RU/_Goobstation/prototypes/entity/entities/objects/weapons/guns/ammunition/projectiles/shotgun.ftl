@@ -1,31 +1,31 @@
-ent-HighCaliberPelletShotgun = дробь (8 калибр карповая)
+ent-HighCaliberPelletShotgun = дробь (8G карповая)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-HighCaliberPelletShotgunIncendiary = дробь (8 калибр зажигательный)
+ent-HighCaliberPelletShotgunIncendiary = дробь (8G зажигательный)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-HighCaliberPelletShotgunPractice = дробь (8 калибр учебный)
+ent-HighCaliberPelletShotgunPractice = дробь (8G учебный)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-HighCaliberPelletShotgunUranium = дробь (8 калибр урановая)
+ent-HighCaliberPelletShotgunUranium = дробь (8G урановая)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-PelletShotgunSlugHighCaliber = пуля (.8)
+ent-PelletShotgunSlugHighCaliber = пуля (8G)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletSlugEnsnaring = пуля (.8 ловушка)
+ent-BulletSlugEnsnaring = пуля (8G ловушка)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletSlugEMP = пуля (.8 ЭМИ)
+ent-BulletSlugEMP = пуля (8G ЭМИ)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletSlugFlash = пуля (.8 светошумовой)
+ent-BulletSlugFlash = пуля (8G светошумовой)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletSlugBeanbagHighCaliber = пуля (.8 травматический)
+ent-BulletSlugBeanbagHighCaliber = пуля (8G травматический)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletShotgunHeavySlugSarin = пуля (.8 газовый)
+ent-BulletShotgunHeavySlugSarin = пуля (8G газовый)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
 ent-BulletPelletHeavyHighExplosive = дробь (.2 разрывной)
@@ -45,14 +45,14 @@ ent-HeavyPelletShotgunSpread = дробь (.2 разрывной)
 ent-HighCaliberPelletGrenadeSpread = дробь (MP-APERS)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-HighCaliberPelletShotgunIncendiarySpread = дробь (8 калибр зажигательный)
+ent-HighCaliberPelletShotgunIncendiarySpread = дробь (8G зажигательный)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-HighCaliberPelletShotgunPracticeSpread = дробь (8 калибр учебный)
+ent-HighCaliberPelletShotgunPracticeSpread = дробь (8G учебный)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-HighCaliberPelletShotgunSpread = дробь (8 калибр карповая)
+ent-HighCaliberPelletShotgunSpread = дробь (8G карповая)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-HighCaliberPelletShotgunUraniumSpread = дробь (8 калибр урановая)
+ent-HighCaliberPelletShotgunUraniumSpread = дробь (8G урановая)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!

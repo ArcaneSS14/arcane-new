@@ -178,7 +178,7 @@ public sealed partial class IdCardConsoleSystem : SharedIdCardConsoleSystem
             || !_record.TryGetRecord<GeneralStationRecord>(key, out _))
             && newJobProto != null)
         {
-            Comp<IdCardComponent>(targetId).JobPrototype = newJobProto;
+            _idCard.TryChangeJobPrototype(targetId, newJobProto); // Arcane-Edit: Direct JobPrototype assignment > clear superseded alternate title
         }
 
         if (!newAccessList.All(component.AccessLevels.Contains))
@@ -252,6 +252,10 @@ public sealed partial class IdCardConsoleSystem : SharedIdCardConsoleSystem
 
         if (newJobProto != null)
         {
+            // Arcane-Start: The linked record is the effective title of this card.
+            if (record.JobPrototype != newJobProto.ID)
+                _idCard.ClearAlternateTitle(targetId);
+            // Arcane-End
             record.JobPrototype = newJobProto.ID;
             record.JobIcon = newJobProto.Icon;
         }

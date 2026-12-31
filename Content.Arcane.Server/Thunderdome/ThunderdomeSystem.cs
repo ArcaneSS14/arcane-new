@@ -5,6 +5,7 @@ using Content.Shared.Fluids.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.GameTicking.Rules;
+using Content.Shared.Item;
 using Content.Shared.Spawners.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Random;
@@ -55,31 +56,65 @@ public sealed partial class ThunderdomeSystem : GameRuleSystem<ThunderdomeRuleCo
         var rules = EntityQueryEnumerator<ThunderdomeRuleComponent, ActiveGameRuleComponent>();
         while (rules.MoveNext(out _, out var rule, out _))
         {
-            if (rule.Map is not { } map || Timing.CurTime < rule.NextSweep)
+            if (rule.Map is not { } map)
                 continue;
 
-            rule.NextSweep = Timing.CurTime + SweepInterval;
-            var loose = EntityQueryEnumerator<ThunderdomeArenaItemComponent, TransformComponent>();
-            while (loose.MoveNext(out var uid, out var item, out var transform))
+            var now = Timing.CurTime;
+            if (rule.NextCleanup is { } deadline && now >= deadline)
             {
-                if (transform.MapID != map)
-                    continue;
+                foreach (var uid in rule.PendingCleanup)
+                {
+                    if (TryComp(uid, out TransformComponent? transform) && IsFloorTrash(uid, transform, map))
+                        QueueDel(uid);
+                }
 
-                if (_containers.IsEntityOrParentInContainer(uid, xform: transform))
-                    item.DeleteAfter = null;
-                else if (item.DeleteAfter is { } deadline && deadline <= Timing.CurTime)
-                    QueueDel(uid);
-                else
-                    item.DeleteAfter ??= Timing.CurTime + CleanupDelay;
+                rule.PendingCleanup.Clear();
+                rule.NextCleanup = null;
             }
 
-            var puddles = EntityQueryEnumerator<PuddleComponent, TransformComponent>();
-            while (puddles.MoveNext(out var uid, out _, out var transform))
+            if (now < rule.NextSweep)
+                continue;
+
+            rule.NextSweep = now + SweepInterval;
+            // Only inspect floor-level children of the arena, never the station or inventory contents.
+            var mapEntity = _maps.GetMapOrInvalid(map);
+            CollectFloorTrash(rule, mapEntity, map);
+            foreach (var grid in _maps.GetAllGrids(map))
             {
-                if (transform.MapID == map)
-                    QueueDel(uid);
+                if (grid.Owner != mapEntity)
+                    CollectFloorTrash(rule, grid.Owner, map);
             }
+
+            if (rule.PendingCleanup.Count > 0)
+                rule.NextCleanup = now + CleanupDelay;
         }
+    }
+
+    private void CollectFloorTrash(ThunderdomeRuleComponent rule, EntityUid parent, MapId map)
+    {
+        if (!TryComp(parent, out TransformComponent? transform) || transform.MapID != map)
+            return;
+
+        var children = transform.ChildEnumerator;
+        while (children.MoveNext(out var uid))
+        {
+            if (TryComp(uid, out TransformComponent? child) && IsFloorTrash(uid, child, map))
+                rule.PendingCleanup.Add(uid);
+        }
+    }
+
+    private bool IsFloorTrash(EntityUid uid, TransformComponent transform, MapId map)
+    {
+        if (TerminatingOrDeleted(uid) || transform.MapID != map ||
+            (transform.ParentUid != transform.GridUid && transform.ParentUid != transform.MapUid))
+            return false;
+
+        // Puddles are anchored by design; anchored equipment and protected fixtures must stay.
+        if (!HasComp<PuddleComponent>(uid) && (transform.Anchored || !HasComp<ItemComponent>(uid)))
+            return false;
+
+        return !HasComp<ThunderdomeProtectedComponent>(uid) &&
+               !_containers.IsEntityOrParentInContainer(uid, xform: transform);
     }
 
     private void OnArenaDamage(Entity<ThunderdomeProtectedComponent> ent, ref BeforeDamageChangedEvent args)
@@ -92,6 +127,8 @@ public sealed partial class ThunderdomeSystem : GameRuleSystem<ThunderdomeRuleCo
         var map = rule.Comp.Map;
         rule.Comp.Map = null;
         rule.Comp.Grids.Clear();
+        rule.Comp.PendingCleanup.Clear();
+        rule.Comp.NextCleanup = null;
         CloseArena(rule.Owner);
         if (map is { } arena && _maps.MapExists(arena))
             _maps.DeleteMap(arena);

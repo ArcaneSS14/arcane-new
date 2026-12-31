@@ -23,10 +23,10 @@ public sealed partial class NeurodockTest
     [Test]
     public async Task RealSurgeryRequiresAccessAndSwapsWholeDocksWithoutLosingChips()
     {
-        foreach (var (prototype, location) in new[] { ("MobHuman", "Head"), ("MobSlimePerson", "Chest") })
+        foreach (var (prototype, location) in new[] { (_testHeadBody, "Head"), (_testTorsoBody, "Chest") })
         {
             var map = await Pair.CreateTestMap();
-            EntityUid surgeon = default, patient = default, part = default, original = default, replacement = default;
+            EntityUid surgeon = default, patient = default, part = default, original = default, replacement = default, replacementChip = default;
             EntityUid[] chips = [];
             EntProtoId remove = $"SurgeryRemoveNeurodock{location}";
             EntProtoId insert = $"SurgeryInsertNeurodock{location}";
@@ -44,9 +44,9 @@ public sealed partial class NeurodockTest
                 SEntMan.EnsureComponent<SurgerySpeedModifierComponent>(surgeon).SpeedModifier = 100;
                 Server.System<StandingStateSystem>().Down(patient);
                 part = _body.GetOrgan(patient, location == "Head" ? "Head" : "Torso")!.Value;
-                original = _docks.SetStartingDock(patient, Shielded)!.Value;
-                chips = [Install(patient, "SkillChipShootingT3"), Install(patient, "SkillChipThrowingT2"), Install(patient, "SkillChipShieldT1")];
-                Assert.That(Bonus(patient), Is.EqualTo(3));
+                original = _docks.SetStartingDock(patient, _testLoadoutDock)!.Value;
+                chips = [Install(patient, _positiveChip), Install(patient, _otherChip), Install(patient, _medicalChip)];
+                Assert.That(Bonus(patient), Is.EqualTo(ChipBonus(chips[0]) + ChipBonus(chips[2])));
                 Assert.That(Server.System<SurgerySystem>().TryDoSurgeryStep(patient, part, surgeon,
                     remove, "SurgeryStepRemoveOrgan", out var error), Is.False);
                 Assert.That(error, Is.EqualTo(StepInvalidReason.MissingPreviousSteps));
@@ -75,8 +75,8 @@ public sealed partial class NeurodockTest
                 Assert.That(_body.GetOrgan(patient, NeurodockSystem.Category), Is.Null);
                 Assert.That(Chips(original).Container.ContainedEntities, Is.EquivalentTo(chips));
                 Assert.That(Bonus(patient), Is.Zero);
-                replacement = SSpawnAtPosition(Experimental, map.GridCoords);
-                var replacementChip = SSpawnAtPosition("SkillChipShootingT2", map.GridCoords);
+                replacement = SSpawnAtPosition(_testReplacementDock.Id, map.GridCoords);
+                replacementChip = SSpawnAtPosition(_positiveChip.Id, map.GridCoords);
                 Assert.That(_containers.Insert(replacementChip, Chips(replacement).Container), Is.True);
             });
             await SurgicalStep(surgeon, patient, part, insert, "SurgeryStepInsertNeurodock", replacement);
@@ -84,7 +84,7 @@ public sealed partial class NeurodockTest
             await Server.WaitAssertion(() =>
             {
                 Assert.That(Dock(patient), Is.EqualTo(replacement));
-                Assert.That(Bonus(patient), Is.EqualTo(2));
+                Assert.That(Bonus(patient), Is.EqualTo(ChipBonus(replacementChip)));
                 Assert.That(Chips(original).Container.ContainedEntities, Is.EquivalentTo(chips));
             });
             await SurgicalStep(surgeon, patient, part, remove, "SurgeryStepRemoveOrgan", "Hemostat");
@@ -93,7 +93,7 @@ public sealed partial class NeurodockTest
             await Server.WaitAssertion(() =>
             {
                 Assert.That(Dock(patient), Is.EqualTo(original));
-                Assert.That(Bonus(patient), Is.EqualTo(3));
+                Assert.That(Bonus(patient), Is.EqualTo(ChipBonus(chips[0]) + ChipBonus(chips[2])));
                 Assert.That(Chips(original).Container.ContainedEntities, Is.EquivalentTo(chips));
                 Assert.That(Chips(replacement).Container.Count, Is.EqualTo(1));
             });

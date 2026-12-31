@@ -24,6 +24,10 @@
                 </BoxContainer>
             </BoxContainer>
         </BoxContainer>
+        <BoxContainer Orientation="Horizontal" SeparationOverride="12">
+            <CheckBox Name="IgnoreLoadout" />
+            <CheckBox Name="DropReplacedEquipment" />
+        </BoxContainer>
         <Label Name="Status" StyleClasses="LabelSubText" ClipText="True" />
         <BoxContainer Orientation="Horizontal" SeparationOverride="0">
             <Button Name="CopyButton" StyleClasses="OpenRight" HorizontalExpand="True" Disabled="True" />

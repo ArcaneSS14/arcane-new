@@ -4,6 +4,11 @@
   id: WeaponFlareGun
   description: A compact, single-shot pistol that fires shotgun shells. Comes with a safety feature that prevents the user from fitting lethal shells inside.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   # <Trauma>
   - type: WeaponClass
     class: Ranged # Arcane-Edit: class: Shotgun > class: Ranged

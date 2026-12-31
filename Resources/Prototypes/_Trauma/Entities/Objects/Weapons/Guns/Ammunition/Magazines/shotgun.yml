@@ -3,7 +3,7 @@
 - type: entity
   parent: BaseMagazineShotgun
   id: MagazineShotgunBreaching
-  name: ammo drum (12 Gauge breaching)
+  name: ammo drum (12G breaching) # Arcane-Edit: 12 Gauge > 12G
   description: A large drum magazine used by some military-grade automatic shotguns. Intended to hold specialized breaching ammo.
   components:
   - type: BallisticAmmoProvider

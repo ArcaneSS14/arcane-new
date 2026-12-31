@@ -5,7 +5,7 @@
   name: uplink-pistol-viper-name
   description: uplink-pistol-viper-desc
   icon: { sprite: /Textures/Objects/Weapons/Guns/Pistols/viper.rsi, state: icon } # Trauma
-  productEntity: BriefcaseWeaponViperFilled # Trauma - briefcases
+  productEntity: WeaponPistolViper # Arcane-Edit: BriefcaseWeaponViperFilled > WeaponPistolViper
   cost:
     Telecrystal: 13 # Trauma - was 3, 5x and cheaper
   categories:
@@ -17,7 +17,7 @@
   name: uplink-pistol-cobra-name
   description: uplink-pistol-cobra-desc
   icon: { sprite: /Textures/Objects/Weapons/Guns/Pistols/cobra.rsi, state: icon } # Trauma
-  productEntity: BriefcaseWeaponCobraFilled # Trauma - briefcases
+  productEntity: WeaponPistolCobra # Arcane-Edit: BriefcaseWeaponCobraFilled > WeaponPistolCobra
   cost:
     Telecrystal: 17 # Trauma - was 4, 5x and cheaper
   categories:
@@ -41,7 +41,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Melee/e_sword.rsi, state: icon }
   productEntity: EnergySword # Trauma - briefcases # Arcane-Edit: productEntity: BriefcaseWeaponEnergySwordFilled # Trauma - briefcases > productEntity: EnergySword # Trauma - briefcases
   cost:
-    Telecrystal: 35 # Trauma - was 8, 5x and cheaper
+    Telecrystal: 37 # Arcane-Edit: 35 > 37
   categories:
   - UplinkWeaponry
 
@@ -74,7 +74,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Melee/throwing_knife.rsi, state: icon } # Trauma
   productEntity: ClothingBeltKnifeRig # Trauma - rig instead of box
   cost:
-    Telecrystal: 30 # Trauma - was 6, 5x
+    Telecrystal: 20 # Arcane-Edit: 30 > 20
   categories:
     - UplinkWeaponry
 
@@ -109,7 +109,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Melee/e_shield.rsi, state: eshield-on }
   productEntity: EnergyShield # Trauma - briefcases # Arcane-Edit: productEntity: BriefcaseWeaponEnergyShieldFilled # Trauma - briefcases > productEntity: EnergyShield # Trauma - briefcases
   cost:
-    Telecrystal: 30 # Trauma - was 8, 5x and less expensive
+    Telecrystal: 15 # Arcane-Edit: 30 > 15
   categories:
   - UplinkWeaponry
   conditions:
@@ -136,7 +136,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Guns/Snipers/heavy_sniper.rsi, state: base }
   productEntity: BriefcaseSyndieSniperBundleFilled
   cost:
-    Telecrystal: 50 # Trauma - was 10, 5x
+    Telecrystal: 62 # Arcane-Edit: 50 > 62
   categories:
   - UplinkWeaponry
 
@@ -145,9 +145,9 @@
   name: uplink-hushpup-name
   description: uplink-hushpup-desc
   icon: { sprite: /Textures/Objects/Weapons/Guns/Shotguns/hushpup.rsi, state: icon }
-  productEntity: BriefcaseWeaponHushpupFilled
+  productEntity: ClothingBackpackDuffelSyndicateFilledHushpup # Arcane-Edit: BriefcaseWeaponHushpupFilled > ClothingBackpackDuffelSyndicateFilledHushpup
   cost:
-    Telecrystal: 40 # Trauma - was 10, 5x and cheaper
+    Telecrystal: 30 # Arcane-Edit: 40 > 30
   categories:
   - UplinkWeaponry
 
@@ -156,7 +156,7 @@
   name: uplink-c20r-name
   description: uplink-c20r-desc
   icon: { sprite: /Textures/Objects/Weapons/Guns/SMGs/c20r.rsi, state: icon }
-  productEntity: BriefcaseWeaponC20Filled
+  productEntity: WeaponSubMachineGunC20r # Arcane-Edit: BriefcaseWeaponC20Filled > WeaponSubMachineGunC20r
   cost:
     Telecrystal: 50 # Trauma - was 14, 5x and cheaper
   categories:
@@ -228,20 +228,14 @@
   name: uplink-estoc-bundle-name
   description: uplink-estoc-bundle-desc
   icon: { sprite: /Textures/Objects/Weapons/Guns/Rifles/estoc.rsi, state: icon }
-  productEntity: BriefcaseWeaponEstocFilled # Trauma - briefcases
+  productEntity: WeaponRifleEstoc # Arcane-Edit: BriefcaseWeaponEstocFilled > WeaponRifleEstoc
   cost:
-    Telecrystal: 55 # Trauma - was 18, 5x and way cheaper, shit gun
+    Telecrystal: 61 # Arcane-Edit: 55 > 61
   categories:
   - UplinkWeaponry
-  conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      # <Trauma>
-      components:
-      - SpyRule
-      # </Trauma>
-      tags:
-      - NukeOpsUplink
+  # Arcane-Edit-Start
+  conditions: []
+  # Arcane-Edit-End
 
 - type: listing
   id: UplinkGrenadeLauncher
@@ -283,10 +277,12 @@
 
 - type: listing
   id: UplinkL6SawBundle
-  name: uplink-l6-saw-bundle-name
-  description: uplink-l6-saw-bundle-desc
+  # Arcane-Edit-Start
+  name: uplink-l6-saw-name
+  description: uplink-l6-saw-desc
+  # Arcane-Edit-End
   icon: { sprite: /Textures/Objects/Weapons/Guns/LMGs/l6.rsi, state: icon }
-  productEntity: BriefcaseWeaponL6Filled # Trauma - briefcases
+  productEntity: WeaponLightMachineGunL6 # Arcane-Edit: BriefcaseWeaponL6Filled > WeaponLightMachineGunL6
   cost:
     Telecrystal: 100 # Trauma - was 30, 5x and cheaper
   categories:

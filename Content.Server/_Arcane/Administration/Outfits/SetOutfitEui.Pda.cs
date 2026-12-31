@@ -137,11 +137,13 @@ public sealed partial class SetOutfitEui
                HumanoidCharacterProfile.DefaultWithSpecies(profile.Species, profile.Sex);
     }
 
+    private string CardName(EntityUid target, OutfitPdaCard edit) =>
+        (edit.UseCharacterName ? _entities.GetComponent<MetaDataComponent>(target).EntityName : edit.FullName).Trim();
+
     private bool ValidateCardEdit(EntityUid target, OutfitPdaCard? edit, IEnumerable<OutfitItemSelection> items,
-        bool preset, out OutfitEditorError? error, out string? fullName)
+        bool preset, out OutfitEditorError? error)
     {
         error = null;
-        fullName = null;
         if (edit == null)
             return true;
 
@@ -159,10 +161,7 @@ public sealed partial class SetOutfitEui
                 !_prototypes.TryIndex(icon, out var iconPrototype) || iconPrototype.Abstract))
             return false;
 
-        fullName = (edit.UseCharacterName
-            ? _entities.GetComponent<MetaDataComponent>(target).EntityName
-            : edit.FullName).Trim();
-        if (fullName.Length > _config.GetCVar(CCVars.MaxNameLength))
+        if (CardName(target, edit).Length > _config.GetCVar(CCVars.MaxNameLength))
         {
             error = OutfitEditorError.CardNameTooLong;
             return false;
@@ -187,12 +186,18 @@ public sealed partial class SetOutfitEui
         return false;
     }
 
-    private bool ApplyCardEdit(EntityUid target, OutfitPdaCard? edit, string? fullName)
+    private bool ApplyCardEdit(EntityUid target, OutfitPdaCard? edit, Dictionary<string, EntityUid> issued)
     {
         if (edit == null)
             return true;
 
-        if (!TryFindPdaCard(target, edit.Pda, out var card) ||
+        // Edit that particular new PDA even when it could not be worn. Never retarget the old card.
+        EntityUid? holder;
+        if (issued.TryGetValue("id", out var newHolder))
+            holder = newHolder;
+        else if (!_entities.System<InventorySystem>().TryGetSlotEntity(target, "id", out holder))
+            return false;
+        if (!TryReadCard(holder.Value, edit.Pda, out var card) ||
             edit.LiveCard != null && !MatchesLiveCardSnapshot(target, edit))
             return false;
 
@@ -204,11 +209,11 @@ public sealed partial class SetOutfitEui
             return false;
 
         var cards = _entities.System<IdCardSystem>();
-        cards.TryChangeFullName(card.Owner, fullName);
+        cards.TryChangeFullName(card.Owner, CardName(target, edit));
         JobPrototype? job = null;
         if (edit.Job is { } jobId && _prototypes.TryIndex(jobId, out job))
         {
-            card.Comp.JobPrototype = jobId;
+            cards.TryChangeJobPrototype(card.Owner, jobId, card.Comp);
             cards.TryChangeJobDepartment(card.Owner, job);
             if (edit.Icon == null && _prototypes.TryIndex(job.Icon, out var roleIcon))
                 cards.TryChangeJobIcon(card.Owner, roleIcon);
@@ -220,13 +225,11 @@ public sealed partial class SetOutfitEui
         if (edit.Icon is { } icon && _prototypes.TryIndex(icon, out var selectedIcon))
             cards.TryChangeJobIcon(card.Owner, selectedIcon);
 
-        if (_entities.System<InventorySystem>().TryGetSlotEntity(target, "id", out var item) &&
-            item is { } pdaUid && _entities.TryGetComponent<PdaComponent>(pdaUid, out var pda) &&
-            pda.ContainedId == card.Owner)
+        if (_entities.TryGetComponent<PdaComponent>(holder, out var pda) && pda.ContainedId == card.Owner)
         {
             // Mirror native ID insertion without changing the PDA's independent owner-entity binding.
             pda.OwnerName = card.Comp.FullName;
-            _entities.System<PdaSystem>().UpdatePdaUi(pdaUid, pda);
+            _entities.System<PdaSystem>().UpdatePdaUi(holder.Value, pda);
         }
 
         _logs.Add(LogType.AdminCommands, LogImpact.Medium,
@@ -252,9 +255,15 @@ public sealed partial class SetOutfitEui
     {
         card = default;
         return _entities.System<InventorySystem>().TryGetSlotEntity(target, "id", out var item) &&
-               _entities.TryGetComponent<MetaDataComponent>(item, out var metadata) &&
+               TryReadCard(item.Value, prototype, out card);
+    }
+
+    private bool TryReadCard(EntityUid item, string prototype, out Entity<IdCardComponent> card)
+    {
+        card = default;
+        return _entities.TryGetComponent<MetaDataComponent>(item, out var metadata) &&
                metadata.EntityPrototype?.ID == prototype &&
-               _entities.System<IdCardSystem>().TryGetIdCard(item!.Value, out card) &&
+               _entities.System<IdCardSystem>().TryGetIdCard(item, out card) &&
                _entities.HasComponent<AccessComponent>(card.Owner);
     }
 }

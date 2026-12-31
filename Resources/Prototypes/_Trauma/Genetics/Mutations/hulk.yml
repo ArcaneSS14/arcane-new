@@ -10,6 +10,7 @@
     instability: 35
     difficulty: 16
     rarity: Mythical
+    loseInHardCrit: true # Arcane
     conflicts:
     - MutationOrk
   - type: MutationCost
@@ -18,6 +19,28 @@
     added:
     - type: Hulk
       laserEyes: false # that's a separate mutation
+      # Arcane-Start
+      breakoutDurationMultiplier: 0.33333334
+      flatFistDamage: 15
+      fistAttackRateMultiplier: 0.8
+      physicalShoveImmune: true
+      slipImmune: false
+      knockdownImmune: false
+      structuralDamage:
+        types:
+          Structural: 50
+      # Arcane-End
+    # Arcane-Start
+    - type: ColdTemperatureModifier
+      thresholdOffset: 25
+      damageMultiplier: 2
+    # Arcane-End
+  # Arcane-Start
+  - type: GunUseRestriction
+    rules:
+      genetic-hulk:
+        whitelist: {} # An empty whitelist denies every gun; omitting it allows them all.
+  # Arcane-End
   # TODO: make sure goob hulk is good for this
   # TODO: species lock to human?
 
@@ -29,6 +52,7 @@
   components:
   - type: Mutation
     conflicts: [] # uninherit ork conflict
+    loseInHardCrit: false # Arcane
   - type: RemovesMutation
     removes:
     - MutationHulk
@@ -37,4 +61,8 @@
     - type: Hulk
       laserEyes: false # that's a separate mutation
       skinColor: "#828163" # assistant olive :)
+  # Arcane-Start
+  - type: GunUseRestriction
+    rules: {} # Ork does not inherit the Hulk's gun restriction.
+  # Arcane-End
   # TODO: add Ork accent

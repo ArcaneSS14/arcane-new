@@ -18,6 +18,10 @@
 
     BoxLethalshot: 6
     BoxShotgunPractice: 3
+    # Arcane-Start
+    MagazineBoxRifle762: 6
+    MagazineBoxRifle762Practice: 3
+    # Arcane-End
   # <Trauma>
   emaggedInventory:
     WeaponShotgunKammerer: 1

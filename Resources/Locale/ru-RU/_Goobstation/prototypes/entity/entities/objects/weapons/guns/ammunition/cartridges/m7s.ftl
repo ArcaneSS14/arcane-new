@@ -1,1 +1,1 @@
-ent-CartridgeLowCaliber = пуля (5x23-мм)
+ent-CartridgeLowCaliber = патрон (5×23 мм безгильзовый)

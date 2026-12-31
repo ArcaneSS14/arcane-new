@@ -49,6 +49,7 @@
     mindRoles:
     - MindRoleGhostRoleNeutral
   - type: GhostCharacterSpawner
+    registerStationRecords: true # Arcane
     components:
     - type: IdBind
     - type: Loadout

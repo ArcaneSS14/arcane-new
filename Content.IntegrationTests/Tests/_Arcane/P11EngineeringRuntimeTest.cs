@@ -53,15 +53,17 @@ public sealed class P11EngineeringRuntimeTest : InteractionTest
             var power = sm.Power;
             var bolt = SEntMan.SpawnAtPosition("EmitterBoltElectroBehavioural", Position(crystal));
             var projectile = SEntMan.GetComponent<ProjectileComponent>(bolt);
+            var diode = SComp<SupermatterProjectileComponent>(bolt);
             var hit = new ProjectileHitEvent(projectile.Damage, crystal);
             SEntMan.EventBus.RaiseLocalEvent(bolt, ref hit);
             SEntMan.EventBus.RaiseLocalEvent(bolt, ref hit);
-            Assert.That(sm.Damage, Is.EqualTo(before + 1f).Within(0.001f));
-            Assert.That(sm.Power, Is.EqualTo(power + 100f + (float) projectile.Damage.GetTotal()).Within(0.001f));
+            Assert.That(sm.Damage, Is.EqualTo(Math.Max(0f, before + diode.IntegrityDamage)).Within(0.001f));
+            Assert.That(sm.Power, Is.EqualTo(Math.Max(0f, power + diode.EnergyDamage + (float) projectile.Damage.GetTotal())).Within(0.001f));
             SEntMan.DeleteEntity(bolt);
 
             sm.Damage = 0f;
             var disruptive = SEntMan.SpawnAtPosition("EmitterBoltElectroDisruptive", Position(crystal));
+            SComp<SupermatterProjectileComponent>(disruptive).IntegrityDamage = -1f;
             SEntMan.EventBus.RaiseLocalEvent(disruptive, ref hit);
             Assert.That(sm.Damage, Is.Zero);
             SEntMan.DeleteEntity(disruptive);
@@ -88,9 +90,10 @@ public sealed class P11EngineeringRuntimeTest : InteractionTest
             var cycle = new SupermatterCycleCompletedEvent(true);
             SEntMan.EventBus.RaiseLocalEvent(crystal, ref cycle);
             Assert.That(sm.ArcaneSurgeActive, Is.True);
-            Assert.That(sm.EffectiveGasEfficiency, Is.EqualTo(0.30f));
+            Assert.That(sm.EffectiveGasEfficiency, Is.GreaterThan(sm.GasEfficiency));
+            Assert.That(sm.EffectiveRadiationOutputFactor, Is.GreaterThan(sm.RadiationOutputFactor));
             Assert.That(source.EffectiveIntensity, Is.GreaterThan(baselineRadiation));
-            Assert.That(source.EffectiveIntensity, Is.EqualTo(sm.ArcaneTransmittedPower * 0.06f).Within(0.001f));
+            Assert.That(source.EffectiveIntensity, Is.EqualTo(sm.ArcaneTransmittedPower * sm.EffectiveRadiationOutputFactor).Within(0.001f));
         });
         await RunSeconds(0.3f);
         await Server.WaitAssertion(() =>

@@ -1,0 +1,14 @@
+- type: damageModifierSet
+  id: ArcaneSteelDiagonalWallMod
+  coefficients:
+    Piercing: 0.7
+    Ballistic: 0.7
+  flatReductions:
+    Blunt: 10
+    Slash: 10
+    Piercing: 10
+    Ballistic: 10
+    Heat: 10
+    Cold: 15
+    Shock: 15
+    Caustic: 15

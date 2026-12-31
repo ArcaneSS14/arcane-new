@@ -11,6 +11,11 @@
     layers:
     - state: fireball
       shader: unshaded
+  # Arcane-Start: Hide the inherited tracer while retaining the fireball visual.
+  - type: Tracer
+    color: "#FFFFFF00"
+    lifetime: 0
+  # Arcane-End
   - type: Ammo
     muzzleFlash: null
   - type: Projectile

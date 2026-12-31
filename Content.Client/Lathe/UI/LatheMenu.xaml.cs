@@ -16,7 +16,10 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
-using Content.Client.UserInterface.Motion; // Arcane
+// Arcane-Start
+using Content.Client.AlertLevel;
+using Content.Client.UserInterface.Motion;
+// Arcane-End
 
 namespace Content.Client.Lathe.UI;
 
@@ -201,10 +204,8 @@ public sealed partial class LatheMenu : FancyWindow
         // Arcane-Start
         if (prototype.RequiredAlerts is { Count: > 0 } alerts)
         {
-            var codes = alerts.Select(id => _prototypeManager.Index(id).LocalizedName)
-                .Distinct()
-                .OrderBy(name => name);
-            sb.AppendLine(Loc.GetString("lathe-menu-alert-codes", ("codes", string.Join(", ", codes))));
+            var codes = AlertLevelText.FormatColoredNames(_prototypeManager, alerts);
+            sb.AppendLine(Loc.GetString("lathe-menu-alert-codes", ("codes", codes)));
         }
         // Arcane-End
 

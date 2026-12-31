@@ -12,6 +12,7 @@
   - type: Item
     size: Huge
   - type: GhostRole
+    menuIconPrototype: RadioLeadIntern # Arcane
     name: ghost-role-lead-intern-name
     description: ghost-role-intern-desc
     rules: ghost-role-lead-intern-rules
@@ -42,6 +43,7 @@
     sprite: Objects/Misc/coins.rsi
     state: coinGold_1
   - type: GhostRole
+    menuIconPrototype: InternCoin # Arcane
     name: ghost-role-intern-name
     description: ghost-role-intern-desc
     rules: ghost-role-intern-rules
@@ -59,6 +61,7 @@
     sprite: Objects/Misc/coins.rsi
     state: coinSilver_1
   - type: GhostRole
+    menuIconPrototype: NerdInternCoin # Arcane
     name: ghost-role-nerd-intern-name
     description: ghost-role-intern-desc
     rules: ghost-role-intern-rules

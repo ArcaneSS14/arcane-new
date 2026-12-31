@@ -142,3 +142,8 @@
     attackType: Heavy
   - type: WeaponClass
     class: Ranged # Arcane-Edit: class: Mining > class: Ranged
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End

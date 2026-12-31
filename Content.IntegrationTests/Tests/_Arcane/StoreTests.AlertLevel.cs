@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Arcane.Server.Store;
 using Content.Server.Station.Systems;
 using Content.Server.Store.Systems;
 using Content.Shared.AlertLevel;
@@ -14,7 +15,7 @@ public sealed partial class StoreTests
 {
     [TestCase(false)]
     [TestCase(true)]
-    public async Task BioweaponPurchaseRechecksTheCurrentStationAlert(bool remoteAccess)
+    public async Task PurchaseRechecksTheCurrentStationAlert(bool remoteAccess)
     {
         var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
@@ -29,18 +30,13 @@ public sealed partial class StoreTests
             var stores = SEntMan.System<StoreSystem>();
             var alerts = SEntMan.System<AlertLevelSystem>();
             var listing = store.FullListingsCatalog.Single(item => item.ID == "Bioweapon");
+            // Set an explicit allow/deny fixture instead of locking the production alert policy.
+            listing.Conditions = [new StoreAlertLevelCondition { Levels = ["Red"] }];
             var price = listing.Cost["Spesos"];
             Assert.That(price, Is.GreaterThan(FixedPoint2.Zero));
             var initialBalance = price * 2;
             store.Balance["Spesos"] = initialBalance;
             listing.RestockTime = TimeSpan.Zero;
-
-            foreach (var level in new[] { "Green", "Blue", "Yellow", "Violet", "Amber", "Red", "Gamma", "Epsilon", "DeltaNuke", "DeltaBlob", "DeltaDelam", "DeltaSling", "Omicron", "Octarine" })
-            {
-                alerts.SetLevel(station, level, playSound: false, announce: false, force: true);
-                var available = stores.GetAvailableListings(human, caller, store).Any(item => item.ID == "Bioweapon");
-                Assert.That(available, Is.EqualTo(level is not ("Green" or "Blue" or "Yellow" or "Violet" or "Amber")), level);
-            }
 
             alerts.SetLevel(station, "Blue", playSound: false, announce: false, force: true);
             stores.UpdateUserInterface(human, caller, store);
@@ -54,6 +50,12 @@ public sealed partial class StoreTests
             }
             Assert.That(ui.TryOpenUi(view, StoreUiKey.Key, human), Is.True);
             Assert.That(store.LastAvailableListings.Any(item => item.ID == "Bioweapon"), Is.False);
+            Assert.That(ui.TryGetUiState<StoreUpdateState>(caller, StoreUiKey.Key, out var previousState), Is.True);
+            SEntMan.EventBus.RaiseLocalEvent(view, new StoreRequestUpdateInterfaceMessage { Actor = human, Entity = SEntMan.GetNetEntity(view) });
+            Assert.That(ui.TryGetUiState<StoreUpdateState>(caller, StoreUiKey.Key, out var refreshedState), Is.True);
+            Assert.That(refreshedState, Is.Not.SameAs(previousState));
+            Assert.That(ui.TryGetUiState<StoreUpdateState>(view, StoreUiKey.Key, out var viewState), Is.True);
+            Assert.That(viewState, Is.SameAs(refreshedState));
             var otherStation = SEntMan.SpawnEntity(null, map.GridCoords);
             SEntMan.AddComponent<AlertLevelComponent>(otherStation);
             var unchanged = store.LastAvailableListings;

@@ -2,6 +2,7 @@
 
 
 using Content.Shared.Physics;
+using Robust.Shared.Map; // Arcane
 
 namespace Content.Trauma.Shared.Physics.ComplexJoint;
 
@@ -40,6 +41,15 @@ public sealed partial class ComplexJointVisualsData(
     public Vector2 Scale = Vector2.One;
 
     public float? MaxRange = maxRange;
+
+    // Arcane-Start: An optional visual-only endpoint that returns to the origin over Duration.
+    public NetCoordinates? RetractFrom;
+    public SpriteSpecifier? RetractTip;
+    public Color RetractTipColor = Color.White;
+
+    // Opt-in clipping keeps a bounded lead visible until its authoritative removal.
+    public bool ClipToMaxRange;
+    // Arcane-End
 
     #region Collision
 

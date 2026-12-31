@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Electrode beam states from /tg/station (taser rework contributed by MrMelbert, https://github.com/tgstation/tgstation/pull/88347). Extracted unchanged from https://github.com/tgstation/tgstation/blob/c431acb38805ff8a7380d1a5fb15d97a5abd5077/icons/effects/beam.dmi; DMI frames converted to RSI; Arcane increased the neutral wire contrast while retaining the source's yellow discharge pixels.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "electrodes_nozap"
+    },
+    {
+      "name": "electrodes",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.2
+        ]
+      ]
+    }
+  ]
+}

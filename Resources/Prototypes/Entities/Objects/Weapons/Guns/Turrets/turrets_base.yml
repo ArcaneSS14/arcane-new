@@ -126,6 +126,7 @@
     - state: lethal
       shader: unshaded
   - type: Gun
+    useChargePitch: true # Arcane
     projectileSpeed: 15
     fireRate: 1.5
     soundGunshot:

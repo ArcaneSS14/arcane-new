@@ -95,6 +95,7 @@
     tags:
     - WizardWand
     - GunCanAimShooter
+    - WideTriggerGuard # Arcane
 
 - type: entity
   id: MultiWandWizard

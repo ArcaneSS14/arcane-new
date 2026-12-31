@@ -17,6 +17,10 @@
   - ModularReceiver
   - BoxLethalshot
   - BoxShotgunSlug
+  - MagazineBoxShotgunHighCaliber
+  - MagazineBoxShotgunSlugHighCaliber
+  - MagazineBoxShotgunPracticeHighCaliber
+  - MagazineBoxShotgunBeanbagHighCaliber
   - MagazineBoxMagnum
   - MagazineBoxPistol
   - MagazineBoxRifle
@@ -49,6 +53,11 @@
   - MagazineBoxGaussgunDisc
   - MagazineBoxGaussgunShard
   - MagazineGaussgun
+  - MagazineRifle762Empty
+  - MagazineRifle762
+  - MagazineBoxRifle762
+  - MagazineRifle762Practice
+  - MagazineBoxRifle762Practice
   position: 0,0
 
 - type: technology
@@ -144,7 +153,6 @@
   - SecHypo
   - CombatKnife
   - SpearTelescopic
-  - WeaponBillyClub
   position: 0,-2
 
 - type: technology
@@ -204,6 +212,7 @@
     OrdnanceExplosiveHighyieldbomb: 10000
   recipeUnlocks:
   - BoxShotgunIncendiary
+  - MagazineBoxShotgunIncendiaryHighCaliber
   - MagazineRifleIncendiary
   - MagazinePistolIncendiary
   - MagazinePistolSubMachineGunIncendiary
@@ -217,6 +226,8 @@
   - PowerCageMedium
   - PowerCageSmall
   - PowerCageHigh
+  - MagazineRifle762Incendiary
+  - MagazineBoxRifle762Incendiary
   position: -2,-4
 
 - type: technology
@@ -245,6 +256,8 @@
   - MagazineBoxRifleUranium
   - BoxShotgunUranium
   - MagazineBoxShotgunUraniumHighCaliber
+  - MagazineRifle762Uranium
+  - MagazineBoxRifle762Uranium
   position: -3,-5
 
 - type: technology
@@ -271,6 +284,28 @@
   - WeaponDisablerSMG
   - WeaponEnergyTurretSecurityControlPanelElectronics
   position: 2,-3
+
+- type: technology
+  id: LaserWeaponModification
+  name: research-technology-laser-weapon-modification-name
+  description: research-technology-laser-weapon-modification-desc
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_upgrade_kit.rsi
+    state: icon
+  discipline: Security
+  tier: 4
+  announceChannels:
+  - Security
+  pointCosts:
+  - type: General
+    amount: 10000
+  technologyPrerequisites:
+  - ElectricWeapons
+  recipeUnlocks:
+  - WeaponLaserHellfireUpgradeKit
+  - WeaponLaserGunCarbineUpgradeKit
+  - WeaponLaserGunAssaultUpgradeKit
+  position: 3,-3
 
 - type: technology
   id: BeamWeapons

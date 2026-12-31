@@ -21,7 +21,8 @@
         defaultPrototype: Beaker
     # Arcane-Start
     partRequirements:
-      MatterBin: 3
+      Capacitor: 2
+      MatterBin: 1
     # Arcane-End
 
 - type: entity

@@ -1,6 +1,10 @@
 using System.Numerics;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
+// Arcane-Start
+using Content.Shared.Alert;
+using Robust.Shared.Prototypes;
+// Arcane-End
 
 namespace Content.Shared.Projectiles;
 
@@ -28,6 +32,20 @@ public sealed partial class EmbeddableProjectileComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public float? RemovalTime = 3f;
+
+    // Arcane-Start
+    /// <summary>
+    /// Allow the embedded entity to remove this projectile using resist, requiring a free hand.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool RemoveOnResist;
+
+    /// <summary>
+    /// Optional alert whose click selects this removable projectile. Its owner manages alert visibility.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public ProtoId<AlertPrototype>? ResistAlert;
+    // Arcane-End
 
     /// <summary>
     ///     Whether this entity will embed when thrown, or only when shot as a projectile.

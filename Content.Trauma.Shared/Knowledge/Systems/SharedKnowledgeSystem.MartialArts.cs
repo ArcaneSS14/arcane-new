@@ -27,6 +27,7 @@ public abstract partial class SharedKnowledgeSystem
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] protected SharedPopupSystem _popup = default!;
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
+    [Dependency] private MartialArtsSystem _martialArts = default!; // Arcane
     [Dependency] private EntityQuery<MartialArtsKnowledgeComponent> _artQuery = default!;
 
     private void InitializeMartialArts()
@@ -68,8 +69,13 @@ public abstract partial class SharedKnowledgeSystem
         var user = args.Holder;
         foreach (var (comboId, actionId) in ent.Comp.StoredComboActions)
         {
+            // Arcane-Edit-Start: Actions recreated on activation must be deleted on deactivation.
             if (_actions.AddAction(user, actionId) is { } action)
+            {
+                _actions.SetTemporary(action, true);
                 ent.Comp.ComboActions[comboId] = action;
+            }
+            // Arcane-Edit-End
         }
         Dirty(ent);
     }
@@ -83,8 +89,22 @@ public abstract partial class SharedKnowledgeSystem
             _actions.RemoveAction(user, action);
         }
         ent.Comp.ComboActions.Clear();
+        // Arcane-Start: Discard a prepared move when the art is disabled.
+        ent.Comp.QueuedPrototype = null;
+        ent.Comp.QueuedAction = null;
+        // Arcane-End
         Dirty(ent);
     }
+
+    // Arcane-Start
+    [SubscribeLocalEvent]
+    private void OnMartialArtComboDisabled(Entity<CanPerformComboComponent> ent, ref KnowledgeDisabledEvent args)
+    {
+        ent.Comp.LastAttacks.Clear();
+        ent.Comp.CurrentTarget = null;
+        Dirty(ent);
+    }
+    // Arcane-End
 
     [SubscribeLocalEvent]
     private void OnNoGunShotAttempted(Entity<NoGunComponent> ent, ref ShotAttemptedEvent args)
@@ -142,7 +162,9 @@ public abstract partial class SharedKnowledgeSystem
     public void ChangeMartialArts(Entity<KnowledgeContainerComponent> ent, EntityUid user, EntityUid? knowledgeUid)
     {
         // Arcane-Start
-        if (knowledgeUid is { } candidate && _query.TryComp(candidate, out var skill) && IsDormantMartialArt((candidate, skill)))
+        if (knowledgeUid is { } candidate &&
+            (!_query.TryComp(candidate, out var skill) || !_artQuery.HasComp(candidate) ||
+             !ent.Comp.KnowledgeDict.ContainsValue(candidate) || IsDormantMartialArt((candidate, skill))))
             return;
         // Arcane-End
 
@@ -175,10 +197,72 @@ public abstract partial class SharedKnowledgeSystem
 
     // Arcane-Start
     /// <summary>
-    /// An art with no effective levels cannot be selected, even if its knowledge unit exists.
+    /// Returns whether an art has an access source regardless of effective proficiency.
+    /// Non-martial knowledge is not restricted.
+    /// </summary>
+    public bool IsMartialArtAccessAvailable(Entity<KnowledgeComponent> unit)
+        => !_artQuery.TryComp(unit, out var art) || art.PermanentAccess || art.EquipmentAccess || art.ChipAccess ||
+           unit.Comp.RoleBonus > 0 || unit.Comp.AntagBonus > 0;
+
+    /// <summary>
+    /// An art is dormant if it lacks an access source or its effective level is zero.
     /// </summary>
     public bool IsDormantMartialArt(Entity<KnowledgeComponent> unit)
-        => unit.Comp.NetLevel == KnowledgeComponent.MinSkillLevel && _artQuery.HasComp(unit);
+        => _artQuery.HasComp(unit) && (unit.Comp.NetLevel == KnowledgeComponent.MinSkillLevel ||
+                                      !IsMartialArtAccessAvailable(unit));
+
+    /// <summary>
+    /// Unlocks an art through explicit learning, including when it already has practice mastery.
+    /// </summary>
+    public bool UnlockMartialArt(Entity<KnowledgeContainerComponent> brain, Entity<KnowledgeComponent> unit)
+    {
+        if (!_artQuery.TryComp(unit, out var art) || art.PermanentAccess)
+            return false;
+
+        var wasDormant = IsDormantMartialArt(unit);
+        art.PermanentAccess = true;
+        Dirty(unit.Owner, art);
+        RefreshRetainedMartialArt(brain, unit, wasDormant);
+        return true;
+    }
+
+    /// <summary>
+    /// Sets the learned access separately from physical or current-role grants when copying learned state.
+    /// </summary>
+    public void SetMartialArtPermanentAccess(Entity<KnowledgeContainerComponent> brain, Entity<KnowledgeComponent> unit, bool permanent)
+    {
+        if (!_artQuery.TryComp(unit, out var art) || art.PermanentAccess == permanent)
+            return;
+
+        art.PermanentAccess = permanent;
+        Dirty(unit.Owner, art);
+        RefreshRetainedMartialArt(brain, unit);
+    }
+
+    /// <summary>
+    /// Checks learned access without counting equipment, chips or current role bonuses.
+    /// </summary>
+    public bool HasPermanentMartialArtAccess(EntityUid unit)
+        => _artQuery.TryComp(unit, out var art) && art.PermanentAccess;
+
+    /// <summary>
+    /// Checks for tracked signed equipment contributions or projected access from equipment or chips.
+    /// </summary>
+    public bool HasMartialArtPhysicalSources(EntityUid unit)
+        => _artQuery.TryComp(unit, out var art) &&
+           (art.EquipmentSources.Count > 0 || art.EquipmentAccess || art.ChipAccess);
+
+    /// <summary>
+    /// Projects positive live chips independently of the net signed chip modifier.
+    /// </summary>
+    public void SetMartialArtChipAccess(Entity<KnowledgeComponent> unit, bool available)
+    {
+        if (!_artQuery.TryComp(unit, out var art) || art.ChipAccess == available)
+            return;
+
+        art.ChipAccess = available;
+        Dirty(unit.Owner, art);
+    }
 
     public void RefreshRetainedMartialArt(Entity<KnowledgeContainerComponent> brain, Entity<KnowledgeComponent> unit, bool wasDormant = false)
     {
@@ -202,8 +286,15 @@ public abstract partial class SharedKnowledgeSystem
     }
     // Arcane-End
 
+    // Arcane-Edit-Start
+    /// <summary>
+    /// Returns the selected art only while the target can use its techniques.
+    /// </summary>
     public EntityUid? GetActiveMartialArt(EntityUid target)
-        => GetContainer(target)?.Comp.ActiveMartialArt;
+        => GetContainer(target)?.Comp.ActiveMartialArt is { } unit && _query.TryComp(unit, out var skill) &&
+           _artQuery.HasComp(unit) && !IsDormantMartialArt((unit, skill))
+            ? unit : null;
+    // Arcane-Edit-End
 
     [SubscribeLocalEvent]
     private void OnComboActionClicked(Entity<MetaDataComponent> ent, ref PerformMartialArtComboEvent args)
@@ -217,12 +308,18 @@ public abstract partial class SharedKnowledgeSystem
         if (GetActiveMartialArt(uid) is not { } martialArt)
             return;
 
-        if (!TryComp<ComboActionsComponent>(martialArt, out var comboActions))
+        // Arcane-Edit-Start: Validate against the prototype on both sides and the actual granted action on the server.
+        if (!TryComp<ComboActionsComponent>(martialArt, out var comboActions) ||
+            !comboActions.StoredComboActions.ContainsKey(args.Combo) ||
+            (_net.IsServer && (!comboActions.ComboActions.TryGetValue(args.Combo, out var action) ||
+                               action != args.Action.Owner)))
             return;
+        // Arcane-Edit-End
 
         // 2. Map the Action ID to your Prototype ID
         // You can name your Action IDs to match your Combo IDs to make this easy
         comboActions.QueuedPrototype = args.Combo;
+        comboActions.QueuedAction = args.Action.Owner; // Arcane
 
         Dirty(martialArt, comboActions);
 

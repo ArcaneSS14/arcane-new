@@ -2,7 +2,7 @@
 
 - type: entity
   id: PelletShotgunBirdshot
-  name: pellet (.50 birdshot)
+  name: pellet (12G birdshot) # Arcane-Edit: .50 > 12G
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   components:
@@ -24,10 +24,11 @@
     proto: PelletShotgunBirdshot
     count: 18
     spread: 15
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   id: PelletShotgun00Buckshot
-  name: pellet (.50 00-Buckshot)
+  name: pellet (12G 00-Buckshot) # Arcane-Edit: .50 > 12G
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   components:
@@ -49,10 +50,11 @@
     proto: PelletShotgun00Buckshot
     count: 4
     spread: 15
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   id: PelletShotgun0000Buckshot
-  name: pellet (.50 0000-Buckshot)
+  name: pellet (12G 0000-Buckshot) # Arcane-Edit: .50 > 12G
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   components:
@@ -74,3 +76,4 @@
     proto: PelletShotgun0000Buckshot
     count: 3
     spread: 15
+    scaleImpactVolume: true # Arcane

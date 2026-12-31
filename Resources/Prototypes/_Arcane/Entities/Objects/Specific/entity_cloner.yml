@@ -1,0 +1,16 @@
+- type: entity
+  parent: [BaseItem]
+  id: EntityCloner
+  name: entity cloner
+  suffix: ADMIN
+  description: Copies an item and its contents with their serializable components. External references are not preserved. Use it on the item you want to duplicate.
+  components:
+  - type: Sprite
+    sprite: Objects/Tools/hand_labeler.rsi
+    state: hand_labeler
+  - type: Item
+    sprite: Objects/Tools/hand_labeler.rsi
+    storedRotation: -90
+  - type: EntityCloner
+  - type: UseDelay
+    delay: 1.0

@@ -152,6 +152,10 @@
   parent: DisposalUnitBase
   name: disposal unit
   components:
+  # Arcane-Start
+  - type: Anchorable
+    showAnchoredInPreview: true
+  # Arcane-End
   - type: Sprite
     sprite: Structures/Piping/disposal.rsi
     snapCardinals: true
@@ -182,6 +186,10 @@
   name: mailing unit
   description: A pneumatic mail delivery unit.
   components:
+  # Arcane-Start
+  - type: Anchorable
+    showAnchoredInPreview: true
+  # Arcane-End
   - type: Sprite
     sprite: Structures/Piping/disposal.rsi
     layers:

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "NovaSector/NovaSector, revision 987e22df42e43c9793622708ed1ccb9967cff1fa, modular_nova/modules/modular_weapons. Art introduced by Paxilmaniac (Nova PR #561, commit 77d73a74e4a), module attribution Floof Ball#0798 / Kathrin Morrison, Skyrat-SS13/Skyrat-tg PR #248. CC BY-SA 3.0. Source icons/obj/company_and_or_faction_based/saibasan/projectiles.dmi; the ten imported states retain their donor names and animation timings.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "kill_large"
+    },
+    {
+      "name": "sniper"
+    },
+    {
+      "name": "disable_large"
+    },
+    {
+      "name": "grenade"
+    },
+    {
+      "name": "flare"
+    },
+    {
+      "name": "because_it_doesnt_miss"
+    },
+    {
+      "name": "disable_bounce"
+    },
+    {
+      "name": "hellfire"
+    },
+    {
+      "name": "flare_burn",
+      "delays": [
+        [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08
+        ]
+      ]
+    },
+    {
+      "name": "flare_burn-on",
+      "delays": [
+        [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08
+        ]
+      ]
+    }
+  ]
+}

@@ -4,9 +4,10 @@
     jumpsuit: ClothingUniformJumpsuitERTLeader
     back: ClothingBackpackERTLeader
     shoes: ClothingShoesBootsMagERT
+    mask: ClothingMaskGasERT
     head: ClothingHeadHelmetERTLeader
     neck: ExecutiveIDCard # Goobstation - Executive Access!
-    eyes: ClothingEyesGlassesSecurity
+    eyes: VisorERTGamma
     gloves: ClothingHandsGlovesCombat
     outerClothing: ClothingOuterHardsuitERTLeader
     id: ERTLeaderPDA
@@ -14,6 +15,8 @@
     belt: ClothingBeltAssaultFilled # Goobstation
     pocket1: WeaponPulsePistol
     pocket2: FlashlightSeclite
+  inhand:
+  - ERTGearWeaponGamma
   storage:
     back:
     - MedkitCombatStandardFilled # Goobstation - No reason not to.
@@ -27,13 +30,17 @@
     jumpsuit: ClothingUniformJumpsuitERTJanitor
     back: ClothingBackpackERTJanitor
     shoes: ClothingShoesGaloshes
+    mask: ClothingMaskGasERT
     head: ClothingHeadHelmetERTJanitor
     neck: ExecutiveIDCard # Goobstation - Executive Access!
+    eyes: VisorERTGamma
     gloves: ClothingHandsGlovesColorPurple
     outerClothing: ClothingOuterHardsuitERTJanitor
     id: ERTJanitorPDA
     ears: ClothingHeadsetAltCentCom
     belt: ClothingBeltJanitorFilled
+  inhand:
+  - ERTGearWeaponGamma
   storage:
     back:
     - LightReplacer
@@ -50,15 +57,18 @@
     jumpsuit: ClothingUniformJumpsuitERTEngineer
     back: ClothingBackpackERTEngineer
     shoes: ClothingShoesBootsMagERT
+    mask: ClothingMaskGasERT
     head: ClothingHeadHelmetERTEngineer
     neck: ExecutiveIDCard # Goobstation - Executive Access!
-    eyes: ClothingEyesGlassesMeson
+    eyes: VisorERTGamma
     gloves: ClothingHandsGlovesCombat
     outerClothing: ClothingOuterHardsuitERTEngineer
     id: ERTEngineerPDA
     ears: ClothingHeadsetAltCentCom
     belt: ClothingBeltChiefEngineerFilled
     pocket2: GasAnalyzer
+  inhand:
+  - ERTGearWeaponGamma
   storage:
     back:
     - trayScanner
@@ -79,9 +89,10 @@
     jumpsuit: ClothingUniformJumpsuitERTSecurity
     back: ClothingBackpackERTSecurity
     shoes: ClothingShoesBootsMagERT
+    mask: ClothingMaskGasERT
     head: ClothingHeadHelmetERTSecurity
     neck: ExecutiveIDCard # Goobstation - Executive Access!
-    eyes: ClothingEyesGlassesSecurity
+    eyes: VisorERTGamma
     gloves: ClothingHandsGlovesCombat
     outerClothing: ClothingOuterHardsuitERTSecurity
     id: ERTSecurityPDA
@@ -89,6 +100,8 @@
     belt: ClothingBeltAssaultFilled # Goobstation
     pocket1: WeaponRevolverDeckard
     pocket2: FlashlightSeclite
+  inhand:
+  - ERTGearWeaponGamma
   storage:
     back:
     - MedkitCombatStandardFilled # Goobstation - No reason not to.
@@ -104,9 +117,10 @@
     jumpsuit: ClothingUniformJumpsuitERTMedic
     back: ClothingBackpackERTMedical
     shoes: ClothingShoesBootsMagERT
+    mask: ClothingMaskGasERT
     head: ClothingHeadHelmetERTMedic
     neck: ExecutiveIDCard # Goobstation - Executive Access!
-    eyes: ClothingEyesGlassesMedSec # Goobstation
+    eyes: VisorERTGamma
     gloves: ClothingHandsGlovesSurgical
     outerClothing: ClothingOuterHardsuitERTMedical
     id: ERTMedicPDA
@@ -126,3 +140,4 @@
     - MagazinePistol
   inhand:
   - MedicalBeamGunBattery
+  - ERTGearWeaponGamma

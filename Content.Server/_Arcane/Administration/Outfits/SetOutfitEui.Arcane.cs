@@ -1,11 +1,13 @@
 using System.Linq;
 using Content.Server.Administration.Logs;
 using Content.Server.Clothing.Systems;
+using Content.Server.Chat.Managers;
 using Content.Shared._Arcane.Administration.Outfits;
 using Content.Shared.Access.Components;
 using Content.Shared.Administration;
 using Content.Shared.Database;
 using Content.Shared.Eui;
+using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
@@ -23,6 +25,7 @@ public sealed partial class SetOutfitEui
     [Dependency] private IConGroupController _groups = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IAdminLogManager _logs = default!;
+    [Dependency] private IChatManager _chat = default!;
 
     private EntityUid? _editorTarget;
 
@@ -53,6 +56,7 @@ public sealed partial class SetOutfitEui
 
         state.TargetName = _entities.GetComponent<MetaDataComponent>(target.Value).EntityName;
         state.Template = inventory.TemplateId;
+        state.HasHands = _entities.HasComponent<HandsComponent>(target);
         if (_entities.TryGetComponent<HumanoidProfileComponent>(target, out var profile))
         {
             state.Species = profile.Species;
@@ -74,10 +78,7 @@ public sealed partial class SetOutfitEui
                     continue;
 
                 Capture(slot.Name.Id, hand: false, entity);
-                if (_entities.GetComponent<MetaDataComponent>(entity.Value).EntityPrototype is not { } prototype)
-                    continue;
-
-                foreach (var (name, _) in ExtraHandsEquipmentSystem.GetEquipmentHandDefinitions(prototype, _components))
+                foreach (var (name, _) in providers.GetEquipmentHandDefinitions(entity.Value))
                 {
                     if (providers.TryResolveEquipmentHand(target.Value, slot.Name.Id, name, out var liveId))
                         equipmentKeys[liveId] = OutfitItemRules.EquipmentHandKey(slot.Name.Id, name);
@@ -126,7 +127,7 @@ public sealed partial class SetOutfitEui
 
     public override void HandleMessage(EuiMessageBase msg)
     {
-        if (msg is not (OutfitEditorMessage.Preset or OutfitEditorMessage.Custom or OutfitEditorMessage.InspectCard))
+        if (msg is not (OutfitEditorMessage.Preset or OutfitEditorMessage.Custom or OutfitEditorMessage.InspectCard or OutfitEditorMessage.PreviewRequest))
         {
             base.HandleMessage(msg);
             return;
@@ -142,9 +143,22 @@ public sealed partial class SetOutfitEui
         }
 
         var target = uid.Value;
+        if (msg is OutfitEditorMessage.PreviewRequest preview)
+        {
+            HandlePresetPreview(target, preview);
+            return;
+        }
+
         if (msg is OutfitEditorMessage.InspectCard inspect)
         {
             SendMessage(new OutfitEditorMessage.CardData(inspect.RequestId, InspectPdaCard(target, inspect.Pda, inspect.Worn)));
+            return;
+        }
+
+        if (!_entities.System<SharedTransformSystem>().TryGetMapOrGridCoordinates(target, out var floor) ||
+            _entities.IsQueuedForDeletion(target))
+        {
+            Reject(false);
             return;
         }
 
@@ -159,30 +173,32 @@ public sealed partial class SetOutfitEui
                 return;
             }
 
-            var profile = GetOutfitProfile(target);
-            if (!TryResolvePreset(target, gear, profile, overrides, out var plan, out var layers, out var presetError))
+            var roles = ResolveOutfitRoles(target, gear, preset.IgnoreLoadout);
+            var layers = OutfitPresetLoadouts.GetLayers(gear, roles, _prototypes).ToArray();
+            if (!TryResolvePreset(target, layers, overrides, out var plan, out var contents))
             {
-                Reject(false, presetError);
+                Reject(false);
                 return;
             }
 
-            if (!ValidateCardEdit(target, preset.Card, plan.Select(item => item.Item), preset: true, out var presetCardError, out var presetCardName))
+            if (!ValidateCardEdit(target, preset.Card, plan.Select(item => item.Item), preset: true, out var presetCardError))
             {
                 Reject(false, presetCardError);
                 return;
             }
 
-            if (!ApplyReplacements(target, plan, preset: true, out var itemsChanged))
+            if (!ApplyReplacements(target, floor.Value, plan, preset.DropReplacedEquipment, out var itemsChanged, out var onFloor, out var issued))
             {
                 Reject(itemsChanged);
                 return;
             }
 
-            FillPresetStorage(target, layers, plan, overrides);
-            FinishPreset(target, gear, profile, preset.ApplySpecial);
+            onFloor += FillPresetStorage(floor.Value, issued, contents);
+            ReportFloorItems(onFloor);
+            FinishPreset(target, gear, roles, preset.ApplySpecial, issued);
             _logs.Add(LogType.AdminCommands, LogImpact.Medium,
                 $"Admin {Player.Name} equipped {_entities.ToPrettyString(target)} with preset {gear.ID}, specials: {preset.ApplySpecial}");
-            var cardApplied = ApplyCardEdit(target, preset.Card, presetCardName);
+            var cardApplied = ApplyCardEdit(target, preset.Card, issued);
             var effectsApplied = ApplyJobEffects(target, preset.Effects, out _);
             if (cardApplied && effectsApplied)
                 Close();
@@ -199,7 +215,7 @@ public sealed partial class SetOutfitEui
             return;
         }
 
-        if (!ValidateCardEdit(target, custom.Card, custom.Items, preset: false, out var customCardError, out var customCardName))
+        if (!ValidateCardEdit(target, custom.Card, custom.Items, preset: false, out var customCardError))
         {
             var currentCard = customCardError == OutfitEditorError.StaleCard && custom.Card is { LiveCard: not null } stale
                 ? InspectPdaCard(target, stale.Pda, worn: true)
@@ -208,18 +224,25 @@ public sealed partial class SetOutfitEui
             return;
         }
 
-        if (!ApplyReplacements(target, customPlan, preset: false, out var changed))
+        if (!ApplyReplacements(target, floor.Value, customPlan, custom.DropReplacedEquipment, out var changed, out var customOnFloor, out var customIssued))
         {
             Reject(changed);
             return;
         }
 
-        var customCardApplied = ApplyCardEdit(target, custom.Card, customCardName);
+        ReportFloorItems(customOnFloor);
+        var customCardApplied = ApplyCardEdit(target, custom.Card, customIssued);
         var customEffectsApplied = ApplyJobEffects(target, custom.Effects, out var effectsChanged);
         if (customCardApplied && customEffectsApplied)
             Close();
         else
             Reject(changed || effectsChanged || customCardApplied && custom.Card != null);
+    }
+
+    private void ReportFloorItems(int count)
+    {
+        if (count > 0)
+            _chat.DispatchServerMessage(Player, Loc.GetString("arcane-outfit-on-floor", ("count", count)));
     }
 
     private void Reject(bool partial, OutfitEditorError? error = null, OutfitPdaCard? currentCard = null)
@@ -229,7 +252,7 @@ public sealed partial class SetOutfitEui
             StateDirty();
     }
 
-    private sealed record Replacement(OutfitItemSelection Item, SlotDefinition? Slot, EntityPrototype Prototype);
+    private sealed record Replacement(OutfitItemSelection Item, SlotDefinition? Slot, EntityPrototype Prototype, bool FloorOnly = false, bool FromEditor = false);
 
     private bool TryBuildReplacementPlan(EntityUid target, OutfitItemSelection[]? items, bool allowEmpty,
         out List<Replacement> plan)
@@ -264,6 +287,8 @@ public sealed partial class SetOutfitEui
             SlotDefinition? slot = null;
             if (item.Hand)
             {
+                if (!_entities.HasComponent<HandsComponent>(target))
+                    return false;
                 if (!OutfitItemRules.TryParseEquipmentHand(item.Slot, out _, out _) &&
                     (equipmentHands.Contains(item.Slot) || !hands.TryGetHand(target, item.Slot, out var hand) ||
                      whitelists.IsWhitelistFail(hand.Value.Whitelist, prototype) ||
@@ -277,7 +302,7 @@ public sealed partial class SetOutfitEui
                     return false;
             }
 
-            plan.Add(new Replacement(item, slot, prototype));
+            plan.Add(new Replacement(item, slot, prototype, FromEditor: true));
         }
 
         return true;

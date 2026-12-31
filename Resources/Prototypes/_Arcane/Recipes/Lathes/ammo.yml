@@ -1,0 +1,75 @@
+# 7.62 mm rifle
+- type: latheRecipe
+  parent: [BaseEmptyAmmoRecipe]
+  id: MagazineRifle762Empty
+  result: MagazineRifle762Empty
+  materials:
+    Steel: 100
+
+- type: latheRecipe
+  parent: [BaseAmmoRecipe]
+  id: MagazineRifle762
+  result: MagazineRifle762
+  materials:
+    Steel: 900
+    Gunpowder: 400
+
+- type: latheRecipe
+  parent: [BasePracticeAmmoRecipe]
+  id: MagazineRifle762Practice
+  result: MagazineRifle762Practice
+  materials:
+    Steel: 225
+    Plastic: 200
+
+- type: latheRecipe
+  parent: [BaseAmmoRecipe]
+  id: MagazineRifle762Incendiary
+  result: MagazineRifle762Incendiary
+  materials:
+    Steel: 900
+    Gunpowder: 400
+    Plastic: 800
+
+- type: latheRecipe
+  parent: [BaseAmmoRecipe]
+  id: MagazineRifle762Uranium
+  result: MagazineRifle762Uranium
+  materials:
+    Steel: 900
+    Gunpowder: 400
+    Uranium: 400
+
+- type: latheRecipe
+  parent: [BaseAmmoBoxRecipe]
+  id: MagazineBoxRifle762
+  result: MagazineBoxRifle762
+  materials:
+    Steel: 1600
+    Gunpowder: 800
+
+- type: latheRecipe
+  parent: [BasePracticeAmmoBoxRecipe]
+  id: MagazineBoxRifle762Practice
+  result: MagazineBoxRifle762Practice
+  materials:
+    Steel: 250
+    Plastic: 400
+
+- type: latheRecipe
+  parent: [BaseAmmoBoxRecipe]
+  id: MagazineBoxRifle762Incendiary
+  result: MagazineBoxRifle762Incendiary
+  materials:
+    Steel: 1600
+    Gunpowder: 800
+    Plastic: 1600
+
+- type: latheRecipe
+  parent: [BaseAmmoBoxRecipe]
+  id: MagazineBoxRifle762Uranium
+  result: MagazineBoxRifle762Uranium
+  materials:
+    Steel: 1600
+    Gunpowder: 800
+    Uranium: 800

@@ -695,7 +695,7 @@
   - type: MobStateActions
     actions:
       Alive:
-      - ActionSmite # Trauma - was ActionSmiteNoReq?
+      - ActionSmiteNoReq # Arcane-Edit: ActionSmite > ActionSmiteNoReq
       Critical:
       - ActionCritSuccumb
       - ActionCritFakeDeath

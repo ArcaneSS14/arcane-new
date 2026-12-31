@@ -1,26 +1,32 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/1516a728931b4985c1e86f0c5995a5aa1554a1ad and modified by Swept, modified by emisse for ss14",
+  "copyright": "Smart fridge sprites by MTandi, inspired by Krysonism, from tgstation/tgstation #75022 (https://github.com/tgstation/tgstation/commit/69aab73e9c02157ac5d691a5ab5052730763a900); layered adaptation by UmbiMax in ArcaneSS14/arcane-new #17 (https://github.com/ArcaneSS14/arcane-new/commit/8234b6febfcc2fc130f029a33e49d6b98086ddbb).",
   "size": {
     "x": 32,
     "y": 32
   },
   "states": [
     {
-      "name": "smartfridge_open"
-    },
-    {
       "name": "smartfridge"
     },
     {
-      "name": "off"
+      "name": "smartfridge-chem-0"
     },
     {
-      "name": "broken"
+      "name": "smartfridge-chem-1"
+    },
+    {
+      "name": "smartfridge-chem-2"
+    },
+    {
+      "name": "smartfridge-chem-3"
     },
     {
       "name": "smartfridge_door"
+    },
+    {
+      "name": "smartfridge_powered"
     },
     {
       "name": "panel"

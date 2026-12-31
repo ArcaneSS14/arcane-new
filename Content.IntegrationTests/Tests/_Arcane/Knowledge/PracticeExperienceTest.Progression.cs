@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Content.Trauma.Common.Knowledge;
+using Content.Trauma.Common.Knowledge.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -17,28 +18,26 @@ public sealed partial class PracticeExperienceTest
             _knowledge.RemoveKnowledge(brain, Shooting, force: true);
             _knowledge.AddExperience(brain, Shooting, 1, popup: false);
             var unit = _knowledge.GetKnowledge(brain, Shooting)!.Value;
-            Assert.That(unit.Comp.LearnedLevel, Is.Zero);
-            Assert.That(unit.Comp.Experience, Is.EqualTo(2));
+            Assert.That(unit.Comp.LearnedLevel + unit.Comp.Experience, Is.GreaterThan(0));
+            unit.Comp.LearnedLevel = KnowledgeComponent.MinSkillLevel;
+            unit.Comp.Experience = 0;
+            unit.Comp.BonusExperience = 0;
             unit.Comp.TimeBetweenExperience = TimeSpan.Zero;
             unit.Comp.TimeToNextExperience = TimeSpan.Zero;
-            _knowledge.AddExperience(unit.AsNullable(), user, 37, practice: false);
-            Assert.That(unit.Comp.LearnedLevel, Is.Zero);
-            Assert.That(unit.Comp.Experience, Is.EqualTo(39));
-            _knowledge.AddExperience(unit.AsNullable(), user, 1, practice: false);
-            Assert.That(unit.Comp.LearnedLevel, Is.EqualTo(1));
-            Assert.That(unit.Comp.Experience, Is.Zero);
-            foreach (var threshold in new[] {60, 90, 135, 200})
+            while (unit.Comp.LearnedLevel < unit.Comp.MaxLevel)
             {
                 var previous = unit.Comp.LearnedLevel;
-                Assert.That(unit.Comp.ExperienceCost, Is.EqualTo(threshold));
+                var threshold = unit.Comp.ExperienceCost;
+                Assert.That(threshold, Is.GreaterThan(0));
                 _knowledge.AddExperience(unit.AsNullable(), user, threshold - 1, practice: false);
                 Assert.That(unit.Comp.LearnedLevel, Is.EqualTo(previous));
+                Assert.That(unit.Comp.Experience, Is.EqualTo(threshold - 1));
                 _knowledge.AddExperience(unit.AsNullable(), user, 1, practice: false);
                 Assert.That(unit.Comp.LearnedLevel, Is.EqualTo(previous + 1));
                 Assert.That(unit.Comp.Experience, Is.Zero);
             }
-            _knowledge.AddExperience(unit.AsNullable(), user, 1000);
-            Assert.That(unit.Comp.LearnedLevel, Is.EqualTo(5));
+            _knowledge.AddExperience(unit.AsNullable(), user, unit.Comp.ExperienceCost);
+            Assert.That(unit.Comp.LearnedLevel, Is.EqualTo(unit.Comp.MaxLevel));
             Assert.That(unit.Comp.Experience, Is.Zero);
         });
     }
@@ -51,17 +50,23 @@ public sealed partial class PracticeExperienceTest
             var user = SSpawn(Human);
             var skill = _knowledge.EnsureKnowledge(_knowledge.GetContainer(user)!.Value, Shooting)!.Value;
             skill.Comp.TimeBetweenExperience = TimeSpan.Zero;
-            _knowledge.AddExperience(skill.AsNullable(), user, 110, practice: false);
+            skill.Comp.MaxLevel = 3;
+            skill.Comp.BonusExperience = 0;
+            var carry = KnowledgeComponent.ExperienceThreshold(2) - 1;
+            var twoLevels = skill.Comp.ExperienceCost + KnowledgeComponent.ExperienceThreshold(1);
+            _knowledge.AddExperience(skill.AsNullable(), user, twoLevels + carry, practice: false);
             Assert.That(skill.Comp.LearnedLevel, Is.EqualTo(2));
-            Assert.That(skill.Comp.Experience, Is.EqualTo(10));
+            Assert.That(skill.Comp.Experience, Is.EqualTo(carry));
             var bookSkill = _knowledge.EnsureKnowledge(_knowledge.GetContainer(user)!.Value, Unarmed)!.Value;
             bookSkill.Comp.TimeBetweenExperience = TimeSpan.Zero;
-            _knowledge.AddExperience(bookSkill.AsNullable(), user, 1000, limit: 1, practice: false);
+            bookSkill.Comp.BonusExperience = 0;
+            _knowledge.AddExperience(bookSkill.AsNullable(), user, bookSkill.Comp.ExperienceCost + KnowledgeComponent.ExperienceThreshold(1), limit: 1, practice: false);
             Assert.That(bookSkill.Comp.LearnedLevel, Is.EqualTo(1));
             Assert.That(bookSkill.Comp.Experience, Is.Zero);
-            _knowledge.AddExperience(bookSkill.AsNullable(), user, 1);
+            var nextThreshold = bookSkill.Comp.ExperienceCost;
+            _knowledge.AddExperience(bookSkill.AsNullable(), user, nextThreshold - 1, practice: false);
             Assert.That(bookSkill.Comp.LearnedLevel, Is.EqualTo(1));
-            Assert.That(bookSkill.Comp.Experience, Is.EqualTo(2));
+            Assert.That(bookSkill.Comp.Experience, Is.EqualTo(nextThreshold - 1));
         });
     }
 

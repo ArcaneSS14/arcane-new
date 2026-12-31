@@ -1,9 +1,11 @@
 using Content.IntegrationTests.Fixtures;
+using Content.Lavaland.Common.Mining;
 using Content.Server.Power.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Lathe;
 using Content.Shared.Materials;
 using Content.Shared.Mining;
+using Content.Shared.Stacks;
 using Content.Trauma.Common.Salvage;
 using Content.Trauma.Common.Storage;
 using Robust.Shared.GameObjects;
@@ -28,6 +30,8 @@ public sealed class OreProcessorPointsTest : GameTest
         EntityUid processor = default;
         EntityUid ore = default;
         EntityUid miner = default;
+        uint expectedPoints = 0;
+        uint initialPoints = 0;
         await Server.WaitAssertion(() =>
         {
             processor = SSpawnAtPosition("OreProcessor", map.GridCoords);
@@ -36,10 +40,16 @@ public sealed class OreProcessorPointsTest : GameTest
             miner = SSpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(1f, 0f)));
             var id = SSpawnAtPosition("SalvageIDCard", map.GridCoords);
             Assert.That(Server.System<InventorySystem>().TryEquip(miner, id, "id", force: true), Is.True);
+            initialPoints = SComp<MiningPointsComponent>(id).Points;
 
             var oreId = Server.ProtoMan.Index(IronVein).OreEntity;
             Assert.That(oreId, Is.Not.Null);
             ore = SSpawnAtPosition(oreId!.Value.Id, SComp<TransformComponent>(processor).Coordinates);
+            // Supply a controlled reward independent of ore balance.
+            var unclaimed = SComp<UnclaimedOreComponent>(ore);
+            unclaimed.MiningPoints = 7;
+            var count = SEntMan.TryGetComponent<StackComponent>(ore, out var stack) ? stack.Count : 1;
+            expectedPoints = (uint) (unclaimed.MiningPoints * count);
             Assert.That(SComp<MiningPointsComponent>(processor).Points, Is.Zero);
 
             if (magnet)
@@ -55,7 +65,7 @@ public sealed class OreProcessorPointsTest : GameTest
                 Assert.That(storage.TryInsertMaterialEntity(miner, ore, processor), Is.True);
                 var processedOre = SSpawnAtPosition("SteelOre1", map.GridCoords);
                 Assert.That(storage.TryInsertMaterialEntity(miner, processedOre, processor), Is.True);
-                Assert.That(SComp<MiningPointsComponent>(processor).Points, Is.EqualTo(3u));
+                Assert.That(SComp<MiningPointsComponent>(processor).Points, Is.EqualTo(expectedPoints));
             }
         });
 
@@ -63,9 +73,9 @@ public sealed class OreProcessorPointsTest : GameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.EntityExists(ore), Is.False, "The raw ore was not picked up");
-            Assert.That(SComp<MiningPointsComponent>(processor).Points, Is.EqualTo(3u));
+            Assert.That(SComp<MiningPointsComponent>(processor).Points, Is.EqualTo(expectedPoints));
             var points = Server.System<CommonMiningPointsSystem>();
-            Assert.That(points.UserHasPoints(miner, 3), Is.False);
+            Assert.That(points.UserHasPoints(miner, initialPoints + expectedPoints), Is.False);
             var claim = new LatheClaimMiningPointsMessage
             {
                 Actor = miner,
@@ -73,8 +83,8 @@ public sealed class OreProcessorPointsTest : GameTest
                 UiKey = LatheUiKey.Key,
             };
             SEntMan.EventBus.RaiseLocalEvent(processor, (object) claim, broadcast: true);
-            Assert.That(points.UserHasPoints(miner, 3), Is.True);
-            Assert.That(points.UserHasPoints(miner, 4), Is.False);
+            Assert.That(points.UserHasPoints(miner, initialPoints + expectedPoints), Is.True);
+            Assert.That(points.UserHasPoints(miner, initialPoints + expectedPoints + 1), Is.False);
             Assert.That(SComp<MiningPointsComponent>(processor).Points, Is.Zero);
         });
     }

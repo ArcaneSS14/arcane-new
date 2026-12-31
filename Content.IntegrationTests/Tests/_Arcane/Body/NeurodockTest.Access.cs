@@ -22,8 +22,12 @@ public sealed partial class NeurodockTest
             var owner = SSpawn("MobAbductor");
             var outsider = SSpawn("MobHuman");
             var dock = _docks.SetStartingDock(owner, Alien)!.Value;
-            var chip = Install(owner, "SkillChipShootingT2");
+            Chips(dock).Limit = 2;
+            var chip = Install(owner, _positiveChip);
             var access = SComp<ChipContainerAccessLockComponent>(dock);
+            access.AllowExternalInsertion = true;
+            access.AllowExternalRemoval = false;
+            access.BypassWhitelist = null;
             Assert.That(AccessAllowed(dock, chip, owner, false), Is.True);
             Assert.That(AccessAllowed(dock, chip, outsider, false), Is.False);
             Assert.That(AccessAllowed(dock, chip, outsider, true), Is.True);
@@ -46,8 +50,9 @@ public sealed partial class NeurodockTest
         {
             var body = SSpawn("MobAbductor");
             var dock = _docks.SetStartingDock(body, Alien)!.Value;
-            var chip = Install(body, "SkillChipShootingT2");
-            var extra = SSpawn("SkillChipThrowingT1");
+            Chips(dock).Limit = 2;
+            var chip = Install(body, _positiveChip);
+            var extra = SSpawn(_otherChip.Id);
             Assert.That(_body.RemoveOrgan(body, dock), Is.True);
             Assert.That(Bonus(body), Is.Zero);
             Assert.That(Chips(dock).Container.ContainedEntities, Does.Contain(chip));
@@ -60,7 +65,7 @@ public sealed partial class NeurodockTest
             Assert.That(_containers.Insert(item, other), Is.True);
             Assert.That(_containers.Remove(item, other), Is.True);
             Assert.That(_body.InsertOrgan(body, dock), Is.True);
-            Assert.That(Bonus(body), Is.EqualTo(2));
+            Assert.That(Bonus(body), Is.EqualTo(ChipBonus(chip)));
             Assert.That(_containers.Remove(chip, Chips(dock).Container), Is.True);
         });
     }
@@ -77,9 +82,11 @@ public sealed partial class NeurodockTest
                 owner = SSpawnAtPosition("MobAbductor", map.GridCoords);
                 outsider = SSpawnAtPosition("MobHuman", map.GridCoords);
                 dock = _docks.SetStartingDock(owner, Alien)!.Value;
+                Chips(dock).Limit = 2;
+                SComp<ChipContainerAccessLockComponent>(dock).BypassWhitelist = null;
                 // Isolate dock policy from the separate hard-grab requirement.
                 SEntMan.RemoveComponent<PullableComponent>(owner);
-                chip = inserting ? SSpawnAtPosition("SkillChipShootingT2", map.GridCoords) : Install(owner, "SkillChipShootingT2");
+                chip = inserting ? SSpawnAtPosition(_positiveChip.Id, map.GridCoords) : Install(owner, _positiveChip);
                 SComp<OrganChipComponent>(chip).LongDelay = TimeSpan.FromSeconds(0.25);
                 if (inserting)
                     Assert.That(Server.System<SharedHandsSystem>().TryPickup(outsider, chip, checkActionBlocker: false), Is.True);

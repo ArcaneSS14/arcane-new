@@ -64,15 +64,20 @@
     path: /Audio/Effects/tesla_collapse.ogg
 
 
-  # Used by BulletHighCaliberExplosive, identical to FireBomb but less firestacks
+  # Used by BulletHighCaliberExplosive # Arcane-Edit
 - type: explosion
   id: FireBombWeak
   damagePerIntensity:
     types:
-      Heat: 1
-      Blunt: 2
-      Piercing: 3
-    woundTypeOverrides: *woundoverrides
+      # Arcane-Edit-Start: Scale blast damage without expanding its footprint
+      Heat: 2.3
+      Blunt: 4.6
+      Ballistic: 6.9
+    woundTypeOverrides:
+      Heat: Burns
+      Blunt: Fracture
+      Ballistic: Puncture
+      # Arcane-Edit-End
   lightColor: Orange
   texturePath: /Textures/Effects/fire.rsi
   fireStates: 6

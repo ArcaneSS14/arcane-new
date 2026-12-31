@@ -5,7 +5,7 @@
   name: uplink-weapon-smartgun-name
   description: uplink-weapon-smartgun-desc
   icon: { sprite: /Textures/_Goobstation/Objects/Weapons/Guns/SMGs/smartgun.rsi, state: icon }
-  productEntity: BriefcaseWeaponSmartGunFilled
+  productEntity: WeaponSubMachineSmart # Arcane-Edit: BriefcaseWeaponSmartGunFilled > WeaponSubMachineSmart
   cost:
     Telecrystal: 50
   categories:

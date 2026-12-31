@@ -570,8 +570,14 @@ public sealed partial class UiMotionTest
         Assert.That(row.Modulate, Is.EqualTo(Color.White));
     }
 
-    [TestCase(float.NaN, 150f)]
-    [TestCase(float.PositiveInfinity, 150f)]
+    [TestCase(float.NaN)]
+    [TestCase(float.PositiveInfinity)]
+    public void InvalidPopupDurationUsesConfiguredDefault(float input)
+    {
+        _configuration.SetCVar(S.PopupsMs, input);
+        Assert.That(S.Read(_configuration, S.PopupsMs, 0, 1000), Is.EqualTo(S.PopupsMs.DefaultValue));
+    }
+
     [TestCase(-50f, 0f)]
     [TestCase(5000f, 1000f)]
     public void PopupDurationIsNormalized(float input, float expected)

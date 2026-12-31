@@ -20,4 +20,30 @@ public sealed partial class MartialArtsKnowledgeComponent : Component
 
     [DataField(required: true)]
     public SpriteSpecifier Icon;
+
+    // Arcane-Start
+    /// <summary>
+    /// Formal learning unlocks this art permanently; proficiency gained through practice does not.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool PermanentAccess;
+
+    /// <summary>
+    /// Availability provided by currently applied equipment grants.
+    /// </summary>
+    [AutoNetworkedField]
+    public bool EquipmentAccess;
+
+    /// <summary>
+    /// Availability provided by currently active physical skill chips.
+    /// </summary>
+    [AutoNetworkedField]
+    public bool ChipAccess;
+
+    /// <summary>
+    /// Server-side source identity and exact signed level contribution, not copied with learned knowledge.
+    /// </summary>
+    [ViewVariables]
+    public readonly Dictionary<EntityUid, int> EquipmentSources = new();
+    // Arcane-End
 }

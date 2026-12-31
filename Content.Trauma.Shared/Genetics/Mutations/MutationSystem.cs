@@ -18,6 +18,7 @@ using Content.Trauma.Common.Genetics.Mutations;
 using Robust.Shared.Containers;
 using Robust.Shared.Random;
 using System.Text;
+using Content.Trauma.Shared.Wizard.Mutate; // Arcane
 
 namespace Content.Trauma.Shared.Genetics.Mutations;
 
@@ -67,6 +68,7 @@ public sealed partial class MutationSystem : CommonMutationSystem
     public List<EntProtoId<MutationComponent>> NegativeMutations = new();
 
     private static readonly ProtoId<DamageTypePrototype> Cellular = "Cellular";
+    private static readonly EntProtoId<MutationComponent> HulkMutation = "MutationHulk"; // Arcane
 
     private List<EntProtoId<MutationComponent>> _removing = new();
 
@@ -341,6 +343,17 @@ public sealed partial class MutationSystem : CommonMutationSystem
     public bool HasMutation(Entity<MutatableComponent?> ent, [ForbidLiteral] EntProtoId<MutationComponent> id)
         => _mutatableQuery.Resolve(ent, ref ent.Comp) && ent.Comp.Mutations.ContainsKey(id);
 
+    // Arcane-Start
+    /// <summary>
+    /// Whether the target currently has the genetic Hulk mutation, independently of any timed transformation.
+    /// </summary>
+    public bool HasGeneticHulk(EntityUid uid)
+        => _mutatableQuery.TryComp(uid, out var mutatable) && mutatable.Mutations.ContainsKey(HulkMutation);
+
+    private bool WouldReplaceTimedHulk(EntityUid target, EntProtoId<MutationComponent> id)
+        => id == HulkMutation && TryComp<HulkComponent>(target, out var hulk) && hulk.Duration != null;
+    // Arcane-End
+
     /// <summary>
     /// Returns true if an entity can currently mutate.
     /// Corpses cannot mutate because the body has to do work to change every cell.
@@ -358,6 +371,21 @@ public sealed partial class MutationSystem : CommonMutationSystem
     /// </summary>
     public EntityUid? GetMutationTarget(EntityUid uid)
         => _query.CompOrNull(uid)?.Target;
+
+    // Arcane-Start
+    /// <summary>
+    /// Whether a source belongs to the target's active mutations and still points at that target.
+    /// </summary>
+    public bool IsActiveMutationSource(EntityUid target, EntityUid source)
+        => _query.TryComp(source, out var mutation) && mutation.Target == target &&
+            _mutatableQuery.TryComp(target, out var mutatable) && mutatable.Mutations.ContainsValue(source);
+
+    /// <summary>
+    /// Enumerates active mutation IDs and source entities without exposing the mutable dictionary.
+    /// </summary>
+    public Dictionary<EntProtoId<MutationComponent>, EntityUid>.Enumerator GetActiveMutationEnumerator(Entity<MutatableComponent> ent)
+        => ent.Comp.Mutations.GetEnumerator();
+    // Arcane-End
 
     /// <summary>
     /// Tries to add a mutation to an entity, returning true if it succeeded.
@@ -378,6 +406,11 @@ public sealed partial class MutationSystem : CommonMutationSystem
 
         if (!AllMutations.TryGetValue(id, out var mutation))
             return false; // doesn't exist
+
+        // Arcane-Start
+        if ((mutation.LoseInHardCrit && _mob.IsHardCrit(ent)) || WouldReplaceTimedHulk(ent.Owner, id))
+            return false;
+        // Arcane-End
 
         foreach (var good in mutation.Required)
         {
@@ -468,12 +501,12 @@ public sealed partial class MutationSystem : CommonMutationSystem
     /// Removes a mutation from the given mob, returning true if it succeeded.
     /// </summary>
     public bool RemoveMutation(Entity<MutatableComponent?> ent, [ForbidLiteral] EntProtoId<MutationComponent> id,
-        EntityUid? user = null, bool automatic = false, bool predicted = false)
+        EntityUid? user = null, bool automatic = false, bool predicted = false, bool allowDead = false) // Arcane-Edit: predicted = false > predicted = false, allowDead = false
     {
         if (!_mutatableQuery.Resolve(ent, ref ent.Comp))
             return false;
 
-        if (_mob.IsDead(ent))
+        if (!allowDead && _mob.IsDead(ent)) // Arcane-Edit: _mob.IsDead(ent) > !allowDead && _mob.IsDead(ent)
             return false;
 
         if (GetMutation((ent, ent.Comp), id) is not {} mutation)
@@ -500,6 +533,28 @@ public sealed partial class MutationSystem : CommonMutationSystem
         QueueDel(mutation);
         return true;
     }
+
+    // Arcane-Start
+    internal void RemoveHardCritMutations(Entity<MutatableComponent> ent)
+    {
+        if (_net.IsClient || TerminatingOrDeleted(ent.Owner))
+            return;
+
+        // The removal lifecycle modifies the active mutation dictionary. Collect the IDs before removing any.
+        List<EntProtoId<MutationComponent>>? removal = null;
+        foreach (var (id, uid) in ent.Comp.Mutations)
+        {
+            if (_query.TryComp(uid, out var mutation) && mutation.LoseInHardCrit)
+                (removal ??= new()).Add(id);
+        }
+
+        if (removal == null)
+            return;
+
+        foreach (var id in removal)
+            RemoveMutation(ent.AsNullable(), id, allowDead: true);
+    }
+    // Arcane-End
 
     /// <summary>
     /// Removes multiple mutations, returning true if any of them succeeded.
@@ -617,6 +672,14 @@ public sealed partial class MutationSystem : CommonMutationSystem
             Log.Debug($"- {ToPrettyString(mutation)}");
             var comp = _query.Comp(mutation);
             MutationRemoved(ent, (mutation, comp), user, automatic: true, predicted: predicted);
+            // Arcane-Start
+            if ((comp.LoseInHardCrit && (_mob.IsHardCrit(target) || _mob.IsDead(target))) ||
+                WouldReplaceTimedHulk(target.Owner, id))
+            {
+                QueueDel(mutation);
+                continue;
+            }
+            // Arcane-End
             MutationAdded(target, (mutation, comp), user, automatic: true, predicted: predicted);
             target.Comp.Mutations[id] = mutation;
         }

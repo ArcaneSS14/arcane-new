@@ -7,6 +7,11 @@
   description: Reagent stinger able to fire organic darts at targets.
   suffix: Unremoveable
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: Sprite
     sprite: _Goobstation/Changeling/dartgun.rsi
     state: icon

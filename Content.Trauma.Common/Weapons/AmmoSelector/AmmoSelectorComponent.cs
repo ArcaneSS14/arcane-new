@@ -4,7 +4,7 @@ using Robust.Shared.Audio;
 
 namespace Content.Trauma.Common.Weapons.AmmoSelector;
 
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(raiseAfterAutoHandleState: true)] // Arcane-Edit: Restore mode-specific local provider data on state application.
 public sealed partial class AmmoSelectorComponent : Component
 {
     [DataField, AutoNetworkedField]
@@ -15,4 +15,12 @@ public sealed partial class AmmoSelectorComponent : Component
 
     [DataField]
     public SoundSpecifier? SoundSelect = new SoundPathSpecifier("/Audio/Weapons/Guns/Misc/selector.ogg");
+
+    // Arcane-Start
+    /// <summary>
+    /// Whether using the item in hand cycles through its available ammunition modes.
+    /// </summary>
+    [DataField]
+    public bool CycleOnUse;
+    // Arcane-End
 }

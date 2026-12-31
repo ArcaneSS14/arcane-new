@@ -2,7 +2,7 @@
 
 - type: entity
   id: MagazineLowCaliberM7S
-  name: M7S magazine (5x23mm)
+  name: M7S magazine (5x23 mm caseless) # Arcane-Edit: Specify caseless feed
   parent: [ BaseItem, BaseSyndicateContraband ]
   components:
   - type: Tag
@@ -32,11 +32,12 @@
     magState: mag
     steps: 2
     zeroVisible: false
+    zeroNoAmmo: true # Arcane
   - type: Appearance
 
 - type: entity
   id: MagazineLowCaliberM7SEmpty # There's not much point in making this printable as it's the only weapon to use this caliber anyway
-  name: M7S magazine (5x23mm any)
+  name: M7S magazine (5x23 mm caseless) # Arcane-Edit: Specify caseless feed
   parent: MagazineLowCaliberM7S
   components:
   - type: BallisticAmmoProvider

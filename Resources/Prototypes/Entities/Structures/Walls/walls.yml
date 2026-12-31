@@ -928,6 +928,10 @@
       - *ChangeNodeGirder
       - *SoundMetalSlam
       - *SpawnSteel
+  # Arcane-Start
+  - type: Damageable
+    damageModifierSet: ArcaneSteelDiagonalWallMod
+  # Arcane-End
 
 - type: entity
   parent: WallSolid

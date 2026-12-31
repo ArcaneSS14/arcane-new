@@ -15,6 +15,8 @@ using Content.Shared.GameTicking;
 using Content.Shared.Ghost.Components;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
+using Content.Shared.Roles;
+using Content.Shared.Roles.Components;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
@@ -60,7 +62,16 @@ public sealed partial class GhostReturnToRoundSystem : EntitySystem
     {
         var uid = args.Entity;
 
-        if (!TryComp<GhostComponent>(uid, out var ghost) || ghost.CanGhostInteract || HasComp<GhostRespawnComponent>(uid))
+        if (!TryComp<GhostComponent>(uid, out var ghost))
+        {
+            // A genuine visit to a playable body also ends pure observation.
+            if (_minds.TryGetMind(args.Player, out var mindId, out var mind) && mind.CurrentEntity == uid)
+                RemComp<UnplayedObserverMindComponent>(mindId);
+
+            return;
+        }
+
+        if (ghost.CanGhostInteract || HasComp<GhostRespawnComponent>(uid))
             return;
 
         SetRespawnTime(uid, ghost, AddComp<GhostRespawnComponent>(uid),
@@ -68,17 +79,31 @@ public sealed partial class GhostReturnToRoundSystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
-    private void OnDeferredMindAdded(Entity<DeferredJobObserverComponent> ent, ref MindGotAddedEvent args)
+    private void OnObserverMindAdded(Entity<UnplayedObserverMindComponent> ent, ref MindGotAddedEvent args)
     {
-        // A transfer to a real body ends this mind's admission-only status, even without an attached session.
+        // A transfer to a real body ends pure observation, even without an attached session.
         if (!HasComp<GhostComponent>(args.Container.Owner))
-            RemComp<DeferredJobObserverComponent>(ent.Owner);
+            RemComp<UnplayedObserverMindComponent>(ent.Owner);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnObserverRoleAdded(EntityUid uid, UnplayedObserverMindComponent _, RoleAddedEvent args)
+    {
+        // The role is already inserted when this event is raised.
+        foreach (var role in args.Mind.MindRoleContainer.ContainedEntities)
+        {
+            if (HasComp<ObserverRoleComponent>(role))
+                continue;
+
+            RemComp<UnplayedObserverMindComponent>(uid);
+            break;
+        }
     }
 
     private bool TryGetDeferredMind(ICommonSession player, out EntityUid id, [NotNullWhen(true)] out MindComponent? mind)
     {
         return _minds.TryGetMind(player, out id, out mind) && mind.OriginalOwnerUserId == player.UserId &&
-            HasComp<DeferredJobObserverComponent>(id);
+            TryComp<UnplayedObserverMindComponent>(id, out var observer) && observer.DeferredJob;
     }
 
     private void OnBansChanged(ref PlayerPunishmentBansChangedEvent args)
@@ -166,7 +191,7 @@ public sealed partial class GhostReturnToRoundSystem : EntitySystem
         while (query.MoveNext(out var uid, out var mind))
         {
             if (mind.OriginalOwnerUserId == user && !string.IsNullOrWhiteSpace(mind.CharacterName) &&
-                !HasComp<DeferredJobObserverComponent>(uid))
+                !HasComp<UnplayedObserverMindComponent>(uid))
                 names.Add(mind.CharacterName);
         }
     }

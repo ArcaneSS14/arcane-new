@@ -1,19 +1,24 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: cargoProduct
-  parent: BaseRedAlert
+  parent: BaseArmoryAmberAlert # Arcane-Edit: BaseRedAlert > BaseArmoryAmberAlert
   id: ArmorySmg
-  cost: 15000 # was 9000
+  cost: 11000 # Arcane-Edit: 15000 > 11000
 
 - type: cargoProduct
-  parent: BaseRedAlert
+  parent: BaseArmoryAmberAlert # Arcane-Edit: BaseRedAlert > BaseArmoryAmberAlert
   id: ArmoryShotgun
-  cost: 15000 # was 7000
+  cost: 12000 # Arcane-Edit: 15000 > 12000
 
 - type: cargoProduct
-  parent: BaseRedAlert
+  parent: BaseArmoryAmberAlert # Arcane-Edit: BaseRedAlert > BaseArmoryAmberAlert
   id: ArmoryMosin
-  cost: 6000 # scaled up with main gun prices
+  cost: 18000 # Arcane-Edit: 6000 > 18000
+  # Arcane-Start
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/mmr2543e/big.rsi
+    state: icon
+  # Arcane-End
 
 - type: cargoProduct
   parent: BaseRedAlert
@@ -21,18 +26,19 @@
   cost: 12000 # was 7500
 
 - type: cargoProduct
-  parent: BaseRedAlert
+  parent: BaseArmoryAmberAlert # Arcane-Edit: BaseRedAlert > BaseArmoryAmberAlert
   id: ArmoryLaser
+  cost: 11000 # Arcane
   icon:
     sprite: _Trauma/Objects/Weapons/Guns/Battery/laser.rsi
     state: icon
 
 - type: cargoProduct
-  parent: BaseRedAlert
+  parent: BaseArmoryBlueAlert # Arcane-Edit: BaseRedAlert > BaseArmoryBlueAlert
   id: ArmoryPistol
-  cost: 10000 # was 5200
+  cost: 8000 # Arcane-Edit: 10000 > 8000
 
 - type: cargoProduct
-  parent: BaseRedAlert
+  parent: BaseArmoryAmberAlert # Arcane-Edit: BaseRedAlert > BaseArmoryAmberAlert
   id: ArmoryRifle
-  cost: 15000 # was 8000
+  cost: 12000 # Arcane-Edit: 15000 > 12000

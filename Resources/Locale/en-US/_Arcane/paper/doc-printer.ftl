@@ -1787,3 +1787,7 @@ lathe-category-statements = Statements
 printer-autofill-off = Disable autofill
 
 printer-autofill-on = Enable autofill
+
+portable-printer-slot-pen = Pen
+
+portable-printer-slot-stamp = Rubber stamp

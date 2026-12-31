@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "X-01 floor icon: Zydras, NovaSector PR #6228 https://github.com/NovaSector/NovaSector/pull/6228, exact pinned DMI https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/modular_nova/modules/aesthetics/guns/icons/energy.dmi; legacy held X-01 sprites: Steelpoint https://github.com/tgstation/tgstation/commit/4c10a0c273043bb75032f26cc83f86c46a0e4900, Jordie0608 https://github.com/tgstation/tgstation/commit/e985aa05d393fa70997cb59860c5ae218fe84dd1, WJohn https://github.com/tgstation/tgstation/pull/44457 (ion0/ion4 states verified pixel-identical to https://github.com/tgstation/tgstation/commit/7f5a4962a430e54d0f34638e0d858ca94f55edc8); pinned hand DMI: https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/mob/inhands/weapons/guns_lefthand.dmi and https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/mob/inhands/weapons/guns_righthand.dmi. Arcane conversion: extract original 32x32 frames in S,N,E,W, split mode-dependent pixels into neutral tints; fixed green label pixels retained. No belt sprite copied. Charge stages: exact top indicator lit-pixel masks from hoslaser_ion_charge1..4 and hoslaserion1..4 applied to existing neutral tint palette. Native hoslaser_empty red/transparent blink 0.3/0.2 s, with separate shaded donor base housing covering fixed green label at zero. Held hoslaserion0 has static red label; animated red/transparent at that exact pixel is an Arcane derivative, separate shaded housing uses adjacent original donor dark color. All nonindicator pixels unchanged.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "charge-unshaded-0",
+      "delays": [
+        [
+          0.3,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "charge-unshaded-1"
+    },
+    {
+      "name": "charge-unshaded-2"
+    },
+    {
+      "name": "charge-unshaded-3"
+    },
+    {
+      "name": "charge-unshaded-4"
+    },
+    {
+      "name": "charge-unshaded-0-inhand-left",
+      "directions": 4,
+      "delays": [
+        [
+          0.3,
+          0.2
+        ],
+        [
+          0.3,
+          0.2
+        ],
+        [
+          0.3,
+          0.2
+        ],
+        [
+          0.3,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "charge-unshaded-1-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "charge-unshaded-2-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "charge-unshaded-3-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "charge-unshaded-4-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "charge-unshaded-0-inhand-right",
+      "directions": 4,
+      "delays": [
+        [
+          0.3,
+          0.2
+        ],
+        [
+          0.3,
+          0.2
+        ],
+        [
+          0.3,
+          0.2
+        ],
+        [
+          0.3,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "charge-unshaded-1-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "charge-unshaded-2-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "charge-unshaded-3-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "charge-unshaded-4-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "charge-dark-0"
+    },
+    {
+      "name": "charge-dark-0-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "charge-dark-0-inhand-right",
+      "directions": 4
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "Taken/modified vgstation at https://github.com/vgstation-coders/vgstation13/pull/20330/commits/1604c9cc61a48585e25b5f9eba3e179c06362372, backpack sprite by Peptide (copy of Atreides); ported unchanged from old Arcane at https://github.com/ArcaneSS14/arcane/blob/ca02b135ce60e3749d7c5dafc7567c98b7b0b7b3/Resources/Textures/_Orion/Objects/Weapons/Guns/Rifles/br-64/big.rsi/meta.json; identical PNGs in Backmen at https://github.com/Rxup/space-station-14/blob/0319eed54d77431bcaa63a60efccfff1022f206e/Resources/Textures/Backmen/Objects/Weapons/Gunsx64/Rifles/br-64/big.rsi/meta.json (Taken/modified vgstation at https://github.com/vgstation-coders/vgstation13/pull/20330/commits/1604c9cc61a48585e25b5f9eba3e179c06362372, backpack sprite by Peptide (copy of Atreides))",
+    "size": {
+        "x": 64,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "icon"
+        },
+        {
+            "name": "bolt-open"
+        },
+        {
+            "name": "base"
+        },
+        {
+            "name": "mag-0"
+        }
+    ]
+}

@@ -1,3 +1,4 @@
+using Content.Client.UserInterface.Controls;
 using Content.Trauma.Common.Knowledge;
 using Content.Trauma.Common.Knowledge.Components;
 using Content.Trauma.Common.Knowledge.Systems;
@@ -11,6 +12,7 @@ public sealed class KnowledgeEntry : PanelContainer
 {
     private const int MaxLevel = KnowledgeComponent.MaxSkillLevel;
 
+    private static readonly LocId UnavailableTooltip = "knowledge-entry-unavailable-tooltip";
     private static readonly Color PanelColor = Color.FromHex("#1e1e26");
     private static readonly Color BarBackgroundColor = Color.FromHex("#0f0f14");
     private static readonly Color ExperienceColor = Color.FromHex("#4f8fd6");
@@ -29,6 +31,17 @@ public sealed class KnowledgeEntry : PanelContainer
     private readonly SpriteSystem _sprite;
     private readonly StyleBoxFlat _stripeStyle = new();
     private readonly StyleBoxFlat _levelStyle = new();
+    private readonly StripeBack _unavailableBackground = new()
+    {
+        HasTopEdge = false,
+        HasBottomEdge = false,
+        HasMargins = false,
+        MouseFilter = MouseFilterMode.Ignore,
+        Modulate = Color.White.WithAlpha(0.8f),
+        Visible = false,
+    };
+    private readonly BoxContainer _row;
+    private readonly Color _normalRowModulate;
     private readonly TextureRect _icon = new()
     {
         SetSize = new Vector2(32, 32),
@@ -87,6 +100,10 @@ public sealed class KnowledgeEntry : PanelContainer
         row.AddChild(details);
         row.Margin = new Thickness(0, 0, 8, 0);
 
+        _row = row;
+        _normalRowModulate = row.Modulate;
+        // PanelContainer overlays its children; the pattern stays behind the original progress controls.
+        AddChild(_unavailableBackground);
         AddChild(row);
     }
 
@@ -105,11 +122,19 @@ public sealed class KnowledgeEntry : PanelContainer
 
         _info = info;
 
+        _unavailableBackground.Visible = !info.AccessAvailable;
+        _row.Modulate = info.AccessAvailable
+            ? _normalRowModulate
+            : _normalRowModulate.WithAlpha(_normalRowModulate.A * 0.65f);
+
         var bonus = info.NetLevel - info.LearnedLevel;
         var signedBonus = bonus > 0 ? $"+{bonus}" : bonus.ToString();
         ToolTip = $"{info.Desc}\n{Loc.GetString("knowledge-entry-tooltip", ("learned", info.LearnedLevel), ("role", Signed(info.RoleBonus)), ("antag", Signed(info.AntagBonus)), ("chips", Signed(info.ChipBonus)))}";
         if (info.EquipmentBonus != 0)
             ToolTip += $"\n{Loc.GetString("knowledge-entry-equipment-tooltip", ("equipment", Signed(info.EquipmentBonus)))}";
+
+        if (!info.AccessAvailable)
+            ToolTip += $"\n{Loc.GetString(UnavailableTooltip)}";
 
         _stripeStyle.BackgroundColor = info.Color;
         _levelStyle.BackgroundColor = info.Color;

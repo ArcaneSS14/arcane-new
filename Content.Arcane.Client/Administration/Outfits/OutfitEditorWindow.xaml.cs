@@ -25,6 +25,7 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Configuration;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.Arcane.Client.Administration.Outfits;
 
@@ -55,6 +56,9 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     private OutfitPickerWindow? _picker;
     private OutfitPdaCardWindow? _cardWindow;
     private OutfitPdaCard? _card;
+    private OutfitEditorMessage.PreviewData? _preview;
+    private uint _previewRequest;
+    private Action<OutfitEditorMessage.PreviewData>? _previewReady;
     private uint _cardRequest;
     private uint? _cardReadRequest;
     private (uint Request, string? Holder, OutfitClipboard Outfit)? _pendingCopy;
@@ -67,12 +71,14 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     private sealed record OutfitClipboard(string? Preset, OutfitItemSelection[] Items, bool Special, OutfitPdaCard? Card, OutfitJobEffect[] Effects);
     private StartingGearPrototype? _preset;
     private SlotDefinition[] _definitions = [];
+    private readonly Dictionary<string, List<OutfitHandSlot>> _wornHands = new();
     private bool _pending;
     private bool _updatingList;
     private bool _partialRefreshPending;
 
-    public event Action<StartingGearPrototype, bool, OutfitItemSelection[], OutfitPdaCard?, OutfitJobEffect[]>? ApplyPreset;
-    public event Action<OutfitItemSelection[], OutfitPdaCard?, OutfitJobEffect[]>? ApplyCustom;
+    public event Action<StartingGearPrototype, bool, OutfitItemSelection[], OutfitPdaCard?, OutfitJobEffect[], bool, bool>? ApplyPreset;
+    public event Action<OutfitItemSelection[], OutfitPdaCard?, OutfitJobEffect[], bool>? ApplyCustom;
+    public event Action<uint, string, bool>? InspectPreset;
     public event Action<uint, string, bool>? InspectCard;
 
     public OutfitEditorWindow()
@@ -98,7 +104,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             ResetCard();
             _draft.Clear();
             _preset = preset;
-            ShowMode();
+            ReloadPresetPreview();
         };
         OutfitList.OnItemDeselected += _ =>
         {
@@ -110,7 +116,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             ResetCard();
             _draft.Clear();
             _preset = null;
-            ShowMode();
+            ReloadPresetPreview();
         };
         ClearButton.OnPressed += _ =>
         {
@@ -120,7 +126,14 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             ResetJobEffects();
             _preset = null;
             RefreshList();
-            ShowMode();
+            ReloadPresetPreview();
+        };
+        IgnoreLoadout.OnToggled += _ =>
+        {
+            _picker?.Close();
+            if (!_draft.ContainsKey(("id", false)))
+                ResetCard();
+            ReloadPresetPreview();
         };
         CopyButton.OnPressed += _ => CopyOutfit();
         PasteButton.OnPressed += _ => PasteOutfit();
@@ -146,6 +159,8 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         ClipboardChanged -= RefreshControls;
         _effectsWindow?.Close();
         _pendingCopy = null;
+        _previewReady = null;
+        _preview = null;
         ResetCard();
         _picker?.Close();
         _picker = null;
@@ -183,14 +198,17 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         }
         if (state.Template is { } template && _prototypes.TryIndex(template, out var prototype))
         {
-            _definitions = prototype.Slots.Where(slot => slot.ShowInWindow)
-                .OrderBy(slot => slot.StrippingWindowPos.Y)
-                .ThenBy(slot => slot.StrippingWindowPos.X)
-                .ToArray();
+            _definitions = prototype.Slots.Where(slot => slot.ShowInWindow).ToArray();
         }
         else
             _definitions = [];
 
+        _wornHands.Clear();
+        foreach (var hand in state.Hands)
+        {
+            if (hand.EquipmentProvided && OutfitItemRules.TryParseEquipmentHand(hand.Id, out var slot, out _))
+                _wornHands.GetOrNew(slot).Add(hand);
+        }
         _slotItems.Clear();
         _original.Clear();
         var chameleons = _entities.System<SharedChameleonClothingSystem>();
@@ -208,7 +226,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
 
         Relocalize();
         RefreshList();
-        ShowMode();
+        ReloadPresetPreview();
     }
 
     /// <summary>
@@ -226,8 +244,6 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         ShowRejectionStatus(partial);
         if (error == OutfitEditorError.CardNameTooLong)
             Status.Text = Loc.GetString("arcane-outfit-pda-name-too-long");
-        else if (error == OutfitEditorError.InsufficientHands)
-            Status.Text = Loc.GetString("arcane-outfit-insufficient-hands");
         else if (error == OutfitEditorError.StaleCard)
         {
             Status.Text = Loc.GetString("arcane-outfit-pda-stale");
@@ -279,6 +295,8 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         Title = Loc.GetString("arcane-outfit-title");
         SearchBar.PlaceHolder = Loc.GetString("arcane-outfit-search");
         EditPdaCardButton.Text = Loc.GetString("arcane-outfit-pda-card");
+        IgnoreLoadout.Text = Loc.GetString("arcane-outfit-ignore-loadout");
+        DropReplacedEquipment.Text = Loc.GetString("arcane-outfit-drop-replaced");
         CopyButton.Text = Loc.GetString("arcane-outfit-copy");
         PasteButton.Text = Loc.GetString("arcane-outfit-paste");
         ClearButton.Text = Loc.GetString("arcane-outfit-clear");
@@ -309,6 +327,40 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         _updatingList = false;
     }
 
+    private void ReloadPresetPreview()
+    {
+        _preview = null;
+        _previewReady = null;
+        if (_preset != null)
+        {
+            RequestPreview(_preset, result =>
+            {
+                _preview = result;
+                ShowMode();
+            });
+        }
+        ShowMode();
+    }
+
+    private void RequestPreview(StartingGearPrototype preset, Action<OutfitEditorMessage.PreviewData> onReady)
+    {
+        _previewReady = onReady;
+        InspectPreset?.Invoke(++_previewRequest, preset.ID, IgnoreLoadout.Pressed);
+        RefreshControls();
+    }
+
+    /// <summary>
+    /// Delivers the server's preview to the pending callback only when its request ID matches.
+    /// </summary>
+    public void ShowPresetPreview(OutfitEditorMessage.PreviewData data)
+    {
+        if (data.RequestId != _previewRequest || _previewReady is not { } onReady)
+            return;
+
+        _previewReady = null;
+        onReady(data);
+    }
+
     private void ShowMode()
     {
         BuildPresetPreview();
@@ -317,18 +369,25 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         ShowAvatar(Avatar, null, null);
     }
 
+    private bool PreviewAvailable => _previewReady == null && (_preset == null || _preview?.Equipment != null);
+
     private void RefreshControls()
     {
-        var canEdit = !_pending && _state?.Template != null;
+        var haveTarget = !_pending && _state?.Template != null;
+        var canEdit = haveTarget && PreviewAvailable;
+        IgnoreLoadout.Disabled = !haveTarget || _preset == null;
+        DropReplacedEquipment.Disabled = !haveTarget;
         var hasChanges = _preset != null || _draft.Count > 0 || _card != null || _jobEffects.Length > 0;
         CopyButton.Disabled = !canEdit || _cardReadRequest != null || _pendingCopy != null || (!hasChanges && _original.Count == 0);
         PasteButton.Disabled = !canEdit || CurrentClipboard == null;
-        ClearButton.Disabled = !canEdit || !hasChanges;
+        ClearButton.Disabled = !haveTarget || !hasChanges;
         RefreshEffectsControl(canEdit);
         ApplyButton.Disabled = !canEdit || !hasChanges;
         EditPdaCardButton.Visible = GetPdaPrototype() != null;
         EditPdaCardButton.Disabled = !canEdit || _cardReadRequest != null;
         Status.Text = _pending ? Loc.GetString("arcane-outfit-applying") :
+            _previewReady != null ? Loc.GetString("arcane-outfit-preview-loading") :
+            !canEdit && _preset != null ? Loc.GetString("arcane-outfit-rejected") :
             _preset != null ? Loc.GetString("arcane-outfit-preset-hint") :
             _draft.Count > 0 ? Loc.GetString("arcane-outfit-custom-hint") : string.Empty;
         Status.Visible = Status.Text.Length > 0;
@@ -344,7 +403,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         if (_state != null)
         {
             // Match the inspection window: right, middle, left, above the inventory grid.
-            foreach (var hand in GetHandSlots(CurrentEquipment()).OrderBy(hand => hand.Location))
+            foreach (var hand in GetHandSlots(_preview, _draft).OrderBy(hand => hand.Location))
             {
                 var (side, texture) = hand.Location switch
                 {
@@ -361,7 +420,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         var columns = handCount;
         var rows = handCount > 0 ? 1 : 0;
         var inventoryStart = rows;
-        foreach (var definition in _definitions)
+        foreach (var definition in _definitions.OrderBy(slot => slot.StrippingWindowPos.Y).ThenBy(slot => slot.StrippingWindowPos.X))
         {
             var position = definition.StrippingWindowPos;
             var button = AddSlot((definition.Name.Id, false), definition.TextureName, definition.FullTextureName,
@@ -389,7 +448,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         var button = new OutfitSlotButton(texture, filled, appearance == null ? null : _sprites.GetPrototypeIcon(appearance).Default)
         {
             ToolTip = itemName == null ? name : Loc.GetString("arcane-outfit-slot-filled", ("slot", name), ("item", itemName)),
-            Disabled = _state?.Template == null,
+            Disabled = _state?.Template == null || _pending || !PreviewAvailable,
         };
         button.OnPressed += _ => OpenPicker(key, name, definition);
         Slots.AddChild(button);
@@ -398,7 +457,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
 
     private void OpenPicker((string Id, bool Hand) key, string name, SlotDefinition? definition)
     {
-        if (_pending || _state?.Template == null)
+        if (_pending || !PreviewAvailable || _state?.Template == null)
             return;
 
         _picker?.Close();
@@ -442,7 +501,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
 
         if (!key.Hand)
         {
-            var validHands = GetHandSlots(CurrentEquipment()).Select(hand => hand.Id).ToHashSet();
+            var validHands = GetHandSlots(_preview, _draft).Select(hand => hand.Id).ToHashSet();
             foreach (var slot in _draft.Keys.Where(slot => slot.Hand && !validHands.Contains(slot.Id)).ToArray())
                 _draft.Remove(slot);
         }
@@ -465,33 +524,25 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     private void BuildPresetPreview()
     {
         _presetPreview.Clear();
-        if (_preset == null || _state == null || _profile == null)
+        if (_preview?.Equipment is not { } equipment)
             return;
 
-        var hands = _state.Hands.Where(hand => !hand.EquipmentProvided).ToArray();
-        var hand = 0;
-        foreach (var layer in OutfitPresetLoadouts.GetLayers(_preset, _profile, _prototypes))
+        foreach (var (key, original) in _original)
         {
-            AddPreviewGear(layer);
-            foreach (var item in layer.Inhand)
-            {
-                if (hand >= hands.Length)
-                    break;
-                if (!_prototypes.HasIndex(item))
-                    continue;
-
-                var slot = hands[hand++].Id;
-                _presetPreview[(slot, true)] = new(slot, item.Id, true);
-            }
+            if (!key.Hand)
+                _presetPreview[key] = original;
         }
-    }
+        foreach (var (slot, item) in equipment)
+            _presetPreview[(slot, false)] = new(slot, item.Id, false);
 
-    private void AddPreviewGear(IEquipmentLoadout gear)
-    {
-        foreach (var (slot, prototype) in gear.Equipment)
+        var index = 0;
+        foreach (var hand in GetHandSlots(_preview, _draft))
         {
-            if (_prototypes.HasIndex(prototype))
-                _presetPreview[(slot.Id, false)] = new(slot.Id, prototype.Id, false);
+            var key = (hand.Id, true);
+            if (index < _preview.Inhand.Length)
+                _presetPreview[key] = new(hand.Id, _preview.Inhand[index++].Id, true);
+            else if (_original.TryGetValue(key, out var held))
+                _presetPreview[key] = held;
         }
     }
 
@@ -503,39 +554,12 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         return source.TryGetValue(key, out var item) ? item : null;
     }
 
-    private IEnumerable<OutfitItemSelection> CurrentEquipment()
+    // Match server order and identity: first natural hands, then providers in inventory-template order.
+    private IEnumerable<OutfitHandSlot> GetHandSlots(OutfitEditorMessage.PreviewData? preview,
+        IReadOnlyDictionary<(string Id, bool Hand), OutfitItemSelection> draft,
+        (string Id, bool Hand)? substitute = null, OutfitItemSelection? candidate = null)
     {
-        foreach (var definition in _definitions)
-        {
-            if (GetDisplayedItem((definition.Name.Id, false)) is { } item)
-                yield return item;
-        }
-    }
-
-    private IEnumerable<OutfitItemSelection> ClipboardEquipment(StartingGearPrototype? preset,
-        IReadOnlyDictionary<(string Id, bool Hand), OutfitItemSelection> draft)
-    {
-        var equipment = new Dictionary<string, OutfitItemSelection>(StringComparer.Ordinal);
-        if (preset != null && _profile != null)
-        {
-            foreach (var layer in OutfitPresetLoadouts.GetLayers(preset, _profile, _prototypes))
-            {
-                foreach (var (slot, prototype) in layer.Equipment)
-                    equipment[slot.Id] = new OutfitItemSelection(slot.Id, prototype.Id, false);
-            }
-        }
-
-        foreach (var item in draft.Values)
-        {
-            if (!item.Hand)
-                equipment[item.Slot] = item;
-        }
-        return equipment.Values;
-    }
-
-    private IEnumerable<OutfitHandSlot> GetHandSlots(IEnumerable<OutfitItemSelection> equipment)
-    {
-        if (_state == null)
+        if (_state is not { HasHands: true })
             yield break;
 
         foreach (var hand in _state.Hands)
@@ -544,13 +568,30 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
                 yield return hand;
         }
 
-        foreach (var item in equipment)
+        foreach (var definition in _definitions)
         {
-            if (!_prototypes.TryIndex<EntityPrototype>(item.Prototype, out var prototype))
-                continue;
+            var id = definition.Name.Id;
+            var key = (id, false);
+            var replacement = substitute == key ? candidate?.Prototype :
+                draft.TryGetValue(key, out var custom) ? custom.Prototype : null;
+            if (replacement == null && preview?.Equipment is { } gear && gear.TryGetValue(id, out var item))
+                replacement = item.Id;
+            if (replacement == null)
+            {
+                // A worn item's live hands can differ from its prototype.
+                if (_wornHands.TryGetValue(id, out var hands))
+                {
+                    foreach (var hand in hands)
+                        yield return hand;
+                }
 
+                continue;
+            }
+
+            if (!_prototypes.TryIndex<EntityPrototype>(replacement, out var prototype))
+                continue;
             foreach (var (name, hand) in ExtraHandsEquipmentSystem.GetEquipmentHandDefinitions(prototype, _components))
-                yield return new OutfitHandSlot(OutfitItemRules.EquipmentHandKey(item.Slot, name), hand.Location, true);
+                yield return new OutfitHandSlot(OutfitItemRules.EquipmentHandKey(id, name), hand.Location, true);
         }
     }
 
@@ -574,13 +615,16 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
                 entries.Remove(slot);
         }
 
-        var handSlots = GetHandSlots(entries.Values.Where(selection => !selection.Hand)).ToArray();
+        var handSlots = GetHandSlots(_preview, _draft, substitute, item).ToArray();
         avatar.Show(_profile, entries.Values, handSlots);
     }
 
     private string? GetPdaPrototype()
     {
         var key = ("id", false);
+        // A preset may leave the current card in place; only cards it actually issues can be edited in this mode.
+        if (_preset != null && !_draft.ContainsKey(key) && _preview?.Equipment?.ContainsKey("id") != true)
+            return null;
         var id = GetDisplayedItem(key)?.Prototype;
         return IsCardHolder(id, worn: _preset == null && !_draft.ContainsKey(key)) ? id : null;
     }
@@ -719,9 +763,9 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         foreach (var (slot, item) in _draft)
             items[slot] = item;
 
-        holder = FindDraftCardHolder(_preset, items);
+        holder = FindDraftCardHolder(_preview, items);
         // Keep only hands provided by the resulting outfit, not by equipment that this snapshot replaces.
-        var handIds = GetHandSlots(ClipboardEquipment(_preset, items)).Select(hand => hand.Id).ToHashSet();
+        var handIds = GetHandSlots(_preview, items).Select(hand => hand.Id).ToHashSet();
         var selections = items.Values.Where(item => !item.Hand || handIds.Contains(item.Slot)).ToArray();
         return new(_preset?.ID, selections, _useJobEffects && _preset != null, _card, _jobEffects);
     }
@@ -782,22 +826,13 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
                OutfitItemRules.Fits(prototype, slot, _components, _prototypes, _whitelists);
     }
 
-    private string? FindDraftCardHolder(StartingGearPrototype? preset,
+    private static string? FindDraftCardHolder(OutfitEditorMessage.PreviewData? preview,
         IReadOnlyDictionary<(string Id, bool Hand), OutfitItemSelection> draft)
     {
         if (draft.TryGetValue(("id", false), out var item))
             return item.Prototype;
 
-        if (preset == null || _profile == null)
-            return null;
-
-        string? holder = null;
-        foreach (var layer in OutfitPresetLoadouts.GetLayers(preset, _profile, _prototypes))
-        {
-            if (layer.Equipment.TryGetValue("id", out var prototype))
-                holder = prototype.Id;
-        }
-        return holder;
+        return preview?.Equipment is { } gear && gear.TryGetValue("id", out var holder) ? holder.Id : null;
     }
 
     private bool CanPasteCard(OutfitPdaCard? card, string? holder)
@@ -840,9 +875,31 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             }
         }
 
-        var validHands = GetHandSlots(ClipboardEquipment(preset, draft)).Select(hand => hand.Id).ToHashSet();
+        // Resolve against this target, never copy another character's personal loadout to the clipboard.
+        if (preset != null && (preset != _preset || _preview?.Equipment == null))
+        {
+            RequestPreview(preset, result =>
+            {
+                RefreshControls();
+                if (result.Equipment == null)
+                    ShowIncompatibleClipboard();
+                else
+                    PasteResolvedOutfit(clipboard, preset, draft, result);
+            });
+            return;
+        }
+        PasteResolvedOutfit(clipboard, preset, draft, preset == null ? null : _preview);
+    }
+
+    private void PasteResolvedOutfit(OutfitClipboard clipboard, StartingGearPrototype? preset,
+        Dictionary<(string Id, bool Hand), OutfitItemSelection> draft, OutfitEditorMessage.PreviewData? preview)
+    {
+        if (_state == null)
+            return;
+
+        var validHands = GetHandSlots(preview, draft).Select(hand => hand.Id).ToHashSet();
         if (draft.Values.Any(item => item.Hand && !validHands.Contains(item.Slot)) ||
-            !CanPasteCard(clipboard.Card, FindDraftCardHolder(preset, draft)))
+            !CanPasteCard(clipboard.Card, FindDraftCardHolder(preview, draft)))
         {
             ShowIncompatibleClipboard();
             return;
@@ -851,6 +908,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         _picker?.Close();
         ResetCard();
         _preset = preset;
+        _preview = preview;
         _draft.Clear();
         foreach (var (slot, item) in draft)
             _draft[slot] = item;
@@ -882,8 +940,8 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         RefreshControls();
         var items = _draft.Values.ToArray();
         if (_preset == null)
-            ApplyCustom?.Invoke(items, _card, _jobEffects);
+            ApplyCustom?.Invoke(items, _card, _jobEffects, DropReplacedEquipment.Pressed);
         else
-            ApplyPreset?.Invoke(_preset, _useJobEffects, items, _card, _jobEffects);
+            ApplyPreset?.Invoke(_preset, _useJobEffects, items, _card, _jobEffects, DropReplacedEquipment.Pressed, IgnoreLoadout.Pressed);
     }
 }

@@ -1,5 +1,6 @@
 - type: listing
   id: UplinkBulldog
+  productEntity: WeaponShotgunBulldog
   cost:
     Telecrystal: 80
 

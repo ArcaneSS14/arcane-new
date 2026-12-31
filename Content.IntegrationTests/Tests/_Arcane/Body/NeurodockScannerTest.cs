@@ -7,6 +7,7 @@ using Content.Shared.Body;
 using Content.Shared.MedicalScanner;
 using Content.Shared.Paper;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane.Body;
 
@@ -20,10 +21,14 @@ public sealed class NeurodockScannerTest : InteractionTest
         var target = await SpawnTarget("MobAbductor");
         var analyzer = await PlaceInHands("HandheldHealthAnalyzer");
         var expectedOrgans = 0;
+        var dockName = string.Empty;
         await Server.WaitAssertion(() =>
         {
             var patient = SEntMan.GetEntity(target);
-            Assert.That(Server.System<NeurodockSystem>().SetStartingDock(patient, prototype), Is.Not.Null);
+            var dock = Server.System<NeurodockSystem>().SetStartingDock(patient, prototype);
+            Assert.That(dock, Is.Not.Null);
+            var category = Server.ResolveDependency<IPrototypeManager>().Index(NeurodockSystem.Category);
+            dockName = (Loc.TryGetString(category.NameLoc, out var name) ? name : SEntMan.GetComponent<MetaDataComponent>(dock!.Value).EntityName).ToLowerInvariant();
             expectedOrgans = Server.System<BodySystem>().GetOrgans<InternalChildOrganComponent>(patient)
                 .Count(o => o.Comp.IntegrityCap > 0);
             Assert.That(expectedOrgans, Is.Positive);
@@ -42,7 +47,8 @@ public sealed class NeurodockScannerTest : InteractionTest
         {
             var report = SEntMan.AllEntities<PaperComponent>().Single(p => p.Comp.Content.Contains("["));
             var text = report.Comp.Content.ToLowerInvariant();
-            Assert.That(text, Does.Not.Contain("нейродок").And.Not.Contain("neural dock"));
+            Assert.That(dockName, Is.Not.Empty);
+            Assert.That(text, Does.Not.Contain(dockName));
             Assert.That(text, Does.Contain(Loc.GetString("health-analyzer-report-organs").ToLowerInvariant()));
         });
     }

@@ -76,15 +76,19 @@ public sealed class WhiteboardTest : InteractionTest
         await PlaceInHands("ArcaneWhiteboardMarker");
         await Interact();
         await Pair.RunUntilSynced();
-        await SendBui(WhiteboardUiKey.Key, Stroke((108, 29), (111, 29)));
+        var size = Vector2i.Zero;
+        await Server.WaitAssertion(() => size = SComp<PaintSurfaceComponent>(STarget!.Value).Size);
+        var x = size.X - 4;
+        var y = size.Y - 1;
+        await SendBui(WhiteboardUiKey.Key, Stroke((x, y), (x + 3, y)));
 
-        var erase = new WhiteboardStrokeMessage(Color.Red, [(109, 29), (110, 29)], 0, erase: true);
+        var erase = new WhiteboardStrokeMessage(Color.Red, [(x + 1, y), (x + 2, y)], 0, erase: true);
         await PlaceInHands("Pen");
         await SendBui(WhiteboardUiKey.Key, erase);
         await Server.WaitAssertion(() =>
         {
             var image = SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value).Image!;
-            Assert.That(image.GetPixel(29 * image.Width + 109), Is.EqualTo(Color.Red));
+            Assert.That(image.GetPixel(y * image.Width + x + 1), Is.EqualTo(Color.Red));
         });
 
         await PlaceInHands("ArcaneWhiteboardMarker");
@@ -93,18 +97,18 @@ public sealed class WhiteboardTest : InteractionTest
         {
             var target = STarget!.Value;
             var image = SEntMan.GetComponent<PaintSurfaceComponent>(target).Image!;
-            Assert.That(image.Size, Is.EqualTo(new Vector2i(112, 30)));
-            Assert.That(image.Pixels[29 * image.Width + 109], Is.Zero);
-            Assert.That(image.Pixels[29 * image.Width + 110], Is.Zero);
-            Assert.That(image.GetPixel(29 * image.Width + 108), Is.EqualTo(Color.Red));
-            Assert.That(image.GetPixel(29 * image.Width + 111), Is.EqualTo(Color.Red));
+            Assert.That(image.Size, Is.EqualTo(size));
+            Assert.That(image.Pixels[y * image.Width + x + 1], Is.Zero);
+            Assert.That(image.Pixels[y * image.Width + x + 2], Is.Zero);
+            Assert.That(image.GetPixel(y * image.Width + x), Is.EqualTo(Color.Red));
+            Assert.That(image.GetPixel(y * image.Width + x + 3), Is.EqualTo(Color.Red));
             Assert.That(SEntMan.GetComponent<WhiteboardComponent>(target).LastEraser, Is.EqualTo(SPlayer));
         });
         await Client.WaitAssertion(() =>
         {
             var image = CEntMan.GetComponent<PaintSurfaceComponent>(ToClient(STarget!.Value)).Image!;
-            Assert.That(image.Pixels[29 * image.Width + 109], Is.Zero);
-            Assert.That(image.GetPixel(29 * image.Width + 111), Is.EqualTo(Color.Red));
+            Assert.That(image.Pixels[y * image.Width + x + 1], Is.Zero);
+            Assert.That(image.GetPixel(y * image.Width + x + 3), Is.EqualTo(Color.Red));
         });
         await CloseBui(WhiteboardUiKey.Key);
     }

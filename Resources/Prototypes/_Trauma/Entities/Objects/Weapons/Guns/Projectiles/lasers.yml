@@ -36,7 +36,7 @@
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
-    - state: heavylaser
+    - state: laser # Arcane-Edit: heavylaser > laser
       shader: unshaded
   - type: Projectile
     impactEffect: BulletImpactEffectOrangeDisabler
@@ -45,6 +45,11 @@
         Heat: 0
   - type: BlurOnCollide
     blurTime: 3
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff3a33"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   parent: SidearmBulletBase
@@ -67,7 +72,7 @@
   - type: Projectile
     damage:
       types:
-        Heat: 0
+        Heat: 1 # Arcane-Edit: 0 > 1
 
 - type: entity
   parent: SidearmBulletBase
@@ -107,7 +112,11 @@
       types:
         Heat: 30
         Blunt: 5
-        Structural: 40
+        # Arcane-Edit: Removed Structural: 40
+  # Arcane-Start
+  - type: Tracer
+    color: "#0066ff"
+  # Arcane-End
 
 - type: entity
   parent: PulseGunBullet
@@ -118,8 +127,7 @@
     damage:
       types:
         Heat: 20
-        Blunt: 10
-        Structural: 20
+        Blunt: 5 # Arcane-Edit: Blunt: 10 Structural: 20 > Blunt: 5
 
 - type: entity
   parent: PulseGunBullet
@@ -146,8 +154,14 @@
   - type: Projectile
     penetrationThreshold: 300
     damage:
+      armorPenetration: 0.4 # Arcane
       types:
-        Heat: 16
+        Heat: 12 # Arcane-Edit: Heat: 16 > Heat: 12
+        Radiation: 4 # Arcane
+  # Arcane-Start
+  - type: Tracer
+    color: "#00ff33"
+  # Arcane-End
 
 - type: entity
   id: LaserCannonBullet
@@ -155,17 +169,23 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    sprite: _Trauma/Objects/Weapons/Guns/Projectiles/laser.rsi
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi # Arcane-Edit: laser.rsi > projectiles_tg.rsi
     layers:
-    - state: laser_repeater
+    - state: heavylaser # Arcane-Edit: laser_repeater > heavylaser
       shader: unshaded
   - type: Projectile
     impactEffect: BulletImpactEffectOrangeDisabler
     damage:
       types:
-        Heat: 20
-  - type: IgniteOnCollide
-    fireStacks: 1
+        Heat: 28 # Arcane-Edit: 20 > 28
+  # Arcane-Edit-Start: Remove ignition from the ordinary laser cannon.
+  # - type: IgniteOnCollide
+  #   fireStacks: 1
+  # Arcane-Edit-End
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff3a33"
+  # Arcane-End
 
 # Revolver
 
@@ -199,6 +219,11 @@
         Heat: 8
   - type: BlurOnCollide
     blurTime: 3
+  # Arcane-Start
+  - type: Tracer
+    color: "#fc5d52"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   id: RevolverLaser
@@ -209,12 +234,16 @@
     impactEffect: BulletImpactEffectOrangeDisabler
     damage:
       types:
-        Heat: 16
+        Heat: 18 # Arcane-Edit: 16 > 18
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
-    - state: heavylaser
+    - state: laser # Arcane-Edit: heavylaser > laser
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff3a33"
+  # Arcane-End
 
 - type: entity
   id: RevolverLaserIon
@@ -224,13 +253,17 @@
   - type: Projectile
     damage:
       types:
-        Ion: 16
+        Ion: 22 # Arcane-Edit: 16 > 22
         Heat: 4
   - type: Sprite
     layers:
     - state: lightbolt
       shader: unshaded
       color: "#2684ff"
+  # Arcane-Start
+  - type: Tracer
+    color: "#2684ff"
+  # Arcane-End
 
 - type: entity
   id: RevolverLaserXray
@@ -241,12 +274,17 @@
     penetrationThreshold: 200
     damage:
       types:
-        Heat: 12
+        Heat: 8 # Arcane-Edit: 12 > 8
+        Radiation: 7 # Arcane
   - type: Sprite
     layers:
     - state: lightbolt
       shader: unshaded
       color: "#27ff4b"
+  # Arcane-Start
+  - type: Tracer
+    color: "#27ff4b"
+  # Arcane-End
 
 - type: entity
   id: RevolverLaserOverclocked
@@ -258,13 +296,17 @@
     impactEffect: BulletImpactEffectOrangeDisabler
     damage:
       types:
-        Heat: 12
+        Heat: 24 # Arcane-Edit: 12 > 24
   - type: Sprite
     layers:
     - state: lightbolt
       color: "#ff6122"
   - type: IgniteOnCollide
     fireStacks: 0.5
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff6122"
+  # Arcane-End
 
 # SMG
 
@@ -277,12 +319,16 @@
     impactEffect: BulletImpactEffectOrangeDisabler
     damage:
       types:
-        Heat: 7
+        Heat: 10 # Arcane-Edit: 7 > 10
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
-    - state: heavylaser
+    - state: laser # Arcane-Edit: heavylaser > laser
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff3a33"
+  # Arcane-End
 
 - type: entity
   id: SMGLaserIon
@@ -292,12 +338,18 @@
   - type: Projectile
     damage:
       types:
-        Ion: 7
-        Heat: 2
+        # Arcane-Edit-Start
+        Ion: 11
+        Shock: 2
+        # Arcane-Edit-End
   - type: Sprite
     layers:
     - state: lightbolt
       color: "#2684ff"
+  # Arcane-Start
+  - type: Tracer
+    color: "#2684ff"
+  # Arcane-End
 
 - type: entity
   id: SMGLaserXray
@@ -309,10 +361,15 @@
     damage:
       types:
         Heat: 5
+        Radiation: 5 # Arcane
   - type: Sprite
     layers:
     - state: lightbolt
       color: "#27ff4b"
+  # Arcane-Start
+  - type: Tracer
+    color: "#27ff4b"
+  # Arcane-End
 
 - type: entity
   id: SMGLaserOvercharge
@@ -323,7 +380,7 @@
     impactEffect: BulletImpactEffectOrangeDisabler
     damage:
       types:
-        Heat: 5
+        Heat: 10 # Arcane-Edit: 5 > 10
   - type: Sprite
     layers:
     - state: lightbolt
@@ -364,6 +421,10 @@
     layers:
     - state: heavybolt
       color: "#2684ff"
+  # Arcane-Start
+  - type: Tracer
+    color: "#2684ff"
+  # Arcane-End
 
 - type: entity
   id: SniperLaserXray
@@ -380,6 +441,10 @@
     layers:
     - state: heavybolt
       color: "#27ff4b"
+  # Arcane-Start
+  - type: Tracer
+    color: "#27ff4b"
+  # Arcane-End
 
 - type: entity
   id: SniperLaserOvercharge
@@ -410,9 +475,13 @@
     impactEffect: BulletImpactEffectOrangeDisabler
     damage:
       types:
-        Heat: 5
+        Heat: 8 # Arcane-Edit: 5 > 8
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
-    - state: heavylaser
+    - state: laser # Arcane-Edit: heavylaser > laser
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff3a33"
+  # Arcane-End

@@ -39,6 +39,7 @@
   - type: Tag
     tags:
     - GunCanAimShooter
+    - WideTriggerGuard # Arcane
 
 - type: entity
   name: syringe gun
@@ -84,6 +85,7 @@
     tags:
     - HighRiskItem
     - GunCanAimShooter
+    - WideTriggerGuard # Arcane
 
 - type: entity
   name: syringe pistol

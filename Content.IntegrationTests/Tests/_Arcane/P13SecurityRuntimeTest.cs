@@ -1,16 +1,22 @@
 #nullable enable
 using System.Linq;
+using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Resist;
 using Content.Server.Station.Systems;
+using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
+using Content.Shared.AlertLevel;
 using Content.Shared.Actions;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DoAfter;
+using Content.Shared.Doors.Electronics;
 using Content.Shared.Emp;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Light.Components;
+using Content.Shared.Lock;
 using Content.Shared.Medical.SuitSensors;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Events;
@@ -19,6 +25,7 @@ using Content.Shared.Radio.Components;
 using Content.Shared.Station.Components;
 using Content.Shared.Timing.Systems;
 using Content.Shared.Turrets;
+using Content.Shared.UserInterface;
 using Content.Trauma.Common.Carrying;
 using Content.Trauma.Shared.Carrying;
 using Robust.Shared.Map;
@@ -39,6 +46,36 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
     private static readonly EntProtoId Human = "MobHuman";
 
     private EntityCoordinates Center => MapData.GridCoords.Offset(new Vector2(0.5f, 0.5f));
+
+    [TestPrototypes]
+    private const string AlertLockPrototypes = """
+        - type: accessLevel
+          id: TestAlertLockRegularAccess
+
+        - type: accessLevel
+          id: TestAlertLockOverrideAccess
+
+        - type: accessLevel
+          id: TestAlertLockSecondOverrideAccess
+
+        - type: entity
+          id: TestAlertLockBroad
+          components:
+          - type: Appearance
+          - type: Lock
+          - type: AccessReader
+            access: [[TestAlertLockRegularAccess], [TestAlertLockOverrideAccess], [TestAlertLockSecondOverrideAccess]]
+          - type: StationAlertLevelLock
+            lockedAlertLevels: [Green]
+            bypassAccess: [TestAlertLockOverrideAccess, TestAlertLockSecondOverrideAccess]
+
+        - type: entity
+          parent: [TestAlertLockBroad]
+          id: TestAlertLockRestricted
+          components:
+          - type: StationAlertLevelLock
+            lockedAlertLevels: [Green, Blue]
+        """;
 
     // Arcane-Start
     [Test]
@@ -67,6 +104,53 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
         });
     }
     // Arcane-End
+
+    [Test]
+    public async Task ActivatableUiOpenUsesItemAndOccupancyRequirements()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var ui = SEntMan.System<SharedUserInterfaceSystem>();
+            var user = SEntMan.SpawnAttachedTo("InteractionTestMob", Center);
+            var other = SEntMan.SpawnAttachedTo("InteractionTestMob", Center);
+            var board = SEntMan.SpawnAttachedTo("DoorElectronics", Center);
+            var activation = SEntMan.GetComponent<ActivatableUIComponent>(board);
+            activation.SingleUser = true;
+            Enum key = DoorElectronicsConfigurationUiKey.Key;
+
+            Assert.That(ui.TryOpenUi(board, key, user), Is.False);
+            Assert.That(activation.CurrentSingleUser, Is.Null);
+
+            foreach (var actor in new[] { user, other })
+            {
+                var tool = SEntMan.SpawnAttachedTo("Multitool", Center);
+                Assert.That(HandSys.TryPickupAnyHand(actor, tool, checkActionBlocker: false, animate: false), Is.True);
+            }
+
+            activation.AdminOnly = true;
+            Assert.That(ui.TryOpenUi(board, key, user), Is.False);
+            Assert.That(activation.CurrentSingleUser, Is.Null);
+            activation.AdminOnly = false;
+
+            Assert.That(ui.TryOpenUi(board, key, user), Is.True);
+            Assert.That(activation.CurrentSingleUser, Is.EqualTo(user));
+            Assert.That(ui.TryOpenUi(board, key, other), Is.False);
+            Assert.That(activation.CurrentSingleUser, Is.EqualTo(user));
+            ui.CloseUi(board, key, user);
+            Assert.That(activation.CurrentSingleUser, Is.Null);
+            Assert.That(ui.TryOpenUi(board, key, other), Is.True);
+            ui.CloseUi(board, key, other);
+            Assert.That(activation.CurrentSingleUser, Is.Null);
+
+            var map = SEntMan.SpawnAttachedTo("HandheldStationMapUnpowered", Center);
+            var mapActivation = SEntMan.GetComponent<ActivatableUIComponent>(map);
+            Assert.That(ui.TryOpenUi(map, mapActivation.Key, SPlayer), Is.False);
+            Assert.That(HandSys.TryPickupAnyHand(SPlayer, map, checkActionBlocker: false, animate: false), Is.True);
+            Assert.That(ui.TryOpenUi(map, mapActivation.Key, SPlayer), Is.True);
+            ui.CloseUi(map, mapActivation.Key, SPlayer);
+            Assert.That(mapActivation.CurrentSingleUser, Is.Null);
+        });
+    }
 
     [Test]
     public async Task DeniedPanicButtonUseDoesNotStartCooldown()
@@ -124,6 +208,61 @@ public sealed class P13SecurityRuntimeTest : InteractionTest
             Assert.That(interaction.UseInHandInteraction(user, button), Is.True);
             Assert.That(localProbe.Channels, Is.EqualTo(new[] { "Security" }));
             Assert.That(distantProbe.Channels, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task ArmorySafeOverridePreservesAccessAndAlertRestrictions()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var station = SEntMan.SpawnAttachedTo("TestStation", Center);
+            SEntMan.System<ServerStationSystem>().AddGridToStation(station, MapData.Grid);
+            var alerts = SEntMan.System<AlertLevelSystem>();
+            var accessReader = SEntMan.System<AccessReaderSystem>();
+            var access = SEntMan.System<SharedAccessSystem>();
+            var locks = SEntMan.System<LockSystem>();
+
+            var user = SPlayer;
+            SEntMan.EnsureComponent<AccessComponent>(user);
+            Assert.That(access.TrySetTags(user, ["TestAlertLockRegularAccess"]), Is.True);
+
+            var broadSafe = SEntMan.SpawnAttachedTo("TestAlertLockBroad", Center);
+            var restrictedSafe = SEntMan.SpawnAttachedTo("TestAlertLockRestricted", Center);
+
+            alerts.SetLevel(station, "Green", playSound: false, announce: false, force: true);
+            Assert.That(locks.TryUnlock(broadSafe, user), Is.False, "Ordinary access does not bypass a restricted alert.");
+
+            alerts.SetLevel(station, "Blue", playSound: false, announce: false, force: true);
+            Assert.That(locks.TryUnlock(broadSafe, user), Is.True);
+            Assert.That(locks.IsLocked(broadSafe), Is.False);
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.False, "The same alert can be allowed by one lock and blocked by another.");
+
+            alerts.SetLevel(station, "Amber", playSound: false, announce: false, force: true);
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.True);
+
+            alerts.SetLevel(station, "Green", playSound: false, announce: false, force: true);
+            Assert.That(locks.TryLock(restrictedSafe, user), Is.True, "An alert downgrade must not prevent securing the safe.");
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.False);
+
+            Assert.That(access.TrySetTags(user, ["TestAlertLockOverrideAccess"]), Is.True);
+            var reader = (restrictedSafe, SComp<AccessReaderComponent>(restrictedSafe));
+            accessReader.AddDenyTag(reader, "TestAlertLockOverrideAccess");
+            Assert.That(locks.CanToggleLock(restrictedSafe, user), Is.True, "An override bypasses only the alert check.");
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.False, "The ordinary reader can still deny access.");
+            Assert.That(locks.IsLocked(restrictedSafe), Is.True);
+
+            accessReader.ClearDenyTags(reader);
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.True);
+            Assert.That(locks.TryLock(restrictedSafe, user), Is.True);
+
+            Assert.That(access.TrySetTags(user, ["TestAlertLockSecondOverrideAccess"]), Is.True);
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.True);
+            Assert.That(locks.TryLock(restrictedSafe, user), Is.True);
+
+            Assert.That(access.TrySetTags(user, []), Is.True);
+            alerts.SetLevel(station, "Amber", playSound: false, announce: false, force: true);
+            Assert.That(locks.TryUnlock(restrictedSafe, user), Is.False, "A suitable alert does not grant ordinary access.");
         });
     }
 

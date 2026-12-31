@@ -1305,6 +1305,7 @@
   name: loadout-group-security-melee
   loadouts:
   - SecurityMeleeKnife
+  - SecurityMeleeSpear # Arcane
 
 # Plasmamen
 

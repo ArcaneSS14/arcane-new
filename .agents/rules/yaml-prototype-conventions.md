@@ -6,10 +6,10 @@ How prototypes read in this repository. For schema mechanics and validation comm
 Declare the scalar header in this order:
 
 ```
-type > abstract > parent > id > categories > name > suffix > description > components
+type > abstract > parent > id > name > suffix > description > placement > categories > components
 ```
 
-Everything else follows the shape the type declares.
+Everything else follows the shape the type declares. Write new `parent` fields as an inline list even for a single parent (`parent: [BaseSubdermalImplant]`), reuse existing `SoundCollection` or shared prototype lists instead of duplicating identical entries, and note that YAML dictionary fields on child prototypes replace (rather than merge) inherited parent maps (e.g. `InitialBody.organs` or visualizer maps).
 
 ## Lists
 
@@ -73,7 +73,7 @@ This makes a prototype readable top-down: what every instance has, then what mak
 
 ## Text fields
 
-`name:` and `description:` take no quotes unless the value contains punctuation that requires them. Player-visible text comes from localization, not from literal YAML strings, except where the surrounding family already does it.
+`name:` and `description:` take no quotes unless the value contains punctuation that requires them. Player-visible text comes from localization, not from literal YAML strings, except where the surrounding family already does it. Do not reuse an unrelated entity's name/description for a semantically distinct entity or leak hidden contents into player-facing text.
 
 ## Quoting
 
@@ -84,6 +84,7 @@ Quote only when required: leading special characters, a value that would parse a
 - IDs and component type names are `PascalCase`.
 - Everything else, including prototype type names, is `camelCase`.
 - `prefix.Something` is never an ID. Dot-separated IDs collide with parent lookup and break compatibility.
+- Place filled variants in `Catalog/Fills/` with an explicit `suffix` (use `hideSpawnMenu` on internal/helper variants), and mirror upstream Wizden directory structure for prototypes and `.ftl` files rather than dumping unrelated entries into one file.
 - Use `suffix` to distinguish prototypes in the spawn menu without renaming the entity:
 
 ```yaml
@@ -94,9 +95,13 @@ Quote only when required: leading special characters, a value that would parse a
 
 `id` stays stable; the player sees the suffix appended.
 
+## File hygiene
+
+End YAML and `.ftl` files with a single trailing newline (EOF).
+
 ## Modifying existing prototypes
 
-Change the smallest block. Keep existing key order rather than reordering the file, and keep existing quoting even when you would have chosen differently. Reorder only when adding a block that has an established position.
+Change the smallest block and edit the original prototype in place per [prototype edit placement](fork-trajectory-priority.md#prefer-an-owner-resource-path-over-a-base-resource-edit). Keep existing key order rather than reordering the file, and keep existing quoting even when you would have chosen differently. Reorder only when adding a block that has an established position. When removing or renaming a map-spawnable prototype ID, add the corresponding `null` or target-ID entry in `Resources/migration.yml` so saved maps still load (and never leave `null` entries for kept or restored prototypes). Never rewrite game YAML with `yaml.dump` or a generic reserializer (it strips comments, Arcane markers, formatting, and custom SS14 tags such as `!type:`).
 
 Use a targeted validator for the changed prototype and directly referenced resources when the repository provides one. The general YAML linter is a repository-wide check; do not run it for a local prototype edit by default. Run it for an explicit request, required gate, or concrete risk that narrower checks cannot cover, respecting task exclusions and `.agents/rules/verification.md`:
 

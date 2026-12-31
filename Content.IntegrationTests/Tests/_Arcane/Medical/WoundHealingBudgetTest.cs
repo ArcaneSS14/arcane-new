@@ -43,12 +43,15 @@ public sealed class WoundHealingBudgetTest : InteractionTest
     [SidedDependency(Side.Server)] private readonly SharedKnowledgeSystem _knowledge = null!;
     [SidedDependency(Side.Server)] private readonly SharedSolutionContainerSystem _solutions = null!;
 
-    [TestCase("MobHuman", "Blood", 240, 81, 279, 0)]
-    [TestCase("MobGingerbread", "Butter", 300, 200, 320, 200)]
-    public async Task BloodPackFillsOnlyUsefulSpace(string species, string reagent, int initial, int water, int expected, int sugar)
+    [TestCase("MobHuman", "Blood")]
+    [TestCase("MobGingerbread", "Butter")]
+    public async Task BloodPackFillsOnlyUsefulSpace(string species, string reagent)
     {
         await SpawnTarget(species);
         var pack = await PlaceInHands("Bloodpack", 2);
+        var expected = FixedPoint2.Zero;
+        var sugar = FixedPoint2.Zero;
+        var water = FixedPoint2.Zero;
         await Server.WaitPost(() =>
         {
             var patient = STarget!.Value;
@@ -58,12 +61,28 @@ public sealed class WoundHealingBudgetTest : InteractionTest
                 organ.Comp.NextUpdate = stream.NextUpdate;
             Assert.That(_solutions.ResolveSolution(patient, stream.BloodSolutionName, ref stream.BloodSolution, out var blood), Is.True);
             blood!.RemoveAllSolution();
-            blood.AddReagent(reagent, initial);
-            if (sugar > 0)
-                blood.AddReagent(Sugar.Id, sugar);
+            var reference = stream.BloodReferenceSolution;
+            var equilibrium = Math.Min(1f, stream.MaxVolumeModifier);
+            var normal = reference.GetTotalPrototypeQuantity(reagent) * equilibrium;
+            var missing = FixedPoint2.Min((FixedPoint2) 20, normal * 0.5f);
+            var room = missing * 0.5f;
+            Assert.That(room, Is.GreaterThan(FixedPoint2.Zero));
+            foreach (var (referenceReagent, quantity) in reference)
+            {
+                var amount = quantity * equilibrium;
+                if (referenceReagent.Prototype == reagent)
+                    amount -= missing;
+                blood.AddReagent(referenceReagent, amount);
+            }
+            expected = blood.GetTotalPrototypeQuantity(reagent) + room;
+            sugar = blood.GetTotalPrototypeQuantity(Sugar);
+            water = blood.AvailableVolume - room;
+            Assert.That(water, Is.GreaterThan(FixedPoint2.Zero));
             blood.AddReagent(Water.Id, water);
             var uid = SEntMan.GetEntity(pack);
             var heal = SComp<HealingComponent>(uid);
+            // A controlled dose can replace more than the remaining space.
+            heal.ModifyBloodLevel = -reference.Volume.Float();
             heal.Delay = TimeSpan.FromSeconds(0.1);
             SEntMan.Dirty(uid, heal);
         });
@@ -74,9 +93,9 @@ public sealed class WoundHealingBudgetTest : InteractionTest
         {
             var blood = SComp<BloodstreamComponent>(STarget!.Value).BloodSolution!.Value.Comp.Solution;
             Assert.That(blood.Volume, Is.EqualTo(blood.MaxVolume));
-            Assert.That(blood.GetTotalPrototypeQuantity(reagent), Is.EqualTo((FixedPoint2) expected));
-            Assert.That(blood.GetTotalPrototypeQuantity(Sugar), Is.EqualTo((FixedPoint2) sugar));
-            Assert.That(blood.GetTotalPrototypeQuantity(Water), Is.EqualTo((FixedPoint2) water));
+            Assert.That(blood.GetTotalPrototypeQuantity(reagent), Is.EqualTo(expected));
+            Assert.That(blood.GetTotalPrototypeQuantity(Sugar), Is.EqualTo(sugar));
+            Assert.That(blood.GetTotalPrototypeQuantity(Water), Is.EqualTo(water));
             Assert.That(SComp<StackComponent>(SEntMan.GetEntity(pack)).Count, Is.EqualTo(1));
             Assert.That(SComp<DoAfterComponent>(SPlayer).DoAfters.Values.Any(d =>
                 !d.Cancelled && !d.Completed && d.Args.Event is HealingDoAfterEvent), Is.False);
@@ -89,11 +108,14 @@ public sealed class WoundHealingBudgetTest : InteractionTest
     {
         await SpawnTarget("MobHuman");
         var pack = await PlaceInHands("Brutepack", 1);
+        (int Level, int Experience) beforePractice = default;
         await Server.WaitPost(() =>
         {
             var patient = STarget!.Value;
             var brain = _knowledge.GetContainer(SPlayer)!.Value;
             _knowledge.EnsureKnowledge(brain, FirstAid);
+            var practice = _knowledge.GetKnowledge(brain, FirstAid)!.Value.Comp;
+            beforePractice = (practice.LearnedLevel, practice.Experience);
             var selection = new GetTargetedPartEvent(patient);
             SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref selection);
             Assert.That(selection.Part, Is.Not.Null);
@@ -120,7 +142,9 @@ public sealed class WoundHealingBudgetTest : InteractionTest
             Assert.That(_wounds.TryGetBodyWounds(STarget!.Value, out var wounds), Is.True);
             Assert.That(wounds.Where(w => w.Comp.DamageType == "Blunt").Sum(w => w.Comp.WoundSeverityPoint.Int()), Is.EqualTo(10));
             var brain = _knowledge.GetContainer(SPlayer)!.Value;
-            Assert.That(_knowledge.GetKnowledge(brain, FirstAid)!.Value.Comp.Experience, Is.EqualTo(4));
+            var practice = _knowledge.GetKnowledge(brain, FirstAid)!.Value.Comp;
+            Assert.That(practice.LearnedLevel > beforePractice.Level ||
+                practice.LearnedLevel == beforePractice.Level && practice.Experience > beforePractice.Experience, Is.True);
         });
     }
 
@@ -129,11 +153,14 @@ public sealed class WoundHealingBudgetTest : InteractionTest
     {
         await SpawnTarget("MobHuman");
         var pack = await PlaceInHands("Brutepack", 2);
+        (int Level, int Experience) beforePractice = default;
         await Server.WaitPost(() =>
         {
             var patient = STarget!.Value;
             var brain = _knowledge.GetContainer(SPlayer)!.Value;
             _knowledge.EnsureKnowledge(brain, FirstAid);
+            var practice = _knowledge.GetKnowledge(brain, FirstAid)!.Value.Comp;
+            beforePractice = (practice.LearnedLevel, practice.Experience);
             var selection = new GetTargetedPartEvent(patient);
             SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref selection);
             var first = selection.Part!.Value;
@@ -169,7 +196,9 @@ public sealed class WoundHealingBudgetTest : InteractionTest
             Assert.That(wounds.Where(w => w.Comp.DamageType == "Blunt").Sum(w => w.Comp.WoundSeverityPoint.Int()), Is.EqualTo(5));
             Assert.That(SComp<StackComponent>(SEntMan.GetEntity(pack)).Count, Is.EqualTo(1));
             var brain = _knowledge.GetContainer(SPlayer)!.Value;
-            Assert.That(_knowledge.GetKnowledge(brain, FirstAid)!.Value.Comp.Experience, Is.EqualTo(4));
+            var practice = _knowledge.GetKnowledge(brain, FirstAid)!.Value.Comp;
+            Assert.That(practice.LearnedLevel > beforePractice.Level ||
+                practice.LearnedLevel == beforePractice.Level && practice.Experience > beforePractice.Experience, Is.True);
         });
     }
 

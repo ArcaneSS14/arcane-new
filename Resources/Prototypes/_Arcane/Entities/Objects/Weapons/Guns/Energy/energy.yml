@@ -21,6 +21,7 @@
     minAngle: -23
     maxAngle: -44
   - type: Gun
+    useChargePitch: true
     minAngle: 24
     maxAngle: 45
     cameraRecoilScalar: 0.5
@@ -67,6 +68,7 @@
     minAngle: -40
     maxAngle: -40
   - type: Gun
+    useChargePitch: true
     maxAngle: 50
     minAngle: 50
     fireRate: 7
@@ -100,6 +102,7 @@
   description: An Earth Government standard issue laser pistol, used by army and police.
   components:
   - type: Gun
+    useChargePitch: true
     soundGunshot:
       path: /Audio/_Arcane/Weapons/Guns/EG-P/shot.ogg
   - type: Sprite
@@ -123,3 +126,813 @@
   - type: BatteryAmmoProvider
     proto: RedLaser
     fireCost: 30
+
+- type: entity
+  parent: [BaseWeaponBattery, BaseSecurityContraband]
+  id: WeaponEarthGovLaserCarbine
+  name: EarthGov laser carbine
+  description: An Earth Government standard issue laser carbine, used by army and police. Thanks to the short barrel it has better maneuverability in narrow spaces.
+  components:
+  - type: Appearance
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/EG-C/big.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-unshaded-2
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/EG-C/tiny.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/EG-C/tiny.rsi
+    size: Large
+  - type: GunWieldBonus
+    minAngle: -6
+    maxAngle: -44
+  - type: Gun
+    useChargePitch: true
+    minAngle: 7
+    maxAngle: 45
+    cameraRecoilScalar: 2
+    fireRate: 3.5
+    selectedMode: FullAuto
+    availableModes:
+    - SemiAuto
+    - FullAuto
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/EG-C/shot.ogg
+  - type: MagazineVisuals
+    magState: mag
+    steps: 3
+    zeroVisible: true
+  - type: Battery
+    maxCharge: 1000
+    startingCharge: 1000
+  - type: BatteryAmmoProvider
+    proto: RedLaser
+    fireCost: 35
+  - type: Wieldable
+
+- type: entity
+  parent: [BaseWeaponBattery, BaseSecurityContraband]
+  id: WeaponEarthGovLaserSniper
+  name: EarthGov heavy laser rifle
+  description: An Earth Government heavy sniper rifle for a extended combat situation.
+  components:
+  - type: Appearance
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/EG-S/big.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-unshaded-2
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/EG-S/tiny.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/EG-S/tiny.rsi
+  - type: GunRequiresWield
+  - type: Gun
+    useChargePitch: true
+    minAngle: 1
+    maxAngle: 10
+    fireRate: 1.5
+    cameraRecoilScalar: 2
+    selectedMode: SemiAuto
+    availableModes:
+    - SemiAuto
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/EGE-XR/shot.ogg
+  - type: MagazineVisuals
+    magState: mag
+    steps: 3
+    zeroVisible: true
+  - type: Battery
+    maxCharge: 1500
+    startingCharge: 1500
+  - type: BatteryAmmoProvider
+    proto: RedHeavyLaser
+    fireCost: 100
+  - type: Wieldable
+  - type: UseDelay
+    delay: 0.7
+  - type: UseDelayBlockShoot
+  - type: ClothingSpeedModifier
+    sprintModifier: 0.9
+  - type: SpeedModifiedOnWield
+    sprintModifier: 0.7
+  - type: CursorOffsetRequiresWield
+  - type: EyeCursorOffset
+    maxOffset: 5
+    pvsIncrease: 0.5
+
+- type: entity
+  parent: [BaseWeaponBattery, BaseSecurityContraband]
+  id: WeaponEarthGovXRay
+  name: EarthGov Experimental X-Ray
+  description: A Earth Government Experimental x-ray weapon, it looks like it emits radiation.
+  components:
+  - type: Appearance
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/EGE-XR/big.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-unshaded-5
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/EGE-XR/tiny.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/EGE-XR/tiny.rsi
+  - type: GunWieldBonus
+    minAngle: -23
+    maxAngle: -44
+  - type: Gun
+    useChargePitch: true
+    minAngle: 24
+    maxAngle: 45
+    fireRate: 3
+    selectedMode: SemiAuto
+    availableModes:
+    - SemiAuto
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/EG-R/shot.ogg
+  - type: MagazineVisuals
+    magState: mag
+    steps: 6
+    zeroVisible: true
+  - type: Battery
+    maxCharge: 1500
+    startingCharge: 1500
+  - type: BatteryAmmoProvider
+    proto: XrayLaser
+    fireCost: 100
+  - type: Wieldable
+
+- type: entity
+  abstract: true
+  parent: [BaseLaserRifle, BaseSecurityContraband]
+  id: BaseWeaponLaserHellfire
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire.rsi
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire.rsi
+  - type: MagazineVisuals
+    zeroVisible: true
+  - type: Gun
+    minAngle: 21
+    maxAngle: 32
+    fireRate: 4
+    selectedMode: FullAuto
+    availableModes:
+    - SemiAuto
+    - FullAuto
+    projectileSpeed: 40
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/Energy/nova-laser.ogg
+  - type: GunWieldBonus
+    minAngle: -19
+    maxAngle: -25
+  - type: Battery
+    maxCharge: 3000
+    startingCharge: 3000
+  - type: BatteryAmmoProvider
+    proto: LaserHellfireBolt
+    fireCost: 60
+
+- type: entity
+  parent: BaseWeaponLaserHellfire
+  id: WeaponLaserHellfire
+  name: Hellfire laser rifle
+  description: A heavy laser rifle modified to fire incendiary bolts at a higher rate.
+  components:
+  - type: Construction
+    graph: UpgradeWeaponLaserHellfire
+    node: upgraded
+
+- type: entity
+  parent: [BaseWeaponLaserHellfire]
+  id: WeaponLaserHellfireStreamlined
+  name: streamlined Hellfire laser rifle
+  description: A refined Hellfire variant with increased charge capacity and EMP resistance, reserved for Central Command.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_streamlined.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_streamlined.rsi
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_streamlined.rsi
+  - type: Battery
+    maxCharge: 6000
+    startingCharge: 6000
+  - type: EmpResistance
+    strengthMultiplier: 0.5
+    durationMultiplier: 0.5
+  - type: Contraband
+    allowedDepartments: [CentralCommand]
+
+- type: entity
+  parent: [BaseItem, BaseSecurityContraband]
+  id: BaseLaserWeaponUpgradeKit
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_upgrade_kit.rsi
+    state: icon
+  - type: Item
+    size: Small
+
+- type: entity
+  parent: BaseLaserWeaponUpgradeKit
+  id: WeaponLaserHellfireUpgradeKit
+  name: Hellfire conversion kit
+  description: A replacement energy module designed to convert a standard Type 5 laser rifle into a Hellfire.
+  components:
+  - type: Tag
+    tags:
+    - WeaponLaserHellfireUpgradeKit
+
+- type: entity
+  parent: BaseLaserWeaponUpgradeKit
+  id: WeaponLaserGunCarbineUpgradeKit
+  name: laser carbine conversion kit
+  description: A replacement energy module designed to convert a standard Type 5 laser rifle into a Type 5/R laser carbine.
+  components:
+  - type: Tag
+    tags:
+    - WeaponLaserGunCarbineUpgradeKit
+
+- type: entity
+  parent: BaseLaserWeaponUpgradeKit
+  id: WeaponLaserGunAssaultUpgradeKit
+  name: assault laser rifle conversion kit
+  description: A replacement energy module designed to convert a standard Type 5 laser rifle into an assault laser rifle.
+  components:
+  - type: Tag
+    tags:
+    - WeaponLaserGunAssaultUpgradeKit
+
+- type: entity
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband]
+  id: WeaponEnergyDragnet
+  name: DRAGnet snare projector
+  description: A non-lethal hardlight net projector. Nets catch targets directly or briefly remain on the floor as traps.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/dragnet.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-unshaded-3
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Item
+    size: Huge
+    shape:
+    - 0,0,4,1
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/dragnet.rsi
+  - type: Appearance
+  - type: MagazineVisuals
+    magState: mag
+    steps: 4
+    zeroVisible: true
+  - type: GunRequiresWield
+  - type: Gun
+    useChargePitch: true
+    fireRate: 1.5
+    projectileSpeed: 26
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/Energy/dragnet.ogg
+  - type: Battery
+    maxCharge: 1000
+    startingCharge: 1000
+  - type: BatteryAmmoProvider
+    proto: BulletDragnetSnare
+    fireCost: 100
+  - type: PacifismAllowedGun
+
+- type: entity
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityCommandContraband]
+  id: WeaponEnergyHyeseong
+  name: Hyeseong modular energy rifle
+  description: A versatile Cybersun energy rifle designed for specialist response teams, with five distinct firing configurations.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/big.rsi
+    layers:
+    - state: kill-base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: kill-unshaded-5
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+    - state: switch
+      map: ["arcane-modular-switch"]
+      visible: false
+      loop: false
+  - type: Icon
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/big.rsi
+    state: kill-icon
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/tiny.rsi
+    heldPrefix: kill
+    size: Huge
+    shape:
+    - 0,0,4,2
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/tiny.rsi
+    equippedPrefix: kill
+    slots:
+    - Back
+    - suitStorage
+  - type: Gun
+    useChargePitch: true
+    minAngle: 24
+    maxAngle: 36
+    fireRate: 2.5
+    selectedMode: Burst
+    availableModes:
+    - Burst
+    projectileSpeed: 40
+    useKey: true
+  - type: GunRequiresWield
+  - type: Wieldable
+    wieldedInhandPrefix: kill-wielded
+    unwieldOnUse: false
+  - type: GunWieldBonus
+    minAngle: -21
+    maxAngle: -25
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.AmmoSelectorVisuals.Selected:
+        enum.GunVisualLayers.Base:
+          HyeseongKill: { state: kill-base }
+          HyeseongMarksman: { state: sniper-base }
+          HyeseongDisable: { state: disabler-base }
+          HyeseongLauncher: { state: launcher-base }
+          HyeseongShotgun: { state: shot-base }
+  - type: AmmoSelectorMagazineVisuals
+    magSteps: 6
+    zeroVisible: true
+    magStates:
+      HyeseongKill: kill
+      HyeseongMarksman: sniper
+      HyeseongDisable: disabler
+      HyeseongLauncher: launcher
+      HyeseongShotgun: shot
+    modeSteps:
+      HyeseongKill: 6
+      HyeseongMarksman: 6
+      HyeseongDisable: 3
+      HyeseongLauncher: 4
+      HyeseongShotgun: 4
+  - type: AmmoSelectorMagazineOverlay
+    switchAnimationPrefix: switch
+    switchStartSound: /Audio/_Arcane/Weapons/Guns/Energy/nova-switch-on.ogg
+    switchEndSound: /Audio/_Arcane/Weapons/Guns/Energy/nova-switch-off.ogg
+    chargeVisualMaxStep: 0
+    chargeZeroUnderlay: true
+    equippedChargeSlots:
+    - back
+    - suitstorage
+  - type: Battery
+    maxCharge: 4000
+    startingCharge: 4000
+  - type: BatterySelfRecharger
+    autoRechargeRate: 7
+    autoRechargePauseTime: 3
+  - type: BatteryAmmoProvider
+    proto: HyeseongKillBolt
+    fireCost: 100
+  - type: AmmoSelector
+    soundSelect: null
+    prototypes:
+    - HyeseongKill
+    - HyeseongMarksman
+    - HyeseongDisable
+    - HyeseongLauncher
+    - HyeseongShotgun
+  - type: UserInterface
+    interfaces:
+      enum.AmmoSelectorUiKey.Key:
+        type: AmmoSelectorMenuBoundUserInterface
+  - type: ActivatableUI
+    inHandsOnly: true
+    altVerb: true
+    verbOnly: true
+    verbText: mode-select-verb-text
+    key: enum.AmmoSelectorUiKey.Key
+  - type: UseDelay
+    delay: 1
+  - type: ArcaneModularGunModes
+    requiredScopeMode: HyeseongMarksman
+    modes:
+      HyeseongKill:
+        prefix: kill
+        fireMode: Burst
+        projectileSpeedMultiplier: 0.75
+        shotsPerBurst: 2
+        burstFireRate: 10
+        burstCooldown: 0.3
+      HyeseongMarksman:
+        prefix: sniper
+        fireMode: SemiAuto
+        minAngleBonus: -2
+        maxAngleBonus: -6
+      HyeseongDisable:
+        prefix: disabler
+        fireMode: FullAuto
+        projectileSpeedMultiplier: 0.75
+      HyeseongLauncher:
+        prefix: launcher
+        fireMode: SemiAuto
+        projectileSpeedMultiplier: 0.3
+      HyeseongShotgun:
+        prefix: shot
+        fireMode: SemiAuto
+        projectileSpeedMultiplier: 0.75
+  - type: CursorOffsetRequiresWield
+    viewAngleMultiplier: 1
+  - type: EyeCursorOffset
+    maxOffset: 8
+    pvsIncrease: 0.4
+
+- type: entity
+  parent: [BaseWeaponBatterySmall, BaseSecurityCommandContraband]
+  id: WeaponEnergyHoshi
+  name: Hoshi modular energy carbine
+  description: A modular Cybersun energy carbine with five selectable modes, including a deployable blade.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
+    layers:
+    - state: kill-base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: kill-unshaded-3
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+    - state: switch
+      map: ["arcane-modular-switch"]
+      visible: false
+      loop: false
+  - type: Icon
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
+    state: kill-icon
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/tiny.rsi
+    heldPrefix: kill
+    size: Normal
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/tiny.rsi
+    equippedPrefix: kill
+    slots:
+    - Belt
+    - Back
+    - suitStorage
+  - type: Gun
+    useChargePitch: true
+    minAngle: 3
+    maxAngle: 15
+    fireRate: 2.5
+    selectedMode: SemiAuto
+    availableModes:
+    - SemiAuto
+    projectileSpeed: 30
+    useKey: true
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 12
+    soundHit: { collection: MetalThud }
+    angle: 0
+    wideAnimationRotation: 90
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.AmmoSelectorVisuals.Selected:
+        enum.GunVisualLayers.Base:
+          HoshiIncinerate: { state: kill-base }
+          HoshiBlade: { state: blade-base }
+          HoshiFlare: { state: flare-base }
+          HoshiShotgun: { state: shot-base }
+          HoshiDisable: { state: disable-base }
+  - type: AmmoSelectorMagazineVisuals
+    magSteps: 4
+    zeroVisible: true
+    magStates:
+      HoshiIncinerate: kill
+      HoshiBlade: blade
+      HoshiFlare: flare
+      HoshiShotgun: shot
+      HoshiDisable: disable
+    modeSteps:
+      HoshiIncinerate: 4
+      HoshiBlade: 3
+      HoshiFlare: 4
+      HoshiShotgun: 4
+      HoshiDisable: 4
+  - type: AmmoSelectorMagazineOverlay
+    switchAnimationPrefix: switch
+    switchStartSound: /Audio/_Arcane/Weapons/Guns/Energy/nova-switch-on.ogg
+    switchEndSound: /Audio/_Arcane/Weapons/Guns/Energy/nova-switch-off.ogg
+    switchEnterSounds:
+      HoshiBlade:
+        path: /Audio/Items/unsheath.ogg
+        params:
+          volume: -9.5
+    switchExitSounds:
+      HoshiBlade:
+        path: /Audio/Items/sheath.ogg
+        params:
+          volume: -9.5
+    chargeVisualMaxStep: 0
+    chargeZeroUnderlay: true
+    equippedChargeSlots:
+    - belt
+    - back
+    - suitstorage
+  - type: Battery
+    maxCharge: 2000
+    startingCharge: 2000
+  - type: BatterySelfRecharger
+    autoRechargeRate: 7
+    autoRechargePauseTime: 3
+  - type: BatteryAmmoProvider
+    proto: HoshiIncinerateBolt
+    fireCost: 100
+  - type: AmmoSelector
+    soundSelect: null
+    prototypes:
+    - HoshiIncinerate
+    - HoshiBlade
+    - HoshiFlare
+    - HoshiShotgun
+    - HoshiDisable
+  - type: UserInterface
+    interfaces:
+      enum.AmmoSelectorUiKey.Key:
+        type: AmmoSelectorMenuBoundUserInterface
+  - type: ActivatableUI
+    inHandsOnly: true
+    applyUseDelay: false
+    verbText: mode-select-verb-text
+    key: enum.AmmoSelectorUiKey.Key
+  - type: UseDelay
+    delay: 1
+  - type: ArcaneModularGunModes
+    modes:
+      HoshiIncinerate:
+        prefix: kill
+        fireMode: SemiAuto
+      HoshiBlade:
+        prefix: blade
+        fireMode: SemiAuto
+        blockShooting: true
+        meleeDamage:
+          types:
+            Slash: 17
+        meleeHitSound: /Audio/Weapons/bladeslice.ogg
+        meleeAngle: 60
+        meleeWideAnimationRotation: -135
+        meleeAnimation: WeaponArcThrust
+        meleeAnimationRotation: -135
+        meleeFlipAnimation: false
+        meleeMissAnimation: WeaponArcThrust
+      HoshiFlare:
+        prefix: flare
+        fireMode: SemiAuto
+        projectileSpeedMultiplier: 0.4
+      HoshiShotgun:
+        prefix: shot
+        fireMode: SemiAuto
+      HoshiDisable:
+        prefix: disable
+        fireMode: SemiAuto
+
+- type: entity
+  abstract: true
+  parent: [BaseWeaponBattery, BaseSecurityContraband]
+  id: BaseWeaponHybridEnergyGun
+  components:
+  - type: Gun
+    useChargePitch: true
+    fireRate: 2
+    projectileSpeed: 30
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
+  - type: Battery
+    maxCharge: 1000
+    startingCharge: 1000
+  - type: BatteryAmmoProvider
+    proto: BulletDisablerArcane
+    fireCost: 25
+  - type: AmmoSelector
+    cycleOnUse: true
+    prototypes:
+    - EnergyGunDisable
+    - EnergyGunKill
+  - type: Appearance
+
+- type: entity
+  parent: [BaseWeaponHybridEnergyGun, BaseSidearmFlashlightMount]
+  id: WeaponEnergyGun
+  name: energy gun
+  description: A hybrid energy gun with disabling and lethal modes.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/energy_gun.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: disable-unshaded-4
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Item
+    size: Large
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/energy_gun.rsi
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/energy_gun.rsi
+    quickEquip: false
+    slots:
+    - Belt
+  - type: AmmoSelectorMagazineVisuals
+    magStates:
+      EnergyGunDisable: disable
+      EnergyGunKill: kill
+    magSteps: 5
+    zeroVisible: true
+  - type: AmmoSelectorMagazineOverlay
+    chargeVisualMaxStep: 4
+  - type: ContainerContainer
+  - type: ItemMapper
+    containerWhitelist: [flashlight]
+    mapLayers:
+      flashlight:
+        whitelist:
+          components:
+          - GunUpgradeFlashlight
+  - type: Tag
+    tags:
+    - LaserWeapon
+
+- type: entity
+  parent: BaseWeaponHybridEnergyGun
+  id: WeaponEnergyGunMini
+  name: miniature energy gun
+  description: A compact hybrid energy gun with disabling and lethal modes and a built-in flashlight.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/energy_gun_mini.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: disable-unshaded-3
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+    - state: light
+    - state: light-on
+      map: ["light-on"]
+      shader: unshaded
+      visible: false
+  - type: Item
+    size: Small
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/energy_gun_mini.rsi
+    shape:
+    - 0,0,1,0
+    - 0,1,0,1
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/energy_gun_mini.rsi
+    quickEquip: false
+    slots:
+    - Belt
+  - type: Gun
+    projectileSpeed: 26
+  - type: Battery
+    maxCharge: 500
+    startingCharge: 500
+  - type: AmmoSelectorMagazineVisuals
+    magStates:
+      EnergyGunDisable: disable
+      EnergyGunKill: kill
+    magSteps: 4
+    zeroVisible: true
+  - type: AmmoSelectorMagazineOverlay
+    chargeVisualMaxStep: 3
+  - type: HandheldLight
+    wattage: 0.1
+    showChargeStatus: false
+    turnOnSound:
+      path: /Audio/Items/flashlight_pda.ogg
+    turnOffSound:
+      path: /Audio/Items/flashlight_pda.ogg
+  - type: PointLight
+    enabled: false
+    lightMask: ConeSingle
+    autoRot: true
+    radius: 5
+    energy: 0.8
+    color: "#99ccff"
+  - type: GenericVisualizer
+    visuals:
+      enum.ToggleableVisuals.Enabled:
+        light-on:
+          True: { visible: true }
+          False: { visible: false }
+  - type: Tag
+    tags:
+    - Sidearm
+    - LaserWeapon
+
+- type: entity
+  abstract: true
+  parent: BaseWeaponBattery
+  id: BaseWeaponLaserMusket
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-unshaded-4
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Item
+    size: Large
+    shape:
+    - 0,0,2,1
+  - type: Wieldable
+    unwieldOnUse: false
+  - type: GunRequiresWield
+  - type: MagazineVisuals
+    magState: mag
+    steps: 5
+    zeroVisible: true
+  - type: Appearance
+  - type: Gun
+    projectileSpeed: 30
+  - type: Battery
+    maxCharge: 100
+    startingCharge: 100
+  - type: ManualBatteryRecharge
+    duration: 2
+    chargeFractionPerCycle: 0.5
+    breakOnMove: false
+    breakOnDamage: false
+    rechargeSound: /Audio/_Arcane/Weapons/Guns/Energy/laser-musket-crank.ogg
+  - type: Tag
+    tags:
+    - LaserWeapon
+
+- type: entity
+  parent: [BaseWeaponLaserMusket, BaseGunWieldable, BaseMinorContraband]
+  id: WeaponLaserMusket
+  name: laser musket
+  description: A hand-crafted laser weapon with a crank on its side. It takes two turns of the crank to prepare a shot.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket.rsi
+  - type: Icon
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket.rsi
+    state: icon
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket.rsi
+  - type: MagazineVisuals
+    inhandChargeVisuals: true
+    batteryStateVisuals: true
+  - type: BatteryVisuals
+  - type: BatteryAmmoProvider
+    proto: LaserMusketBolt
+    fireCost: 100
+  - type: Construction
+    graph: LaserMusketGraph
+    node: laserMusket
+
+- type: entity
+  parent: [BaseWeaponLaserMusket, BaseSyndicateContraband]
+  id: WeaponLaserMusketSyndicate
+  name: syndicate laser musket
+  description: A powerful laser weapon with four tetradimensional capacitors holding two shots each. Touching its control panel produces a strange tingling sensation and replenishes its charge.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket-syndicate.rsi
+  - type: Icon
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket-syndicate.rsi
+    state: icon
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/laser-musket-syndicate.rsi
+  - type: Gun
+    useChargePitch: true
+  - type: Battery
+    maxCharge: 200
+    startingCharge: 200
+  - type: BatteryAmmoProvider
+    proto: LaserMusketSyndicateBolt
+    fireCost: 25
+  - type: ManualBatteryRecharge
+    chargeFractionPerCycle: 0.25
+    duration: 1.5
+    repeatUntilFull: true

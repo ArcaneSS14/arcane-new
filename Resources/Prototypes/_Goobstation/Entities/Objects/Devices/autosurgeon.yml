@@ -113,9 +113,9 @@
   components:
   - type: AutoSurgeon
     entries:
-    - targetCategory: HandRight
+    - targetCategory: ArmRight # Arcane-Edit: HandRight > ArmRight
       newOrganProto: SmartlinkRightHand
-    - targetCategory: HandLeft
+    - targetCategory: ArmLeft # Arcane-Edit: HandLeft > ArmLeft
       newOrganProto: SmartlinkLeftHand
 
 - type: entity

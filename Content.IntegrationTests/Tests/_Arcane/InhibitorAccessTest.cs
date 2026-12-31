@@ -3,11 +3,14 @@ using Content.Arcane.Server.AggressionInhibitor.Systems;
 using Content.Arcane.Shared.AggressionInhibitor.Components;
 using Content.Arcane.Shared.WashingMachine;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared.Access;
+using Content.Shared.Access.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Verbs;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -33,12 +36,18 @@ public sealed class InhibitorAccessTest : GameTest
             var component = SEntMan.GetComponent<AggressionInhibitorComponent>(inhibitor);
             var system = Server.System<AggressionInhibitorSystem>();
             var hands = Server.System<SharedHandsSystem>();
+            var access = Server.System<SharedAccessSystem>();
+            var tag = new ProtoId<AccessLevelPrototype>(SProtoMan.EnumeratePrototypes<AccessLevelPrototype>().First().ID);
+            component.LockAccess = [tag];
+            component.UnlockAccess = [tag];
             var wrongCard = SSpawnAtPosition("PassengerIDCard", map.GridCoords);
+            Assert.That(access.TrySetTags(wrongCard, Array.Empty<ProtoId<AccessLevelPrototype>>()), Is.True);
             Assert.That(hands.TryPickupAnyHand(actor, wrongCard, checkActionBlocker: false), Is.True);
             system.ToggleLock(inhibitor, component, actor);
             Assert.That(component.IsLocked, Is.False);
             Assert.That(hands.TryDrop(actor, wrongCard), Is.True);
-            var validCard = SSpawnAtPosition("CaptainIDCard", map.GridCoords);
+            var validCard = SSpawnAtPosition("PassengerIDCard", map.GridCoords);
+            Assert.That(access.TrySetTags(validCard, new[] { tag }), Is.True);
             Assert.That(hands.TryPickupAnyHand(actor, validCard, checkActionBlocker: false), Is.True);
 
             var verbs = Server.System<SharedVerbSystem>();
