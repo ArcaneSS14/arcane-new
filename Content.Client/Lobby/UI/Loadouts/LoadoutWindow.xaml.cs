@@ -100,6 +100,14 @@ public sealed partial class LoadoutWindow : FancyWindow
         foreach (var group in _groups)
         {
             group.RefreshLoadouts(Profile, loadout, session, collection);
+
+            // Arcane-Start: Removing a stale selected item can make its whole tab inapplicable.
+            if (!group.HasVisibleLoadouts)
+            {
+                Dispose();
+                return;
+            }
+            // Arcane-End
         }
     }
 }

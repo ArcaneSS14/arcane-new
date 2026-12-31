@@ -24,6 +24,13 @@ public abstract partial class LoadoutEffect
     /// Whether this effect allows the loadout to be shown independently of selection locks.
     /// </summary>
     public virtual bool IsVisible(HumanoidCharacterProfile profile, IPrototypeManager prototypes) => true;
+
+    /// <summary>
+    /// Whether this effect can permit selection without changing the profile or session requirements.
+    /// Selection-dependent effects can override this to evaluate the available choices rather than current costs.
+    /// </summary>
+    public virtual bool CanBecomeSelectable(HumanoidCharacterProfile profile, RoleLoadout loadout, LoadoutPrototype proto, ICommonSession? session, IDependencyCollection collection)
+        => Validate(profile, loadout, proto, session, collection, out _);
     // Arcane-End
 
     public virtual void Apply(RoleLoadout loadout) {}

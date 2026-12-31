@@ -4,6 +4,9 @@ using Content.Arcane.Client.Paper;
 using Content.Arcane.Server.Paper;
 using Content.Arcane.Shared.ChameleonStamp;
 using Content.Arcane.Shared.Paper;
+using Content.Goobstation.Server.Devil.Contract;
+using Content.Goobstation.Shared.CheatDeath;
+using Content.Goobstation.Shared.Devil.Condemned;
 using Content.Goobstation.Shared.Devil.Contract;
 using Content.Trauma.Shared.Paper;
 using Content.IntegrationTests.Tests.Interaction;
@@ -75,10 +78,43 @@ public sealed class PaperPortTest : InteractionTest
             Assert.That(HandSys.TryPickup(owner, SEntMan.SpawnEntity("Pen", coords)), Is.True);
             SEntMan.System<MetaDataSystem>().SetEntityName(SPlayer, "Victim");
             SEntMan.System<MetaDataSystem>().SetEntityName(owner, "Contractor");
-            SEntMan.GetComponent<DevilContractComponent>(STarget!.Value).ContractOwner = owner;
-            var contractee = Loc.GetString("devil-contract-contractee");
-            content = $"{contractee}: brokeness\n{contractee}: strength\n[signature] [signature] [signature] [form]";
-            SEntMan.System<PaperSystem>().SetContent(STarget.Value, content);
+            var uid = STarget!.Value;
+            var contract = SComp<DevilContractComponent>(uid);
+            contract.ContractOwner = owner;
+            var paper = SEntMan.System<PaperSystem>();
+            var devilContract = SEntMan.System<DevilContractSystem>();
+
+            string[] defaultContracts =
+            [
+                "Получатель: Владение душой\r\nПолучатель: Смерть",
+                "Contractee: Soul Ownership\nContractee: Death",
+            ];
+            foreach (var terms in defaultContracts)
+            {
+                paper.SetContent(uid, terms);
+                devilContract.UpdateContractWeight((uid, contract));
+                Assert.That(contract.CurrentClauses.Select(c => c.ID), Is.EquivalentTo(new[] { "soulownership", "death" }));
+                Assert.That(contract.IsContractSignable, Is.True);
+            }
+
+            paper.SetContent(uid, "Исполнитель: Смерть\n[signature]");
+            devilContract.UpdateContractWeight((uid, contract));
+            Assert.That(contract.CurrentClauses.Select(c => c.ID), Is.EquivalentTo(new[] { "death" }));
+            Assert.That(contract.IsContractSignable, Is.False);
+            Assert.That(Sign(SPlayer), Is.False, "A negative-weight Russian contract cannot be signed.");
+            Assert.That(contract.IsVictimSigned, Is.False);
+
+            content = """
+                Получатель: Владение душой
+                Contractee: soulownership
+                Получатель: Смерть
+                Contractor: death
+                Получатель: Безденежье
+                Contractor: brokeness
+                Contractee: strength
+                [signature] [signature] [signature] [form]
+                """;
+            paper.SetContent(uid, content);
             shoesBefore = CountShoes();
             Assert.That(Sign(owner), Is.False, "The owner cannot sign before the victim.");
         });
@@ -97,6 +133,11 @@ public sealed class PaperPortTest : InteractionTest
                 PaperFieldKind.Form, 0, "Changed terms", paper.Content), Is.False);
             Assert.That(Sign(owner), Is.True, "The contract's editing lock must still permit its owner's signature.");
             Assert.That(contract.IsContractFullySigned, Is.True);
+            Assert.That(contract.CurrentClauses.Select(c => c.ID),
+                Is.EquivalentTo(new[] { "soulownership", "death", "brokeness", "strength" }));
+            Assert.That(SComp<CondemnedComponent>(SPlayer).SoulOwner, Is.EqualTo(owner));
+            Assert.That(SEntMan.HasComponent<CheatDeathComponent>(SPlayer), Is.True);
+            Assert.That(SEntMan.HasComponent<CheatDeathComponent>(owner), Is.False, "An alias cannot apply the same clause to the other party.");
             Assert.That(CountShoes(), Is.EqualTo(shoesBefore + 1), "Completing the contract grants its real item clause once.");
             var duplicate = new PaperSignedEvent(owner);
             SEntMan.EventBus.RaiseLocalEvent(uid, ref duplicate);
