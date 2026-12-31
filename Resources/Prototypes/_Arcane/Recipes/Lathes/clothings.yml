@@ -23,6 +23,6 @@
   result: ClothingHeadHatBeretSecurityMedic
 
 - type: latheRecipe
-  parent: BaseCommandHatRecipe
+  parent: [BaseCommandHatRecipe]
   id: ClothingHatBeretSecurityComouflage
   result: ClothingHatBeretSecurityComouflage

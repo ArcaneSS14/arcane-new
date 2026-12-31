@@ -115,16 +115,14 @@
   - ClothingUniformJumpsuitSec
   - ClothingUniformJumpskirtSec
   - ClothingHeadHatBeretBrigmedic
-  # Arcane-Start
-  - ClothingHeadHatBeretSecurityMedic
-  - ClothingHatBeretSecurityComouflage
-  # Arcane-End
+  - ClothingHeadHatBeretSecurityMedic # Arcane
   - ClothingUniformJumpsuitBrigmedic
   - ClothingUniformJumpskirtBrigmedic
   - ClothingHeadHatBeretWarden
   - ClothingHeadHatWarden
   - ClothingUniformJumpsuitWarden
   - ClothingUniformJumpskirtWarden
+  - ClothingHatBeretSecurityComouflage # Arcane
 
 - type: latheRecipePack
   id: ClothingService

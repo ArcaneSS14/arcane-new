@@ -384,7 +384,7 @@
     sprite: _Arcane/Clothing/Head/Hats/blueshieldhatcap.rsi
 
 - type: entity
-  parent: ClothingHeadHatBeretSecurity
+  parent: [ClothingHeadHatBeretSecurity]
   id: ClothingHatBeretSecurityComouflage
   name: security Comouflage Beret
   description: A beret designed for “security” employees.
