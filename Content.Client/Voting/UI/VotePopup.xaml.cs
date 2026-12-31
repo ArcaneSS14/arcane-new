@@ -21,6 +21,7 @@ namespace Content.Client.Voting.UI
         private readonly VoteManager.ActiveVote _vote;
         private readonly (ContainerButton Button, RichTextLabel Label, string? Text)[] _voteButtons; // Arcane-Edit: Button[] > Button and wrapping label
         private readonly NetEntity? _targetEntity;
+        private TimeSpan? _displayedTimeLeft; // Arcane
 
         public VotePopup(VoteManager.ActiveVote vote)
         {
@@ -167,7 +168,13 @@ namespace Content.Client.Voting.UI
             TimeLeftBar.Value = Math.Min(1, (float) ((curTime.TotalSeconds - _vote.StartTime.TotalSeconds) /
                                                      (_vote.EndTime.TotalSeconds - _vote.StartTime.TotalSeconds)));
 
-            TimeLeftText.Text = $"{timeLeft:m\\:ss}";
+            // Arcane-Edit-Start
+            if (_displayedTimeLeft != timeLeft)
+            {
+                _displayedTimeLeft = timeLeft;
+                TimeLeftText.Text = $"{timeLeft:m\\:ss}";
+            }
+            // Arcane-Edit-End
         }
     }
 }
