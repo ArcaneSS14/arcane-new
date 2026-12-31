@@ -103,6 +103,7 @@
   id: MobMilira
   name: Urist McMilira
   components:
+  - type: MiliraFlightClothingFit
   - type: LanguageSpeaker
     speaks:
     - TauCetiBasic

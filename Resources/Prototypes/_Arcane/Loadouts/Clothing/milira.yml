@@ -17,8 +17,16 @@
   id: MiliraSecArmorShort
   equipment:
     outerClothing: ClothingOuterArmorMiliraSecShort
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Milira
 
 - type: loadout
   id: MiliraSecArmorLong
   equipment:
     outerClothing: ClothingOuterArmorMiliraSecLong
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Milira
