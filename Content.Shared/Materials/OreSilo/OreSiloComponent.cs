@@ -24,6 +24,14 @@ public sealed partial class OreSiloComponent : Component
     /// </remarks>
     [DataField, AutoNetworkedField]
     public float Range = 20f;
+
+    // Arcane-Start
+    /// <summary>
+    /// Identifier of the material pool shared by silos on the same grid. Empty string uses the default station pool.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public string PoolId = string.Empty;
+    // Arcane-End
 }
 
 [Serializable, NetSerializable]

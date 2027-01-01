@@ -2,6 +2,7 @@
 
 using Content.Shared.Interaction;
 using Content.Shared.Materials;
+using Content.Shared.Materials.OreSilo; // Arcane
 using Content.Shared.Popups;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Stacks;
@@ -16,6 +17,7 @@ public sealed partial class MasterSiloSystem : EntitySystem
     [Dependency] private INetManager _net = default!;
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private SharedMaterialStorageSystem _material = default!;
+    [Dependency] private SharedOreSiloSystem _oreSilo = default!; // Arcane
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedPowerReceiverSystem _power = default!;
     [Dependency] private EntityQuery<PhysicalCompositionComponent> _compositionQuery = default!;
@@ -94,20 +96,33 @@ public sealed partial class MasterSiloSystem : EntitySystem
         // now add material to all the silos
         QueueDel(item);
         var count = _silos.Count;
-        foreach (var (material, volume) in composition.MaterialComposition)
+        // Arcane-Start: coalesce pool notifications into one snapshot per affected pool after distribution.
+        _oreSilo.BeginPoolBatch();
+        try
         {
-            // keep recycling the leftover material from division so it doesnt delete bits of materials
-            var leftover = ent.Comp.Leftovers.GetValueOrDefault(material);
-            var total = volume * multiplier + leftover;
-            ent.Comp.Leftovers[material] = total % count;
-
-            // now add the material to each silo
-            var each = total / count;
-            foreach (var silo in _silos)
+            foreach (var (material, volume) in composition.MaterialComposition)
             {
-                _material.TryChangeMaterialAmount(silo, material, each, silo.Comp);
+                // keep recycling the leftover material from division so it doesnt delete bits of materials
+                var leftover = ent.Comp.Leftovers.GetValueOrDefault(material);
+                var total = volume * multiplier + leftover;
+                ent.Comp.Leftovers[material] = total % count;
+
+                // now add the material to each silo
+                var each = total / count;
+                if (each <= 0)
+                    continue;
+
+                foreach (var silo in _silos)
+                {
+                    _material.TryChangeMaterialAmount(silo, material, each, silo.Comp);
+                }
             }
         }
+        finally
+        {
+            _oreSilo.EndPoolBatch();
+        }
+        // Arcane-End
         _popup.PopupEntity($"Distributed {multiplier} {Name(item)} between {count} material silos", ent, user);
         return true;
     }
