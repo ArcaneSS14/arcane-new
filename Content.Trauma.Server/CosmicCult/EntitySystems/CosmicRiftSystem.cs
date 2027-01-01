@@ -32,6 +32,7 @@ public sealed partial class CosmicRiftSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedCosmicCultSystem _cult = default!;
+    [Dependency] private CosmicCultRuleSystem _cultRule = default!; // Arcane
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private CosmicBlankSystem _blank = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
@@ -167,7 +168,7 @@ public sealed partial class CosmicRiftSystem : EntitySystem
         Dirty(uid, comp);
         _status.TrySetStatusEffectDuration(args.User, PressureImmunity);
         EnsureComp<SpecialLowTempImmunityComponent>(args.User);
-        EnsureComp<CosmicNonRespiratingComponent>(args.User);
+        _cultRule.GrantNonRespirating(args.User); // Arcane-Edit: Ensure component > Register independent immunity grant
         RemComp<SatiationComponent>(args.User); // Eschew Metabolism is kill, rifts give the effect instead
         _cult.AddEntropy(uid, rift.EntropyGranted);
         _popup.PopupCoordinates(

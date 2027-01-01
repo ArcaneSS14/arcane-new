@@ -307,3 +307,6 @@
 
 - type: Tag
   id: WideTriggerGuard
+
+- type: Tag
+  id: AreaSecuritySmiteProtection

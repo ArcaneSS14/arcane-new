@@ -45,61 +45,62 @@ public sealed partial class HumanoidProfileEditor
     /// </summary>
     public void RefreshLoadouts()
     {
-        _loadoutWindow?.Dispose();
+        _loadoutWindow?.Close(); // Arcane-Edit: Dispose > Close
     }
 
     private void OpenLoadout(JobPrototype? jobProto, RoleLoadout roleLoadout, RoleLoadoutPrototype roleLoadoutProto)
     {
-        _loadoutWindow?.Dispose();
-        _loadoutWindow = null;
+        // Arcane-Edit-Start: Preserve the close callback and selection before refreshing the preview.
+        RefreshLoadouts();
         var collection = IoCManager.Instance;
 
         if (collection == null || _playerManager.LocalSession == null || Profile == null)
             return;
 
-        JobOverride = jobProto;
         var session = _playerManager.LocalSession;
-
-        _loadoutWindow = new LoadoutWindow(Profile, roleLoadout, roleLoadoutProto, _playerManager.LocalSession, collection)
+        var window = new LoadoutWindow(Profile, roleLoadout, roleLoadoutProto, session, collection)
         {
             Title = Loc.GetString("loadout-window-title-loadout", ("job", $"{jobProto?.LocalizedName}")),
         };
 
-        // Refresh the buttons etc.
-        _loadoutWindow.RefreshLoadouts(roleLoadout, session, collection);
-        _loadoutWindow.OpenCenteredLeft();
+        _loadoutWindow = window;
+        JobOverride = jobProto;
 
-        _loadoutWindow.OnNameChanged += name =>
+        window.OnClose += () =>
+        {
+            _loadoutWindow = null;
+            JobOverride = null;
+            ReloadPreview();
+        };
+
+        window.OnNameChanged += name =>
         {
             roleLoadout.EntityName = name;
             Profile = Profile.WithLoadout(roleLoadout);
             SetDirty();
         };
 
-        _loadoutWindow.OnLoadoutPressed += (loadoutGroup, loadoutProto) =>
+        window.OnLoadoutPressed += (loadoutGroup, loadoutProto) =>
         {
             roleLoadout.AddLoadout(loadoutGroup, loadoutProto, _prototypeManager);
-            _loadoutWindow.RefreshLoadouts(roleLoadout, session, collection);
             Profile = Profile?.WithLoadout(roleLoadout);
-            ReloadPreview();
+            window.RefreshLoadouts(roleLoadout, session, collection);
+            if (window.IsOpen)
+                ReloadPreview();
         };
 
-        _loadoutWindow.OnLoadoutUnpressed += (loadoutGroup, loadoutProto) =>
+        window.OnLoadoutUnpressed += (loadoutGroup, loadoutProto) =>
         {
             roleLoadout.RemoveLoadout(loadoutGroup, loadoutProto, _prototypeManager);
-            _loadoutWindow.RefreshLoadouts(roleLoadout, session, collection);
             Profile = Profile?.WithLoadout(roleLoadout);
-            ReloadPreview();
+            window.RefreshLoadouts(roleLoadout, session, collection);
+            if (window.IsOpen)
+                ReloadPreview();
         };
 
-        JobOverride = jobProto;
+        window.OpenCenteredLeft();
         ReloadPreview();
-
-        _loadoutWindow.OnClose += () =>
-        {
-            JobOverride = null;
-            ReloadPreview();
-        };
+        // Arcane-Edit-End
 
         if (Profile is null)
             return;

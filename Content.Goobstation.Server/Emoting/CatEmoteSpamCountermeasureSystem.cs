@@ -37,11 +37,13 @@ public sealed partial class CatEmoteSpamCountermeasureSystem : EntitySystem
 
     private int? _softThreshold;
 
+    /* // Arcane-Edit-Start
     /// <summary>
     /// Ash offenders on proc? Tell them what they should do?
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite)]
     public bool DrasticMeasures = true;
+    */ // Arcane-Edit-End
 
     [ViewVariables(VVAccess.ReadOnly)]
     private Dictionary<EntityUid, int> _meowTracker = [];
@@ -100,15 +102,12 @@ public sealed partial class CatEmoteSpamCountermeasureSystem : EntitySystem
         count++;
         _meowTracker[uid] = count;
 
-        TryHardThresholdSmite(uid, count);
-
-        TrySoftThresholdSmite(uid, count);
-    }
-
-    private void TryHardThresholdSmite(EntityUid uid, int count)
-    {
+        // Arcane-Edit-Start: Dispatch vocal emote punishment without hard/soft double trigger.
         if (count >= _hardEmoteThreshold)
             Smite(uid);
+        else
+            TrySoftThresholdSmite(uid, count);
+        // Arcane-Edit-End
     }
 
     private void TrySoftThresholdSmite(EntityUid uid, int count)
@@ -125,7 +124,7 @@ public sealed partial class CatEmoteSpamCountermeasureSystem : EntitySystem
         var chance = steps*_postSoftThresholdProbability;
 
         if (_rand.Prob(chance))
-            Smite(uid, false);
+            Smite(uid); // Arcane-Edit: Smite(uid, false) > Smite(uid)
     }
 
     private int GetSoftThreshold(bool refresh = false)
@@ -136,13 +135,23 @@ public sealed partial class CatEmoteSpamCountermeasureSystem : EntitySystem
         return _softThreshold.Value;
     }
 
-    /// <summary>
-    /// Thunderstrike a mumu
-    /// </summary>
-    /// <param name="uid">Target entity</param>
-    /// <param name="killOverride">Optional override for the kill parameter. If null, uses DrasticMeasures</param>
-    private void Smite(EntityUid uid, bool? killOverride = null)
+    // Arcane-Edit-Start
+    private void Smite(EntityUid uid)
     {
-        _thunderstrike.Smite(uid, kill: killOverride ?? DrasticMeasures);
+        if (TerminatingOrDeleted(uid) || !TryComp(uid, out TransformComponent? xform))
+            return;
+
+        _thunderstrike.CreateLighting(xform.Coordinates);
+        var ev = new VocalEmoteSpamPunishmentEvent(uid);
+        RaiseLocalEvent(ref ev);
     }
+    // Arcane-Edit-End
 }
+
+// Arcane-Start
+/// <summary>
+/// A voluntary vocal emote has triggered the existing spam punishment.
+/// </summary>
+[ByRefEvent]
+public readonly record struct VocalEmoteSpamPunishmentEvent(EntityUid Target);
+// Arcane-End

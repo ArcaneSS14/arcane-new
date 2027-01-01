@@ -57,6 +57,21 @@ public sealed partial class ServerBloodCultSystem : BloodCultSystem
             !antag.AssignedMinds.TryGetValue(id, out var minds))
             return;
 
-        minds.RemoveWhere(pair => pair.Item1 == mind);
+        // Arcane-Edit-Start: Release the removed cult member's selection.
+        if (minds.RemoveWhere(pair => pair.Item1 == mind) == 0 ||
+            !TryComp<MindComponent>(mind, out var mindComp) ||
+            (mindComp.UserId ?? mindComp.OriginalOwnerUserId) is not { } userId ||
+            !antag.PreSelectedSessions.TryGetValue(id, out var sessions))
+            return;
+
+        foreach (var (assignedMind, _) in minds)
+        {
+            if (TryComp<MindComponent>(assignedMind, out var assigned) &&
+                (assigned.UserId == userId || assigned.OriginalOwnerUserId == userId))
+                return;
+        }
+
+        sessions.RemoveWhere(session => session.UserId == userId);
+        // Arcane-Edit-End
     }
 }

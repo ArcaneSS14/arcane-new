@@ -35,7 +35,9 @@ public sealed partial class PacifiedComponent : Component
     /// don't spam popups every frame and instead have a cooldown.
     /// </summary>
     [DataField]
-    public TimeSpan PopupCooldown = TimeSpan.FromSeconds(3.0);
+    public TimeSpan PopupCooldown = DefaultPopupCooldown; // Arcane-Edit: TimeSpan.FromSeconds(3.0) > DefaultPopupCooldown
+
+    internal static readonly TimeSpan DefaultPopupCooldown = TimeSpan.FromSeconds(3.0); // Arcane
 
     /// <summary>
     /// Time at which the next popup can be shown.

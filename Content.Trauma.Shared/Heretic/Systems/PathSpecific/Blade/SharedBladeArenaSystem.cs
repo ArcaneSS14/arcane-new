@@ -14,6 +14,7 @@ using Content.Shared.Temperature;
 using Content.Trauma.Shared.Heretic.Components.Ghoul;
 using Content.Trauma.Shared.Heretic.Components.PathSpecific.Blade;
 using Robust.Shared.Physics.Events;
+using Content.Shared.Movement.Systems; // Arcane
 
 namespace Content.Trauma.Shared.Heretic.Systems.PathSpecific.Blade;
 
@@ -36,7 +37,7 @@ public abstract partial class SharedBladeArenaSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnBeforeStatusEffect(Entity<HereticArenaParticipantComponent> ent, ref BeforeStatusEffectAddedEvent args)
     {
-        if (args.Effect == StatusEffectStunned)
+        if (args.Effect == StatusEffectStunned || args.Effect == MovementModStatusSystem.LinkedElectrodeSlowdown) // Arcane-Edit: Also reject linked electrode slowdown
             args.Cancelled |= IsInsideArena(ent);
     }
 

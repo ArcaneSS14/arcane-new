@@ -1,10 +1,12 @@
 using Content.Arcane.Shared.Weapons.Ranged;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Alert;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Projectiles;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Trauma.Shared.Wizard.Spellblade;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -56,6 +58,29 @@ public sealed class LinkedElectrodeAlertTest : InteractionTest
         await FireAtVictim(firstGun, SPlayer);
         await FireAtVictim(secondGun, secondShooter);
         await PoolManager.WaitUntil(Server, () => HasHold(firstGun) && HasHold(secondGun), maxTicks: 90);
+
+        // Immunity can become active while both contacts are already maintaining the same slowdown.
+        var pulseTicks = 0;
+        await Server.WaitAssertion(() =>
+        {
+            var link = SComp<LinkedStaminaGunComponent>(firstGun);
+            var effects = SEntMan.System<StatusEffectsSystem>();
+            var shield = SEntMan.EnsureComponent<ShieldedComponent>(victim);
+            shield.AntiStun = false;
+            Assert.That(effects.CanAddStatusEffect(victim, link.SlowStatus), Is.True);
+            shield.AntiStun = true;
+            Assert.That(effects.CanAddStatusEffect(victim, MovementModStatusSystem.TaserSlowdown), Is.True);
+            pulseTicks = (int) Math.Ceiling(link.Interval / Server.Timing.TickPeriod) + 2;
+        });
+        await PoolManager.WaitUntil(Server, () => !HasSlow(firstGun) && !HasSlow(secondGun) &&
+            !SEntMan.System<StatusEffectsSystem>().HasStatusEffect(victim, SComp<LinkedStaminaGunComponent>(firstGun).SlowStatus),
+            maxTicks: pulseTicks);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HasHold(firstGun) && HasHold(secondGun), Is.True);
+            SEntMan.RemoveComponent<ShieldedComponent>(victim);
+        });
+        await PoolManager.WaitUntil(Server, () => HasSlow(firstGun) && HasSlow(secondGun), maxTicks: pulseTicks);
 
         EntityUid? slow = null;
         EntityUid? hold = null;
@@ -119,6 +144,10 @@ public sealed class LinkedElectrodeAlertTest : InteractionTest
                 STryComp<LinkedElectrodeComponent>(electrode, out var contact) && contact.Target == victim,
                 maxTicks: 30);
         }
+
+        bool HasSlow(EntityUid gun) =>
+            SComp<LinkedStaminaGunComponent>(gun).Electrode is { } electrode &&
+            STryComp<LinkedElectrodeComponent>(electrode, out var contact) && contact.AppliedSlow != null;
 
         bool HasHold(EntityUid gun) =>
             SComp<LinkedStaminaGunComponent>(gun).Electrode is { } electrode &&

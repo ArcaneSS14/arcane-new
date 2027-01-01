@@ -10,3 +10,4 @@ pda-messenger-ui-cancel-forward = Cancel forwarding
 pda-messenger-ui-forwarded = Forwarded
 pda-messenger-ui-forwarded-with-author = Forwarded from { $name }
 pda-messenger-ui-forward-failed = Message could not be forwarded. Open the original and choose Forward again.
+pda-messenger-forward-comment-rate-limited = With a one-message limit, forward without a comment.

@@ -26,16 +26,18 @@
   The particular effect of a contract changes depending on which [bold] clauses [/bold] are written on it.
   Effects can be applied to the Contractor, the Devil, or the Contractee, the signer.
 
-  Prefixing a [bold]Clause[/bold] with either "Contractee:" or "Contractor:" will dictate who it applies to.
+  <!-- Arcane-Edit: Accept the documented Russian equivalents -->
+  Write each [bold]Clause[/bold] on its own line, using "Contractee:" or "Получатель:" for the signer, and "Contractor:" or "Исполнитель:" for the Devil. Use a clause name in English or Russian without additional explanations on that line.
 
   A [bold]Clause[/bold] is a concept or thing that one of the parties is giving up, either to the other party or destroying it entirely.
 
   Example:
-    Contractee: Weakness
-    Contractee: Soul
+  <!-- Arcane-Edit-Start: Use the two actual default clauses -->
+    Contractee: Soul Ownership
+    Contractee: Death
 
-  In the above contract, the contractee is giving up their weakness and the rights to their soul.
-  Giving up your weakness will grant you massive resistance to all damage types, but giving up your soul could have unforeseen consequences.
+  The above example uses the two default clauses, both applying to the contractee.
+  <!-- Arcane-Edit-End -->
 
   ## Contract Weight
 

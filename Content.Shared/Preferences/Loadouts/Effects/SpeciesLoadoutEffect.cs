@@ -14,10 +14,16 @@ public sealed partial class SpeciesLoadoutEffect : LoadoutEffect
     [DataField]
     public bool Inverted = false; // Goobstation - EE Plasmeme Change.
 
+    // Arcane-Start
+    public override bool IsVisible(HumanoidCharacterProfile profile, IPrototypeManager prototypes) => MatchesSpecies(profile);
+
+    private bool MatchesSpecies(HumanoidCharacterProfile profile) => Species.Contains(profile.Species) ^ Inverted;
+    // Arcane-End
+
     public override bool Validate(HumanoidCharacterProfile profile, RoleLoadout loadout, LoadoutPrototype proto, ICommonSession? session, IDependencyCollection collection, // Arcane-Edit: added proto
         [NotNullWhen(false)] out FormattedMessage? reason)
     {
-        if (Species.Contains(profile.Species) ^ Inverted) // Goobstation - EE Plasmeme Change.
+        if (MatchesSpecies(profile)) // Arcane-Edit: Reuse the species predicate.
         {
             reason = null;
             return true;

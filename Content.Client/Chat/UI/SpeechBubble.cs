@@ -203,7 +203,10 @@ namespace Content.Client.Chat.UI
             var msg = new FormattedMessage();
             if (fontColor != null)
                 msg.PushColor(fontColor.Value);
-            msg.AddMarkupOrThrow(message);
+            // Arcane-Edit-Start
+            if (!msg.TryAddMarkup(message, out _))
+                msg.AddText(message);
+            // Arcane-Edit-End
             return msg;
         }
 

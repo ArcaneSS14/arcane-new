@@ -71,6 +71,7 @@ public sealed partial class HumanoidProfileEditor
             return;
 
         SpriteView.ReloadProfilePreview(GetMarkingPreviewProfile());
+        _flavorText?.Preview.SetEntity(SpriteView.PreviewDummy); // Arcane
     }
 
     private HumanoidCharacterProfile GetMarkingPreviewProfile()

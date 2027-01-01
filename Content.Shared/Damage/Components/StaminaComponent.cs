@@ -63,6 +63,14 @@ public sealed partial class StaminaComponent : Component
     [AutoPausedField]
     public TimeSpan NextUpdate = TimeSpan.Zero;
 
+    // Arcane-Start
+    /// <summary>
+    /// Earliest time automatic stamina recovery may end a forced paralysis.
+    /// </summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField, AutoPausedField]
+    public TimeSpan? ForcedCriticalUntil;
+    // Arcane-End
+
     [DataField]
     public ProtoId<AlertPrototype> StaminaAlert = "Stamina";
 

@@ -161,7 +161,7 @@ public sealed partial class WantedListUiFragment : BoxContainer, IPdaLayoutAware
         // Arcane-Edit-Start
         WantedReason.Visible = record.Reason != null;
         if (record.Reason is { } reason)
-            WantedReason.SetMessage(GetLoc("wanted-list-reason-label", ("reason", reason)));
+            WantedReason.SetMessage(GetLoc("wanted-list-reason-label", ("reason", FormattedMessage.EscapeText(reason))));
         // Arcane-Edit-End
 
         // Set status
@@ -173,7 +173,7 @@ public sealed partial class WantedListUiFragment : BoxContainer, IPdaLayoutAware
         // Set initiator
         InitiatorName.SetMessage(GetLoc(
             "wanted-list-initiator-label",
-            ("initiator", record.Initiator ?? Loc.GetString("wanted-list-unknown-initiator-label"))
+            ("initiator", FormattedMessage.EscapeText(record.Initiator ?? Loc.GetString("wanted-list-unknown-initiator-label"))) // Arcane-Edit: Escape initiator
         ));
 
         // History table
@@ -217,21 +217,25 @@ public sealed partial class WantedListUiFragment : BoxContainer, IPdaLayoutAware
                     VerticalAlignment = VAlignment.Top,
                 });
 
-                HistoryTable.AddChild(new RichTextLabel()
+                // Arcane-Edit-Start: Render record history as plain text.
+                var crimeLabel = new RichTextLabel()
                 {
-                    Text = $"[color=white]{history.Crime}[/color]",
                     HorizontalExpand = true,
                     VerticalAlignment = VAlignment.Top,
                     StyleClasses = { "LabelSubText" },
                     Margin = new(10f, 0f),
-                });
+                };
+                crimeLabel.SetMessage(history.Crime ?? string.Empty, Color.White);
+                HistoryTable.AddChild(crimeLabel);
 
-                HistoryTable.AddChild(new RichTextLabel()
+                var initiatorLabel = new RichTextLabel()
                 {
-                    Text = $"[color=white]{history.InitiatorName}[/color]",
                     StyleClasses = { "LabelSubText" },
                     VerticalAlignment = VAlignment.Top,
-                });
+                };
+                initiatorLabel.SetMessage(history.InitiatorName ?? string.Empty, Color.White);
+                HistoryTable.AddChild(initiatorLabel);
+                // Arcane-Edit-End
             }
         }
 

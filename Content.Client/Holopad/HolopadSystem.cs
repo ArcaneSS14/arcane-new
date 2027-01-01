@@ -80,7 +80,7 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
             {
                 _sprite.CopySprite((target.Value, targetSprite), (hologram, hologramSprite));
                 // Arcane-Start
-                var copied = new FrontFacingSpriteCopiedEvent((hologram, hologramSprite));
+                var copied = new DirectionalSpriteCopiedEvent((hologram, hologramSprite), Direction.South);
                 RaiseLocalEvent(target.Value, ref copied);
                 // Arcane-End
             }

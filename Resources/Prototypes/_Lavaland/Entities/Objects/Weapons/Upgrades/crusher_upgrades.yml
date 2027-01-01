@@ -84,7 +84,7 @@
     - type: Gun # TODO turn it into an action gun and add auto-targeting
       projectileSpeed: 12 # Needed for the trail to look good
       soundGunshot: /Audio/Weapons/plasma_cutter.ogg
-      fireRate: 0.125
+      fireRate: 10 # Arcane-Edit: 0.125 > 10
       useKey: false
     - type: MapRestrictedGun
       planetWhitelist:

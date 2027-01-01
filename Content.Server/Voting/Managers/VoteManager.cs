@@ -123,8 +123,19 @@ namespace Content.Server.Voting.Managers
 
         private void CastVote(VoteReg v, ICommonSession player, int? option)
         {
+            // Arcane-Start
+            if (v.Finished)
+                return;
+            // Arcane-End
+
             if (!IsValidOption(v, option))
                 throw new ArgumentOutOfRangeException(nameof(option), "Invalid vote option ID");
+
+            // Arcane-Start
+            // Clearing a vote on disconnect or abstention remains possible after eligibility changes.
+            if (option != null && !CheckVoterEligibility(player, v.VoterEligibility))
+                return;
+            // Arcane-End
 
             if (v.CastVotes.TryGetValue(player, out var existingOption))
             {
@@ -167,7 +178,7 @@ namespace Content.Server.Voting.Managers
 
             // Handle active votes.
             var remQueue = new RemQueue<int>();
-            foreach (var v in _votes.Values)
+            foreach (var v in _votes.Values.ToArray()) // Arcane-Edit: Snapshot votes before invoking callbacks
             {
                 // Arcane-Start
                 if (!v.Finished && _restartVoteRounds.TryGetValue(v.Id, out var startedRound))
@@ -435,7 +446,7 @@ namespace Content.Server.Voting.Managers
             }
 
             // Remove ineligible votes that somehow slipped through
-            foreach (var playerVote in v.CastVotes)
+            foreach (var playerVote in v.CastVotes.ToArray()) // Arcane-Edit: Snapshot votes before removing ineligible entries
             {
                 if (!CheckVoterEligibility(playerVote.Key, v.VoterEligibility))
                 {
@@ -656,6 +667,11 @@ namespace Content.Server.Voting.Managers
             {
                 return _mgr.IsValidOption(_reg, optionId);
             }
+
+            // Arcane-Start
+            public bool IsEligible(ICommonSession session)
+                => _mgr.CheckVoterEligibility(session, _reg.VoterEligibility);
+            // Arcane-End
 
             public void CastVote(ICommonSession session, int? optionId)
             {
