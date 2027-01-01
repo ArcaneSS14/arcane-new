@@ -111,6 +111,9 @@ public abstract partial class SharedVeilCultSystem : EntitySystem
         if (!_interaction.InRangeUnobstructed(user, uid))
             return;
 
+        if (!_hands.IsHolding(user, uid))
+            return;
+
         var doAfterDelay = component.Delay;
         var doAfterEventArgs = new DoAfterArgs(EntityManager, user, doAfterDelay,
             new EnchantingDoAfterEvent(args.EnchantId), uid, user)

@@ -86,7 +86,6 @@
       shader: unshaded
       visible: true
   - type: VeilCultEnchanted
-  - type: VeilCultKnockbackEnchant
   - type: ActionGrant
     actions:
     - ActionVeilCultActivateKnockback

@@ -64,6 +64,7 @@ namespace Content.Server.GameTicking.Rules
 
         private static readonly ProtoId<NpcFactionPrototype> Faction = "VeilCult";
         private static readonly EntProtoId Clumsy = "StatusEffectClumsyClown";
+        private static readonly ProtoId<AntagSpecifierPrototype> VeilCultistAntag = "VeilCultist";
 
         public override void Initialize()
         {
@@ -215,6 +216,9 @@ namespace Content.Server.GameTicking.Rules
             _adminLogManager.Add(LogType.Mind, LogImpact.Medium, $"{ToPrettyString(uid)} converted into a Veil Cult");
             if (mindId == default || !_role.MindHasRole<VeilCultistRoleComponent>(mindId))
                 _role.MindAddRole(mindId, "MindRoleVeilCultist");
+            if (GetActiveRule() is { } cult &&
+                TryComp<AntagSelectionComponent>(cult.Owner, out var selection))
+                _antag.RegisterConvertedAntag((cult.Owner, selection), VeilCultistAntag, mindId, uid);
             if (mind is { UserId: not null } && _player.TryGetSessionById(mind.UserId, out var session))
                 _antag.SendBriefing(session, MakeBriefing(uid), Color.Orange, new SoundPathSpecifier("/Audio/_Arcane/Ambience/Antag/veilcult_start.ogg"));
             RemComp<AutoVeilCultistComponent>(uid);
@@ -350,6 +354,9 @@ namespace Content.Server.GameTicking.Rules
 
             foreach (var target in cult.SelectedTargets)
             {
+                if (TerminatingOrDeleted(target))
+                    return false;
+
                 var beacons = _entityLookup.GetEntitiesInRange<VeilCultBeaconComponent>(Transform(target).Coordinates, 10f);
                 if (beacons.Count < 1)
                     return false;

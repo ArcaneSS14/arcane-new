@@ -100,14 +100,23 @@ public sealed partial class VeilCultSystem
 
     private void EnchantDoAfter(EntityUid uid, EnchantableComponent component, ref EnchantingDoAfterEvent args)
     {
-        if (args.Cancelled || args.Target == null)
+        if (args.Cancelled || args.Target == null || args.Used == null)
+            return;
+
+        if (!Exists(uid) ||
+            !Exists(args.Used.Value) ||
+            !HasComp<VeilCultistComponent>(args.Used.Value) ||
+            HasComp<EnchantedComponent>(uid) ||
+            !component.Enchants.Contains(args.Entity) ||
+            !_hands.IsHolding(args.Used.Value, uid) ||
+            !_cultInteraction.InRangeUnobstructed(args.Used.Value, uid))
             return;
 
         if (_veilCult.TryUseEnergy(component.Cost))
         {
             var ent = Spawn(args.Entity, Transform(args.Target.Value).Coordinates);
-            _hands.TryForcePickupAnyHand(args.Target.Value, ent);
-            _audio.PlayPvs(CultSpell, args.Target.Value);
+            _hands.TryForcePickupAnyHand(args.Used.Value, ent);
+            _audio.PlayPvs(CultSpell, args.Used.Value);
             QueueDel(uid);
         }
     }
@@ -152,12 +161,14 @@ public sealed partial class VeilCultSystem
             var oldDamage = weapon.Damage;
             var newDamage = new DamageSpecifier { DamageDict = { { "Slash", 9 } } };
             weapon.Damage = newDamage;
+            Dirty(uid, weapon);
             Timer.Spawn(TimeSpan.FromSeconds(9), () =>
             {
                 RemComp<EnchantedComponent>(uid);
                 RemComp<SwordsmenEnchantComponent>(uid);
                 weapon.AttackRate = oldAttackRate;
                 weapon.Damage = oldDamage;
+                Dirty(uid, weapon);
             });
         }
 
@@ -268,12 +279,14 @@ public sealed partial class VeilCultSystem
             armor.Modifiers.Coefficients["Slash"] = 0.5f;
             armor.Modifiers.Coefficients["Piercing"] = 0.35f;
             armor.Modifiers.Coefficients["Heat"] = 0.4f;
+            Dirty(uid, armor);
             Timer.Spawn(plate.Time, () =>
             {
                 armor.Modifiers.Coefficients["Blunt"] = oldBlunt;
                 armor.Modifiers.Coefficients["Slash"] = oldSlash;
                 armor.Modifiers.Coefficients["Piercing"] = oldPiercing;
                 armor.Modifiers.Coefficients["Heat"] = oldHeat;
+                Dirty(uid, armor);
                 RemComp<HardenPlatesEnchantComponent>(uid);
                 RemComp<EnchantedComponent>(uid);
             });
@@ -289,9 +302,11 @@ public sealed partial class VeilCultSystem
         {
             var oldRate = weapon.AttackRate;
             weapon.AttackRate = enchant.AttackRate;
+            Dirty(uid, weapon);
             Timer.Spawn(TimeSpan.FromSeconds(7), () =>
             {
                 weapon.AttackRate = oldRate;
+                Dirty(uid, weapon);
                 RemComp<EnchantedComponent>(uid);
                 RemComp<NorthStarEnchantComponent>(uid);
             });
@@ -334,12 +349,9 @@ public sealed partial class VeilCultSystem
     {
         if (TryComp<WieldableComponent>(uid, out var wield))
         {
-            if (wield.Wielded && args.HitEntities != null)
+            if (wield.Wielded && args.IsHit && args.HitEntities != null && args.HitEntities.Count > 0)
             {
                 args.BonusDamage += new DamageSpecifier { DamageDict = { { "Blunt", 30 } } };
-                foreach (var target in args.HitEntities)
-                {
-                }
                 RemComp<CrusherEnchantComponent>(uid);
                 RemComp<EnchantedComponent>(uid);
             }
@@ -350,7 +362,7 @@ public sealed partial class VeilCultSystem
     {
         if (TryComp<WieldableComponent>(uid, out var wield))
         {
-            if (wield.Wielded && args.HitEntities != null)
+            if (wield.Wielded && args.IsHit && args.HitEntities != null && args.HitEntities.Count > 0)
             {
                 args.BonusDamage += new DamageSpecifier { DamageDict = { { "Structural", 800 } } };
                 RemComp<DismantlingEnchantComponent>(uid);
@@ -361,6 +373,9 @@ public sealed partial class VeilCultSystem
 
     private void ConfusionOnMeleeHit(EntityUid uid, ConfusionEnchantComponent comp, MeleeHitEvent args)
     {
+        if (!args.IsHit || args.HitEntities.Count == 0)
+            return;
+
         foreach (var target in args.HitEntities)
         {
             if (HasComp<InputMoverComponent>(target))
@@ -378,6 +393,9 @@ public sealed partial class VeilCultSystem
     {
         if (TryComp<WieldableComponent>(uid, out var wield) && wield.Wielded)
         {
+            if (!args.IsHit || args.HitEntities.Count == 0)
+                return;
+
             foreach (var target in args.HitEntities)
             {
                 if (!HasComp<HumanoidProfileComponent>(target))
@@ -461,12 +479,9 @@ public sealed partial class VeilCultSystem
 
     private void BloodshedOnMeleeHit(EntityUid uid, BloodshedEnchantComponent comp, MeleeHitEvent args)
     {
-        if (args.HitEntities != null)
+        if (args.IsHit && args.HitEntities != null && args.HitEntities.Count > 0)
         {
-            foreach (var target in args.HitEntities)
-            {
-                args.BonusDamage += new DamageSpecifier { DamageDict = { { "Piercing", 15 } } };
-            }
+            args.BonusDamage += new DamageSpecifier { DamageDict = { { "Piercing", 15 } } };
 
             RemComp<BloodshedEnchantComponent>(uid);
             RemComp<EnchantedComponent>(uid);
@@ -565,8 +580,30 @@ public sealed partial class VeilCultSystem
         var nearbyCultists = _entityLookup.GetEntitiesInRange<VeilCultistComponent>(Transform(uid).Coordinates, 5f);
         foreach (var cultist in nearbyCultists)
         {
-            EnsureComp<PacifiedComponent>(cultist);
-            Timer.Spawn(TimeSpan.FromSeconds(4), () => RemComp<PacifiedComponent>(cultist));
+            var temporary = EnsureComp<VeilCultTemporaryPacifiedComponent>(cultist);
+            if (temporary.Applications++ == 0)
+            {
+                temporary.AddedPacified = !HasComp<PacifiedComponent>(cultist);
+                if (temporary.AddedPacified)
+                    EnsureComp<PacifiedComponent>(cultist);
+            }
+
+            Timer.Spawn(TimeSpan.FromSeconds(4), () =>
+            {
+                if (!Exists(cultist))
+                    return;
+
+                if (!TryComp<VeilCultTemporaryPacifiedComponent>(cultist, out var current))
+                    return;
+
+                current.Applications--;
+                if (current.Applications <= 0)
+                {
+                    if (current.AddedPacified)
+                        RemComp<PacifiedComponent>(cultist);
+                    RemComp<VeilCultTemporaryPacifiedComponent>(cultist);
+                }
+            });
         }
 
         Spawn("Chronofield", Transform(args.User).Coordinates);
@@ -576,8 +613,30 @@ public sealed partial class VeilCultSystem
 
         foreach (var target in nearbyTargets)
         {
-            EnsureComp<AdminFrozenComponent>(target);
-            Timer.Spawn(comp.Time, () => RemComp<AdminFrozenComponent>(target));
+            var temporary = EnsureComp<VeilCultTemporaryFrozenComponent>(target);
+            if (temporary.Applications++ == 0)
+            {
+                temporary.AddedFrozen = !HasComp<AdminFrozenComponent>(target);
+                if (temporary.AddedFrozen)
+                    EnsureComp<AdminFrozenComponent>(target);
+            }
+
+            Timer.Spawn(comp.Time, () =>
+            {
+                if (!Exists(target))
+                    return;
+
+                if (!TryComp<VeilCultTemporaryFrozenComponent>(target, out var current))
+                    return;
+
+                current.Applications--;
+                if (current.Applications <= 0)
+                {
+                    if (current.AddedFrozen)
+                        RemComp<AdminFrozenComponent>(target);
+                    RemComp<VeilCultTemporaryFrozenComponent>(target);
+                }
+            });
         }
 
         QueueDel(uid);

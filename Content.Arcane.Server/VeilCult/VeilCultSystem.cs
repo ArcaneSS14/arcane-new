@@ -42,6 +42,10 @@ namespace Content.Server.Veil.Cult;
 public sealed partial class VeilCultSystem : SharedVeilCultSystem
 {
     private static readonly TimeSpan SoundTransitionBuffer = TimeSpan.FromMilliseconds(100);
+    private static readonly EntProtoId ChargedBrassSix = "SheetChargedBrass6";
+    private static readonly EntProtoId SoulVessel = "VeilCultSoulVessel";
+    private static readonly EntProtoId VeilCultPortal = "VeilCultPortal";
+    private static readonly EntProtoId RatvarSpawn = "MobRatvarVeilCultSpawn";
 
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private VeilCultRuleSystem _veilCult = default!;
@@ -201,7 +205,7 @@ public sealed partial class VeilCultSystem : SharedVeilCultSystem
         if (beacons.Count > 1)
         {
             _popup.PopupEntity(Loc.GetString("veil-cult-beacons-in-range"), uid, PopupType.Medium);
-            Spawn("SheetChargedBrass6", Transform(uid).Coordinates);
+            Spawn(ChargedBrassSix, Transform(uid).Coordinates);
             QueueDel(uid);
         }
 
@@ -267,7 +271,7 @@ public sealed partial class VeilCultSystem : SharedVeilCultSystem
                     {
                         if (TryComp<MindContainerComponent>(target, out var mindContainer) && mindContainer.Mind != null)
                         {
-                            var soulStone = Spawn("VeilCultSoulVessel", Transform(target).Coordinates);
+                            var soulStone = Spawn(SoulVessel, Transform(target).Coordinates);
                             _mind.TransferTo(mindContainer.Mind.Value, soulStone);
                             EnsureComp<AbsorbedByVeilComponent>(target);
                         }
@@ -329,7 +333,12 @@ public sealed partial class VeilCultSystem : SharedVeilCultSystem
             return;
 
         var cult = _veilCult.GetActiveRule();
-        if (cult == null || args.Target == null)
+        if (cult == null || args.Target == null || args.Used == null)
+            return;
+
+        if (!HasComp<VeilCultistComponent>(args.User) ||
+            !CanUseAltar(args.Target.Value, args.User) ||
+            !_hands.IsHolding(args.User, args.Used.Value))
             return;
 
         if (cult.RitualGoing)
@@ -341,6 +350,12 @@ public sealed partial class VeilCultSystem : SharedVeilCultSystem
         if (!cult.SecondTriggered)
         {
             _popup.PopupEntity(Loc.GetString("veil-cult-too-weak"), uid, PopupType.Medium);
+            return;
+        }
+
+        if (!_veilCult.CheckObjectives())
+        {
+            _popup.PopupEntity(Loc.GetString("veil-cult-objectives-not-complete"), args.User, args.User, PopupType.LargeCaution);
             return;
         }
 
@@ -358,11 +373,11 @@ public sealed partial class VeilCultSystem : SharedVeilCultSystem
         }
 
         AnnounceRitualActivation(uid);
-        var portal = Spawn("VeilCultPortal", Transform(uid).Coordinates);
+        var portal = Spawn(VeilCultPortal, Transform(uid).Coordinates);
         cult.RitualGoing = true;
         RaiseLocalEvent(new VeilRitualConductedEvent());
         StartRatvarSequence(portal, cult.Owner);
-        QueueDel(args.Target.Value);
+        QueueDel(args.Used.Value);
     }
 
     private void AnnounceRitualActivation(EntityUid uid)
@@ -530,7 +545,7 @@ public sealed partial class VeilCultSystem : SharedVeilCultSystem
             return;
 
         component.GodSpawned = true;
-        Spawn("MobRatvarVeilCultSpawn", Transform(portal).Coordinates);
+        Spawn(RatvarSpawn, Transform(portal).Coordinates);
         RaiseLocalEvent(new VeilGodCalledEvent());
     }
 
@@ -540,14 +555,16 @@ public sealed partial class VeilCultSystem : SharedVeilCultSystem
             return;
 
         if (!HasComp<VeilCultistComponent>(uid) || !HasComp<HumanoidProfileComponent>(uid) ||
-            !_mobState.IsDead(uid))
+            !_mobState.IsDead(uid) || args.Used == null ||
+            !_hands.IsHolding(args.User, args.Used.Value) ||
+            !_cultInteraction.InRangeUnobstructed(args.User, uid))
             return;
 
-        if (args.Target != null)
-        {
-            _rejuvenate.PerformRejuvenate(uid);
-            QueueDel(args.Target.Value);
-        }
+        if (!HasComp<VeilCultistComponent>(args.User))
+            return;
+
+        _rejuvenate.PerformRejuvenate(uid);
+        QueueDel(args.Used.Value);
     }
 
     private void OnSoulVesselInserted(EntityUid uid, SoulVesselComponent comp, AfterInteractEvent args)
@@ -574,7 +591,7 @@ public sealed partial class VeilCultSystem : SharedVeilCultSystem
         {
             if (TryComp<MindContainerComponent>(uid, out var mindContainer) && mindContainer.Mind != null)
             {
-                var soulStone = Spawn("VeilCultSoulVessel", Transform(uid).Coordinates);
+                var soulStone = Spawn(SoulVessel, Transform(uid).Coordinates);
                 _mind.TransferTo(mindContainer.Mind.Value, soulStone);
             }
         }

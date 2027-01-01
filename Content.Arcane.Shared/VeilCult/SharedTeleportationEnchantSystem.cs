@@ -2,6 +2,8 @@ using Content.Shared.Veil.Cult.Components;
 using Content.Shared.UserInterface;
 using Content.Shared.DoAfter;
 using Content.Shared.Interaction;
+using Content.Shared.Hands.EntitySystems;
+using Robust.Shared.Prototypes;
 using EnchantedComponent = Content.Shared.Veil.Cult.Components.VeilCultEnchantedComponent;
 
 namespace Content.Shared.Veil.Cult;
@@ -12,6 +14,9 @@ public abstract partial class SharedTeleportationEnchantSystem : EntitySystem
     [Dependency] private SharedDoAfterSystem _doAfterSystem = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+
+    private static readonly EntProtoId TeleportEffect = "EffectTeleportationShort";
 
     public override void Initialize()
     {
@@ -44,7 +49,7 @@ public abstract partial class SharedTeleportationEnchantSystem : EntitySystem
         {
             BreakOnMove = false,
             BreakOnDamage = true,
-            NeedHand = false
+            NeedHand = true
         };
 
         _doAfterSystem.TryStartDoAfter(doAfterEventArgs);
@@ -57,10 +62,14 @@ public abstract partial class SharedTeleportationEnchantSystem : EntitySystem
             !TryGetEntity(args.Beacon, out var beacon) ||
             beacon is not { } beaconUid ||
             TerminatingOrDeleted(beaconUid) ||
-            !HasComp<VeilCultBeaconComponent>(beaconUid))
+            !HasComp<VeilCultBeaconComponent>(beaconUid) ||
+            !HasComp<VeilCultistComponent>(uid) ||
+            !_hands.IsHolding(uid, args.Used.Value) ||
+            !_interaction.InRangeUnobstructed(uid, args.Used.Value) ||
+            !_interaction.InRangeUnobstructed(uid, beaconUid))
             return;
 
-        Spawn("EffectTeleportationShort", Transform(uid).Coordinates);
+        Spawn(TeleportEffect, Transform(uid).Coordinates);
         _transform.SetCoordinates(uid, Transform(beaconUid).Coordinates);
 
         RemComp<EnchantedComponent>(args.Used.Value);

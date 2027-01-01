@@ -40,6 +40,11 @@ public sealed partial class VeilCultSystem
 
     private static readonly SoundPathSpecifier CultSpell = new SoundPathSpecifier("/Audio/_Arcane/Effects/cult_spell.ogg");
     private static readonly int EnergyPerOne = 100; // TODO: МБ сделать значение в компоненте рула, а не хардкодом | Не, похуй, но я бы вывел в константу :P
+    private static readonly EntProtoId MidasTouchSpell = "VeilCultMidasTouch";
+    private static readonly EntProtoId BrassSheet = "SheetBrass1";
+    private static readonly EntProtoId ChargedBrassSheet = "SheetChargedBrass1";
+    private const string MidasCustomLawKey = "law-midastouched-custom";
+    private const string MidasSecrecyLawKey = "law-midastouched-secrecy";
 
     private void InitializeVeilAbilities()
     {
@@ -53,19 +58,19 @@ public sealed partial class VeilCultSystem
     private void OnMidasTouchLawsAdded(Entity<SiliconLawProviderComponent> ent, ref SiliconVeilCultHackedEvent args)
     {
         var lawset = ent.Comp.Lawset ??= _siliconLaw.GetLawset(ent.Comp.Laws);
-        var customLaw = Loc.GetString("law-midastouched-custom");
-        if (lawset.Laws.Any(law => law.LawString == customLaw))
+        if (lawset.Laws.Any(law => law.LawString == MidasCustomLawKey ||
+                                   law.LawString == Loc.GetString(MidasCustomLawKey)))
             return;
 
         ent.Comp.Subverted = true;
         lawset.Laws.Insert(0, new SiliconLaw
         {
-            LawString = customLaw,
+            LawString = MidasCustomLawKey,
             Order = 0
         });
         lawset.Laws.Add(new SiliconLaw
         {
-            LawString = Loc.GetString("law-midastouched-secrecy"),
+            LawString = MidasSecrecyLawKey,
             Order = lawset.Laws.Max(law => law.Order) + 1
         });
 
@@ -76,7 +81,7 @@ public sealed partial class VeilCultSystem
     {
         if (TryComp<HandsComponent>(cultist, out var hands))
         {
-            var spell = Spawn("VeilCultMidasTouch", Transform(cultist).Coordinates);
+            var spell = Spawn(MidasTouchSpell, Transform(cultist).Coordinates);
             var activeHand = _hands.GetActiveHand((cultist, hands));
             if (_hands.TryPickupAnyHand(cultist, spell))
                 args.Handled = true;
@@ -175,7 +180,7 @@ public sealed partial class VeilCultSystem
 
     private void TransformSteelToBrass(EntityUid metalStack, EntityCoordinates coords, int count)
     {
-        var brass = Spawn("SheetBrass1", coords);
+        var brass = Spawn(BrassSheet, coords);
         QueueDel(metalStack);
 
         if (TryComp<StackComponent>(brass, out var newStack))
@@ -190,7 +195,7 @@ public sealed partial class VeilCultSystem
 
         if (_veilCult.TryUseEnergy(count * EnergyPerOne))
         {
-            var chargedBrass = Spawn("SheetChargedBrass1", coords);
+            var chargedBrass = Spawn(ChargedBrassSheet, coords);
             QueueDel(metalStack);
 
             if (TryComp<StackComponent>(chargedBrass, out var newStack))
@@ -223,22 +228,35 @@ public sealed partial class VeilCultSystem
 
     private void OnInteractShard(EntityUid uid, StrangeShardComponent component, AfterInteractEvent args)
     {
-        if (HasComp<VeilCultistComponent>(args.Target))
+        if (!args.CanReach || !HasComp<VeilCultistComponent>(args.User))
+            return;
+
+        if (!_hands.IsHolding(args.User, uid))
+            return;
+
+        if (args.Target is { } target && HasComp<VeilCultistComponent>(target))
         {
+            if (!_mobState.IsDead(target) ||
+                !_cultInteraction.InRangeUnobstructed(args.User, target))
+                return;
+
             var doAfterEventArgs = new DoAfterArgs(EntityManager, args.User, TimeSpan.FromSeconds(3),
-            new StrangeShardDoAfterEvent(), args.Target, uid)
+            new StrangeShardDoAfterEvent(), target, uid)
             {
                 BreakOnMove = true,
                 BreakOnDamage = true,
                 MovementThreshold = 0.01f,
-                NeedHand = false
+                NeedHand = true
             };
 
             _doAfterSystem.TryStartDoAfter(doAfterEventArgs);
         }
 
-        if (HasComp<VeilCultAltarComponent>(args.Target))
+        if (args.Target is { } altar && HasComp<VeilCultAltarComponent>(altar))
         {
+            if (!CanUseAltar(altar, args.User))
+                return;
+
             if (!_veilCult.CheckObjectives())
             {
                 _popup.PopupEntity(Loc.GetString("veil-cult-objectives-not-complete"), args.User, args.User, PopupType.LargeCaution);
@@ -246,12 +264,12 @@ public sealed partial class VeilCultSystem
             }
 
             var doAfterEventArgs = new DoAfterArgs(EntityManager, args.User, TimeSpan.FromSeconds(6),
-            new StrangeShardDoAfterEvent(), args.Target, uid)
+            new StrangeShardDoAfterEvent(), altar, uid)
             {
                 BreakOnMove = true,
                 BreakOnDamage = true,
                 MovementThreshold = 0.01f,
-                NeedHand = false
+                NeedHand = true
             };
 
             _doAfterSystem.TryStartDoAfter(doAfterEventArgs);
