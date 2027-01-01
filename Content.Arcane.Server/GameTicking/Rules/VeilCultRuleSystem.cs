@@ -11,6 +11,7 @@ using Content.Server.RoundEnd;
 using Content.Server.Audio;
 using Content.Server.Chat.Systems;
 using Content.Shared.Antag;
+using Content.Shared.Antag.Components;
 using Content.Shared.Veil.Cult.Components;
 using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Database;
@@ -218,7 +219,7 @@ namespace Content.Server.GameTicking.Rules
                 _role.MindAddRole(mindId, "MindRoleVeilCultist");
             if (GetActiveRule() is { } cult &&
                 TryComp<AntagSelectionComponent>(cult.Owner, out var selection))
-                _antag.RegisterConvertedAntag((cult.Owner, selection), VeilCultistAntag, mindId, uid);
+                _antag.RegisterConvertedAntag(cult.Owner, VeilCultistAntag, mindId, uid);
             if (mind is { UserId: not null } && _player.TryGetSessionById(mind.UserId, out var session))
                 _antag.SendBriefing(session, MakeBriefing(uid), Color.Orange, new SoundPathSpecifier("/Audio/_Arcane/Ambience/Antag/veilcult_start.ogg"));
             RemComp<AutoVeilCultistComponent>(uid);

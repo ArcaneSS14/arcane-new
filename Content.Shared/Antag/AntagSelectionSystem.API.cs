@@ -200,18 +200,18 @@ public abstract partial class AntagSelectionSystem
     /// Registers an already-converted mind as an antagonist without issuing new equipment or starting selection again.
     /// </summary>
     [PublicAPI]
-    public void RegisterConvertedAntag(Entity<AntagSelectionComponent?> ent,
+    public void RegisterConvertedAntag(EntityUid ent,
         ProtoId<AntagSpecifierPrototype> proto,
         EntityUid mind,
         EntityUid body)
     {
-        if (!RuleQuery.Resolve(ent, ref ent.Comp, false))
+        if (!TryComp<AntagSelectionComponent>(ent, out var selection))
             return;
 
         if (!ProtoMan.Resolve(proto, out _))
             return;
 
-        AssignMind((ent.Owner, ent.Comp!), proto, mind, body);
+        AssignMind((ent, selection), proto, mind, body);
     }
 
     /// <summary>
