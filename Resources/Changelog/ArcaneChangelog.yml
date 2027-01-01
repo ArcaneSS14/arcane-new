@@ -4910,3 +4910,38 @@ Entries:
   - Port
   - Balance
   media: []
+- author: Pcol
+  changes:
+  - type: Tweak
+    message: Ряд акцентов дополнен заменками. Поросячья латынь также немного дополнена.
+  - type: Fix
+    message: Исправлена работа акцентов, не поддерживающих русский язык. Да, теперь он поддерживается.
+  - type: Fix
+    message: Локализованы многие замены для акцентов.
+  id: 255
+  time: '2027-01-01T11:28:05.000Z'
+  url: https://github.com/ArcaneSS14/arcane-new/pull/383
+  prNumber: 383
+  labels:
+  - Fix
+  - Tweak
+  - Translate
+  media: []
+- author: UmbiMax, TGStation contributors, PixelTheKermit, zethine_07, Nikovnik (nkokic), kotobdev
+  changes:
+  - type: Add
+    message: Добавлен канал скрытых эмоций «Скр.эм.» (Ctrl+Э). Их видят только персонажи в пределах 3 тайлов при прямой видимости. Никаких гостов и иных наблюдателей. Защита от куколдов 2.0
+  - type: Tweak
+    message: Обновлены облачка набора речи, эмоций и радио, в том числе у различных рас, существ и синтетиков.
+  - type: Add
+    message: Индикатор набора речи теперь показывает отдел по ID-карте. Эту функцию можно отключить на самой карте.
+  id: 256
+  time: '2027-01-01T11:58:30.000Z'
+  url: https://github.com/ArcaneSS14/arcane-new/pull/387
+  prNumber: 387
+  labels:
+  - Feature
+  - Tweak
+  - Resprite
+  - Port
+  media: []
