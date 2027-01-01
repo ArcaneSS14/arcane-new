@@ -12,6 +12,8 @@
       - id: Ointment
         amount: 2
       - id: BodyBagFolded
+        amount: 2
+      - id: ParamedHypo
       - id: SyringeCaseFilledBicaridine
       - id: SyringeCaseFilledDermaline
       - id: SyringeCaseFilledSaline

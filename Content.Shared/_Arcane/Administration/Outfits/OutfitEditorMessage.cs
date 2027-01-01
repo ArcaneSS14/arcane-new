@@ -37,7 +37,6 @@ public enum OutfitEditorError : byte
 {
     CardNameTooLong,
     StaleCard,
-    InsufficientHands,
 }
 
 /// <summary>
@@ -47,21 +46,44 @@ public static class OutfitEditorMessage
 {
     [Serializable, NetSerializable]
     public sealed class Preset(string prototype, bool applySpecial, OutfitItemSelection[] overrides, OutfitPdaCard? card = null,
-        OutfitJobEffect[]? effects = null) : EuiMessageBase
+        OutfitJobEffect[]? effects = null, bool dropReplacedEquipment = false, bool ignoreLoadout = false) : EuiMessageBase
     {
         public readonly string Prototype = prototype;
         public readonly bool ApplySpecial = applySpecial;
         public readonly OutfitItemSelection[] Overrides = overrides;
         public readonly OutfitPdaCard? Card = card;
         public readonly OutfitJobEffect[]? Effects = effects;
+        public readonly bool DropReplacedEquipment = dropReplacedEquipment;
+        public readonly bool IgnoreLoadout = ignoreLoadout;
     }
 
     [Serializable, NetSerializable]
-    public sealed class Custom(OutfitItemSelection[] items, OutfitPdaCard? card = null, OutfitJobEffect[]? effects = null) : EuiMessageBase
+    public sealed class Custom(OutfitItemSelection[] items, OutfitPdaCard? card = null, OutfitJobEffect[]? effects = null,
+        bool dropReplacedEquipment = false) : EuiMessageBase
     {
         public readonly OutfitItemSelection[] Items = items;
+        public readonly bool DropReplacedEquipment = dropReplacedEquipment;
         public readonly OutfitPdaCard? Card = card;
         public readonly OutfitJobEffect[]? Effects = effects;
+    }
+
+    [Serializable, NetSerializable]
+    public sealed class PreviewRequest(uint requestId, string prototype, bool ignoreLoadout) : EuiMessageBase
+    {
+        public readonly uint RequestId = requestId;
+        public readonly string Prototype = prototype;
+        public readonly bool IgnoreLoadout = ignoreLoadout;
+    }
+
+    /// <summary>
+    /// Visible equipment slots and ordered hand items only; null equipment means an unavailable preset.
+    /// </summary>
+    [Serializable, NetSerializable]
+    public sealed class PreviewData(uint requestId, Dictionary<string, EntProtoId>? equipment, EntProtoId[] inhand) : EuiMessageBase
+    {
+        public readonly uint RequestId = requestId;
+        public readonly Dictionary<string, EntProtoId>? Equipment = equipment;
+        public readonly EntProtoId[] Inhand = inhand;
     }
 
     [Serializable, NetSerializable]

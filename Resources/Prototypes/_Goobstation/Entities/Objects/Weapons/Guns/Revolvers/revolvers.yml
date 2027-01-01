@@ -38,6 +38,7 @@
     containers:
       revolver-ammo: !type:Container
   - type: RevolverAmmoProvider
+    soundSpin: /Audio/_Arcane/Weapons/Guns/Revolvers/revolver_spin.ogg # Arcane
     whitelist:
       tags:
         - CartridgeMagnum
@@ -61,3 +62,4 @@
   - type: EmitSoundOnLand
     sound:
       collection: RevolversDrop
+  - type: Multishot # Arcane

@@ -407,6 +407,9 @@ public sealed partial class ChatSystem : SharedChatSystem
                 session.Channel);
         }
 
+        _replay.RecordServerMessage(new ChatMessage(ChatChannel.CollectiveMind, message, wrappedMessage,
+            GetNetEntity(source), null, MessageRangeHideChatForReplay(range)));
+
         if (!hideLog)
             _adminLogger.Add(LogType.Chat, LogImpact.Low,
                 $"Direct message from {ToPrettyString(source):user} as {name}: {originalMessage}.");

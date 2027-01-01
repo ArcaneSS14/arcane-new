@@ -224,7 +224,7 @@ public abstract partial class SharedFishingSystem : EntitySystem
         var fish = PredictedSpawnAtPosition(fishId, position);
 
         var ev = new FishCaughtEvent(fish, target);
-        RaiseLocalEvent(fish, ref ev);
+        RaiseLocalEvent(fish, ref ev, broadcast: true); // Arcane-Edit: Directed > directed and broadcast
 
         // Throw da fish back to the player because it looks funny
         var direction = _transform.GetWorldPosition(target) - _transform.ToWorldPosition(position);

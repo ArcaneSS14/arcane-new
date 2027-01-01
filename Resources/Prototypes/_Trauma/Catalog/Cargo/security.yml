@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: cargoProduct
+  parent: BaseArmoryBlueAlert # Arcane
   id: SecurityWeaponLaserSidearm
   icon:
     sprite: _Trauma/Objects/Weapons/Guns/Battery/laser_pistor.rsi
     state: icon
   product: CrateSecurityWeaponLaserSidearm
-  cost: 3600
+  cost: 6000 # Arcane-Edit: 3600 > 6000
   category: cargoproduct-category-name-armory
   group: market
 

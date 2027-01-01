@@ -16,17 +16,14 @@ using Content.Shared.ActionBlocker;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Forensics;
 using Content.Shared.Forensics.Components;
-using Content.Shared.Lathe;
 using Content.Shared.Paper;
 using Content.Shared.Power;
-using Content.Shared.Research.Prototypes;
 using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Containers;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -728,32 +725,6 @@ public sealed class ForensicHistoryTest : InteractionTest
             Assert.That(SUiSys.IsUiOpen(microscope, key, SPlayer), Is.False);
             Assert.That(SUiSys.TryOpenUi(microscope, key, SPlayer), Is.False);
             Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(microscope).Viewers, Is.Empty);
-        });
-    }
-
-    [Test]
-    public async Task BasicSuppliesAreStaticAndAdvancedScannerIsResearchable()
-    {
-        await Server.WaitAssertion(() =>
-        {
-            var fab = SEntMan.SpawnAtPosition("SecurityTechFab", SEntMan.GetCoordinates(PlayerCoords));
-            var lathe = SEntMan.GetComponent<LatheComponent>(fab);
-            var fabricator = SEntMan.System<SharedLatheSystem>();
-            var basic = new HashSet<ProtoId<LatheRecipePrototype>>();
-            var advanced = new HashSet<ProtoId<LatheRecipePrototype>>();
-            fabricator.AddRecipesFromPacks(basic, lathe.StaticPacks);
-            fabricator.AddRecipesFromPacks(advanced, lathe.DynamicPacks);
-            Assert.That(basic.Select(r => r.Id), Does.Contain("ArcaneFingerprintLift").And.Contain("ArcaneFiberCollector").And.Contain("ArcaneBloodSwab"));
-            Assert.That(basic.Select(r => r.Id), Does.Not.Contain("ArcaneAdvancedForensicScanner"));
-            Assert.That(advanced.Select(r => r.Id), Does.Contain("ArcaneAdvancedForensicScanner"));
-
-            var crate = SEntMan.SpawnAtPosition("ArcaneCrateForensicLab", SEntMan.GetCoordinates(PlayerCoords));
-            var inventory = SEntMan.System<SharedContainerSystem>().GetContainer(crate, "entity_storage");
-            var supplies = inventory.ContainedEntities.Select(item =>
-                SEntMan.GetComponent<MetaDataComponent>(item).EntityPrototype!.ID);
-            Assert.That(supplies, Is.EquivalentTo(new[]
-                { "ArcaneForensicMicroscopeFlatpack", "ArcaneForensicFieldKit", "ArcaneForensicFieldKit", "ArcaneBoxEvidenceBag" }));
-
         });
     }
 

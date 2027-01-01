@@ -219,7 +219,7 @@ public sealed partial class ParrySystem : EntitySystem
     private bool TryParry(Entity<ParryComponent> reflector, EntityUid user, EntityUid attacker)
     {
         if (!_toggle.IsActivated(reflector.Owner)
-            || !CheckKnowledge(user, reflector, reflector.Comp.ReflectMinSkill)
+            || !CheckKnowledge(user, reflector, reflector.Comp.ParryMinSkill) // Arcane-Edit: ReflectMinSkill > ParryMinSkill
             || !CheckAndUpdateExhaustion(user, reflector, false)
             || user == attacker) // Me when I try to kill myself, but I parry the hit
             return false;
@@ -242,14 +242,10 @@ public sealed partial class ParrySystem : EntitySystem
         => _classQuery.TryComp(weapon, out var classComp)
            && ProtoMan.Resolve(classComp.Class, out var classProto)
            && ProtoMan.Resolve(classProto.Knowledge, out var skillProto)
-            ? GetSkillLevel(user, skillProto)
-            : 88; // No knowledge defined, assume we can just freely parry with this
-
-    private int GetSkillLevel(EntityUid user, EntProtoId skillProto)
-        => _knowledge.GetContainer(user) is { } brain
-           && _knowledge.GetKnowledge(brain, skillProto) is { } skill
-            ? skill.Comp.NetLevel
-            : 0;
+            // Arcane-Edit-Start: Preserve the legacy level-88 fallback at mastery level 4
+            ? _knowledge.GetKnowledgeLevel(user, skillProto)
+            : 4;
+            // Arcane-Edit-End
 
     /// <summary>
     /// Check if the entity is too exhausted to parry/reflect and add an appropriate amount of exhaustion

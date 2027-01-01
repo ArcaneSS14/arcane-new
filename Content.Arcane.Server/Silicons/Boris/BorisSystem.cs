@@ -17,7 +17,12 @@ using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station.Systems;
 using Content.Shared.Verbs;
 using Content.Shared.Xenoborgs.Components;
+using Content.Trauma.Common.Language.Systems;
 using Content.Trauma.Common.Silicons.Borgs;
+using Content.Trauma.Shared.Knowledge.Components;
+using Content.Trauma.Shared.Knowledge.Systems;
+using Content.Trauma.Shared.Language.Components;
+using Content.Trauma.Shared.Language.Events;
 using Content.Trauma.Shared.Silicons.Borgs.Components;
 using Content.Trauma.Shared.Silicons.Laws;
 using Robust.Server.GameObjects;
@@ -33,6 +38,8 @@ public sealed partial class BorisSystem : EntitySystem
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private GhostSystem _ghost = default!;
+    [Dependency] private SharedKnowledgeSystem _knowledge = default!;
+    [Dependency] private CommonLanguageSystem _language = default!;
     [Dependency] private SiliconLawSystem _laws = default!;
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private MobStateSystem _mob = default!;
@@ -87,6 +94,7 @@ public sealed partial class BorisSystem : EntitySystem
             return;
 
         ReturnToAi((args.Chassis, controller));
+        QueueDel(controller.ReturnAction);
         RemComp(args.Chassis, controller);
     }
 
@@ -185,6 +193,7 @@ public sealed partial class BorisSystem : EntitySystem
         _ui.CloseUi(ai, BorisUiKey.Devices, ai);
         _stationAi.SwitchRemoteEntityMode(core, false);
         _mind.TransferTo(mindId, borg, ghostCheckOverride: true, mind: mind);
+        _language.UpdateEntityLanguages(borg);
         _actions.AddAction(borg, ref controller.ReturnAction, ReturnAction);
         return true;
     }
@@ -194,7 +203,34 @@ public sealed partial class BorisSystem : EntitySystem
     {
         // Selecting a type replaces the chassis channels, so keep its new channels for the return to core.
         if (ent.Comp.Ai is { } ai)
+        {
             ApplyAiRadio(ent, ai);
+            _language.UpdateEntityLanguages(ent.Owner);
+        }
+    }
+
+    [SubscribeLocalEvent]
+    private void OnDetermineLanguages(Entity<BorisControllerComponent> ent, ref DetermineEntityLanguagesEvent args)
+    {
+        // MindAdded creates the temporary holder container before the control transfer returns.
+        // Without it, the language refresh would use its previous cached languages as a fallback.
+        if (ent.Comp.Ai == null || _knowledge.GetContainer(ent.Owner)?.Comp.Container == null)
+            return;
+
+        // The remote board has no knowledge storage. Project its language grants without teaching
+        // other skills to the shell, board or pilot.
+        if (!TryComp<KnowledgeGrantOnWearComponent>(ent, out var grant) || !grant.Applied)
+            return;
+
+        foreach (var (skill, level) in grant.Skills)
+        {
+            if (level < 1 || !ProtoMan.Index(skill).TryGetComponent<LanguageKnowledgeComponent>(out var language))
+                continue;
+
+            args.UnderstoodLanguages.Add(language.LanguageId);
+            if (level >= 2)
+                args.SpokenLanguages.Add(language.LanguageId);
+        }
     }
 
     private void ApplyAiRadio(Entity<BorisControllerComponent> borg, EntityUid ai)
@@ -318,9 +354,12 @@ public sealed partial class BorisSystem : EntitySystem
         if (ent.Comp.ReceiveChannels is { } receive && TryComp<ActiveRadioComponent>(ent, out var radio))
             radio.Channels = receive;
         ent.Comp.TransmitChannels = ent.Comp.ReceiveChannels = null;
+        // Revoke the action until the next pilot, but keep its identity for the installed board.
         if (!TerminatingOrDeleted(ent))
+        {
             _actions.RemoveAction(ent.Owner, ent.Comp.ReturnAction);
-        ent.Comp.ReturnAction = null;
+            _language.UpdateEntityLanguages(ent.Owner);
+        }
 
         if (TryComp<MindComponent>(mindId, out var mind) && mind.OwnedEntity == ent.Owner)
         {

@@ -1,4 +1,17 @@
 - type: entity
+  abstract: true
+  id: BaseInsulatedGlovesGunRestriction
+  components:
+  - type: EquippedGunUseRestriction
+    slots:
+    - gloves
+    rules:
+      insulation:
+        whitelist:
+          tags:
+          - WideTriggerGuard
+
+- type: entity
   parent: ClothingHandsGlovesCombat
   id: ClothingHandsInteQTacticalMaidGloves
   name: tactical maid gloves
@@ -176,7 +189,7 @@
 # Sponsor
 
 - type: entity
-  parent: ClothingHandsButcherable
+  parent: [ClothingHandsButcherable, BaseInsulatedGlovesGunRestriction]
   id: ClothingHandsGlovesBitrunner
   name: bitrunner gloves
   description: Dark gloves with rigid padding and bright cuffs, protecting hands from static electricity and unnecessary questions.

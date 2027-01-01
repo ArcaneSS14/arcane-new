@@ -8,7 +8,13 @@
     CableApcStack: 2
     FlashlightLantern: 2
     PowerCellSmallPrinted: 3
-    MicroServoStockPart: 12 # Arcane-Edit: Servo
+    MicroServoStockPart: 4 # Arcane-Edit: Servo, 12 > 4
+    # Arcane-Start
+    CapacitorStockPart: 4
+    ScanningModuleStockPart: 4
+    MicroLaserStockPart: 4
+    MatterBinStockPart: 4
+    # Arcane-End
   contrabandInventory:
     SkillChipEngineeringT2: 1 # Arcane
     # Arcane-Start

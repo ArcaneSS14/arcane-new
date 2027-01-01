@@ -1,2 +1,2 @@
-ent-BulletLowCaliber = пуля (5x23-мм)
+ent-BulletLowCaliber = пуля (5×23 мм)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!

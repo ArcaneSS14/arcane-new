@@ -7,6 +7,11 @@
   description: A self-regenerating pie cannon.
   suffix: Regenerating
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: PacifismAllowedGun
   - type: Sprite
     sprite: Objects/Weapons/Guns/Cannons/pie_cannon.rsi
@@ -116,6 +121,11 @@
   suffix: Regenerating, DO NOT MAP
   categories: [ DoNotMap ]
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: PacifismAllowedGun
   - type: Sprite
     sprite: _Goobstation/Objects/Consumable/Food/lollypop.rsi

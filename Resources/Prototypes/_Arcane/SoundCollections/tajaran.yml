@@ -1,0 +1,83 @@
+- type: soundCollection
+  id: TajaranScreams
+  files:
+  - /Audio/_Arcane/Voice/Tajaran/cat_scream.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_scream2.ogg
+
+- type: soundCollection
+  id: TajaranHisses
+  files:
+  - /Audio/_Arcane/Voice/Felinid/cat_hiss1.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_hiss2.ogg
+
+- type: soundCollection
+  id: TajaranMeows
+  files:
+  - /Audio/_Arcane/Voice/Felinid/cat_meow1.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow2.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow3.ogg
+  - /Audio/_Arcane/Voice/Felinid/deep_meow.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow1.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow2.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow3.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow1.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow2.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow3.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow1.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow2.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow3.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow1.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow2.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow3.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow1.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow2.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_meow3.ogg
+
+- type: soundCollection
+  id: TajaranMews
+  files:
+  - /Audio/_Arcane/Voice/Felinid/cat_mew1.ogg
+  - /Audio/_Arcane/Voice/Felinid/cat_mew2.ogg
+
+- type: soundCollection
+  id: TajaranGrowls
+  files:
+  - /Audio/_Arcane/Voice/Felinid/cat_growl1.ogg
+
+- type: soundCollection
+  id: TajaranPurrs
+  files:
+  - /Audio/_Arcane/Voice/Felinid/cat_purr1.ogg
+
+- type: soundCollection
+  id: TajaranCry
+  files:
+  - /Audio/_Arcane/Voice/Tajaran/cat_cry.ogg
+
+- type: soundCollection
+  id: TajaranGasp
+  files:
+  - /Audio/_Arcane/Voice/Tajaran/cat_gasp.ogg
+
+- type: soundCollection
+  id: TajaranLaugh
+  files:
+  - /Audio/_Arcane/Voice/Tajaran/cat_laugh.ogg
+
+- type: soundCollection
+  id: TajaranSneeze
+  files:
+  - /Audio/_Arcane/Voice/Tajaran/cat_sneeze.ogg
+
+- type: soundCollection
+  id: TajaranSigh
+  files:
+  - /Audio/_Arcane/Voice/Tajaran/cat_sigh.ogg
+
+- type: soundCollection
+  id: TajaranTrill
+  files:
+  - /Audio/_Arcane/Voice/Tajaran/cat_trill1.ogg
+  - /Audio/_Arcane/Voice/Tajaran/cat_trill2.ogg
+  - /Audio/_Arcane/Voice/Tajaran/cat_trill3.ogg
+

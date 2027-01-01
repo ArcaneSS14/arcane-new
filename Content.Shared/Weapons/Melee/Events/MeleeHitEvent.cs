@@ -94,7 +94,22 @@ public record struct GetMeleeDamageEvent(EntityUid Weapon, DamageSpecifier Damag
 /// Raised on a melee weapon to calculate the attack rate.
 /// </summary>
 [ByRefEvent]
-public record struct GetMeleeAttackRateEvent(EntityUid Weapon, float Rate, float Multipliers, EntityUid User);
+// Arcane-Edit-Start
+public record struct GetMeleeAttackRateEvent(EntityUid Weapon, float Rate, float Multipliers, EntityUid User,
+    MeleeAttackRateContext Context = MeleeAttackRateContext.Strike);
+// Arcane-Edit-End
+
+// Arcane-Start
+/// <summary>
+/// The action whose cooldown rate is being calculated.
+/// </summary>
+public enum MeleeAttackRateContext : byte
+{
+    Strike,
+    Disarm,
+    Grab,
+}
+// Arcane-End
 
 /// <summary>
 /// Raised on a melee weapon to calculate the heavy damage modifier.

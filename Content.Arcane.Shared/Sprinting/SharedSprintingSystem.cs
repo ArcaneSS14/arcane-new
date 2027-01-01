@@ -15,6 +15,7 @@ using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Standing;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
 using Content.Shared.Zombies;
 using Robust.Shared.Audio.Systems;
@@ -25,9 +26,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Timing;
 using Content.Arcane.Common.CCVar;
 using Content.Goobstation.Common.Weapons.Ranged;
-using Content.Shared.Item;
-using Content.Shared.Weapons.Ranged.Components;
-using Content.Shared.Wieldable.Components;
+using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.Configuration;
 
 namespace Content.Arcane.Shared.Sprinting
@@ -44,6 +43,8 @@ namespace Content.Arcane.Shared.Sprinting
         [Dependency] private IGameTiming _timing = default!;
         [Dependency] private DamageableSystem _damageable = default!;
         [Dependency] private IConfigurationManager _cfg = default!;
+        [Dependency] private SharedGunSystem _gun = default!;
+        [Dependency] private StatusEffectsSystem _status = default!;
 
         protected bool SprintEnabled;
 
@@ -115,17 +116,9 @@ namespace Content.Arcane.Shared.Sprinting
                 return;
 
             args.Modifier *= ent.Comp.SprintSpreadMultiplier;
-            args.FlatAngle += IsTwoHandedGun(args.Gun)
+            args.FlatAngle += _gun.IsTwoHandedGun(args.Gun)
                 ? ent.Comp.SprintTwoHandedSpreadBonus
                 : ent.Comp.SprintOneHandedSpreadBonus;
-        }
-
-        private bool IsTwoHandedGun(EntityUid gun)
-        {
-            return HasComp<WieldableComponent>(gun)
-                || HasComp<GunWieldBonusComponent>(gun)
-                || HasComp<GunRequiresWieldComponent>(gun)
-                || HasComp<MultiHandedItemComponent>(gun);
         }
 
         private void HandleSprintInput(ICommonSession? session, IFullInputCmdMessage message)
@@ -193,6 +186,19 @@ namespace Content.Arcane.Shared.Sprinting
 
         private bool CanSprint(EntityUid uid, SprinterComponent component)
         {
+            if (_status.TryEffectsWithComp<SprintBlockStatusEffectComponent>(uid, out var effects))
+            {
+                foreach (var effect in effects)
+                {
+                    if (effect.Comp2.StartEffectTime > _timing.CurTime ||
+                        effect.Comp2.EndEffectTime is { } end && end <= _timing.CurTime)
+                        continue;
+
+                    _popupSystem.PopupClient(Loc.GetString("sprint-disabled"), uid, uid, PopupType.Medium);
+                    return false;
+                }
+            }
+
             // Awaiting on a wizden PR that refactors gravity from whatever the fuck this is.
             if (_gravity.IsWeightless(uid))
             {
@@ -252,6 +258,14 @@ namespace Content.Arcane.Shared.Sprinting
         #endregion
 
         #region Misc.Handlers
+
+        [SubscribeLocalEvent]
+        private void OnSprintBlockApplied(Entity<SprintBlockStatusEffectComponent> ent, ref StatusEffectAppliedEvent args)
+        {
+            if (!_timing.ApplyingState && TryComp<SprinterComponent>(args.Target, out var sprinter))
+                ToggleSprint(args.Target, sprinter, false);
+        }
+
         [SubscribeLocalEvent]
         private void OnBeforeStaminaDamage(EntityUid uid, SprinterComponent component, ref BeforeStaminaDamageEvent args)
         {

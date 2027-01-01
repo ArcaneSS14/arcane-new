@@ -56,7 +56,7 @@
   components:
   - type: Sprite
     sprite: _Trauma/Clothing/Hands/Gloves/gorilla.rsi
-  - type: Insulated
+#   - type: Insulated # Arcane-Edit: Removed
   - type: Fiber
     fiberMaterial: fibers-insulative
   - type: Armor
@@ -83,6 +83,7 @@
   components:
   - type: Sprite
     sprite: _Trauma/Clothing/Hands/Gloves/guerrilla.rsi
+  - type: Insulated # Arcane
   - type: TackleModifier
     modifiers:
     - priority: 20

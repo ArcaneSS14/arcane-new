@@ -53,6 +53,7 @@
   - type: Tag
     tags:
     - Nailgun
+    - WideTriggerGuard # Arcane
   - type: ContainerContainer
     containers:
       gun_magazine: !type:ContainerSlot

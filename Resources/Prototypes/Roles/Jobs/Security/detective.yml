@@ -29,7 +29,7 @@
     id: DetectivePDA
     ears: ClothingHeadsetSecurity
     belt: ClothingBeltHolsterFilled
-    pocket1: WeaponDisabler # Arcane
+    # Arcane-Edit: Pocket1 stun weapon is supplied by SecurityStunWeaponArcane.
   storage:
     back:
     - Flash

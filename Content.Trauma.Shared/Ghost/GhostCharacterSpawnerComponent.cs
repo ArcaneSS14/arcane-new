@@ -29,4 +29,13 @@ public sealed partial class GhostCharacterSpawnerComponent : Component
     /// </summary>
     [DataField]
     public bool DeleteOnSpawn = true;
+
+    // Arcane-Start
+    /// <summary>
+    /// Register the recruit with the station that owns this spawner.
+    /// Requires a job and an unused crew identity for that station.
+    /// </summary>
+    [DataField]
+    public bool RegisterStationRecords;
+    // Arcane-End
 }

@@ -130,6 +130,7 @@
   - type: BallisticAmmoProvider
     proto: CartridgeLightRifleCaseless
     capacity: 100
+    cycleable: false # Arcane
   - type: BallisticAmmoSelfRefiller
     autoRefillRate: 4
   - type: HTN

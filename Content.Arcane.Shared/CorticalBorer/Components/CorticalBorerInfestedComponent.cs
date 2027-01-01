@@ -8,7 +8,7 @@ using Robust.Shared.GameStates;
 
 namespace Content.Arcane.Shared.CorticalBorer.Components;
 
-[RegisterComponent, NetworkedComponent]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentPause]
 public sealed partial class CorticalBorerInfestedComponent : Component
 {
     public const string InfestationContainerId = "InfestationContainer";
@@ -25,9 +25,9 @@ public sealed partial class CorticalBorerInfestedComponent : Component
     public Container InfestationContainer = new();
 
     /// <summary>
-    /// is the person under the borer's control
+    /// Simulation time when control expires, or null when no time limit is active.
     /// </summary>
-    [ViewVariables(VVAccess.ReadWrite)]
+    [ViewVariables(VVAccess.ReadWrite), AutoPausedField]
     public TimeSpan? ControlTimeEnd;
 
     [ViewVariables]

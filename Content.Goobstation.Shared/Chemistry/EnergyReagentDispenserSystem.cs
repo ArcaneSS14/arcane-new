@@ -115,15 +115,30 @@ public sealed partial class EnergyReagentDispenserSystem : EntitySystem
 
     private static float GetEnergyCostForReagent(ProtoId<ReagentPrototype> reagentId, FixedPoint2 amount, EnergyReagentDispenserComponent comp)
         => comp.Reagents.TryGetValue(reagentId, out var cost)
-            ? (amount * cost).Float() * comp.EnergyCostMultiplier // Arcane-Edit
+            ? GetEnergyCost(cost, amount, comp.EnergyCostMultiplier) // Arcane-Edit: Inline energy cost > GetEnergyCost
             : 0f;
 
     // Arcane-Start
+    /// <summary>
+    /// Calculates the energy required for the specified amount of a reagent.
+    /// </summary>
+    public static float GetEnergyCost(int cost, FixedPoint2 amount, float multiplier)
+        => (amount * cost).Float() * multiplier;
+
     [SubscribeLocalEvent]
     private void OnPartsRefresh(Entity<EnergyReagentDispenserComponent> ent, ref RefreshPartsEvent args)
     {
         var matterBinTier = args.GetPartRating(MachinePartIds.MatterBin);
-        ent.Comp.EnergyCostMultiplier = RefreshPartsEvent.GetLinearMultiplier(matterBinTier, 0.1f, 0.5f, 1.2f);
+        ent.Comp.EnergyCostMultiplier = Math.Clamp(1.1f - matterBinTier * 0.1f, 0.5f, 1.2f);
+
+        if (_batteryQuery.TryComp(ent, out var battery))
+        {
+            var baseMax = ent.Comp.BaseMaxCharge ?? battery.MaxCharge;
+            ent.Comp.BaseMaxCharge = baseMax;
+            var chargeMultiplier = 1f + ent.Comp.MaxChargeTierStep * Math.Max(matterBinTier - 1f, 0f);
+            _battery.SetMaxCharge((ent.Owner, battery), baseMax * chargeMultiplier);
+        }
+
         Dirty(ent);
     }
 
@@ -131,6 +146,8 @@ public sealed partial class EnergyReagentDispenserSystem : EntitySystem
     private void OnUpgradeExamine(Entity<EnergyReagentDispenserComponent> ent, ref UpgradeExamineEvent args)
     {
         args.AddPercentageUpgrade("machine-upgrade-energy-cost", ent.Comp.EnergyCostMultiplier);
+        if (ent.Comp.BaseMaxCharge is { } baseMax && baseMax > 0f && _batteryQuery.TryComp(ent, out var battery))
+            args.AddPercentageUpgrade("machine-upgrade-battery-capacity", battery.MaxCharge / baseMax);
     }
     // Arcane-End
 }

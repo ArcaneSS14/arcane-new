@@ -18,8 +18,10 @@ public sealed class SetOutfitEui : BaseEui
     public SetOutfitEui()
     {
         _window = new OutfitEditorWindow();
-        _window.ApplyPreset += (preset, special, items, card, effects) => SendMessage(new OutfitEditorMessage.Preset(preset.ID, special, items, card, effects));
-        _window.ApplyCustom += (items, card, effects) => SendMessage(new OutfitEditorMessage.Custom(items, card, effects));
+        _window.ApplyPreset += (preset, special, items, card, effects, drop, ignore) =>
+            SendMessage(new OutfitEditorMessage.Preset(preset.ID, special, items, card, effects, drop, ignore));
+        _window.ApplyCustom += (items, card, effects, drop) => SendMessage(new OutfitEditorMessage.Custom(items, card, effects, drop));
+        _window.InspectPreset += (request, preset, ignore) => SendMessage(new OutfitEditorMessage.PreviewRequest(request, preset, ignore));
         _window.InspectCard += (request, pda, worn) => SendMessage(new OutfitEditorMessage.InspectCard(request, pda, worn));
         _window.OnClose += OnClosed;
     }
@@ -58,6 +60,8 @@ public sealed class SetOutfitEui : BaseEui
 
         if (msg is OutfitEditorMessage.Rejected rejected)
             _window.ShowRejected(rejected.Partial, rejected.Error, rejected.CurrentCard);
+        else if (msg is OutfitEditorMessage.PreviewData preview)
+            _window.ShowPresetPreview(preview);
         else if (msg is OutfitEditorMessage.CardData card)
             _window.ShowPdaCardData(card.RequestId, card.Card);
     }

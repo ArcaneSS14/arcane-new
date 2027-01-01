@@ -145,6 +145,7 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     [SubscribeLocalEvent]
     private void OnContainerShutdown(Entity<KnowledgeContainerComponent> ent, ref ComponentShutdown args)
     {
+        ForgetMartialArtGrantBrain(ent.Owner); // Arcane
         if (ent.Comp.Container is { } container)
             _container.ShutdownContainer(container);
     }
@@ -178,6 +179,22 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         Dirty(target, holder);
         ent.Comp.Holder = target;
         DirtyField(ent, ent.Comp, nameof(KnowledgeContainerComponent.Holder));
+        // Arcane-Start: Physical grants belong to their current recipient, not a former brain.
+        var selectedArt = ent.Comp.ActiveMartialArt;
+        RebindMartialArtTarget(target, ent);
+        if (selectedArt is { } selected && ent.Comp.ActiveMartialArt == selected &&
+            _query.TryComp(selected, out var skill))
+        {
+            if (IsDormantMartialArt((selected, skill)))
+                ChangeMartialArts(ent, target, null);
+            else
+            {
+                var enabled = new KnowledgeEnabledEvent(ent, target);
+                RaiseLocalEvent(selected, ref enabled);
+                _speed.RefreshMovementSpeedModifiers(target);
+            }
+        }
+        // Arcane-End
     }
 
     private void UnlinkContainer(EntityUid target, Entity<KnowledgeContainerComponent> ent)
@@ -193,10 +210,33 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         DebugTools.Assert(holder.KnowledgeEntity == ent.Owner,
             $"Tried to unlink {ToPrettyString(target)} from {ToPrettyString(ent)} but it was linked to a different container {ToPrettyString(holder.KnowledgeEntity)}!");
 
+        // Arcane-Start
+        RebindMartialArtTarget(target, null);
+        // Temporary combat effects belong to the old body, including those on currently inactive arts.
+        if (ent.Comp.Container is { } knowledge)
+        {
+            foreach (var unit in knowledge.ContainedEntities)
+            {
+                if (TryComp<MartialArtModifiersComponent>(unit, out var modifiers))
+                    _martialArts.ClearTransientModifiers((unit, modifiers));
+            }
+        }
+        // Keep a still-available art's selection on the brain, but remove its actions from the old body.
+        var selectedArt = ent.Comp.ActiveMartialArt;
+        if (selectedArt is { } selected)
+        {
+            var disabled = new KnowledgeDisabledEvent(ent, target);
+            RaiseLocalEvent(selected, ref disabled);
+        }
+        // Arcane-End
         holder.KnowledgeEntity = null;
         Dirty(target, holder);
         ent.Comp.Holder = null;
         DirtyField(ent, ent.Comp, nameof(KnowledgeContainerComponent.Holder));
+        // Arcane-Start
+        if (selectedArt != null)
+            _speed.RefreshMovementSpeedModifiers(target);
+        // Arcane-End
     }
 
     [SubscribeLocalEvent]
@@ -304,6 +344,16 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
             return;
         // Arcane-Start
 
+        var sourceContainer = GetContainer(ent);
+        var activeArt = transferMartialArts ? sourceContainer?.Comp.ActiveMartialArt : null;
+        var rebindArtSources = new HashSet<EntityUid>();
+        if (transferMartialArts)
+        {
+            if (sourceContainer is { } original)
+                DetachMartialArtBrainSources(original.Owner, rebindArtSources);
+            DetachMartialArtBrainSources(mobContainer.Owner, rebindArtSources);
+        }
+
         // The new body's native units must not remain beside the transferred units.
         // With transfer disabled, each body keeps its own martial arts on morph and revert.
         foreach (var id in new List<EntProtoId>(mobContainer.Comp.KnowledgeDict.Keys))
@@ -314,8 +364,6 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
             RemoveKnowledge(mobContainer, id, force: true);
         }
 
-        var sourceContainer = GetContainer(ent);
-        var activeArt = transferMartialArts ? sourceContainer?.Comp.ActiveMartialArt : null;
         if (sourceContainer is { } source)
         {
             if (transferMartialArts)
@@ -347,10 +395,20 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
 
             knowledgeEnt.Comp.TemporaryLevel = 0;
             knowledgeEnt.Comp.EquipmentLevel = 0;
+            if (_artQuery.TryComp(knowledgeEnt, out var art))
+            {
+                art.EquipmentSources.Clear();
+                art.EquipmentAccess = false;
+                art.ChipAccess = false;
+                Dirty(knowledgeEnt.Owner, art);
+            }
             Dirty(knowledgeEnt);
             // Arcane-End
             var moved = _container.Insert(knowledgeEnt.Owner, container); // Arcane-Edit: Ignored insert result > track successful transfers
             // Arcane-Start
+            if (moved && TryComp<MartialArtModifiersComponent>(knowledgeEnt.Owner, out var modifiers))
+                _martialArts.ClearTransientModifiers((knowledgeEnt.Owner, modifiers));
+
             if (!transferMartialArts && !moved)
                 continue;
 
@@ -388,6 +446,7 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
             RestoreRetainedImplantKnowledge(otherHolder, transferMartialArts);
         }
 
+        RebindMartialArtSources(rebindArtSources);
         if (activeArt is { } selected)
             ChangeMartialArts(mobContainer, otherHolder, selected);
         // Arcane-End
@@ -514,8 +573,9 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         var meta = MetaData(ent);
         var name = meta.EntityName;
         var desc = meta.EntityDescription;
-        // Arcane-Edit-Start: the UI formats a level once per changed row
-        var knowledgeInfo = new KnowledgeInfo(name, desc, ent.Comp.Color, ent.Comp.Sprite, ent.Comp.LearnedLevel, ent.Comp.NetLevel, ent.Comp.Experience, ent.Comp.ExperienceCost, meta.EntityPrototype?.ID ?? name, ent.Comp.RoleBonus, ent.Comp.AntagBonus, ent.Comp.TemporaryLevel, ent.Comp.EquipmentLevel, ent.Comp.MaxLevel);
+        // Arcane-Edit-Start
+        var knowledgeInfo = new KnowledgeInfo(name, desc, ent.Comp.Color, ent.Comp.Sprite, ent.Comp.LearnedLevel, ent.Comp.NetLevel, ent.Comp.Experience, ent.Comp.ExperienceCost, meta.EntityPrototype?.ID ?? name, ent.Comp.RoleBonus, ent.Comp.AntagBonus, ent.Comp.TemporaryLevel, ent.Comp.EquipmentLevel, ent.Comp.MaxLevel,
+            AccessAvailable: IsMartialArtAccessAvailable(ent));
         // Arcane-Edit-End
         // TODO: make this an event raised on ent
         if (_langQuery.TryComp(ent, out var languageKnowledge))
@@ -546,6 +606,7 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     /// Increase a knowledge unit's level for a target entity.
     /// This sets the level to max(current, new), NOT adding.
     /// If it does not exist it will be created.
+    /// A positive level grant permanently unlocks martial art access, even if the learned level is already higher. <!-- Arcane -->
     /// </summary>
     /// <returns>
     /// Null if spawning it fails.
@@ -568,6 +629,10 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
                     RefreshBorgLanguages(speaker);
                 // Arcane-End
             }
+            // Arcane-Start: Explicit level grants unlock the art even if practice already reached that level.
+            if (level > 0)
+                UnlockMartialArt(ent, existing);
+            // Arcane-End
             return existing;
         }
 
@@ -580,6 +645,13 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
 
         var comp = _query.Comp(unit);
         comp.LearnedLevel = Math.Clamp(level, KnowledgeComponent.MinSkillLevel, comp.MaxLevel); // Arcane-Edit: comp.LearnedLevel = level; > comp.LearnedLevel = Math.Clamp(level, KnowledgeComponent.MinSkillLevel, comp.MaxLevel);
+        // Arcane-Start: The formal grant must be visible to KnowledgeAddedEvent's auto-selection.
+        if (level > 0 && _artQuery.TryComp(unit, out var art))
+        {
+            art.PermanentAccess = true;
+            Dirty(unit, art);
+        }
+        // Arcane-End
         Dirty(unit, comp);
 
         ent.Comp.KnowledgeDict[id] = unit;
@@ -602,18 +674,24 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     /// <summary>
     /// Raises a skill's mastery level by some number.
     /// Adds the skill if it's missing.
+    /// A positive mastery grant permanently unlocks martial art access. <!-- Arcane -->
     /// </summary>
     public Entity<KnowledgeComponent>? RaiseMastery(Entity<KnowledgeContainerComponent> ent, [ForbidLiteral] EntProtoId id, int mastery, bool popup = true)
     {
         if (EnsureKnowledge(ent, id, popup: popup) is not { } unit)
             return null;
 
+        var explicitLearning = mastery > 0; // Arcane
         mastery += GetMastery(unit.Comp.LearnedLevel);
         var level = GetInverseMastery(mastery);
         var wasDormant = IsDormantMartialArt(unit); // Arcane
         unit.Comp.LearnedLevel = Math.Clamp(level, KnowledgeComponent.MinSkillLevel, unit.Comp.MaxLevel); // Arcane-Edit: unit.Comp.LearnedLevel = Math.Min(level, 100); > unit.Comp.LearnedLevel = Math.Clamp(level, KnowledgeComponent.MinSkillLevel, unit.Comp.MaxLevel);
         Dirty(unit);
         RefreshRetainedMartialArt(ent, unit, wasDormant); // Arcane
+        // Arcane-Start
+        if (explicitLearning)
+            UnlockMartialArt(ent, unit);
+        // Arcane-End
         return unit;
     }
 
@@ -834,8 +912,11 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         foreach (var unit in container.ContainedEntities)
         {
             // dont relay to inactive martial arts
-            if (_artQuery.HasComp(unit) && unit != brain.Comp.ActiveMartialArt)
+            // Arcane-Edit-Start: Do not relay passive effects from a retained but inaccessible art.
+            if (_artQuery.HasComp(unit) && (unit != brain.Comp.ActiveMartialArt ||
+                !_query.TryComp(unit, out var skill) || IsDormantMartialArt((unit, skill))))
                 continue;
+            // Arcane-Edit-End
 
             RaiseLocalEvent(unit, ref args);
         }

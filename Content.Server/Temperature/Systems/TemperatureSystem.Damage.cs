@@ -61,6 +61,10 @@ public sealed partial class TemperatureSystem
         SubscribeLocalEvent<TemperatureDamageComponent, EntParentChangedMessage>(OnParentChange);
         SubscribeLocalEvent<ContainerTemperatureComponent, ComponentStartup>(OnParentThresholdStartup);
         SubscribeLocalEvent<ContainerTemperatureComponent, ComponentShutdown>(OnParentThresholdShutdown);
+        // Arcane-Start
+        SubscribeLocalEvent<ColdTemperatureModifierComponent, ComponentStartup>(OnColdModifierStartup);
+        SubscribeLocalEvent<ColdTemperatureModifierComponent, ComponentShutdown>(OnColdModifierShutdown);
+        // Arcane-End
     }
 
     private void UpdateDamage()
@@ -105,7 +109,10 @@ public sealed partial class TemperatureSystem
         var c = y * 2;
 
         var heatDamageThreshold = entity.Comp.ParentHeatDamageThreshold ?? entity.Comp.HeatDamageThreshold;
-        var coldDamageThreshold = entity.Comp.ParentColdDamageThreshold ?? entity.Comp.ColdDamageThreshold;
+        // Arcane-Edit-Start
+        var coldModifier = GetColdModifier(entity.Owner, entity.Comp);
+        var coldDamageThreshold = entity.Comp.ParentColdDamageThreshold ?? GetColdDamageThreshold(entity.Comp, coldModifier);
+        // Arcane-Edit-End
 
         if (temperature.Temperature >= heatDamageThreshold && CanTakeHeatDamage(entity)) // Trauma - add heat damage check
         {
@@ -129,7 +136,7 @@ public sealed partial class TemperatureSystem
 
             var diff = Math.Abs(temperature.Temperature - coldDamageThreshold);
             var tempDamage =
-                Math.Sqrt(diff * (Math.Pow(entity.Comp.DamageCap.Double(), 2) / coldDamageThreshold));
+                Math.Sqrt(diff * (Math.Pow(entity.Comp.DamageCap.Double(), 2) / coldDamageThreshold)) * (coldModifier?.DamageMultiplier ?? 1f); // Arcane-Edit: Unmodified > cold damage multiplier
             _damageable.TryChangeDamage(entity.Owner, entity.Comp.ColdDamage * tempDamage * deltaTime.TotalSeconds, ignoreResistances: true, interruptsDoAfters: false);
         }
         else if (entity.Comp.TakingDamage)
@@ -139,7 +146,26 @@ public sealed partial class TemperatureSystem
         }
     }
 
+    // Arcane-Start
+    private ColdTemperatureModifierComponent? GetColdModifier(EntityUid uid, TemperatureDamageComponent damage)
+    {
+        if (!TryComp<ColdTemperatureModifierComponent>(uid, out var modifier) ||
+            modifier.LifeStage >= ComponentLifeStage.Stopping ||
+            (modifier.ThresholdOffset == 0f && modifier.DamageMultiplier == 1f) ||
+            damage.ColdDamageThreshold <= 0f || !damage.ColdDamage.AnyPositive())
+            return null;
+
+        return modifier;
+    }
+
+    private static float GetColdDamageThreshold(TemperatureDamageComponent component, ColdTemperatureModifierComponent? modifier)
+        => component.ColdDamageThreshold + (modifier?.ThresholdOffset ?? 0f);
+    // Arcane-End
+
     private void ServerAlert(Entity<AlertsComponent> entity, ref TemperatureChangedEvent args)
+        => UpdateTemperatureAlert(entity, args.CurrentTemperature, useColdModifier: true); // Arcane
+
+    private void UpdateTemperatureAlert(Entity<AlertsComponent> entity, float currentTemperature, bool useColdModifier) // Arcane
     {
         ProtoId<AlertPrototype> type;
         float threshold;
@@ -151,25 +177,57 @@ public sealed partial class TemperatureSystem
             return;
         }
 
+        // Arcane-Start
+        var coldModifier = useColdModifier ? GetColdModifier(entity.Owner, thresholds) : null;
+        var coldDamageThreshold = GetColdDamageThreshold(thresholds, coldModifier);
+        var heatDamageThreshold = thresholds.HeatDamageThreshold;
+        if (coldModifier != null)
+        {
+            coldDamageThreshold = thresholds.ParentColdDamageThreshold ?? coldDamageThreshold;
+            heatDamageThreshold = thresholds.ParentHeatDamageThreshold ?? heatDamageThreshold;
+
+            // Overlapping thresholds have no valid ideal temperature range. Preserve the same precedence
+            // as ChangeDamage instead of dividing by a zero or inverted range.
+            if (coldDamageThreshold >= heatDamageThreshold)
+            {
+                if (currentTemperature >= heatDamageThreshold && CanTakeHeatDamage(entity))
+                {
+                    if (thresholds.HeatDamage.AnyPositive())
+                        _alerts.ShowAlert(entity.AsNullable(), thresholds.HotAlert, MaxTemperatureAlertSeverity);
+                    else
+                        _alerts.ClearAlertCategory(entity.AsNullable(), TemperatureAlertCategory);
+                }
+                else if (currentTemperature <= coldDamageThreshold && thresholds.ColdDamage.AnyPositive())
+                    _alerts.ShowAlert(entity.AsNullable(), thresholds.ColdAlert, MaxTemperatureAlertSeverity);
+                else
+                    _alerts.ClearAlertCategory(entity.AsNullable(), TemperatureAlertCategory);
+
+                return;
+            }
+        }
+        // Arcane-End
+
         if (_thermalRegulatorQuery.TryComp(entity, out var regulator) &&
-            regulator.NormalBodyTemperature > thresholds.ColdDamageThreshold &&
-            regulator.NormalBodyTemperature < thresholds.HeatDamageThreshold)
+            // Arcane-Edit-Start
+            regulator.NormalBodyTemperature > coldDamageThreshold &&
+            regulator.NormalBodyTemperature < heatDamageThreshold)
+            // Arcane-Edit-End
         {
             idealTemp = regulator.NormalBodyTemperature;
         }
         else
         {
-            idealTemp = (thresholds.ColdDamageThreshold + thresholds.HeatDamageThreshold) / 2;
+            idealTemp = (coldDamageThreshold + heatDamageThreshold) / 2; // Arcane-Edit: thresholds.ColdDamageThreshold, thresholds.HeatDamageThreshold > effective thresholds
         }
 
-        if (args.CurrentTemperature <= idealTemp)
+        if (currentTemperature <= idealTemp) // Arcane-Edit: args.CurrentTemperature > currentTemperature
         {
             // <Goob> - don't show irrelevant alerts
             if (!thresholds.ColdDamage.AnyPositive())
                 return;
             // </Goob>
             type = thresholds.ColdAlert;
-            threshold = thresholds.ColdDamageThreshold;
+            threshold = coldDamageThreshold; // Arcane-Edit: thresholds.ColdDamageThreshold > coldDamageThreshold
         }
         else
         {
@@ -178,12 +236,12 @@ public sealed partial class TemperatureSystem
                 return;
             // </Goob>
             type = thresholds.HotAlert;
-            threshold = thresholds.HeatDamageThreshold;
+            threshold = heatDamageThreshold; // Arcane-Edit: thresholds.HeatDamageThreshold > heatDamageThreshold
         }
 
         // Calculates a scale where 0.0 is the ideal temperature and 1.0 is where temperature damage begins
         // The cold and hot scales will differ in their range if the ideal temperature is not exactly halfway between the thresholds
-        var tempScale = (args.CurrentTemperature - idealTemp) / (threshold - idealTemp);
+        var tempScale = (currentTemperature - idealTemp) / (threshold - idealTemp); // Arcane-Edit: args.CurrentTemperature > currentTemperature
         var alertLevel = (short)ContentHelpers.RoundToLevels(tempScale - MinAlertTemperatureScale, 1.00f - MinAlertTemperatureScale, MaxTemperatureAlertSeverity + 1);
 
         if (alertLevel > 0)
@@ -191,6 +249,32 @@ public sealed partial class TemperatureSystem
         else
             _alerts.ClearAlertCategory(entity.AsNullable(), TemperatureAlertCategory);
     }
+
+    // Arcane-Start
+    private void OnColdModifierStartup(Entity<ColdTemperatureModifierComponent> ent, ref ComponentStartup args)
+        => RefreshColdModifier(ent, useColdModifier: true);
+
+    private void OnColdModifierShutdown(Entity<ColdTemperatureModifierComponent> ent, ref ComponentShutdown args)
+        => RefreshColdModifier(ent, useColdModifier: false);
+
+    private void RefreshColdModifier(Entity<ColdTemperatureModifierComponent> ent, bool useColdModifier)
+    {
+        if (TerminatingOrDeleted(ent.Owner) || (ent.Comp.ThresholdOffset == 0f && ent.Comp.DamageMultiplier == 1f) ||
+            !TemperatureQuery.TryComp(ent.Owner, out var temperature) ||
+            !_tempDamageQuery.TryComp(ent.Owner, out var damage))
+            return;
+
+        // The temperature need not change when a modifier is gained or lost. Reuse the normal damage queue
+        // and alert calculation without broadcasting a fake heat exchange or applying a duplicate damage tick.
+        var change = new TemperatureChangedEvent(temperature.Temperature, temperature.Temperature);
+        EnqueueDamage((ent.Owner, damage), ref change);
+        if (!TryComp<AlertsComponent>(ent.Owner, out var alerts) || alerts.LifeStage >= ComponentLifeStage.Stopping)
+            return;
+
+        _alerts.ClearAlertCategory((ent.Owner, alerts), TemperatureAlertCategory);
+        UpdateTemperatureAlert((ent.Owner, alerts), temperature.Temperature, useColdModifier);
+    }
+    // Arcane-End
 
     private void EnqueueDamage(Entity<TemperatureDamageComponent> ent, ref TemperatureChangedEvent args)
     {

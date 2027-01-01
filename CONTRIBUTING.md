@@ -5,7 +5,7 @@ This repository is an Arcane fork built on Space Station 14 and TraumaStation. T
 ## Contribution basics
 
 - Keep changes focused and explain the player-visible or maintenance reason for them.
-- For behavior fixes, add or extend a focused test that captures the expected result when the owning test project can cover it.
+- Commit a new lightweight test only when it meets the risk and CI-cost criteria in `.agents/skills/tests-authoring/SKILL.md`.
 - Before opening or updating a pull request, review the diff and run checks that cover the changed behavior. Record exact commands and results in the work/review record; include them in the PR description only when its template requires them.
 - Include screenshots or a short video for meaningful visual or UI changes when they help reviewers.
 - Address review feedback, then rerun the relevant checks before requesting review again.
@@ -56,7 +56,7 @@ The repository targets `net10.0` with C# 14. Use newer language features when th
 
 ## Resources and localization
 
-Use localized strings for player-visible text. English (`en-US`) defines localization keys and structure. By default, add and update localization only in English (`en-US`). Add or change Russian (`ru-RU`) entries only when explicitly requested; do not create counterparts or mirror structural changes automatically. When Russian is requested, preserve the existing key contract, variables, selectors, attributes, and paths; write natural Russian and do not use `THE(...)` wrappers.
+Use localized strings for player-visible text. English (`en-US`) defines localization keys and structure. By default, update `en-US` only, except for CI-required nonblank `ru-RU` `name`/`description` entries on new or newly named/described concrete `entity` prototypes; follow `.agents/rules/content-and-localization.md` for placement and Russian wording rules.
 
 Reuse existing prototypes, assets, sprite states, audio, maps, and locale files before adding new ones. Check attribution and license terms before importing third-party material. Follow the owner-specific resource and localization rules for validation.
 
@@ -104,7 +104,7 @@ Instead of copy pasting something in the same file 20 times, use anchors using `
 
 The marker rules are intentionally maintained in `.agents/rules/arcane-edit-markers.md`; consult that file instead of copying marker syntax into this guide. In short, Arcane markers record our edits to inherited files, while the owner path identifies Arcane-owned code and resources. Never author a change under another fork's marker.
 
-For changes to inherited prototypes, prefer supported partial prototypes when they express the change cleanly. Verify the current resource path and schema before using or creating a partial. Do not reorder unrelated upstream entries or reformat neighboring content.
+For changes to inherited prototypes, follow `.agents/rules/fork-trajectory-priority.md` (edit in place with minimal Arcane markers; no new partial prototypes). Do not reorder unrelated upstream entries or reformat neighboring content.
 
 ## Changelogs
 

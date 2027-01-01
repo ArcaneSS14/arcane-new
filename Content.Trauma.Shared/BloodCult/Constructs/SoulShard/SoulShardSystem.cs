@@ -9,6 +9,10 @@ using Content.Shared.Roles;
 using Content.Shared.Timing.Systems;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
+// Arcane-Start
+using Content.Shared.GameTicking.Components;
+using Robust.Shared.Player;
+// Arcane-End
 
 namespace Content.Trauma.Shared.BloodCult.Constructs.SoulShard;
 
@@ -71,6 +75,19 @@ public abstract partial class SoulShardSystem : EntitySystem
         else if (shard.Comp.CultRule is { } rule)
             _cult.ConvertConstruct(rule, shard.Owner);
     }
+
+    // Arcane-Start: A disconnected victim could not receive the construct role at MindAdded.
+    [SubscribeLocalEvent]
+    private void OnShardPlayerAttached(Entity<SoulShardComponent> shard, ref PlayerAttachedEvent args)
+    {
+        if (shard.Comp.IsBlessed || shard.Comp.CultRule is not { } rule || !HasComp<ActiveGameRuleComponent>(rule) ||
+            !_mind.TryGetMind(shard, out var mind, out var mindComp) || mindComp.OwnedEntity != shard.Owner ||
+            mindComp.UserId != args.Player.UserId || _cult.IsMindCultist(mind))
+            return;
+
+        _cult.ConvertConstruct(rule, shard.Owner);
+    }
+    // Arcane-End
 
     [SubscribeLocalEvent]
     private void OnShardMindRemoved(Entity<SoulShardComponent> shard, ref MindRemovedMessage args)

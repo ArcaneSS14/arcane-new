@@ -4,15 +4,17 @@
   parent: [ BaseWeaponBatterySmall, BaseSecurityContraband, BaseSidearmFlashlightMount ] # Arcane
   id: WeaponLaserSidearm
   name: phaser
-  description: The Type 5 Heat Delivery System, Compact Variant, developed by Nanotrasen. The workhorse of Nanotrasen's security forces, but in a more portable size. Sacrifices some stopping power and capacity for ease of carry and faster charging. Can be set to disable for wrangling criminals, and lethal for when the going gets tough.
+  description: The Type 5 Heat Delivery System, Compact Variant, developed by Nanotrasen. The workhorse of Nanotrasen's security forces, but in a more portable size. Sacrifices some stopping power and capacity for ease of carry and faster charging. # Arcane-Edit: Remove the obsolete disabling mode from the description.
   components:
   - type: Gun
+    useChargePitch: true # Arcane
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto
     fireRate: 2
+    projectileSpeed: 30 # Arcane
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
+      path: /Audio/_Trauma/Weapons/Guns/Gunshots/laser2.ogg # Arcane-Edit
   - type: Appearance
   - type: Sprite
     sprite: _Trauma/Objects/Weapons/Guns/Battery/laser_pistor.rsi
@@ -35,51 +37,68 @@
     steps: 5
     zeroVisible: true
   - type: BatteryAmmoProvider
-    proto: BulletDisabler
-    fireCost: 31.25
+    # Arcane-Edit-Start
+    proto: LaserPhaserBolt
+    fireCost: 25
+    # Arcane-Edit-End
   - type: Tag
     tags:
-    - Taser
+    # - Taser # Arcane-Edit: Remove the stun-only tag from the lethal phaser.
     - Sidearm
   - type: Battery
     maxCharge: 600
     startingCharge: 600
-  - type: AmmoSelector
-    prototypes:
-    - BulletDisablerSidearm
-    - BulletLethalSidearm
-  - type: UserInterface
-    interfaces:
-      enum.AmmoSelectorUiKey.Key:
-        type: AmmoSelectorMenuBoundUserInterface
-  - type: ActivatableUI
-    inHandsOnly: true
-    key: enum.AmmoSelectorUiKey.Key
+  # Arcane-Edit-Start
+  # - type: AmmoSelector
+  #   prototypes:
+  #   - BulletDisablerSidearm
+  #   - BulletLethalSidearm
+  # - type: UserInterface
+  #   interfaces:
+  #     enum.AmmoSelectorUiKey.Key:
+  #       type: AmmoSelectorMenuBoundUserInterface
+  # - type: ActivatableUI
+  #   inHandsOnly: true
+  #   key: enum.AmmoSelectorUiKey.Key
+  # Arcane-Edit-End
   - type: GuideHelp
     guides:
     - Security
     - Antagonists
 
 - type: entity
-  parent: WeaponLaserCarbine
+  parent: BaseWeaponLaserCarbine # Arcane-Edit: WeaponLaserCarbine > BaseWeaponLaserCarbine
   id: WeaponLaserGunCarbine
   name: laser carbine
-  description: The burst fire Type 5/R Rapid Heat Delivery System, developed by Nanotrasen. Capable of firing a sustained volley of directed energy projectiles, though each individual projectile lacks the punch of the Type 5.
+  description: The automatic Type 5/R Rapid Heat Delivery System, developed by Nanotrasen. Built for sustained fire at close range. Each shot is weaker than a standard Type 5 beam. # Arcane-Edit: Burst fire > FullAuto
   components:
+  # Arcane-Start
+  - type: Construction
+    graph: UpgradeWeaponLaserHellfire
+    node: carbine
+  # Arcane-End
   - type: Gun
-    minAngle: 15
-    maxAngle: 30
+    # Arcane-Edit-Start
+    minAngle: 16
+    maxAngle: 32
+    # Arcane-Edit-End
     angleIncrease: 2
-    selectedMode: Burst
+    # Arcane-Edit-Start
+    selectedMode: FullAuto
     availableModes:
-    - Burst
-    fireRate: 4
-    burstFireRate: 18
-    shotsPerBurst: 3
-    burstCooldown: 0.2
+    - FullAuto
+    fireRate: 6
+    # Arcane-Edit-End
   - type: BatteryAmmoProvider
-    proto: LaserCarbineBullet
-    fireCost: 25
+    # Arcane-Edit-Start
+    proto: LaserSidearmBullet
+    fireCost: 15
+    # Arcane-Edit-End
+  # Arcane-Start
+  - type: Battery
+    maxCharge: 825
+    startingCharge: 825
+  # Arcane-End
   - type: Sprite
     sprite: _Trauma/Objects/Weapons/Guns/Battery/laser_carbine.rsi
   - type: Clothing
@@ -87,26 +106,38 @@
   - type: Wieldable
     unwieldOnUse: false
   - type: GunWieldBonus
-    minAngle: -20
-    maxAngle: -10
+    # Arcane-Edit-Start
+    minAngle: -2
+    maxAngle: -4
+    # Arcane-Edit-End
 
 - type: entity
-  parent: WeaponLaserCarbine
+  parent: BaseWeaponLaserCarbine # Arcane-Edit: WeaponLaserCarbine > BaseWeaponLaserCarbine
   id: WeaponLaserGunAssault
   name: assault laser rifle
   description: The Type 5 Heat Delivery System, Assault Variant, developed by Nanotrasen. The workhorse of Nanotrasen's security forces and paramilitary organizations. While it sacrifices some stopping power and ease of use, its laser system is remarkably efficient and it boasts some resistance against electromagnetic interference.
   components:
+  # Arcane-Start
+  - type: Construction
+    graph: UpgradeWeaponLaserHellfire
+    node: assault
+  # Arcane-End
   - type: Gun
     selectedMode: Burst
     availableModes:
     - Burst
     fireRate: 1
-    burstFireRate: 8
-    shotsPerBurst: 2
-    burstCooldown: 1
+    projectileSpeed: 40 # Arcane
+    # Arcane-Edit-Start
+    burstFireRate: 12
+    shotsPerBurst: 3
+    burstCooldown: 0.75
+    # Arcane-Edit-End
   - type: BatteryAmmoProvider
-    proto: LaserGunBullet
-    fireCost: 20
+    # Arcane-Edit-Start
+    proto: LaserPhaserBolt
+    fireCost: 22.5
+    # Arcane-Edit-End
   - type: Sprite
     sprite: _Trauma/Objects/Weapons/Guns/Battery/assault_laser_wide.rsi
   - type: Clothing
@@ -117,8 +148,10 @@
     shape:
     - 0,0,4,2
   - type: Battery
-    maxCharge: 2000
-    startingCharge: 2000
+    # Arcane-Edit-Start
+    maxCharge: 2700
+    startingCharge: 2700
+    # Arcane-Edit-End
   - type: EmpResistance
     strengthMultiplier: 0.5
     durationMultiplier: 0.5

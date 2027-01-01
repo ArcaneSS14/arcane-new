@@ -61,10 +61,12 @@ public sealed class PlantAnalyzerReportTest : InteractionTest
         });
 
         EntityUid plant = default;
+        var waterAfterAdjustment = 0f;
         await Server.WaitAssertion(() =>
         {
             var trays = Server.System<PlantTraySystem>();
             trays.AdjustWater((tray, null), -25f);
+            waterAfterAdjustment = SComp<PlantTrayComponent>(tray).WaterLevel;
             plant = SEntMan.SpawnAtPosition("WheatPlants", SEntMan.GetCoordinates(TargetCoords));
             trays.PlantingPlantInTray((tray, null), plant, healthOverride: 15f);
         });
@@ -75,7 +77,7 @@ public sealed class PlantAnalyzerReportTest : InteractionTest
             Assert.That(state.Plant, Is.Not.Null);
             Assert.That(state.Plant!.Health, Is.EqualTo(SComp<PlantHolderComponent>(plant).Health));
             // Water can be consumed between the one-second report samples.
-            Assert.That(state.Tray!.Water, Is.InRange(SComp<PlantTrayComponent>(tray).WaterLevel, 75f));
+            Assert.That(state.Tray!.Water, Is.InRange(SComp<PlantTrayComponent>(tray).WaterLevel, waterAfterAdjustment));
             // Compare this plant's forecast with a real native harvest.
             Assert.That(state.Produce, Is.Not.Null);
             Assert.That(state.Produce!.Harvested, Is.False);

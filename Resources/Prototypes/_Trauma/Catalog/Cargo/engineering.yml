@@ -19,3 +19,23 @@
   cost: 4500
   category: cargoproduct-category-name-engineering
   group: market
+
+- type: cargoProduct
+  id: CrateLead
+  icon:
+    sprite: Objects/Materials/Sheets/metal.rsi # Arcane-Edit: Use the sheet atlas
+    state: plastitanium_3
+  product: CrateLead
+  cost: 3500
+  category: cargoproduct-category-name-engineering
+  group: market
+
+- type: cargoProduct
+  id: CrateRadiationSecure
+  icon:
+    sprite: _Arcane/Structures/Storage/Crates/radiation_secure.rsi # Arcane-Edit: Use the shared crate atlas
+    state: icon
+  product: CrateRadiationSecure
+  cost: 500
+  category: cargoproduct-category-name-engineering
+  group: market

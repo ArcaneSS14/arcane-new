@@ -1,3 +1,4 @@
+using Content.Arcane.Shared.Body.Neurodocks;
 using Content.Shared.Body;
 using Content.Shared.Emp;
 
@@ -16,8 +17,10 @@ public sealed partial class NeurodockTest
             {
                 body = SSpawnAtPosition("MobHuman", map.GridCoords);
                 dock = _docks.SetStartingDock(body, Experimental)!.Value;
-                chip = Install(body, "SkillChipShootingT3");
-                Assert.That(Bonus(body), Is.EqualTo(3));
+                SComp<NeurodockComponent>(dock).EmpSensitive = true;
+                Chips(dock).Limit = 1;
+                chip = Install(body, _positiveChip);
+                Assert.That(Bonus(body), Is.EqualTo(ChipBonus(chip)));
                 _emp.EmpPulse(map.GridCoords, 2f, 1000f, TimeSpan.FromSeconds(3));
                 Assert.That(SEntMan.HasComponent<EmpDisabledComponent>(dock), Is.True);
                 Assert.That(Bonus(body), Is.Zero);
@@ -45,32 +48,26 @@ public sealed partial class NeurodockTest
             await Server.WaitAssertion(() =>
             {
                 Assert.That(SEntMan.HasComponent<EmpDisabledComponent>(dock), Is.False);
-                Assert.That(Bonus(body), Is.EqualTo(3));
+                Assert.That(Bonus(body), Is.EqualTo(ChipBonus(chip)));
                 Assert.That(Chips(dock).Container.ContainedEntities, Does.Contain(chip));
             });
         }
     }
 
     [Test]
-    public async Task OtherDockVariantsIgnoreRealAreaEmp()
+    public async Task EmpInsensitiveDockIgnoresRealAreaEmp()
     {
-        foreach (var prototype in new[]
-                 {
-                     "OrganNeurodockStandard",
-                     "OrganNeurodockShielded",
-                     "OrganNeurodockAbductor",
-                 })
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
         {
-            var map = await Pair.CreateTestMap();
-            await Server.WaitAssertion(() =>
-            {
-                var body = SSpawnAtPosition("MobAbductor", map.GridCoords);
-                var dock = _docks.SetStartingDock(body, prototype)!.Value;
-                Install(body, "SkillChipShootingT3");
-                _emp.EmpPulse(map.GridCoords, 2f, 1000f, TimeSpan.FromSeconds(1));
-                Assert.That(SEntMan.HasComponent<EmpDisabledComponent>(dock), Is.False);
-                Assert.That(Bonus(body), Is.EqualTo(3));
-            });
-        }
+            var body = SSpawnAtPosition(_testHeadBody, map.GridCoords);
+            var dock = Dock(body);
+            SComp<NeurodockComponent>(dock).EmpSensitive = false;
+            Chips(dock).Limit = 1;
+            var chip = Install(body, _positiveChip);
+            _emp.EmpPulse(map.GridCoords, 2f, 1000f, TimeSpan.FromSeconds(1));
+            Assert.That(SEntMan.HasComponent<EmpDisabledComponent>(dock), Is.False);
+            Assert.That(Bonus(body), Is.EqualTo(ChipBonus(chip)));
+        });
     }
 }

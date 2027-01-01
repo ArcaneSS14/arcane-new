@@ -25,6 +25,20 @@
         </BoxContainer>
     </PanelContainer>
 
+    <!-- Arcane-Start -->
+    <TextureRect Name="RestrictionIcon"
+                 Access="Public"
+                 SetSize="16 16"
+                 CanShrink="True"
+                 Stretch="KeepAspectCentered"
+                 VerticalAlignment="Center"
+                 Margin="2 0"
+                 MouseFilter="Stop"
+                 Visible="False"
+                 Modulate="Orange"
+                 TexturePath="/Textures/Interface/VerbIcons/lock.svg.192dpi.png"/>
+    <!-- Arcane-End -->
+
     <Label Name="PointCost"
            Access="Public"
            MinSize="56 32"

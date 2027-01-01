@@ -16,15 +16,17 @@ namespace Content.Trauma.Shared.Genetics.Mutations;
 /// <summary>
 /// Relays some events from the mutated mob to the mutation entities.
 /// </summary>
-public sealed class MutationRelaySystem : EntitySystem
+public sealed partial class MutationRelaySystem : EntitySystem // Arcane-Edit: class > partial class
 {
+    [Dependency] private MutationSystem _mutation = default!; // Arcane
+
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<MutatableComponent, AfterFlashedEvent>(RelayEvent);
         SubscribeLocalEvent<MutatableComponent, FootStepEvent>(RelayEvent);
-        SubscribeLocalEvent<MutatableComponent, MobStateChangedEvent>(RelayEvent);
+        SubscribeLocalEvent<MutatableComponent, MobStateChangedEvent>(OnMobStateChanged); // Arcane-Edit: RelayEvent > OnMobStateChanged
         SubscribeLocalEvent<MutatableComponent, BleedModifierEvent>(RelayEvent);
         SubscribeLocalEvent<MutatableComponent, DamageModifyEvent>(RelayEvent);
         SubscribeLocalEvent<MutatableComponent, GetUserMeleeDamageEvent>(RelayEvent);
@@ -32,6 +34,17 @@ public sealed class MutationRelaySystem : EntitySystem
         SubscribeLocalEvent<MutatableComponent, SpeechFontOverrideEvent>(RelayEvent);
         SubscribeLocalEvent<MutatableComponent, ModifyViewconeAngleEvent>(RelayEvent);
     }
+
+    // Arcane-Start
+    private void OnMobStateChanged(Entity<MutatableComponent> ent, ref MobStateChangedEvent args)
+    {
+        var loseMutations = args.NewMobState is MobState.Critical or MobState.Dead;
+        RelayEvent(ent, ref args);
+        // Existing relay enumerates the mutation dictionary; remove only after it has finished.
+        if (loseMutations)
+            _mutation.RemoveHardCritMutations(ent);
+    }
+    // Arcane-End
 
     public void RelayEvent<T>(Entity<MutatableComponent> ent, ref T args) where T: notnull
     {

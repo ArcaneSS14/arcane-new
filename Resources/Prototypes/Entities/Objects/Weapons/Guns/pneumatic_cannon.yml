@@ -4,6 +4,11 @@
   id: WeaponImprovisedPneumaticCannon
   description: Improvised using nothing but a pipe, some zipties, and a pneumatic cannon. Doesn't accept tanks without enough gas.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   # <Trauma>
   - type: PacifismAllowedGun # thief major
   - type: WeaponClass
@@ -74,6 +79,11 @@
   suffix: Empty
   description: Load cream pie for optimal results.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   # <Trauma>
   - type: PacifismAllowedGun # thief clown major
   - type: WeaponClass
@@ -121,6 +131,11 @@
   id: BorgLauncherCreamPie
   description: Deliver a generous portion of cream directly to the crew! Automatically bakes pies over time.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: Sprite
     sprite: Objects/Weapons/Guns/Cannons/pie_cannon.rsi
     layers:

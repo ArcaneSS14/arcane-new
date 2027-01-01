@@ -1,10 +1,10 @@
 ent-BulletPlasmaCutter = болт резака
     .desc = Не самый страшный, но всё равно лучше не ловить его.
 
-ent-BulletHighCaliber = пуля (.50 антиматериальная)
+ent-BulletHighCaliber = пуля (12.7 мм антиматериальная)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletHighCaliberExplosive = пуля (.50 фугасно-зажигательная)
+ent-BulletHighCaliberExplosive = пуля (12.7 мм фугасно-зажигательная)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
 ent-BulletLaserHeavy = тяжёлый лазерный болт

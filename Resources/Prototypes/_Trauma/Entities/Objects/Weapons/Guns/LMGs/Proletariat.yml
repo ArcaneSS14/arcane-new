@@ -4,7 +4,7 @@
   parent: [ BaseItem, BaseRevMajorContraband, BaseStockHit ]
   id: WeaponLightMachineGunProletariat
   name: Proletariat
-  description: An ancient LMG named for the classes it was used to oppress, until that class got ahold of it. Takes .22 short turret mags.
+  description: An ancient LMG named for the classes it was used to oppress, until that class got ahold of it. Takes 5x23 mm turret magazines. # Arcane-Edit: .22 short > 5x23 mm
   components:
   - type: WeaponClass
     class: Ranged # .22, it's like a 2-handed pistol come on # Arcane-Edit: class: Rifle # .22, it's like a 2-handed pistol come on > class: Ranged # .22, it's like a 2-handed pistol come on

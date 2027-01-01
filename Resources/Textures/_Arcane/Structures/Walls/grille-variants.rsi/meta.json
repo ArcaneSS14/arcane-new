@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Native grille artwork by AftrLite (GitHub), based on the anywall format by 20nypercent and rye-rice (GitHub). Rust and melted palettes derived from Trauma Station artwork by MattFright and LordZirconium; adapted by ArcaneSS14.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "rustfull"
+    },
+    {
+      "name": "rustgrille_broken"
+    },
+    {
+      "name": "rustgrille0",
+      "directions": 4
+    },
+    {
+      "name": "rustgrille1",
+      "directions": 4
+    },
+    {
+      "name": "rustgrille2",
+      "directions": 4
+    },
+    {
+      "name": "rustgrille3",
+      "directions": 4
+    },
+    {
+      "name": "rustgrille4",
+      "directions": 4
+    },
+    {
+      "name": "rustgrille5",
+      "directions": 4
+    },
+    {
+      "name": "rustgrille6",
+      "directions": 4
+    },
+    {
+      "name": "rustgrille7",
+      "directions": 4
+    },
+    {
+      "name": "rustdiagonal0",
+      "directions": 4
+    },
+    {
+      "name": "rustdiagonal1",
+      "directions": 4
+    },
+    {
+      "name": "meltedfull"
+    },
+    {
+      "name": "meltedgrille_broken"
+    },
+    {
+      "name": "meltedgrille0",
+      "directions": 4
+    },
+    {
+      "name": "meltedgrille1",
+      "directions": 4
+    },
+    {
+      "name": "meltedgrille2",
+      "directions": 4
+    },
+    {
+      "name": "meltedgrille3",
+      "directions": 4
+    },
+    {
+      "name": "meltedgrille4",
+      "directions": 4
+    },
+    {
+      "name": "meltedgrille5",
+      "directions": 4
+    },
+    {
+      "name": "meltedgrille6",
+      "directions": 4
+    },
+    {
+      "name": "meltedgrille7",
+      "directions": 4
+    },
+    {
+      "name": "melteddiagonal0",
+      "directions": 4
+    },
+    {
+      "name": "melteddiagonal1",
+      "directions": 4
+    }
+  ]
+}

@@ -5,7 +5,7 @@
   recipes:
   - PolymerBaton
   - SpearTelescopic
-  - WeaponBillyClub
+  # - WeaponBillyClub # Arcane-Edit: WeaponBillyClub > removed (PolymerBaton already present)
   - WeaponLaserSidearm
 
 - type: latheRecipePack

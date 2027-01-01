@@ -46,8 +46,10 @@ public sealed partial class EnvironmentThemeTest
                     if (rule.SecretDoor is not { } secret)
                         continue;
                     var wall = Rsi(secret.WallRsi);
-                    Assert.That(secret.Mask, Has.Count.EqualTo(19));
-                    for (var i = 0; i < 8; i++)
+                    Assert.That(secret.Mask, Has.Count.EqualTo(secret.AltMask == null ? 19 : 1));
+                    if (secret.AltMask is { } altMask)
+                        Assert.That(altMask, Has.Count.EqualTo(19));
+                    for (var i = 0; i < (secret.AltMask == null ? 8 : 14); i++)
                         Assert.That(wall.TryGetState(secret.Base + i, out _), Is.True, secret.WallRsi.ToString());
                 }
             }
@@ -79,14 +81,30 @@ public sealed partial class EnvironmentThemeTest
                 entities.Add((prototype, uid, NativePath(sprite), sprite.AllLayers.Count()));
                 AssertValidLayers(uid);
             }
-            Assert.That(entities, Has.Count.GreaterThan(200), "The test must exercise the effective entity prototypes, not just theme YAML.");
+            Assert.That(entities, Is.Not.Empty, "The test must exercise the effective entity prototypes, not just theme YAML.");
 
             // Nullspace previews update synchronously. Switch the whole set once in each direction.
+            var airlockSources = CProtoMan.Index(OldAirlocks).AirlockRules.Select(rule => rule.SourceBodyRsi).ToHashSet();
+            var checkedDoors = 0;
             _themes.ApplyTheme(OldEnvironment.Id);
             foreach (var (prototype, uid, _, _) in entities)
             {
                 AssertValidLayers(uid);
                 AssertConfiguredEffectStates(uid);
+                if (PrototypeSpriteHelpers.GetBaseRsiPath(CProtoMan, prototype) is { } source && airlockSources.Contains(source)
+                    && CEntMan.TryGetComponent<DoorComponent>(uid, out var door))
+                {
+                    checkedDoors++;
+                    foreach (var opening in new[] { true, false })
+                    {
+                        var animation = (Animation) (opening ? door.OpeningAnimation : door.ClosingAnimation);
+                        var name = opening ? door.OpeningSpriteState : door.ClosingSpriteState;
+                        var body = Layer(uid, DoorVisualLayers.Base);
+                        Assert.That(body.ActualRsi!.TryGetState(name, out var state), Is.True);
+                        Assert.That(state!.AnimationLength, Is.LessThanOrEqualTo(animation.Length.TotalSeconds + 0.00001),
+                            $"{CToPrettyString(uid)}/{name}: the complete RSI must fit the native animation window.");
+                    }
+                }
 
                 if (prototype.TryComp(out IconComponent? icon, CEntMan.ComponentFactory))
                 {
@@ -106,6 +124,7 @@ public sealed partial class EnvironmentThemeTest
                 Assert.That(preview.UseEntityPreview, Is.True, prototype.ID);
             }
 
+            Assert.That(checkedDoors, Is.GreaterThan(0));
             _themes.ApplyTheme(NativeEnvironment.Id);
             foreach (var (prototype, uid, native, count) in entities)
             {

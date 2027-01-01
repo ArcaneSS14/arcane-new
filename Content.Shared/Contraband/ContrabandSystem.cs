@@ -10,6 +10,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using System.Linq;
 using Robust.Shared.Containers;
+using Content.Shared.StationRecords.Systems; // Arcane
 
 namespace Content.Shared.Contraband;
 
@@ -21,6 +22,7 @@ public sealed partial class ContrabandSystem : EntitySystem
     [Dependency] private IConfigurationManager _configuration = default!;
     [Dependency] private SharedIdCardSystem _id = default!;
     [Dependency] private ExamineSystemShared _examine = default!;
+    [Dependency] private StationRecordsSystem _records = default!; // Arcane
 
     private bool _contrabandExamineEnabled;
     private bool _contrabandExamineOnlyInHudEnabled;
@@ -158,7 +160,8 @@ public sealed partial class ContrabandSystem : EntitySystem
 
         List<ProtoId<DepartmentPrototype>> departments = new();
         var jobId = "";
-        if (_id.TryFindIdCard(player.Value, out var id))
+        var hasId = _id.TryFindIdCard(player.Value, out var id); // Arcane
+        if (hasId) // Arcane-Edit: _id.TryFindIdCard(player.Value, out var id) > hasId
         {
             departments = id.Comp.JobDepartments;
             if (id.Comp.LocalizedJobTitle is not null)
@@ -169,6 +172,13 @@ public sealed partial class ContrabandSystem : EntitySystem
         // if it is fully restricted, you're department-less, or your department isn't in the allowed list, you cannot carry it. Otherwise, you can.
         if (departments.Intersect(contraband.Comp.AllowedDepartments).Any() || jobs.Contains(jobId))
             return false;
+
+        // Arcane-Start: An alternate title does not change the job on the presented ID.
+        if (hasId && contraband.Comp.AllowedJobs.Count > 0 &&
+            _records.GetOfficialAlternateTitleJob(id) is { } alternateJob &&
+            contraband.Comp.AllowedJobs.Contains(alternateJob))
+            return false;
+        // Arcane-End
 
         return true;
     }

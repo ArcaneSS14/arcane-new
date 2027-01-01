@@ -451,116 +451,133 @@
   id: MagazineLowCaliberM7S
   result: MagazineLowCaliberM7S
   materials:
-    Steel: 700
+    Steel: 484 # Arcane-Edit: 700 > 484
+    Gunpowder: 192 # Arcane
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineBoxCaselessRifle
   result: MagazineBoxCaselessRifle
   materials:
-    Steel: 720
+    Steel: 960 # Arcane-Edit: 720 > 960
+    Gunpowder: 480 # Arcane
 
 - type: latheRecipe
   parent: BaseEmptyAmmoRecipe
   id: MagazineLightRifleBoxEmpty
   result: MagazineLightRifleBoxEmpty
   materials:
-    Steel: 100
+    Steel: 200 # Arcane-Edit: 100 > 200
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineLightRifleBox
   result: MagazineLightRifleBox
   materials:
-    Steel: 1600
+    Steel: 2200 # Arcane-Edit: 1600 > 2200
+    Gunpowder: 1200 # Arcane
 
 - type: latheRecipe
   parent: BaseEmptyAmmoRecipe
   id: MagazineHighCaliberEmpty
   result: MagazineHighCaliberEmpty
   materials:
-    Steel: 25
+    Steel: 100 # Arcane-Edit: 25 > 100
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineHighCaliber
   result: MagazineHighCaliber
   materials:
-    Steel: 325
+    Steel: 1000 # Arcane-Edit: 325 > 1000
+    Gunpowder: 450 # Arcane
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineBoxHighCaliber
   result: MagazineBoxHighCaliber
   materials:
-    Steel: 600
+    Steel: 1800 # Arcane-Edit: 600 > 1800
+    Gunpowder: 900 # Arcane
 
 - type: latheRecipe
   parent: BaseEmptyAmmoRecipe
   id: MagazineMagnumEmpty
   result: MagazineMagnumEmpty
   materials:
-    Steel: 25
+    Steel: 50 # Arcane-Edit: 25 > 50
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineMagnum
   result: MagazineMagnum
   materials:
-    Steel: 165
+    Steel: 330 # Arcane-Edit: 165 > 330
+    Gunpowder: 140 # Arcane
 
 - type: latheRecipe
   parent: BaseEmptyAmmoRecipe
   id: MagazineShotgunLeverRifleEmpty
   result: MagazineShotgunLeverRifleEmpty
   materials:
-    Steel: 25
+    Steel: 100 # Arcane-Edit: 25 > 100
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineShotgunLeverRifle
   result: MagazineShotgunLeverRifle
   materials:
-    Steel: 240
+    Steel: 580 # Arcane-Edit: 240 > 580
+    Gunpowder: 240 # Arcane
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineBoxShotgunHighCaliber
   result: MagazineBoxShotgunHighCaliber
   materials:
-    Steel: 480
+    Steel: 960 # Arcane-Edit: 480 > 960
+    Gunpowder: 480 # Arcane
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineBoxShotgunSlugHighCaliber
   result: MagazineBoxShotgunSlugHighCaliber
   materials:
-    Steel: 480
-    Plastic: 160
+    # Arcane-Edit-Start: Use the ordinary shell recipe without plastic
+    Steel: 960
+    # Arcane-Edit-End
+    Gunpowder: 480 # Arcane
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineBoxShotgunIncendiaryHighCaliber
   result: MagazineBoxShotgunIncendiaryHighCaliber
   materials:
-    Steel: 160
-    Plastic: 320
+    # Arcane-Edit-Start
+    Steel: 960
+    Plastic: 960
+    # Arcane-Edit-End
+    Gunpowder: 480 # Arcane
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineBoxShotgunUraniumHighCaliber
   result: MagazineBoxShotgunUraniumHighCaliber
   materials:
-    Plastic: 640
+    Steel: 960 # Arcane-Edit: Plastic 640 > Steel 960
     Uranium: 480
+    Gunpowder: 480 # Arcane
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineBoxShotgunBeanbagHighCaliber
   result: MagazineBoxShotgunBeanbagHighCaliber
   materials:
-    Steel: 320
-    Plastic: 240
+    # Arcane-Edit-Start
+    Steel: 480
+    Plastic: 480
+    # Arcane-Edit-End
+    Gunpowder: 240 # Arcane
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
@@ -574,21 +591,22 @@
   id: MagazinePistolCaselessRifleEmpty
   result: MagazinePistolCaselessRifleEmpty
   materials:
-    Steel: 25
+    Steel: 50 # Arcane-Edit: 25 > 50
 
 - type: latheRecipe
   parent: BaseEmptyAmmoRecipe
   id: MagazinePistolHighCapacityEmpty
   result: MagazinePistolHighCapacityEmpty
   materials:
-    Steel: 25
+    Steel: 50 # Arcane-Edit: 25 > 50
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazinePistolHighCapacity
   result: MagazinePistolHighCapacity
   materials:
-    Steel: 285
+    Steel: 274 # Arcane-Edit: 285 > 274
+    Gunpowder: 112 # Arcane
 
 # Circuitboards
 

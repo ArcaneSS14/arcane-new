@@ -1,1 +1,1 @@
-ent-MagazineHighCaliberAP = магазин (.50 бронебойные)
+ent-MagazineHighCaliberAP = магазин (12.7 мм бронебойные)

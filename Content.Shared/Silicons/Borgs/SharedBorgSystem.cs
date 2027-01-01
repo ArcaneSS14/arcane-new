@@ -210,6 +210,15 @@ public abstract partial class SharedBorgSystem : EntitySystem
 
         TryActivate(chassis);
 
+        // Arcane-Start
+        if (!chassis.Comp.CanRenameSelf && TryComp<BorgSwitchableTypeComponent>(chassis, out var switchable) &&
+            switchable.SelectedBorgType == null)
+        {
+            chassis.Comp.CanRenameSelf = true;
+            Dirty(chassis);
+        }
+        // Arcane-End
+
         _access.SetAccessEnabled(chassis.Owner, true); // Needs a player so that scientists can't drag around an empty borg for free AA.
         _appearance.SetData(chassis.Owner, BorgVisuals.HasPlayer, true);
     }
@@ -301,7 +310,7 @@ public abstract partial class SharedBorgSystem : EntitySystem
     private void OnUIOpenAttempt(Entity<BorgChassisComponent> chassis, ref ActivatableUIOpenAttemptEvent args)
     {
         // Borgs generally can't view their own UI.
-        if (args.User == chassis.Owner && !chassis.Comp.CanOpenSelfUi)
+        if (args.User == chassis.Owner && !chassis.Comp.CanOpenSelfUi && !chassis.Comp.CanRenameSelf) // Arcane-Edit: Service access > service or name access
             args.Cancel();
     }
 

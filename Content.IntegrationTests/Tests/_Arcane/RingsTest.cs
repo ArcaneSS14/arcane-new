@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Content.Arcane.Common.PDA;
+using Content.Arcane.Server.NanoGallery;
 using Content.Arcane.Server.Rings;
 using Content.Arcane.Shared.Rings;
 using Content.Client.PDA;
@@ -13,6 +14,8 @@ using Content.Shared.Access.Systems;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.Chat;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Interaction.Events;
+using Content.Shared.Timing.Systems;
 using Content.Shared.Inventory;
 using Content.Shared.PDA;
 using Content.Shared.PDA.Ringer;
@@ -26,12 +29,49 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class RingsTest : InteractionTest
 {
     private bool _requiresClothingLayers;
+
+    [TestPrototypes]
+    private const string RingsFixtures = """
+- type: entity
+  parent: PassengerPDA
+  id: ArcaneTestSilentRingsPda
+  components:
+  - type: CartridgeLoader
+    notificationsEnabled: false
+
+- type: entity
+  parent: PassengerPDA
+  id: ArcaneTestRingsPda
+  components:
+  - type: RingsReceiver
+    notificationDelay: 0.5
+    maxLinks: 4
+  - type: CartridgeLoader
+    diskSpace: 2
+  - type: EntityTableContainerFill
+    containers:
+      preinstalled-program-container: !type:AllSelector
+        children:
+        - id: ArcaneRingsCartridge
+        - id: NanoGalleryCartridge
+      removable-program-container: !type:AllSelector
+        children: []
+
+- type: entity
+  parent: DeskBell
+  id: ArcaneTestRingsBell
+  components:
+  - type: RingsBell
+    broadcastDelay: 0.5
+    maxReceivers: 4
+""";
 
     protected override string PlayerPrototype => _requiresClothingLayers ? "MobHuman" : base.PlayerPrototype;
 
@@ -50,6 +90,9 @@ public sealed class RingsTest : InteractionTest
         var pda = ToServer(await PlaceInHands("ClearPDA"));
         await Server.WaitAssertion(() =>
         {
+            EntProtoId unfinishedPrototype = "EmptyDeskBell";
+            var unfinished = Server.ProtoMan.Index(unfinishedPrototype);
+            Assert.That(unfinished.TryGetComponent<RingsBellComponent>(out _, SEntMan.ComponentFactory), Is.False);
             if (SEntMan.GetComponent<PdaComponent>(pda).ContainedId is { } id)
                 SEntMan.DeleteEntity(id);
         });
@@ -80,7 +123,7 @@ public sealed class RingsTest : InteractionTest
             Assert.That(HandSys.GetActiveItem(SPlayer), Is.Null);
         });
 
-        await RunSeconds(1.1f);
+        await WaitForBellReady(STarget!.Value);
         await Activate();
         await Server.WaitAssertion(() =>
         {
@@ -94,7 +137,7 @@ public sealed class RingsTest : InteractionTest
         var heldCard = ToServer(await PlaceInHands("PassengerIDCard"));
         await Server.WaitPost(() =>
             Assert.That(SEntMan.System<SharedIdCardSystem>().TryChangeFullName(heldCard, heldName), Is.True));
-        await RunSeconds(3.1f);
+        await WaitForBellReady(STarget!.Value, pda);
         await Activate();
         await AssertCaller(heldName);
 
@@ -110,40 +153,80 @@ public sealed class RingsTest : InteractionTest
         }
     }
 
+    private async Task WaitForBellReady(EntityUid bell, EntityUid? receiver = null)
+    {
+        var ticks = 1;
+        await Server.WaitAssertion(() =>
+        {
+            var due = SComp<RingsBellComponent>(bell).NextBroadcast;
+            if (receiver is { } pda && SComp<RingsReceiverComponent>(pda).NextNotification > due)
+                due = SComp<RingsReceiverComponent>(pda).NextNotification;
+            if (SEntMan.System<UseDelaySystem>().TryGetDelayInfo(bell, out var delay) && delay.EndTime > due)
+                due = delay.EndTime;
+
+            ticks = Math.Max(1, (int) Math.Ceiling((due - SGameTiming.CurTime) / SGameTiming.TickPeriod) + 1);
+        });
+        await RunTicks(ticks);
+    }
+
     [Test]
     public async Task OneToManyAndManyToOneRespectBothDelaysAndCleanup()
     {
-        var first = await SpawnTarget("DeskBell");
-        var a = ToServer(await PlaceInHands("PassengerPDA"));
+        var first = await SpawnTarget("ArcaneTestRingsBell");
+        var a = ToServer(await PlaceInHands("ArcaneTestRingsPda"));
         await Interact();
         await Drop();
-        var b = ToServer(await PlaceInHands("SecurityPDA"));
+        var b = ToServer(await PlaceInHands("ArcaneTestRingsPda"));
+        await Server.WaitAssertion(() =>
+        {
+            var programs = SEntMan.System<CartridgeLoaderSystem>();
+            var loader = SComp<CartridgeLoaderComponent>(b);
+            Assert.That(programs.HasProgram<RingsCartridgeComponent>(b), Is.True);
+            Assert.That(programs.HasProgram<NanoGalleryCartridgeComponent>(b), Is.True);
+            Assert.That(programs.UsedDiskSpace(b), Is.EqualTo(loader.DiskSpace));
+            Assert.That(programs.InstallProgram((b, loader), "NotekeeperCartridge"), Is.False);
+            Assert.That(programs.UsedDiskSpace(b), Is.EqualTo(loader.DiskSpace));
+        });
         await Interact();
-        var second = await SpawnTarget("DeskBell");
+        var second = await SpawnTarget("ArcaneTestRingsBell");
         await Interact();
-        var unrelated = ToServer(await Spawn("PassengerPDA"));
-        await RunSeconds(1.1f);
-
-        await Activate(first);
+        var unrelated = ToServer(await Spawn("ArcaneTestRingsPda"));
         var receiver = SEntMan.GetComponent<RingsReceiverComponent>(b);
         var firstBell = SEntMan.GetComponent<RingsBellComponent>(ToServer(first));
         var secondBell = SEntMan.GetComponent<RingsBellComponent>(ToServer(second));
-        var deadline = receiver.NextNotification;
-        var broadcast = firstBell.NextBroadcast;
-        Assert.That(firstBell.Receivers, Has.Count.EqualTo(2));
-        Assert.That(receiver.Links, Has.Count.EqualTo(2));
-        Assert.That(firstBell.Number, Is.Not.EqualTo(secondBell.Number));
-        Assert.That(SEntMan.GetComponent<RingsReceiverComponent>(a).NextNotification, Is.GreaterThan(STiming.CurTime));
-        Assert.That(deadline, Is.GreaterThan(STiming.CurTime));
-        Assert.That(SEntMan.GetComponent<RingsReceiverComponent>(unrelated).NextNotification, Is.EqualTo(TimeSpan.Zero));
 
-        await Activate(second);
-        Assert.That(secondBell.NextBroadcast, Is.GreaterThan(STiming.CurTime));
-        Assert.That(receiver.NextNotification, Is.EqualTo(deadline));
-        await RunSeconds(1.1f);
-        await Activate(first);
-        Assert.That(firstBell.NextBroadcast, Is.EqualTo(broadcast));
-        Assert.That(receiver.NextNotification, Is.EqualTo(deadline));
+        var deadline = TimeSpan.Zero;
+        var broadcast = TimeSpan.Zero;
+        await Server.WaitAssertion(() =>
+        {
+            // The native bell interaction is covered separately. Exercise the independent
+            // Rings cooldowns without waiting for the bell's local sound cooldown.
+            var ring = new InteractionSuccessEvent(SPlayer);
+            SEntMan.EventBus.RaiseLocalEvent(ToServer(first), ref ring);
+            deadline = receiver.NextNotification;
+            broadcast = firstBell.NextBroadcast;
+            Assert.That(firstBell.Receivers, Has.Count.EqualTo(2));
+            Assert.That(receiver.Links, Has.Count.EqualTo(2));
+            Assert.That(firstBell.Number, Is.Not.EqualTo(secondBell.Number));
+            Assert.That(SEntMan.GetComponent<RingsReceiverComponent>(a).NextNotification, Is.GreaterThan(STiming.CurTime));
+            Assert.That(deadline, Is.GreaterThan(STiming.CurTime));
+            Assert.That(broadcast, Is.GreaterThan(STiming.CurTime));
+            Assert.That(SEntMan.GetComponent<RingsReceiverComponent>(unrelated).NextNotification, Is.EqualTo(TimeSpan.Zero));
+        });
+
+        await Server.WaitRunTicks(1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(STiming.CurTime, Is.LessThan(deadline));
+            Assert.That(STiming.CurTime, Is.LessThan(broadcast));
+            var ring = new InteractionSuccessEvent(SPlayer);
+            SEntMan.EventBus.RaiseLocalEvent(ToServer(second), ref ring);
+            Assert.That(secondBell.NextBroadcast, Is.GreaterThan(STiming.CurTime));
+            Assert.That(receiver.NextNotification, Is.EqualTo(deadline));
+            SEntMan.EventBus.RaiseLocalEvent(ToServer(first), ref ring);
+            Assert.That(firstBell.NextBroadcast, Is.EqualTo(broadcast));
+            Assert.That(receiver.NextNotification, Is.EqualTo(deadline));
+        });
 
         await Server.WaitPost(() => SEntMan.DeleteEntity(a));
         Assert.That(firstBell.Receivers.Keys, Is.EquivalentTo(new[] { b }));
@@ -193,12 +276,12 @@ public sealed class RingsTest : InteractionTest
         await Edit("Cargo", true);
         await SendBui(PdaUiKey.Key, new RingsSettingsMessage(false), handset);
         Assert.That(receiver.Enabled, Is.False);
-        await RunSeconds(3.1f);
+        await WaitForBellReady(ToServer(bell), pda);
         await Activate(bell);
         Assert.That(receiver.NextNotification, Is.EqualTo(TimeSpan.Zero));
 
         await SendBui(PdaUiKey.Key, new RingsSettingsMessage(true), handset);
-        await RunSeconds(3.1f);
+        await WaitForBellReady(ToServer(bell), pda);
         await Activate(bell);
         Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.True);
 
@@ -216,12 +299,12 @@ public sealed class RingsTest : InteractionTest
     public async Task SilentLoaderSuppressesEvenTheBellOverride()
     {
         await SpawnTarget("DeskBell");
-        var handset = await PlaceInHands("NavyCaptainPDA");
+        var handset = await PlaceInHands("ArcaneTestSilentRingsPda");
         var pda = ToServer(handset);
         await Interact();
         Assert.That(SEntMan.GetComponent<RingsReceiverComponent>(pda).Links, Has.Count.EqualTo(1));
         Assert.That(SEntMan.GetComponent<CartridgeLoaderComponent>(pda).NotificationsEnabled, Is.False);
-        await RunSeconds(1.1f);
+        await WaitForBellReady(STarget!.Value);
         await Activate();
         Assert.That(SEntMan.GetComponent<RingsBellComponent>(STarget!.Value).NextBroadcast, Is.GreaterThan(STiming.CurTime));
         Assert.That(SEntMan.GetComponent<RingsReceiverComponent>(pda).NextNotification, Is.EqualTo(TimeSpan.Zero));
@@ -434,11 +517,11 @@ public sealed class RingsTest : InteractionTest
                 Assert.That(TryFindWindow<PdaMenu>(out var window), Is.True);
                 var menu = window!;
                 cfg.SetCVar(CVars.LocCultureName, "en-US");
-                var tile = Descendants<PdaProgramItem>(menu).Single(item => item.ToolTip == "Rings");
-                Assert.That(menu.RingsNotifications.Text, Is.EqualTo("Rings notifications"));
+                var tile = Descendants<PdaProgramItem>(menu).Single(item => item.ToolTip == Loc.GetString("rings-program"));
+                Assert.That(menu.RingsNotifications.Text, Is.EqualTo(Loc.GetString("rings-notifications")));
                 cfg.SetCVar(CVars.LocCultureName, "ru-RU");
-                Assert.That(tile.ToolTip, Is.EqualTo("Звонки"));
-                Assert.That(menu.RingsNotifications.Text, Is.EqualTo("Уведомления о звонках"));
+                Assert.That(tile.ToolTip, Is.EqualTo(Loc.GetString("rings-program")));
+                Assert.That(menu.RingsNotifications.Text, Is.EqualTo(Loc.GetString("rings-notifications")));
                 Assert.That(menu.RingsNotifications.Pressed, Is.True);
             });
         }
@@ -476,8 +559,8 @@ public sealed class RingsTest : InteractionTest
                 Assert.That(TryFindWindow<PdaMenu>(out var open), Is.True);
                 window = open!;
                 cfg.SetCVar(CVars.LocCultureName, "en-US");
-                Assert.That(Descendants<Label>(window.ProgramView).Any(label => label.Text == "My bells"), Is.True);
-                row = Descendants<Button>(window.ProgramView).Single(button => button.ToolTip?.Contains("Bell", StringComparison.Ordinal) == true);
+                Assert.That(Descendants<Label>(window.ProgramView).Any(label => label.Text == Loc.GetString("rings-list")), Is.True);
+                row = Descendants<Button>(window.ProgramView).Single(button => button.ToolTip?.Contains(Loc.GetString("rings-bell"), StringComparison.Ordinal) == true);
                 row.Mode = BaseButton.ActionMode.Press;
             });
             await ClickControl(row);
@@ -495,12 +578,12 @@ public sealed class RingsTest : InteractionTest
                 {
                     Assert.That(Descendants<LineEdit>(window.ProgramView).Single(), Is.SameAs(note));
                     Assert.That(note.Text, Is.EqualTo("Unsaved cargo label"));
-                    Assert.That(note.PlaceHolder, Is.EqualTo("Звонок"));
-                    Assert.That(window.ProgramTitle.LabelText, Is.EqualTo("Звонки"));
+                    Assert.That(note.PlaceHolder, Is.EqualTo(Loc.GetString("rings-bell")));
+                    Assert.That(window.ProgramTitle.LabelText, Is.EqualTo(Loc.GetString("rings-program")));
                     Assert.That(tone.SelectedId, Is.EqualTo((int) RingsTone.Pda));
-                    Assert.That(Descendants<Label>(tone).Any(label => label.Text == "Звук КПК"), Is.True);
+                    Assert.That(Descendants<Label>(tone).Any(label => label.Text == Loc.GetString("rings-sound-pda")), Is.True);
                     Assert.That(enabled.Pressed, Is.False);
-                    Assert.That(enabled.Text, Is.EqualTo("Принимать звонки"));
+                    Assert.That(enabled.Text, Is.EqualTo(Loc.GetString("rings-receive")));
                 });
 
                 window.ShowHealthScan(default);

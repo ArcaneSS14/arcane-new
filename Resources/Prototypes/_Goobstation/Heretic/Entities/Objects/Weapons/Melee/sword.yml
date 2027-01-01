@@ -45,7 +45,7 @@
     userConditions:
     - !type:HereticStageCondition
   - type: Parry
-    parryMinSkill: 40
+    parryMinSkill: 2 # Arcane-Edit: 40 > 2
     soundOnParry:
       path: /Audio/_Goobstation/Heretic/parry.ogg
       params:

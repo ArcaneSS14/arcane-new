@@ -19,6 +19,8 @@ using Content.Shared.Inventory;
 using Content.Shared.Mech.Components;
 using Content.Shared.Mech.EntitySystems;
 using Content.Shared.Mind;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.PDA;
 using Content.Shared.Roles;
@@ -92,14 +94,29 @@ public sealed class P20GeminiRuntimeTest : InteractionTest
             var menuInfo = SEntMan.System<GhostRoleSystem>().GetGhostRolesInfo(null)
                 .Single(role => role.Identifier == ghostRole.Identifier);
             Assert.That(menuInfo.Category, Is.EqualTo(GhostRoleMenuCategory.Station));
-            Assert.That(menuInfo.IconPrototype, Is.EqualTo(new EntProtoId("ClothingBeltGeminiHoloProjector")));
-            Assert.That(SEntMan.System<MobThresholdSystem>().TryGetDeadThreshold(clone, out var threshold), Is.True);
-            Assert.That((float) threshold!.Value, Is.EqualTo(42f));
+            Assert.That(menuInfo.IconPrototype, Is.EqualTo(new EntProtoId(SEntMan.GetComponent<MetaDataComponent>(projector).EntityPrototype!.ID)));
+            Assert.That(menuInfo.Name, Is.EqualTo(Loc.GetString(data.GhostRoleName)));
+            var expectedAntags = data.GhostRoleBanAntag is { } banAntag
+                ? new[] { banAntag }
+                : Array.Empty<ProtoId<AntagPrototype>>();
+            Assert.That(menuInfo.RolePrototypes.Item2, Is.EquivalentTo(expectedAntags));
+            if (data.GhostRoleRequirements is { } requirements)
+                Assert.That(menuInfo.Requirements, Is.EquivalentTo(requirements));
+            else
+                Assert.That(menuInfo.Requirements, Is.Null);
+            if (data.AddedComponents is { } added && added.TryGetValue("MobThresholds", out var entry) && entry.Component is MobThresholdsComponent configured)
+            {
+                var expectedThreshold = configured.Thresholds.First(pair => pair.Value == MobState.Dead).Key;
+                Assert.That(SEntMan.System<MobThresholdSystem>().TryGetDeadThreshold(clone, out var threshold), Is.True);
+                Assert.That(threshold, Is.EqualTo(expectedThreshold));
+            }
 
             var mind = minds.CreateMind(null, "Gemini runtime fixture");
             var roles = SEntMan.System<SharedRoleSystem>();
             minds.TransferTo(mind.Owner, clone, mind: mind.Comp);
             roles.MindAddRole(mind.Owner, "MindRoleGemini", mind: mind.Comp);
+            Assert.That(roles.MindIsAntagonist(mind.Owner), Is.False);
+            Assert.That(roles.MindIsExclusiveAntagonist(mind.Owner), Is.False);
             Assert.That(containers.Insert(original, copyStorage), Is.True);
 
             // Arcane-Start
@@ -210,7 +227,8 @@ public sealed class P20GeminiRuntimeTest : InteractionTest
             minds.TransferTo(mind.Owner, clone, mind: mind.Comp);
             roles.MindAddRole(mind.Owner, "MindRoleGemini", mind: mind.Comp);
 
-            var hit = new DamageSpecifier { DamageDict = { ["Blunt"] = 50 } };
+            Assert.That(SEntMan.System<MobThresholdSystem>().TryGetDeadThreshold(clone, out var threshold), Is.True);
+            var hit = new DamageSpecifier { DamageDict = { ["Blunt"] = threshold!.Value + 1 } };
             damage.TryChangeDamage(clone, hit, ignoreResistances: true, canMiss: false);
             Assert.That(SEntMan.GetComponent<GeminiProjectionComponent>(clone).Deployed, Is.False);
             Assert.That(SEntMan.HasComponent<GhostRoleComponent>(clone), Is.False);

@@ -59,6 +59,7 @@
       machine_parts: !type:Container
       gun_magazine: !type:ContainerSlot # goob edit - svalinn buff fix
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 5
     useKey: false
     soundGunshot:
@@ -111,6 +112,7 @@
       machine_parts: !type:Container
       cell_slot: !type:ContainerSlot
   - type: Gun
+    useChargePitch: true # Arcane
     fireRate: 1
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/ship_perforator.ogg

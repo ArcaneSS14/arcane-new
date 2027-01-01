@@ -1,5 +1,61 @@
 # SMG
 - type: entity
+  parent: [CaseSecurity]
+  id: CaseSecurityP90
+  name: security case P90
+  suffix: Filled
+  components:
+  - type: Storage
+    grid:
+    - 0,0,3,1
+    - 5,0,6,1
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponSubMachineGunP90
+        - id: MagazineSMGP90
+          amount: 2
+
+- type: entity
+  parent: [CaseSecurity]
+  id: CaseSecurityVector
+  name: security case Vector
+  suffix: Filled
+  components:
+  - type: Storage
+    grid:
+    - 0,0,3,1
+    - 5,0,7,1
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponSubMachineGunVector
+        - id: MagazineSMGVector
+          amount: 3
+
+- type: entity
+  parent: [CaseSecurity]
+  id: CaseSecurityWT550
+  name: security case WT550
+  suffix: Filled
+  components:
+  - type: Storage
+    grid:
+    - 0,0,2,1
+    - 4,0,6,1
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponSubMachineGunWt550
+        - id: MagazinePistolSubMachineGunTopMounted
+          amount: 2
+        - id: MagazinePistolSubMachineGunTopMountedEmpty
+
+# Rifles
+- type: entity
   parent: CaseSecurity
   id: CaseSecurityAKM
   name: security case AKM
@@ -18,6 +74,42 @@
         amount: 2
 
 - type: entity
+  parent: [CaseSecurity]
+  id: CaseSecurityM28
+  name: security case M-28
+  suffix: Filled
+  components:
+  - type: Storage
+    grid:
+    - 0,0,4,2
+    - 6,0,7,1
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponRifleM28
+        - id: MagazineRifle762
+          amount: 2
+
+- type: entity
+  parent: [CaseSecurity]
+  id: CaseSecurityBR64
+  name: security case BR-64
+  suffix: Filled
+  components:
+  - type: Storage
+    grid:
+    - 0,0,4,2
+    - 6,0,8,1
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponRifleBR64
+        - id: MagazineHeavyRifleBR64
+          amount: 3
+
+- type: entity
   parent: CaseSecurity
   id: CaseSecurityMosins
   name: security case Mosins
@@ -34,6 +126,28 @@
       - id: SpeedLoaderLightRifle
         amount: 8
 
+- type: entity
+  parent: CaseSecurity
+  id: CaseSecurityMMR2543E
+  name: security case MMR-2543E
+  suffix: Filled
+  components:
+  - type: Storage
+    grid:
+    - 0,0,4,2
+    - 6,0,10,1
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponRifleMMR2543E
+        - id: MagazineRifle762
+        - id: MagazineLightRifle
+        - id: MagazineRifleIncendiary
+        - id: MagazinePistolSubMachineGunUranium
+        - id: MagazinePistolSubMachineGunIncendiary
+
+# Shotguns
 - type: entity
   parent: CaseSecurity
   id: CaseSecurityAntelope
@@ -89,7 +203,7 @@
         amount: 2
       - id: PowerCellXraySMG
         amount: 2
-      - id: PowerCellPulseSMG
+      - id: PowerCellOverchargedSMG
         amount: 2
 
 - type: entity

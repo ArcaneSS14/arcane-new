@@ -38,6 +38,11 @@
         - LowImpassable
         hard: false
   - type: Ammo
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff3a33"
+    length: 1.5
+  # Arcane-End
 
 - type: entity
   parent: BulletEnergyTurretBase
@@ -54,7 +59,7 @@
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
-    - state: heavylaser
+    - state: laser # Arcane-Edit: heavylaser > laser
       shader: unshaded
   - type: Projectile
     impactEffect: BulletImpactEffectOrangeDisabler
@@ -83,8 +88,12 @@
       types:
         Heat: 0
     soundHit:
-      collection: WeakHit
+      path: /Audio/Weapons/egloves.ogg # Arcane-Edit
     forceSound: true
+  # Arcane-Start
+  - type: Tracer
+    color: "#33cfff"
+  # Arcane-End
 
 - type: entity
   parent: BaseBullet
@@ -123,3 +132,8 @@
   - type: Tag
     tags:
     - HideContextMenu
+  # Arcane-Start
+  - type: Tracer
+    color: "#ffffff"
+    length: 1.5
+  # Arcane-End

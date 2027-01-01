@@ -19,6 +19,7 @@ namespace Content.Shared.Administration
         public ProtoId<InventoryTemplatePrototype>? Template;
         public ProtoId<SpeciesPrototype>? Species;
         public Sex? Sex;
+        public bool HasHands;
         public OutfitHandSlot[] Hands = [];
         public OutfitItemSelection[] Equipment = [];
         public OutfitJobEffect[] JobEffects = [];

@@ -12,15 +12,33 @@ public abstract partial class SharedBorgSystem
 
     public void InitializeUI()
     {
-        SubscribeLocalEvent<BorgChassisComponent, BorgEjectBrainBuiMessage>(OnEjectBrainBuiMessage);
-        SubscribeLocalEvent<BorgChassisComponent, BorgEjectBatteryBuiMessage>(OnEjectBatteryBuiMessage);
-        SubscribeLocalEvent<BorgChassisComponent, BorgSetNameBuiMessage>(OnSetNameBuiMessage);
-        SubscribeLocalEvent<BorgChassisComponent, BorgRemoveModuleBuiMessage>(OnRemoveModuleBuiMessage);
+        // Arcane-Edit-Start: Bind the chassis handlers only to the maintenance window.
+        Subs.BuiEvents<BorgChassisComponent>(BorgUiKey.Key, subs =>
+        {
+            subs.Event<BorgEjectBrainBuiMessage>(OnEjectBrainBuiMessage);
+            subs.Event<BorgEjectBatteryBuiMessage>(OnEjectBatteryBuiMessage);
+            subs.Event<BorgSetNameBuiMessage>(OnSetNameBuiMessage);
+            subs.Event<BorgRemoveModuleBuiMessage>(OnRemoveModuleBuiMessage);
+        });
+        // Arcane-Edit-End
+        SubscribeLocalEvent<BorgChassisComponent, BoundUserInterfaceMessageAttempt>(OnSelfUiMessageAttempt); // Arcane
 
         Subs.CVar(_configuration, CCVars.MaxNameLength, value => _maxNameLength = value, true);
     }
 
     public virtual void UpdateUI(Entity<BorgChassisComponent?> chassis) { }
+
+    // Arcane-Start
+    private void OnSelfUiMessageAttempt(Entity<BorgChassisComponent> chassis, ref BoundUserInterfaceMessageAttempt args)
+    {
+        if (args.Actor != chassis.Owner || !Equals(args.UiKey, BorgUiKey.Key) || chassis.Comp.CanOpenSelfUi ||
+            args.Message is CloseBoundInterfaceMessage)
+            return;
+
+        if (!chassis.Comp.CanRenameSelf || args.Message is not (OpenBoundInterfaceMessage or BorgSetNameBuiMessage))
+            args.Cancel();
+    }
+    // Arcane-End
 
     private void OnEjectBrainBuiMessage(Entity<BorgChassisComponent> chassis, ref BorgEjectBrainBuiMessage args)
     {

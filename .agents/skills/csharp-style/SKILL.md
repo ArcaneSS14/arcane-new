@@ -27,7 +27,7 @@ Correct: verify declaration, access, assembly, and reference before a non-local 
 
 ## Выбор подхода
 
-Use the current owner pattern and explicit stable API for cross-assembly behavior. Choose a clear field over newer syntax when serialization, attributes, or clarity require it; adopt only language features confirmed by the current project configuration when they clarify the actual design.
+Use the current owner pattern and explicit stable API for cross-assembly behavior. Choose a clear field over newer syntax when serialization, attributes, or clarity require it; adopt only language features confirmed by the current project configuration when they clarify the actual design. Under C# 14: do not name members `field` (contextual backing keyword inside accessors); use `extension` blocks only for operators/properties (neither form accesses private members); check overload resolution when adding `Span`/`params` overloads.
 
 ## Антипаттерны
 

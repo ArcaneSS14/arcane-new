@@ -9,6 +9,7 @@
     proto: PelletShotgunBeanbag
     count: 8
     spread: 25
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   id: BulletGrenadeSpreadBirdshot
@@ -19,6 +20,7 @@
     proto: BulletGrenadeBirdshot
     count: 50
     spread: 25
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   id: BulletGrenadeBirdshot
@@ -43,6 +45,7 @@
     proto: PelletShotgun00Buckshot
     count: 32
     spread: 25
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   id: BulletGrenadeSpread0000Buckshot
@@ -53,6 +56,7 @@
     proto: PelletShotgun0000Buckshot
     count: 24
     spread: 25
+    scaleImpactVolume: true # Arcane
 
 - type: entity
   id: BulletGrenadeSlug

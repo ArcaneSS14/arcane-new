@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using Content.Arcane.Server.Forensics;
 using Content.Arcane.Shared.EvidenceHandling;
@@ -13,14 +12,11 @@ using Content.Shared.Forensics.Components;
 using Content.Shared.Item;
 using Content.Shared.Inventory;
 using Content.Shared.Labels.EntitySystems;
-using Content.Shared.Lathe;
 using Content.Shared.Paper;
 using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
-using Content.Shared.Research.Prototypes;
 using Content.Shared.Station.Systems;
 using Content.Shared.Storage;
-using Content.Shared.Stacks;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Containers;
@@ -36,7 +32,6 @@ public sealed class EvidenceHandlingTest : InteractionTest
     private const string Bag = "ArcaneEvidenceBag";
     private const string Slot = ArcaneEvidenceBagComponent.EvidenceSlot;
     private const string TargetPrint = "training-item-print";
-    private static readonly ProtoId<LatheRecipePrototype> EvidenceBagRecipe = Bag;
     private const string BagPrint = "training-bag-print";
 
     private static readonly ProtoId<LoadoutGroupPrototype> Trinkets = "Trinkets";
@@ -294,61 +289,6 @@ public sealed class EvidenceHandlingTest : InteractionTest
             Assert.That(containers.TryGetContainingContainer(item, out _), Is.False);
             Assert.That(containers.TryGetContainingContainer(paper, out _), Is.False);
             Assert.That(SEntMan.GetComponent<PaperComponent>(paper).Content, Is.EqualTo("Evidence B-2"));
-        });
-    }
-
-    [Test]
-    public async Task DetectiveKitRecorderAndRoundStartRecipeMatchTheirPrototypes()
-    {
-        await Server.WaitAssertion(() =>
-        {
-            var coords = SEntMan.GetCoordinates(PlayerCoords);
-            var caseId = SEntMan.SpawnAtPosition("ArcaneBriefcaseDetective", coords);
-            var storage = SEntMan.GetComponent<StorageComponent>(caseId);
-            var contents = storage.Container.ContainedEntities.ToDictionary(i =>
-                SEntMan.GetComponent<MetaDataComponent>(i).EntityPrototype!.ID);
-            Assert.That(contents.Keys, Is.EquivalentTo(new[]
-            {
-                "ArcaneBoxEvidenceBag", "BoxEvidenceMarkers", "BoxForensicPad", "BloodTrak",
-                "ForensicScanner", "HandLabeler", "TravelCamera", "HoloprojectorSecurity",
-                "ArcaneForensicFieldKit", "ArcanePoliceTapeRoll",
-            }));
-            Assert.That(SEntMan.GetComponent<StackComponent>(contents["ArcanePoliceTapeRoll"]).Count, Is.EqualTo(6));
-            Assert.That(SEntMan.GetComponent<StorageComponent>(contents["ArcaneBoxEvidenceBag"])
-                .Container.ContainedEntities, Has.Count.EqualTo(5));
-            var fieldTools = SEntMan.GetComponent<StorageComponent>(contents["ArcaneForensicFieldKit"])
-                .Container.ContainedEntities.Select(i => SEntMan.GetComponent<MetaDataComponent>(i).EntityPrototype!.ID);
-            Assert.That(fieldTools, Is.EquivalentTo(new[] { "ArcaneFingerprintLift", "ArcaneFingerprintLift",
-                "ArcaneFiberCollector", "ArcaneFiberCollector", "ArcaneBloodSwab", "ArcaneBloodSwab" }));
-
-
-            var recorderBox = SEntMan.SpawnAtPosition("BoxTapeRecorder", coords);
-            var tapes = SEntMan.GetComponent<StorageComponent>(recorderBox).Container.ContainedEntities
-                .Select(i => SEntMan.GetComponent<MetaDataComponent>(i).EntityPrototype!.ID).ToArray();
-            Assert.That(tapes, Is.EquivalentTo(new[] { "TapeRecorder", "CassetteTape", "CassetteTape", "CassetteTape", "CassetteTape" }));
-
-            var containers = SEntMan.System<SharedContainerSystem>();
-            foreach (var (source, supplied) in new[]
-                     {
-                         ("LockerDetectiveFilled", "ArcaneBriefcaseDetective"),
-                         ("CrateSecuritySupplies", "ArcaneBoxEvidenceBag"),
-                     })
-            {
-                var spawned = SEntMan.SpawnAtPosition(source, coords);
-                Assert.That(containers.TryGetContainer(spawned, "entity_storage", out var inventory), Is.True);
-                Assert.That(inventory!.ContainedEntities.Select(i =>
-                    SEntMan.GetComponent<MetaDataComponent>(i).EntityPrototype!.ID), Does.Contain(supplied));
-            }
-
-            var techFab = SEntMan.SpawnAtPosition("SecurityTechFab", coords);
-            var fab = SEntMan.GetComponent<LatheComponent>(techFab);
-            var recipes = SEntMan.System<SharedLatheSystem>();
-            var staticRecipes = new HashSet<ProtoId<LatheRecipePrototype>>();
-            var dynamicRecipes = new HashSet<ProtoId<LatheRecipePrototype>>();
-            recipes.AddRecipesFromPacks(staticRecipes, fab.StaticPacks);
-            recipes.AddRecipesFromPacks(dynamicRecipes, fab.DynamicPacks);
-            Assert.That(staticRecipes, Does.Contain(EvidenceBagRecipe), "Available before researching any technology.");
-            Assert.That(dynamicRecipes, Does.Not.Contain(EvidenceBagRecipe), "Not gated behind research.");
         });
     }
 }

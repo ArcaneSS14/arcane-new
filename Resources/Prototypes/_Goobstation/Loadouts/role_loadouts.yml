@@ -71,6 +71,11 @@
   - BrigmedicBackpack
   - SecurityShoes
   - SecurityNeck
+  # Arcane-Start
+  - MedicalGloves
+  - SecurityMelee
+  - BrigmedicStunWeaponArcane
+  # Arcane-End
   - AssistiveItems
   - SurvivalSecurity
   - Trinkets
@@ -85,10 +90,6 @@
   - BrigmedicEnvirosuit
   - BrigmedicEnvirogloves
   - ExclusiveItems
-  # Arcane-Start
-  - MedicalGloves
-  - SecurityMelee
-  # Arcane-End
 
 - type: roleLoadout
   id: JobRadioHost

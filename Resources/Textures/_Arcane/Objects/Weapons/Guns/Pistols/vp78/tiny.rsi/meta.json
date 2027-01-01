@@ -1,0 +1,27 @@
+{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "Taken from desertrose at https://github.com/DesertRose2/desertrose/commit/120961e254d7f83a6e00a02c76e734f9e5019345, https://github.com/DesertRose2/desertrose/blob/master/icons/obj/guns/projectile.dmi, resprite by UmbiMax; ported from old Arcane at https://github.com/ArcaneSS14/arcane/blob/ca02b135ce60e3749d7c5dafc7567c98b7b0b7b3/Resources/Textures/_Orion/Objects/Weapons/Guns/Pistols/vp78/tiny.rsi/meta.json; equipped-BELT and equipped-SUITSTORAGE recolored to the VP-78 palette for Arcane from the native Viper worn frames: belt sprite added by Nairod (https://github.com/space-wizards/space-station-14/commit/8da57fb16a6d378f4505d52168f0458be3be9615); identical suit-storage copy added by Vaaankas (vanx, https://github.com/space-wizards/space-station-14/commit/6c239890c5c63c2e058fe9d7dfddcd36e25ca221). Native Viper RSI credits tgstation PR #41804 and RedTerror for its resprite; Seam_Lesss is credited separately for in-hand modifications.",
+    "size": {
+        "x": 32,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "inhand-left",
+            "directions": 4
+        },
+        {
+            "name": "inhand-right",
+            "directions": 4
+        },
+        {
+            "name": "equipped-BELT",
+            "directions": 4
+        },
+        {
+            "name": "equipped-SUITSTORAGE",
+            "directions": 4
+        }
+    ]
+}

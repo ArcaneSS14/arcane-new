@@ -15,6 +15,7 @@ using Content.Shared.Stunnable;
 using Content.Shared.Suicide;
 using Robust.Shared.Containers;
 using Robust.Shared.Timing;
+using Content.Goobstation.Common.Magic; // Arcane
 
 namespace Content.Goobstation.Shared.Possession;
 
@@ -74,7 +75,7 @@ public abstract partial class SharedPossessionSystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
-    private void OnRemove(Entity<PossessedComponent> possessed, ref ComponentRemove args)
+    private void OnShutdown(Entity<PossessedComponent> possessed, ref ComponentShutdown args) // Arcane-Edit: ComponentRemove > ComponentShutdown
     {
         _actions.RemoveAction(possessed.Owner, possessed.Comp.ActionEntity);
 
@@ -128,6 +129,18 @@ public abstract partial class SharedPossessionSystem : EntitySystem
         args.Cancelled = true;
     }
 
+    // Arcane-Start: A temporary possession cannot take part in an overlapping mind swap.
+    [SubscribeLocalEvent]
+    private void OnPossessedMindSwap(Entity<PossessedComponent> ent, ref BeforeMindSwappedEvent args)
+    {
+        if (args.Cancelled || ent.Comp.LifeStage > ComponentLifeStage.Running)
+            return;
+
+        args.Message = "already-possessed";
+        args.Cancelled = true;
+    }
+    // Arcane-End
+
     [SubscribeLocalEvent(before: [typeof(SharedSuicideSystem)])]
     private void OnSuicideAttempt(Entity<PossessedComponent> ent, ref SuicideGhostEvent args)
     {
@@ -161,5 +174,6 @@ public abstract partial class SharedPossessionSystem : EntitySystem
     }
 }
 
+[ByRefEvent] // Arcane
 [Serializable, NetSerializable]
 public record struct BeforeMindPossessEvent(bool DoesImmuneBlock, bool DoesMindshieldBlock, bool DoesChaplainBlock, bool Cancelled = false, string Message = "");

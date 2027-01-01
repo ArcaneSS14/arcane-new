@@ -5,6 +5,7 @@ using Content.Shared.Movement.Pulling.Systems;
 using Content.Trauma.Common.Input;
 using Robust.Shared.Input.Binding;
 using Robust.Shared.Player;
+using Content.Shared.Projectiles; // Arcane
 
 namespace Content.Goobstation.Shared.GrabReleaseBind;
 
@@ -14,6 +15,7 @@ namespace Content.Goobstation.Shared.GrabReleaseBind;
 public sealed partial class GrabReleaseBindSystem : EntitySystem
 {
     [Dependency] private PullingSystem _pulling = default!;
+    [Dependency] private SharedProjectileSystem _projectile = default!; // Arcane
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -26,9 +28,12 @@ public sealed partial class GrabReleaseBindSystem : EntitySystem
 
     private void HandleResistGrab(ICommonSession? session)
     {
-        if (session?.AttachedEntity is not { } uid || !TryComp<PullableComponent>(uid, out var pullable))
+        if (session?.AttachedEntity is not { } uid || _projectile.TryResistEmbedded(uid)) // Arcane-Edit: Pullable lookup > Try embedded resistance first
             return;
 
-        _pulling.TryStopPull(uid, pullable, user: uid);
+        // Arcane-Edit-Start
+        if (TryComp<PullableComponent>(uid, out var pullable))
+            _pulling.TryStopPull(uid, pullable, user: uid);
+        // Arcane-Edit-End
     }
 }

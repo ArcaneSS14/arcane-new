@@ -1264,6 +1264,10 @@
   - ArmorVest
   - ArmorVestSlim
   - SecurityOfficerWintercoat
+  # Arcane-Start
+  - MiliraSecArmorShort
+  - MiliraSecArmorLong
+  # Arcane-End
 
 - type: loadoutGroup
   id: BrigmedicBackpack
@@ -1305,6 +1309,7 @@
   name: loadout-group-security-melee
   loadouts:
   - SecurityMeleeKnife
+  - SecurityMeleeSpear # Arcane
 
 # Plasmamen
 

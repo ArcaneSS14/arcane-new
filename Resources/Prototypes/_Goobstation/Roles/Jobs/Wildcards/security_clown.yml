@@ -15,6 +15,9 @@
   icon: JobIconSecurityClown
   supervisors: job-supervisors-security
   setPreference: false
+  # Arcane-Start
+  guides: [SpaceLaw, SOP-Security-SecurityClown, SOP-Security, SOP-Alerts]
+  # Arcane-End
   access:
   - Security
   - Brig

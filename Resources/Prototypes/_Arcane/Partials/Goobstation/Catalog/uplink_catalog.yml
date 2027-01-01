@@ -6,12 +6,12 @@
 - type: listing
   id: UplinkGrenadeFrag
   cost:
-    Telecrystal: 9
+    Telecrystal: 8
 
 - type: listing
   id: UplinkGrenadeBlast
   cost:
-    Telecrystal: 9
+    Telecrystal: 8
 
 #- type: listing
 #  id: UplinkKravMagaImplanter

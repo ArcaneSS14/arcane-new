@@ -261,6 +261,16 @@
   name: robohands gloves
   description: Beep boop borp!
   components:
+  # Arcane-Start
+  - type: EquippedGunUseRestriction
+    slots:
+    - gloves
+    rules:
+      insulation:
+        whitelist:
+          tags:
+          - WideTriggerGuard
+  # Arcane-End
   - type: Sprite
     sprite: Clothing/Hands/Gloves/robohands.rsi
   - type: Clothing

@@ -18,7 +18,7 @@ namespace Content.Client.Voting.UI
         [Dependency] private IEntityNetworkManager _net = default!;
 
         private readonly VoteManager.ActiveVote _vote;
-        private readonly Button[] _voteButtons;
+        private readonly (ContainerButton Button, RichTextLabel Label, string? Text)[] _voteButtons; // Arcane-Edit: Button[] > Button and wrapping label
         private readonly NetEntity? _targetEntity;
 
         public VotePopup(VoteManager.ActiveVote vote)
@@ -38,17 +38,22 @@ namespace Content.Client.Voting.UI
             }
 
             Modulate = Color.White.WithAlpha(0.75f);
-            _voteButtons = new Button[vote.Entries.Length];
+            _voteButtons = new (ContainerButton, RichTextLabel, string?)[vote.Entries.Length]; // Arcane-Edit: Button > Button and wrapping label
             var group = new ButtonGroup();
 
             for (var i = 0; i < _voteButtons.Length; i++)
             {
-                var button = new Button
+                // Arcane-Edit-Start: Preserve the full text even if one option is wider than a row.
+                var label = new RichTextLabel { HorizontalAlignment = HAlignment.Center };
+                var button = new ContainerButton
                 {
+                    StyleClasses = { ContainerButton.StyleClassButton },
                     ToggleMode = true,
                     Group = group
                 };
-                _voteButtons[i] = button;
+                button.AddChild(label);
+                _voteButtons[i] = (button, label, null);
+                // Arcane-Edit-End
                 VoteOptionsContainer.AddChild(button);
                 var i1 = i;
                 button.OnPressed += _ => _voteManager.SendCastVote(vote.Id, i1);
@@ -63,17 +68,20 @@ namespace Content.Client.Voting.UI
             for (var i = 0; i < _voteButtons.Length; i++)
             {
                 var entry = _vote.Entries[i];
-                if (_vote.DisplayVotes)
+                // Arcane-Edit-Start: Only reflow options whose displayed text changed.
+                ref var option = ref _voteButtons[i];
+                var text = _vote.DisplayVotes
+                    ? Loc.GetString("ui-vote-button", ("text", entry.Text), ("votes", entry.Votes))
+                    : Loc.GetString("ui-vote-button-no-votes", ("text", entry.Text));
+                if (option.Text != text)
                 {
-                    _voteButtons[i].Text = Loc.GetString("ui-vote-button", ("text", entry.Text), ("votes", entry.Votes));
-                }
-                else
-                {
-                    _voteButtons[i].Text = Loc.GetString("ui-vote-button-no-votes", ("text", entry.Text));
+                    option.Text = text;
+                    option.Label.SetMessage(text, Color.White);
                 }
 
                 if (_vote.OurVote == i)
-                    _voteButtons[i].Pressed = true;
+                    option.Button.Pressed = true;
+                // Arcane-Edit-End
             }
         }
 

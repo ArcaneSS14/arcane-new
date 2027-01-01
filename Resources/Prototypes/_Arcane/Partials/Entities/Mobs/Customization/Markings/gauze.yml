@@ -1,6 +1,7 @@
 - type: marking
   id: GauzeLefteyePatch
   groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia, Milira ]
+  renderAfter: eyeMarkingsOverlay
 
 - type: marking
   id: GauzeLowerLegLeft
@@ -9,6 +10,7 @@
 - type: marking
   id: GauzeBlindfold
   groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia, Milira ]
+  renderAfter: eyeMarkingsOverlay
 
 - type: marking
   id: GauzeLeftArm
@@ -21,6 +23,7 @@
 - type: marking
   id: GauzeLefteyePad
   groupWhitelist: [ Demon, Felinid, Yowie, Tajaran, Rodentia, Milira ]
+  renderAfter: eyeMarkingsOverlay
 
 - type: marking
   id: GauzeLowerLegRight
@@ -57,6 +60,7 @@
 - type: marking
   id: GauzeRighteyePad
   groupWhitelist: [ Demon, Felinid, Yowie, Tajaran, Rodentia, Milira ]
+  renderAfter: eyeMarkingsOverlay
 
 - type: marking
   id: GauzeHead
@@ -65,18 +69,22 @@
 - type: marking
   id: GauzeRighteyePatch
   groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia, Milira ]
+  renderAfter: eyeMarkingsOverlay
 
 - type: marking
   id: GauzeMothBlindfold
   groupWhitelist: [ Chitinid ]
+  renderAfter: eyeMarkingsOverlay
 
 - type: marking
   id: GauzeMothLeftEyePad
   groupWhitelist: [ Chitinid ]
+  renderAfter: eyeMarkingsOverlay
 
 - type: marking
   id: GauzeMothLeftEyePatch
   groupWhitelist: [ Chitinid ]
+  renderAfter: eyeMarkingsOverlay
 
 - type: marking
   id: GauzeMothLowerLegLeft
@@ -89,10 +97,12 @@
 - type: marking
   id: GauzeMothRightEyePad
   groupWhitelist: [ Chitinid ]
+  renderAfter: eyeMarkingsOverlay
 
 - type: marking
   id: GauzeMothRightEyePatch
   groupWhitelist: [ Chitinid ]
+  renderAfter: eyeMarkingsOverlay
 
 - type: marking
   id: GauzeMothShoulder

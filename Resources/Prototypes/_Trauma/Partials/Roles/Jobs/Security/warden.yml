@@ -25,7 +25,7 @@
   id: WardenGear
   equipment:
     ears: ClothingHeadsetAltWarden
-    pocket1: WeaponLaserSidearm
+    # Arcane-Edit: Pocket1 stun weapon is supplied by SecurityStunWeaponArcane.
   storage:
     back:
     - !Remove MagazinePistol

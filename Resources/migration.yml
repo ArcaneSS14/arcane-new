@@ -37,7 +37,7 @@ SpawnPointBlueshieldOfficer: null
 DVSmartFridgeMedical: SmartFridgeMedical
 
 # 2025-11-12
-Terminus: null
+# Terminus: null # Arcane-Edit: Terminus: null > restored entity
 
 # 2025-11-23
 MiniatureEnergyCrossbow: WeaponEnergyCrossbow
@@ -63,8 +63,9 @@ BoxMagazineMagnumSubMachineGun: BoxMagazineRifle
 PosterLegitHelio: null
 
 # 2026-01-07
-GunSafeDisabler: GunSafePhaser
-WeaponDisabler: WeaponLaserSidearm
+GunSafeDisabler: GunSafeStunnerSecure # Arcane-Edit: GunSafePhaser > GunSafeStunnerSecure
+# Arcane-Edit: Restore the existing WeaponDisabler for saved spawns
+# WeaponDisabler: WeaponLaserSidearm
 
 # 2026-01-08 back to wizden mail
 MailTeleporter: CargoMailTeleporter
@@ -149,7 +150,7 @@ AiRemoteBrain: null
 PanicButton: null
 
 # 2026-04-29 Riot Launcher to trauma version
-GunSafeLauncherNonLethal: GunSafeRiotLauncher
+GunSafeLauncherNonLethal: GunSafeSpecialEquipmentSecureBlue # Arcane-Edit: GunSafeRiotLauncher > GunSafeSpecialEquipmentSecureBlue
 
 # 2026-05-31
 BSOManual: null
@@ -162,7 +163,7 @@ SodaDispenser: EnergySodaDispenser
 MaterialSilo: MachineMasterMaterialSilo
 
 # 2026-06-21
-GunSafeLaserSpec: GunSafeSurplusBallistics
+GunSafeLaserSpec: GunSafeSurplusSecureAmber # Arcane-Edit: GunSafeSurplusBallistics > GunSafeSurplusSecureAmber
 
 # 2026-07-25
 WehMedipen: WehMedipenTiny
@@ -455,7 +456,7 @@ MagazineBoxLightRifleHighVelocity: MagazineBoxLightRifle
 MagazineBoxMagnumHighVelocity: MagazineBoxMagnum
 MagazineBoxPistolHighVelocity: MagazineBoxPistol
 MagazineBoxRifleHighVelocity: MagazineBoxRifle
-MagazineCaselessRifleHighVelocity: MagazinePistolCaselessRifle
+MagazineCaselessRifleHighVelocity: MagazineCaselessRifle # Arcane-Edit: MagazinePistolCaselessRifle > MagazineCaselessRifle
 MagazineCaselessRifleShortHighVelocity: null
 MagazineLightRifleHighVelocity: MagazineLightRifle
 MagazineMagnumSubMachineGunHighVelocity: null
@@ -705,7 +706,7 @@ MagazineMagnumRubber: MagazineMagnum
 MagazineMagnumSubMachineGunRubber: null
 MagazineLightRifleRubber: MagazineLightRifle
 MagazineRifleRubber: MagazineRifle
-MagazineCaselessRifleRubber: MagazinePistolCaselessRifle
+MagazineCaselessRifleRubber: MagazineCaselessRifle # Arcane-Edit: MagazinePistolCaselessRifle > MagazineCaselessRifle
 MagazineCaselessRifleShortRubber: null
 SpeedLoaderPistolRubber: null
 SpeedLoaderMagnumRubber: SpeedLoaderMagnum
@@ -951,7 +952,8 @@ ClothingMaskBlushingClown: ClothingMaskSexyClown
 FoodCondimentPacketFrostoil: FoodCondimentPacketColdsauce
 
 # 2025-02-05
-WeaponSubMachineGunVector: null
+# Arcane-Edit: Restore the Vector prototype for saved spawns
+# WeaponSubMachineGunVector: null
 WeaponSubMachineGunVectorRubber: null
 
 # 2025-02-11
@@ -1198,8 +1200,10 @@ DebugSMES: SMESBasicEmpty
 DebugSubstation: SubstationBasicEmpty
 DebugSubstationWall: BaseSubstationWall
 DebugAPC: BaseAPC
-MagazineCaselessRifle: MagazinePistolCaselessRifle
-MagazineCaselessRiflePractice: MagazinePistolCaselessRiflePractice
+# Arcane-Edit-Start: Preserve the restored WSPR rifle magazines on saved maps
+# MagazineCaselessRifle: MagazinePistolCaselessRifle
+# MagazineCaselessRiflePractice: MagazinePistolCaselessRiflePractice
+# Arcane-Edit-End
 SpeedLoaderPistol: null
 SpeedLoaderPistolPractice: null
 
@@ -1609,7 +1613,8 @@ AsimovCircuitBoard: CrewsimovCircuitBoard
 ClothingShoesTourist: ClothingShoesSandalsBlack
 ClothingShoesWizard: ClothingShoesSandalsBrown
 
-# Arcane-Start: Orion #16 InteQ migrations
+# Arcane-Start
+# Orion #16 InteQ migrations
 InteQLaserShield: EnergyShieldInteQ
 DefaultStationBeaconInteQSizo37: DefaultStationBeaconInteQSizo73
 
@@ -1669,4 +1674,30 @@ RMCOverheadLatticeVertical2: null
 RMCOverheadLatticeVertical2D: null
 RMCOverheadLatticeVertical3: null
 RMCOverheadLatticeVertical3D: null
+
+CartridgeHeavyMinigun: CartridgeLowCaliber
+BulletHeavyMinigun: BulletLowCaliber
+BulletTurret: BulletLowCaliber
+WeaponBillyClub: PolymerBaton
+
+GunSafeEmptyBlue: GunSafeSecureBlue
+GunSafeEmptyRed: GunSafeSecureAmber
+GunSafePistolMk58: GunSafePistolSecureBlue
+GunSafeJudo: GunSafeLaserPistolSecureBlue
+GunSafeSubMachineGunDrozd: GunSafeSubMachineGunSecureAmber
+GunSafeRifleLecter: GunSafeLightRifleSecureAmber
+GunSafeShotgunKammerer: GunSafeShotgunPumpSecureAmber
+GunSafeShotgunEnforcer: GunSafeShotgunAutoSecureAmber
+GunSafeLaserCarbine: GunSafeLaserRifleSecureAmber
+GunSafeLaserCarbineOutdated: GunSafeLaserRifleSecureAmber
+GunSafeSurplusBallistics: GunSafeEnergyWeaponsSecureAmber
+GunSafeLaserRandom: GunSafeEnergyWeaponsSecureAmber
+GunSafeShotguns: GunSafeHeavyWeaponsSecureAmber
+GunSafeMelee: GunSafeMeleeWeaponsSecureBlue
+GunSafeTruncheon: GunSafeMeleeWeaponsSecureBlue
+GunSafeRiotLauncher: GunSafeSpecialEquipmentSecureBlue
+GunSafeSpecialEquipmentSecureAmber: GunSafeSpecialEquipmentSecureBlue
+GunSafePhaser: GunSafeStunnerSecure
+GunSafeSubMachineGunWt550: GunSafeSurplusSecureAmber
+GunSafeBallisticRandom: GunSafeRandomBallisticSecureAmber
 # Arcane-End

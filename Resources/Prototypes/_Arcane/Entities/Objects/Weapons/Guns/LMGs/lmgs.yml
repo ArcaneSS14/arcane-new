@@ -2,7 +2,7 @@
   parent: [BaseWeaponLightMachineGun, BaseMajorContraband]
   id: WeaponLightMachineGunRPD
   name: RPD
-  description: A cheap and robust machinegun, sometimes better known as an 'RPD'. Despite lacking attachment points beyond its underbarrel, remains a popular product on the black market with its cheap cost, high capacity and higher than usual caliber rounds.
+  description: An inexpensive, rugged machine gun chambered in 7.62 mm, popular on the black market for its high ammunition capacity.
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/LMGs/rpd/big.rsi
@@ -54,7 +54,7 @@
   parent: [BaseWeaponLightMachineGun, BaseSecurityContraband]
   id: WeaponRifleM41
   name: M-41
-  description: The M-41 is a large man portable machine, allowing for sustained, accurate suppressive firepower at the cost of mobility and handling. Commonly seen where their preferred tactics of fast, mobile aggression is ill suited.
+  description: A heavy portable machine gun chambered in 5.56 mm, built for sustained suppressive fire at the cost of mobility.
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/LMGs/t42/big.rsi
@@ -108,10 +108,117 @@
 - type: entity
   parent: WeaponLightMachineGunL6C
   id: WeaponLightMachineGunL6CInfinite
-  description: The L6 SAW with an integrated self-charging system. An internal nanofabricator synthesizes rounds in real-time, powered by a self-discharging battery.
+  description: An L6 SAW with an integrated self-replenishing ammunition fabricator.
   suffix: Infinite
   components:
     - type: Gun
       minAngle: 12
       maxAngle: 20
-      fireRate: 3
+      fireRate: 3.5
+
+- type: entity
+  parent: [BaseItem, BaseSecurityContraband]
+  id: WeaponMinigun100
+  name: MG-100 Vindicator
+  description: A rotary machine gun fed from a dedicated ammunition backpack.
+  suffix: Minigun
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/LMGs/minigun/big.rsi
+    state: icon
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/LMGs/minigun/tiny.rsi
+    size: Ginormous
+  - type: Gun
+    minAngle: 1
+    maxAngle: 15
+    angleDecay: 10
+    angleIncrease: 0.2
+    cameraRecoilScalar: 0.6
+    fireRate: 15
+    projectileSpeed: 30
+    selectedMode: FullAuto
+    availableModes:
+      - FullAuto
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/LMGs/minigun10burst.ogg
+  - type: ClothingSlotAmmoProvider
+  - type: SlotBasedConnectedContainer
+    targetSlot: BACK
+    containerWhitelist:
+      tags:
+      - PowerpackRifle
+  - type: Tag
+    tags:
+      - SlotMinigun
+  - type: Wieldable
+  - type: UseDelay
+    delay: 1.5
+  - type: UseDelayBlockShoot
+  - type: GunRequiresWield
+  - type: HeldSpeedModifier
+    sprintModifier: 0.9
+
+- type: entity
+  parent: WeaponMinigun100
+  id: WeaponMinigun100Low
+  name: MG-20
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/LMGs/minigun/legacy.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/LMGs/minigun/legacy.rsi
+  - type: Wieldable
+    wieldedInhandPrefix: null
+  - type: Gun
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/LMGs/minigunSG.ogg
+
+- type: entity
+  parent: [BaseItem, BaseSecurityContraband]
+  id: WeaponMinigunPulse
+  name: NT HEM "Devastator"
+  description: NanoTrasen Heavy Energy Minigun "Devastator", a machine gun manufactured by NanoTrasen (not for sale!), used by NanoTrasen security companies and defense services, mainly used as a heavy machine gun for defense against pirate ships and xenos invasion.
+  suffix: Minigun
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Objects/Weapons/Guns/Battery/energy_lmg_icon_48x.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: light
+      shader: unshaded
+      map: ["enum.GunVisualLayers.BaseUnshaded"]
+  - type: Item
+    sprite: _Goobstation/Objects/Weapons/Guns/Battery/energy_lmg.rsi
+    size: Ginormous
+  - type: Gun
+    useChargePitch: true
+    minAngle: 1
+    maxAngle: 10
+    angleDecay: 10
+    angleIncrease: 0.5
+    cameraRecoilScalar: 0.5
+    fireRate: 7
+    projectileSpeed: 20
+    selectedMode: FullAuto
+    availableModes:
+    - FullAuto
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/laser3.ogg
+  - type: ClothingSlotAmmoProvider
+  - type: SlotBasedConnectedContainer
+    targetSlot: BACK
+    containerWhitelist:
+      tags:
+      - PowerpackEnergy
+  - type: Tag
+    tags:
+      - SlotMinigunEnergy
+  - type: Wieldable
+  - type: UseDelay
+    delay: 0.5
+  - type: UseDelayBlockShoot
+  - type: GunRequiresWield
+  - type: HeldSpeedModifier
+    sprintModifier: 0.9

@@ -17,7 +17,7 @@ Reproduce the exact symptom and record inputs, runtime side, owner, lifecycle st
 
 - Trace only the affected flow: subscription, validation, mutation, dirtying, persistence, replication, and presentation. For a network defect, compare server and client state and identify the divergence point.
 - Put temporary diagnostics only around the suspected divergence, remove them after the cause is confirmed, and never use them as a substitute for tracing ownership.
-- Fix the narrow, proven broken assumption. Add regression coverage only through an existing owner test path and only when it can exercise the failure.
+- Fix the narrow, proven broken assumption. Add permanent regression coverage only through an existing owner test path when it meets `.agents/skills/tests-authoring/SKILL.md` and can exercise the failure.
 - For localization, inspect English root discovery, key, variables, selectors, loaded roots, and UI refresh. Inspect Russian only when the defect is Russian-specific or Russian is in scope.
 - Apply repository markers only to inherited files; do not mark owner-local module or underscore paths.
 
@@ -27,7 +27,7 @@ Correct: reproduce and trace the authoritative divergence before fixing it. Proh
 
 ## Выбор подхода
 
-Choose a focused affected-project build after reproduction. Use a focused regression test when the owner can cover the failure; use integration coverage only for a broken cross-layer path. Treat a server/client comparison as required evidence for a network divergence rather than assuming which side is wrong.
+Choose a focused affected-project build after reproduction. Add a permanent regression test only when it meets `.agents/skills/tests-authoring/SKILL.md`; use integration coverage only for a broken cross-layer path. Treat a server/client comparison as required evidence for a network divergence rather than assuming which side is wrong.
 
 ## Антипаттерны
 

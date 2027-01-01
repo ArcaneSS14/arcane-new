@@ -15,3 +15,6 @@ timerpreset = 30
 [server]
 # The guidebook rules page and the rules popup show the Arcane rules.
 rules_file = "ArcaneRuleset"
+
+[infolinks]
+wiki = "https://wiki.arcane-station.ru/"

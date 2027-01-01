@@ -30,5 +30,5 @@ public sealed partial class ArcaneCVars
     ///     Ghosts can only return to the round while fewer players than this are online.
     /// </summary>
     public static readonly CVarDef<int> GhostRespawnMaxPlayers =
-        CVarDef.Create("ghost.respawn_max_players", 80, CVar.SERVERONLY);
+        CVarDef.Create("ghost.respawn_max_players", 100, CVar.SERVERONLY);
 }

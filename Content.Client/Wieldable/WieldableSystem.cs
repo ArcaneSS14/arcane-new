@@ -5,7 +5,6 @@ using Content.Shared.Camera;
 using Content.Shared.Hands;
 using Content.Shared.Movement.Components;
 using Content.Shared.Wieldable;
-using Content.Shared.Wieldable.Components;
 using Robust.Client.Timing;
 
 namespace Content.Client.Wieldable;
@@ -37,11 +36,14 @@ public sealed partial class WieldableSystem : SharedWieldableSystem
 
     public void OnGetEyeOffset(Entity<CursorOffsetRequiresWieldComponent> entity, ref HeldRelayedEvent<GetEyeOffsetRelayedEvent> args)
     {
-        if (!TryComp(entity.Owner, out WieldableComponent? wieldableComp))
+        // Arcane-Edit-Start: The cursor scope follows its shared activation conditions.
+        if (!IsWieldedCursorScopeActive(entity))
+        {
+            if (TryComp<EyeCursorOffsetComponent>(entity, out var inactive))
+                inactive.CurrentPosition = inactive.TargetPosition = Vector2.Zero;
             return;
-
-        if (!wieldableComp.Wielded)
-            return;
+        }
+        // Arcane-Edit-End
 
         var offset = _eyeOffset.OffsetAfterMouse(entity.Owner, null);
         if (offset == null)

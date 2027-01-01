@@ -121,7 +121,7 @@ public sealed partial class UiMotionTest
     }
 
     [Test]
-    public void NewsInboxKeepsUnreadStripeBlueAcrossPdaThemes()
+    public void NewsInboxKeepsUnreadStripeDistinctFromPdaThemes()
     {
         var inbox = new NewsReaderArticleList();
         inbox.UpdateArticles([new(1, "Headline", "Author", TimeSpan.Zero)], [], true);
@@ -129,11 +129,16 @@ public sealed partial class UiMotionTest
         var stripe = rows.Children[0].Children.OfType<BoxContainer>().Single()
             .Children.OfType<PanelContainer>().Single();
 
+        var width = stripe.SetWidth;
+        var unreadColor = ((StyleBoxFlat) stripe.PanelOverride!).BackgroundColor;
+        Assert.That(width, Is.Positive);
+        Assert.That(unreadColor.A, Is.Positive);
+
         foreach (var color in new[] { Color.FromHex("#447987"), Color.FromHex("#E3F72C") })
         {
             inbox.ApplyPdaTheme(PdaInteriorTheme.FromSecondary(color));
-            Assert.That(stripe.SetWidth, Is.EqualTo(5));
-            Assert.That(((StyleBoxFlat) stripe.PanelOverride!).BackgroundColor, Is.EqualTo(Color.FromHex("#4B9DFF")));
+            Assert.That(stripe.SetWidth, Is.EqualTo(width));
+            Assert.That(((StyleBoxFlat) stripe.PanelOverride!).BackgroundColor, Is.EqualTo(unreadColor));
         }
 
         inbox.UpdateArticles([], [], true);

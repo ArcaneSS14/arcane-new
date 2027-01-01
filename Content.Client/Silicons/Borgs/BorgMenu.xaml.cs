@@ -11,6 +11,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
+using Robust.Client.Player; // Arcane
 
 namespace Content.Client.Silicons.Borgs;
 
@@ -22,6 +23,10 @@ public sealed partial class BorgMenu : FancyWindow
     private readonly NameModifierSystem _nameModifier;
     private readonly PowerCellSystem _powerCell;
     private readonly SharedBatterySystem _battery;
+    // Arcane-Start
+    [Dependency] private IPlayerManager _player = default!;
+    private bool _canService;
+    // Arcane-End
 
     public Action? BrainButtonPressed;
     public Action? EjectBatteryButtonPressed;
@@ -61,6 +66,10 @@ public sealed partial class BorgMenu : FancyWindow
     public void SetEntity(EntityUid entity)
     {
         Entity = entity;
+        // Arcane-Start
+        _canService = _player.LocalEntity != entity ||
+            _entity.TryGetComponent<BorgChassisComponent>(entity, out var chassis) && chassis.CanOpenSelfUi;
+        // Arcane-End
         BorgSprite.SetEntity(entity);
 
         if (_entity.TryGetComponent<NameIdentifierComponent>(Entity, out var nameIdentifierComponent))
@@ -100,7 +109,7 @@ public sealed partial class BorgMenu : FancyWindow
 
     public void UpdateBatteryButton()
     {
-        EjectBatteryButton.Disabled = !_powerCell.HasBattery(Entity);
+        EjectBatteryButton.Disabled = !_canService || !_powerCell.HasBattery(Entity); // Arcane-Edit: Has battery > can service and has battery
     }
 
     public void UpdateBrainButton()
@@ -110,7 +119,7 @@ public sealed partial class BorgMenu : FancyWindow
             BrainButton.Text = _entity.GetComponent<MetaDataComponent>(brain).EntityName;
             BrainView.Visible = true;
             BrainView.SetEntity(brain);
-            BrainButton.Disabled = false;
+            BrainButton.Disabled = !_canService; // Arcane-Edit: Enabled > requires service access
             BrainButton.AddStyleClass(StyleClass.ButtonOpenLeft);
         }
         else
@@ -151,7 +160,7 @@ public sealed partial class BorgMenu : FancyWindow
         foreach (var module in chassis.ModuleContainer.ContainedEntities)
         {
             var moduleComponent = _entity.GetComponent<BorgModuleComponent>(module);
-            var control = new BorgModuleControl(module, _entity, !moduleComponent.DefaultModule);
+            var control = new BorgModuleControl(module, _entity, _canService && !moduleComponent.DefaultModule); // Arcane-Edit: Removable > service and removable
             control.RemoveButtonPressed += () =>
             {
                 RemoveModuleButtonPressed?.Invoke(module);

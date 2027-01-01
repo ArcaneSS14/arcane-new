@@ -104,18 +104,22 @@ public sealed partial class UplinkBalanceTest
             var store = SComp<StoreComponent>(uplink);
             store.Balance[UplinkSystem.TelecrystalCurrencyPrototype] = 100;
             Assert.That(SHasComp<UplinkRefundStoreComponent>(uplink), Is.True);
-            Assert.That(store.RefundAllowed, Is.False, "The 80% path must not depend on the full-refund flag.");
+            Assert.That(store.RefundAllowed, Is.False, "The partial refund must not depend on the full-refund flag.");
             SEntMan.System<SharedTransformSystem>().SetCoordinates(uplink, otherMap.GridCoords);
             SEntMan.System<SharedTransformSystem>().SetCoordinates(buyer, otherMap.GridCoords);
 
             var product = BuyRefundItem(uplink, buyer);
-            Assert.That(store.Balance[UplinkSystem.TelecrystalCurrencyPrototype], Is.EqualTo((FixedPoint2) 91));
+            var currency = UplinkSystem.TelecrystalCurrencyPrototype;
+            var paidBalance = store.Balance[currency];
+            Assert.That(paidBalance, Is.EqualTo((FixedPoint2) 91));
+            var refund = SComp<UplinkRefundableComponent>(product).RefundAmount;
+            Assert.That(refund, Is.GreaterThan(FixedPoint2.Zero).And.LessThan((FixedPoint2) 100 - paidBalance));
             Assert.That(ReturnRefundItem(uplink, buyer, product), Is.True);
             Assert.That(SComp<StoreRefundComponent>(product).StoreEntity, Is.Null);
-            Assert.That(store.Balance[UplinkSystem.TelecrystalCurrencyPrototype], Is.EqualTo((FixedPoint2) 98));
+            Assert.That(store.Balance[currency], Is.EqualTo(paidBalance + refund));
             Assert.That(ReturnRefundItem(uplink, buyer, product), Is.False);
             Assert.That(Server.System<StoreSystem>().RefundListing(uplink, store, product, buyer, false), Is.False);
-            Assert.That(store.Balance[UplinkSystem.TelecrystalCurrencyPrototype], Is.EqualTo((FixedPoint2) 98));
+            Assert.That(store.Balance[currency], Is.EqualTo(paidBalance + refund));
             Assert.That(store.BoughtEntities, Does.Not.Contain(product));
         });
     }

@@ -22,6 +22,11 @@ public abstract partial class SharedKnowledgeSystem
     [Dependency] private SharedEntityConditionsSystem _conditions = default!;
     [Dependency] private BorgBrainRelaySystem _borgBrainRelay = default!; // Arcane
 
+    // Arcane-Start: Source ownership is tracked only for martial arts, on the authoritative server.
+    private readonly Dictionary<EntityUid, HashSet<EntityUid>> _martialArtGrantTargets = new();
+    private readonly Dictionary<EntityUid, HashSet<EntityUid>> _martialArtGrantBrains = new();
+    // Arcane-End
+
     private void InitializeOnWear()
     {
         SubscribeLocalEvent<ModifyKnowledgeGrantComponent, MapInitEvent>(OnModifyGrantMapInit,
@@ -119,12 +124,17 @@ public abstract partial class SharedKnowledgeSystem
     {
         ent.Comp.Applied = _conditions.TryConditions(wearer, ent.Comp.Conditions);
         DirtyField(ent, ent.Comp, nameof(KnowledgeGrantOnWearComponent.Applied));
+        SetMartialArtGrantTarget(ent, wearer); // Arcane
         if (!ent.Comp.Applied || GetContainer(wearer) is not { } brain)
             return;
 
         // Handle Skills (Temporary Levels)
         foreach (var (id, level) in ent.Comp.Skills)
         {
+            // Arcane-Start
+            if (IsMartialArtPrototype(id))
+                continue;
+            // Arcane-End
             if (EnsureKnowledge(brain, id) is { } unit)
             {
                 var wasDormant = IsDormantMartialArt(unit); // Arcane
@@ -187,10 +197,13 @@ public abstract partial class SharedKnowledgeSystem
             if (!TryComp<KnowledgeGrantOnWearComponent>(implant, out var grant) || !grant.Applied)
                 continue;
 
+            if (transferMartialArts)
+                SetMartialArtGrantTarget((implant, grant), target);
+
             foreach (var (id, level) in grant.Skills)
             {
-                // Body-bound martial art units were not reset by the transfer.
-                if (!transferMartialArts && IsMartialArtPrototype(id))
+                // Art grants are source-owned; body-bound martial arts were not reset on this transfer.
+                if (IsMartialArtPrototype(id))
                     continue;
 
                 if (EnsureKnowledge(brain, id, popup: false) is not { } unit)
@@ -207,6 +220,7 @@ public abstract partial class SharedKnowledgeSystem
 
     private void RemoveKnowledgeModifiers(EntityUid wearer, Entity<KnowledgeGrantOnWearComponent> ent)
     {
+        RemoveMartialArtGrantTarget(ent, wearer); // Arcane
         if (TerminatingOrDeleted(wearer) || !ent.Comp.Applied || GetContainer(wearer) is not { } brain)
             return;
 
@@ -216,6 +230,10 @@ public abstract partial class SharedKnowledgeSystem
         // Remove Skills
         foreach (var (id, level) in ent.Comp.Skills)
         {
+            // Arcane-Start
+            if (IsMartialArtPrototype(id))
+                continue;
+            // Arcane-End
             if (GetKnowledge(brain, id) is not { } unit)
                 continue;
 
@@ -276,11 +294,19 @@ public abstract partial class SharedKnowledgeSystem
         DirtyField(ent, ent.Comp, nameof(KnowledgeGrantOnWearComponent.Skills));
 
         // adjust immediately if it was applied already, if it wasn't applied it will be handled later
+        // Arcane-Start
+        if (ent.Comp.Applied && ent.Comp.AppliedTarget is { } target)
+            SetMartialArtGrantTarget((ent.Owner, ent.Comp), target);
+        // Arcane-End
         if (!ent.Comp.Applied || GetContainer(user) is not { } brain)
             return;
 
         foreach (var (id, level) in skills)
         {
+            // Arcane-Start
+            if (IsMartialArtPrototype(id))
+                continue;
+            // Arcane-End
             if (EnsureKnowledge(brain, id) is { } unit)
             {
                 var wasDormant = IsDormantMartialArt(unit); // Arcane
@@ -291,4 +317,219 @@ public abstract partial class SharedKnowledgeSystem
         }
         RefreshBorgLanguages(brain.Comp.Holder ?? user); // Arcane
     }
+
+    // Arcane-Start
+    private static void AddMartialArtGrantIndex(Dictionary<EntityUid, HashSet<EntityUid>> index,
+        EntityUid recipient, EntityUid source)
+    {
+        if (!index.TryGetValue(recipient, out var sources))
+            index[recipient] = sources = new();
+        sources.Add(source);
+    }
+
+    private static void RemoveMartialArtGrantIndex(Dictionary<EntityUid, HashSet<EntityUid>> index,
+        EntityUid recipient, EntityUid source)
+    {
+        if (index.TryGetValue(recipient, out var sources) && sources.Remove(source) && sources.Count == 0)
+            index.Remove(recipient);
+    }
+
+    private void SetMartialArtGrantTarget(Entity<KnowledgeGrantOnWearComponent> source, EntityUid recipient)
+    {
+        if (!_net.IsServer || _timing.ApplyingState)
+            return;
+
+        if (source.Comp.AppliedTarget is { } previous && previous != recipient)
+            RemoveMartialArtGrantTarget(source, previous);
+
+        source.Comp.AppliedTarget = recipient;
+        if (!source.Comp.Applied || TerminatingOrDeleted(recipient))
+        {
+            RemoveMartialArtGrantTarget(source, recipient);
+            return;
+        }
+
+        // Retain the physical recipient on the source even if it has no brain yet or no art grant yet.
+        foreach (var id in source.Comp.Skills.Keys)
+        {
+            if (!IsMartialArtPrototype(id))
+                continue;
+
+            AddMartialArtGrantIndex(_martialArtGrantTargets, recipient, source.Owner);
+            BindMartialArtGrant(source, GetContainer(recipient));
+            return;
+        }
+
+        RemoveMartialArtGrantIndex(_martialArtGrantTargets, recipient, source.Owner);
+        UnbindMartialArtGrant(source);
+    }
+
+    private void RemoveMartialArtGrantTarget(Entity<KnowledgeGrantOnWearComponent> source, EntityUid recipient)
+    {
+        if (!_net.IsServer || _timing.ApplyingState || source.Comp.AppliedTarget != recipient)
+            return;
+
+        source.Comp.AppliedTarget = null;
+        RemoveMartialArtGrantIndex(_martialArtGrantTargets, recipient, source.Owner);
+        UnbindMartialArtGrant(source);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnArtGrantShutdown(Entity<KnowledgeGrantOnWearComponent> source, ref ComponentShutdown args)
+    {
+        if (source.Comp.AppliedTarget is { } recipient)
+            RemoveMartialArtGrantTarget(source, recipient);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnArtGrantHolderTerminating(Entity<KnowledgeHolderComponent> ent, ref EntityTerminatingEvent args)
+        => ForgetMartialArtGrantTarget(ent.Owner);
+
+    [SubscribeLocalEvent]
+    private void OnArtGrantContainerTerminating(Entity<KnowledgeContainerComponent> ent, ref EntityTerminatingEvent args)
+        => ForgetMartialArtGrantTarget(ent.Owner);
+
+    private void ForgetMartialArtGrantTarget(EntityUid recipient)
+    {
+        if (!_net.IsServer || !_martialArtGrantTargets.Remove(recipient, out var sources))
+            return;
+
+        foreach (var source in sources)
+        {
+            if (TryComp<KnowledgeGrantOnWearComponent>(source, out var grant))
+                RemoveMartialArtGrantTarget((source, grant), recipient);
+        }
+    }
+
+    private void RebindMartialArtTarget(EntityUid recipient, Entity<KnowledgeContainerComponent>? brain)
+    {
+        if (!_net.IsServer || _timing.ApplyingState || !_martialArtGrantTargets.TryGetValue(recipient, out var sources))
+            return;
+
+        foreach (var source in new List<EntityUid>(sources))
+        {
+            if (TryComp<KnowledgeGrantOnWearComponent>(source, out var grant) && grant.Applied &&
+                grant.AppliedTarget == recipient && !TerminatingOrDeleted(source))
+                BindMartialArtGrant((source, grant), brain);
+        }
+    }
+
+    private void BindMartialArtGrant(Entity<KnowledgeGrantOnWearComponent> source, Entity<KnowledgeContainerComponent>? brain)
+    {
+        if (source.Comp.AppliedMartialArtBrain != brain?.Owner)
+            UnbindMartialArtGrant(source);
+
+        if (brain is not { } current || TerminatingOrDeleted(current) || current.Comp.Container == null)
+            return;
+
+        source.Comp.AppliedMartialArtBrain = current.Owner;
+        AddMartialArtGrantIndex(_martialArtGrantBrains, current.Owner, source.Owner);
+        foreach (var (id, level) in source.Comp.Skills)
+        {
+            if (!IsMartialArtPrototype(id))
+                continue;
+
+            var unit = GetKnowledge(current, id);
+            if (unit == null && level != 0)
+                unit = EnsureKnowledge(current, id);
+
+            if (unit is { } skill && _artQuery.TryComp(skill, out var art))
+                SetMartialArtEquipmentSource(current, id, skill, art, source.Owner, level);
+        }
+    }
+
+    private void UnbindMartialArtGrant(Entity<KnowledgeGrantOnWearComponent> source, bool cleanup = true)
+    {
+        if (source.Comp.AppliedMartialArtBrain is not { } previous)
+            return;
+
+        source.Comp.AppliedMartialArtBrain = null;
+        RemoveMartialArtGrantIndex(_martialArtGrantBrains, previous, source.Owner);
+        if (TerminatingOrDeleted(previous) || !_containerQuery.TryComp(previous, out var brain))
+            return;
+
+        // A source might have changed its granted levels. Revoke the recorded contribution, not its current prototype.
+        Entity<KnowledgeContainerComponent> current = (previous, brain);
+        foreach (var id in new List<EntProtoId>(brain.KnowledgeDict.Keys))
+        {
+            if (GetKnowledge(current, id) is { } unit && _artQuery.TryComp(unit, out var art) &&
+                art.EquipmentSources.ContainsKey(source.Owner))
+                SetMartialArtEquipmentSource(current, id, unit, art, source.Owner, 0, cleanup);
+        }
+    }
+
+    private void SetMartialArtEquipmentSource(Entity<KnowledgeContainerComponent> brain, EntProtoId id,
+        Entity<KnowledgeComponent> unit, MartialArtsKnowledgeComponent art, EntityUid source, int level, bool cleanup = true)
+    {
+        var previous = art.EquipmentSources.GetValueOrDefault(source);
+        if (previous == level)
+            return;
+
+        var wasDormant = IsDormantMartialArt(unit);
+        if (level == 0)
+            art.EquipmentSources.Remove(source);
+        else
+            art.EquipmentSources[source] = level;
+
+        unit.Comp.EquipmentLevel += level - previous;
+        art.EquipmentAccess = false;
+        foreach (var amount in art.EquipmentSources.Values)
+        {
+            if (amount > 0)
+            {
+                art.EquipmentAccess = true;
+                break;
+            }
+        }
+
+        Dirty(unit);
+        Dirty(unit.Owner, art);
+        RefreshRetainedMartialArt(brain, unit, wasDormant);
+
+        if (cleanup && level == 0 && !art.PermanentAccess && !HasMartialArtPhysicalSources(unit) && unit.Comp.Costs == null &&
+            unit.Comp.LearnedLevel == 0 && unit.Comp.Experience == 0 && unit.Comp.EquipmentLevel == 0 &&
+            unit.Comp.TemporaryLevel == 0 && unit.Comp.RoleBonus == 0 && unit.Comp.AntagBonus == 0)
+            RemoveKnowledge(brain, id);
+    }
+
+    private void DetachMartialArtBrainSources(EntityUid brain, HashSet<EntityUid> rebind)
+    {
+        if (!_net.IsServer || !_martialArtGrantBrains.TryGetValue(brain, out var sources))
+            return;
+
+        foreach (var source in new List<EntityUid>(sources))
+        {
+            if (!TryComp<KnowledgeGrantOnWearComponent>(source, out var grant))
+                continue;
+
+            rebind.Add(source);
+            // The knowledge units are about to move or are about to be replaced.
+            UnbindMartialArtGrant((source, grant), cleanup: false);
+        }
+    }
+
+    private void RebindMartialArtSources(HashSet<EntityUid> sources)
+    {
+        if (!_net.IsServer)
+            return;
+
+        foreach (var source in sources)
+        {
+            if (TryComp<KnowledgeGrantOnWearComponent>(source, out var grant) && grant.AppliedTarget is { } recipient)
+                SetMartialArtGrantTarget((source, grant), recipient);
+        }
+    }
+
+    private void ForgetMartialArtGrantBrain(EntityUid brain)
+    {
+        if (!_net.IsServer || !_martialArtGrantBrains.Remove(brain, out var sources))
+            return;
+
+        foreach (var source in sources)
+        {
+            if (TryComp<KnowledgeGrantOnWearComponent>(source, out var grant) && grant.AppliedMartialArtBrain == brain)
+                grant.AppliedMartialArtBrain = null;
+        }
+    }
+    // Arcane-End
 }

@@ -244,7 +244,11 @@ public sealed partial class ViewconeOverlaySystem : EntitySystem
             if (comp.Memory is { } memory && !TerminatingOrDeleted(memory))
                 SetAlpha(memory, 0f);
 
-            SetAlpha(uid, 1f);
+            // Arcane-Edit-Start: Only clear opacity that this overlay actually changed.
+            if (TryComp<SpriteVisibilityComponent>(uid, out var visibility) &&
+                visibility.VisibilityModifiers.ContainsKey(nameof(ViewconeOccludedComponent)))
+                SetAlpha(uid, 1f);
+            // Arcane-Edit-End
             RemCompDeferred<ViewconeOccludedComponent>(uid);
         }
     }

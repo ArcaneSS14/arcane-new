@@ -74,10 +74,20 @@ public abstract partial class SharedGunSystem
 
     private void OnBatteryTakeAmmo(Entity<BatteryAmmoProviderComponent> ent, ref TakeAmmoEvent args)
     {
-        var shots = Math.Min(args.Shots, ent.Comp.ShotsFloat / args.FireCostMultiplier); // Trauma - use ShotsFloat and FireCostMultiplier
+        var availableShots = ent.Comp.ShotsFloat / args.FireCostMultiplier; // Arcane
+        var shots = Math.Min(args.Shots, availableShots); // Arcane-Edit: ent.Comp.ShotsFloat / args.FireCostMultiplier > availableShots
 
         if (shots < 1f) // Trauma - "== 0" -> "< 1f"
             return;
+
+        // Arcane-Start
+        if (args.SpawnProjectiles && args.CaptureChargePitch)
+        {
+            var capacity = ent.Comp.CapacityFloat / args.FireCostMultiplier;
+            if (capacity >= 2f && capacity < int.MaxValue && float.IsFinite(availableShots) && availableShots >= 1f)
+                args.ChargeAmmoBeforeShot = ((int) Math.Min(availableShots, capacity), (int) capacity);
+        }
+        // Arcane-End
 
         // <Trauma> - wrap loop in if statement
         if (args.SpawnProjectiles)
@@ -139,8 +149,9 @@ public abstract partial class SharedGunSystem
             ent.Comp.CapacityFloat = newCapacity;
         // </Trauma>
 
-        // Update the ammo counter predictively if the change was predicted. On the server this does nothing.
-        UpdateAmmoCount(ent.Owner);
+        // Arcane-Edit-Start: Battery updates may arrive outside the first predicted tick.
+        UpdateAmmoCount(ent.Owner, prediction: false);
+        // Arcane-Edit-End
 
         Dirty(ent); // Dirtying will update the client's ammo counter in an AfterAutoHandleStateEvent subscription in case it was not predicted.
 
@@ -160,7 +171,7 @@ public abstract partial class SharedGunSystem
     // For server side changes the client's ammo counter needs to be updated as well.
     private void OnAfterAutoHandleState(Entity<BatteryAmmoProviderComponent> ent, ref AfterAutoHandleStateEvent args)
     {
-        UpdateAmmoCount(ent); // Need to have prediction set to true because the state is applied repeatedly while prediction is running.
+        UpdateAmmoCount(ent, prediction: false); // Arcane-Edit: prediction true > false
     }
 
     // For when a power cell gets inserted or removed.

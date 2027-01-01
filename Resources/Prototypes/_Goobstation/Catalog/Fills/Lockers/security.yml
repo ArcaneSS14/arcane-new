@@ -1,18 +1,20 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-- type: entity
-  parent: [GunSafeBaseSecure, BaseSecurityContraband]
-  id: GunSafeLauncherNonLethal
-  name: riot launcher safe
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:AllSelector
-        children:
-        - id: WeaponLauncherNonLethal
-        - id: BoxGrenadesBaton
-        - id: BoxGrenadesFlash
-        - id: BoxGrenadesTeargas
+# Arcane-Edit-Start: Replaced by Arcane armory safe prototypes and migrations
+# - type: entity
+#   parent: [GunSafeBaseSecure, BaseSecurityContraband]
+#   id: GunSafeLauncherNonLethal
+#   name: riot launcher safe
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       entity_storage: !type:AllSelector
+#         children:
+#         - id: WeaponLauncherNonLethal
+#         - id: BoxGrenadesBaton
+#         - id: BoxGrenadesFlash
+#         - id: BoxGrenadesTeargas
+# Arcane-Edit-End
 
 # Detective Locker with Hardsuit
 - type: entityTable

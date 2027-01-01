@@ -6,10 +6,7 @@
   components:
   - type: SpentAmmoVisuals
     suffix: true
-  - type: Tag
-    tags:
-    - Grenade
-    - NonLethalGrenade
+  # Arcane-Edit: Tag component > canonical prototype owner.
 
 - type: entity
   id: GrenadeBlast
@@ -24,10 +21,7 @@
   components:
   - type: SpentAmmoVisuals
     suffix: true
-  - type: Tag
-    tags:
-    - Grenade
-    - NonLethalGrenade
+  # Arcane-Edit: Tag component > canonical prototype owner.
 
 - type: entity
   id: GrenadeFrag

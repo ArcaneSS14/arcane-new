@@ -1,8 +1,8 @@
 ent-ClockworkGrille = латунная решётка
-    .desc = { ent-Grille.desc }
+    .desc = Хлипкий каркас из стальных прутьев, собранный в традиционном стиле Ратвара.
 
-ent-ClockworkGrilleBroken = латунная решётка
-    .desc = { ent-GrilleBroken.desc }
+ent-ClockworkGrilleBroken = сломанная латунная решётка
+    .desc = Хлипкий каркас из стальных прутьев, собранный в традиционном стиле Ратвара. Он пережил лучшие времена.
 
 ent-ClockworkGrilleDiagonal = диагональная латунная решётка
-    .desc = { ent-GrilleDiagonal.desc }
+    .desc = { ent-ClockworkGrille.desc }

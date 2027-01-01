@@ -279,7 +279,7 @@ public sealed partial class ChatSystem
     }
 
     public readonly record struct ICChatRecipientData(float Range, bool Observer, bool? HideChatOverride = null,
-        bool InLOS = true) // Trauma
+        bool InLOS = true, EntityUid? HearingEntity = null) // Arcane-Edit: Attached listener > optional hearing origin
     {
     }
 

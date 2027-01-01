@@ -5,7 +5,7 @@
   name: uplink-revolver-python-name
   description: uplink-revolver-python-desc
   icon: { sprite: /Textures/Objects/Weapons/Guns/Revolvers/python.rsi, state: icon }
-  productEntity: BriefcaseWeaponPythonFilled
+  productEntity: WeaponRevolverPythonAP # Arcane-Edit: BriefcaseWeaponPythonFilled > WeaponRevolverPythonAP
   cost:
     Telecrystal: 20
   categories:
@@ -38,7 +38,7 @@
   name: uplink-rifle-FAL-name
   description: uplink-rifle-FAL-description
   icon: { sprite: _Trauma/Objects/Weapons/Guns/Rifles/fn_fal.rsi, state: icon }
-  productEntity: BriefcaseWeaponSaiveFilled
+  productEntity: WeaponRifleFAL # Arcane-Edit: BriefcaseWeaponSaiveFilled > WeaponRifleFAL
   cost:
     Telecrystal: 50
   categories:
@@ -49,7 +49,7 @@
   name: uplink-rifle-M90-name
   description: uplink-rifle-M90-description
   icon: { sprite: _Goobstation/Objects/Weapons/Guns/Rifles/m90.rsi, state: icon }
-  productEntity: BriefcaseWeaponM90Filled
+  productEntity: WeaponRifleM90 # Arcane-Edit: BriefcaseWeaponM90Filled > WeaponRifleM90
   cost:
     Telecrystal: 50
   categories:
@@ -62,7 +62,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Melee/e_shield.rsi, state: eshield-on }
   productEntity: EnergyShield # Arcane-Edit: productEntity: BriefcaseWeaponEnergyShieldFilled > productEntity: EnergyShield
   cost:
-    Telecrystal: 60
+    Telecrystal: 25 # Arcane-Edit: 60 > 25
   categories:
   - UplinkWeaponry
   conditions:

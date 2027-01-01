@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original sprites from NovaSector (TG lineage), commit 987e22df42e43c9793622708ed1ccb9967cff1fa; individual author not separately credited. Source files: https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/obj/weapons/guns/energy.dmi; https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/mob/inhands/weapons/guns_lefthand.dmi; https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/mob/inhands/weapons/guns_righthand.dmi; https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/mob/clothing/belt.dmi; https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/obj/weapons/guns/flashlights.dmi. Extracted frames and composed charge/indicator overlays for Arcane without recoloring.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "base"
+    },
+    {
+      "name": "disable-unshaded-0",
+      "delays": [
+        [
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "disable-unshaded-1"
+    },
+    {
+      "name": "disable-unshaded-2"
+    },
+    {
+      "name": "disable-unshaded-3"
+    },
+    {
+      "name": "disable-unshaded-4"
+    },
+    {
+      "name": "disable-icon"
+    },
+    {
+      "name": "kill-unshaded-0",
+      "delays": [
+        [
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "kill-unshaded-1"
+    },
+    {
+      "name": "kill-unshaded-2"
+    },
+    {
+      "name": "kill-unshaded-3"
+    },
+    {
+      "name": "kill-unshaded-4"
+    },
+    {
+      "name": "kill-icon"
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "flashlight"
+    },
+    {
+      "name": "disable-unshaded-0-inhand-left",
+      "directions": 4,
+      "delays": [
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "disable-unshaded-0-inhand-right",
+      "directions": 4,
+      "delays": [
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "disable-unshaded-1-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "disable-unshaded-1-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "disable-unshaded-2-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "disable-unshaded-2-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "disable-unshaded-3-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "disable-unshaded-3-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "disable-unshaded-4-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "disable-unshaded-4-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "kill-unshaded-0-inhand-left",
+      "directions": 4,
+      "delays": [
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "kill-unshaded-0-inhand-right",
+      "directions": 4,
+      "delays": [
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "kill-unshaded-1-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "kill-unshaded-1-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "kill-unshaded-2-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "kill-unshaded-2-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "kill-unshaded-3-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "kill-unshaded-3-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "kill-unshaded-4-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "kill-unshaded-4-inhand-right",
+      "directions": 4
+    }
+  ]
+}

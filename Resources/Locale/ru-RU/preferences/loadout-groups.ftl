@@ -121,9 +121,11 @@ loadout-group-warden-jumpsuit = Смотритель, комбинезон
 loadout-group-warden-outerclothing = Смотритель, верхняя одежда
 loadout-group-security-head = Офицер СБ, голова
 loadout-group-security-jumpsuit = Офицер СБ, комбинезон
-loadout-group-security-backpack = Офицер СБ, рюкзак
-loadout-group-security-outerclothing = Офицер СБ, верхняя одежда
-loadout-group-security-shoes = Офицер СБ, обувь
+# Arcane-Edit-Start
+loadout-group-security-backpack = СБ — рюкзак
+loadout-group-security-outerclothing = СБ — верхняя одежда
+loadout-group-security-shoes = СБ — обувь
+# Arcane-Edit-End
 loadout-group-security-id = Офицер СБ, ID
 loadout-group-detective-head = Детектив, голова
 loadout-group-detective-neck = Детектив, шея
@@ -167,4 +169,5 @@ loadout-group-survival-medical = Медицинский аварийный за�
 loadout-group-survival-security = Аварийный запас охраны
 loadout-group-survival-mime = Мимский аварийный запас
 loadout-group-atmospheric-technician-head = Атмосферный техник, голова
-loadout-group-security-belt = Офицер СБ, пояс
+# Arcane-Edit: Офицер СБ > СБ
+loadout-group-security-belt = СБ — пояс

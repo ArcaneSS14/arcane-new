@@ -1,7 +1,8 @@
 ent-GunpowderBottle = бутылка пороха
     .desc = Содержит порох, необходимый для производства боеприпасов.
 
-ent-GunpowderBottleFull = бутылка пороха
+# Arcane-Edit: бутылка пороха > { ent-GunpowderBottleLarge }
+ent-GunpowderBottleFull = { ent-GunpowderBottleLarge }
     .desc = { ent-GunpowderBottle.desc }
 
 ent-GunpowderBottlePartFull = бутылка пороха

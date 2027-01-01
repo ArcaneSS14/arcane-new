@@ -103,6 +103,7 @@
   id: MobMilira
   name: Urist McMilira
   components:
+  - type: MiliraFlightClothingFit
   - type: LanguageSpeaker
     speaks:
     - TauCetiBasic
@@ -223,7 +224,8 @@
       toggleAction: ActionToggleMiliraFlight
       toggleMiliraWingsAction: ActionToggleMiliraWings
       blockHands: false
-      speedModifier: 2.6
-      staminaDrainRate: 8.5
+      speedModifier: 2.31
+      staminaDrainRate: 10
+      staminaDrainPerOccupiedHand: 0.5
       staminaRegenMultiplier: 0.25
       staminaDrainMultiplier: 1.0

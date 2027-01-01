@@ -48,8 +48,9 @@
     factions:
       - InteQHostile
   - type: MovementSpeedModifier
-    baseWalkSpeed: 2
-    baseSprintSpeed: 3
+    baseWalkSpeed: 4
+    baseSprintSpeed: 6
+  - type: NoSlip
   - type: Sprite
     sprite: _Arcane/Mobs/Npc/gigachad_inteq.rsi
     layers:
@@ -66,6 +67,7 @@
     reflectProb: 0.7
     reflects:
       - Energy
+      - NonEnergy
   - type: Fixtures
     fixtures:
       fix1:
@@ -87,6 +89,8 @@
     thresholds:
       0: Alive
       420: Dead
+  - type: Stamina
+    baseCritThreshold: 200
   - type: Butcherable
     spawned:
       - id: ClothingHeadHelmetSwatInteQ
@@ -101,6 +105,9 @@
       types:
         Blunt: 80
         Structural: 62
+  - type: MeleeThrowOnHit
+    distance: 5
+    speed: 10
   - type: FootstepModifier
     footstepSoundCollection:
       collection: FootstepThud

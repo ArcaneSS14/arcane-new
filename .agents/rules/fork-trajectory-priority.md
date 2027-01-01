@@ -22,7 +22,7 @@ Prefer an Arcane-owned project/resource path for Arcane-only work. Use a Trauma-
 
 When a change must land in a Trauma-owned or vanilla path:
 
-- first check whether an existing Arcane system, partial prototype, or other supported extension can own the behavior;
+- first check whether an existing Arcane system or other supported extension can own the behavior;
 - limit the changed lines and keep the hunk contiguous;
 - do not reformat or reorder neighboring code;
 - prefer additive changes when they express the behavior correctly;
@@ -41,7 +41,7 @@ The requirement is not avoidance. It is that the edit stay cheap to reconcile. R
 
 **2. One block, not many.** Group adjacent Arcane additions into one marker block when the marker syntax calls for a block. See `.agents/rules/arcane-edit-markers.md` for the exact threshold and supported syntax.
 
-**3. Prefer additive over destructive.** Adding a key, tag, or component entry is easy to replay on conflict. Deleting or rewriting an upstream line collides with every nearby upstream edit. When both are needed, prefer the addition and achieve the removal through a partial or an `!Remove`.
+**3. Prefer additive over destructive.** Adding a key, tag, or component entry is easy to replay on conflict. Deleting or rewriting an upstream line collides with every nearby upstream edit. When an inherited prototype needs a field or component change, edit the original prototype directly with minimal Arcane markers rather than creating a partial prototype.
 
 **4. Leave neighbours alone.** Do not reformat, re-indent, reorder, re-alphabetize, or tidy anything the change does not require. A diff that touches three lines is a three-line diff even if the feature needs one.
 
@@ -85,14 +85,9 @@ Existing upstream fork-suffixed partials describe upstream organization, not a p
 
 ## Prefer an owner resource path over a base resource edit
 
-Use Arcane-owned resource directories for Arcane resources. For a change to an existing upstream prototype, use a supported partial prototype when it expresses the change cleanly.
+Use Arcane-owned resource directories (`Resources/**/_Arcane/**`) for new Arcane resources and new prototypes with unique IDs. Do not create new partial prototypes (a second YAML prototype sharing an existing `id`, such as under `Resources/Prototypes/_Arcane/Partials/` or `!Remove` overlays).
 
-```yaml
-# Resources/Prototypes/_Arcane/Partials/...   Arcane-owned, when supported by the current loader
-# Resources/Prototypes/Access/...            vanilla, conflicts on every sync
-```
-
-A partial prototype can override selected fields and merge or remove components without copying the parent. Use one when the current loader supports it and the change remains clear to contributors editing the prototype. Keep settings normally edited together at their established configuration point; a minimal marked base edit can be preferable to scattering those settings merely to reduce the base diff. Check the effective prototype contract in either form.
+To modify an inherited prototype, edit its original file in place with minimal Arcane markers and check the effective prototype contract. Leave existing legacy partial prototypes untouched unless explicitly tasked with migrating them.
 
 For migrations or other compatibility-sensitive data, verify the existing owner and migration workflow before choosing a destination.
 
@@ -113,7 +108,7 @@ A base edit that is small, marked, and explained is correct. A base edit that is
 ## Never
 
 - add an Arcane marker inside an [owner-local path](architecture-and-ownership.md#owner-local-paths) or wrap a new file whole-file
-- leave an Arcane-authored edit to an existing inherited file in `Content.Trauma.*`, `Resources/_Trauma/**`, `Content.Medical.*`, `Resources/_Shitmed/**`, or a vanilla root path (outside `_Arcane`) unmarked
+- leave an Arcane-authored edit to an existing inherited file in `Content.Trauma.*`, `Resources/_Trauma/**`, `Content.Medical.*`, `Resources/_Shitmed/**`, another fork's paths, or a vanilla root path (outside `_Arcane`) unmarked
 - mark our own change with `Trauma - ` or `<Trauma>`, whatever the surrounding file uses
 - nest an Arcane block inside another fork's marker block, or interleave them
 - keep an upstream marker on a line we changed; use Arcane's [marker syntax](arcane-edit-markers.md#marker-syntax-as-it-exists)
@@ -122,6 +117,7 @@ A base edit that is small, marked, and explained is correct. A base edit that is
 - rebase, merge, or otherwise resolve history to reduce apparent conflicts
 - place Arcane-only behavior in another fork's project or underscore directory
 - paste a ported feature into a vanilla root path instead of an Arcane path; see `.agents/rules/port-destination.md`
+- create a new partial prototype (a duplicate-`id` YAML overlay) instead of editing the inherited prototype directly
 
 ## Conflicts during a sync
 

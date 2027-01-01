@@ -8,7 +8,6 @@ using Content.Shared.Atmos.Piping.Unary.Components;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Chat;
-using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Construction.Components;
 using Content.Shared.Damage;
@@ -21,6 +20,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Research;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Tag;
 
 namespace Content.Server.Research.Systems;
@@ -399,13 +399,10 @@ public sealed partial class ResearchSystem
         if (string.IsNullOrWhiteSpace(objective.RequiredReagent))
             return true;
 
-        if (!TryComp<SolutionManagerComponent>(subject, out var solutionComp))
-            return false;
-
         var required = FixedPoint2.Zero;
         var other = FixedPoint2.Zero;
 
-        foreach (var (_, solution) in _solution.EnumerateSolutions((subject, solutionComp), includeSelf: true))
+        foreach (var (_, solution) in _solution.EnumerateSolutions(subject, includeSelf: true))
         {
             foreach (var reagent in solution.Comp.Solution.Contents)
             {
@@ -505,18 +502,23 @@ public sealed partial class ResearchSystem
 
     private bool IsIpcOrCyborg(EntityUid subject)
     {
+        if (HasComp<BorgChassisComponent>(subject))
+            return true;
+
         // The silicon component lives in Trauma.Shared, which the server project does not reference.
         if (Factory.TryGetRegistration("Silicon", out var silicon) && HasComp(subject, silicon.Type))
             return true;
 
-        return TryComp<HumanoidProfileComponent>(subject, out var humanoid) && humanoid.Species == "IPC";
+        return TryComp<HumanoidProfileComponent>(subject, out var humanoid)
+               && (humanoid.Species == "IPC" || humanoid.Species == "Synth");
     }
 
     private bool IsNonBaselineHumanoid(EntityUid subject)
     {
         return TryComp<HumanoidProfileComponent>(subject, out var humanoid)
                && humanoid.Species != "Human"
-               && humanoid.Species != "IPC";
+               && humanoid.Species != "IPC"
+               && humanoid.Species != "Synth";
     }
 
     private bool HasAugmentedOrgans(EntityUid subject)

@@ -30,6 +30,10 @@
   - SpeedLoaderMagnumPractice
   - MagazinePistolSubMachineGunPractice
   - WeaponFlareGunSecurity
+  # Arcane-Start
+  - MagazineRifle762Practice
+  - MagazineBoxRifle762Practice
+  # Arcane-End
 
 # Shared between secfab and emagged autolathe
 - type: latheRecipePack
@@ -60,6 +64,14 @@
   - MagazineBoxGaussgunShard
   - MagazineGaussgun
   # </Trauma>
+  # Arcane-Start
+  - MagazineRifle762Empty
+  - MagazineRifle762
+  - MagazineBoxRifle762
+  - MagazineBoxShotgunHighCaliber
+  - MagazineBoxShotgunSlugHighCaliber
+  - MagazineBoxShotgunPracticeHighCaliber
+  # Arcane-End
 
 - type: latheRecipePack
   id: SecurityWeaponsStatic
@@ -152,6 +164,12 @@
   - SpeedLoaderMagnumIncendiary
   - SpeedLoaderMagnumUranium
   - SpeedLoaderMagnumTrac # Arcane
+  # Arcane-Start
+  - MagazineRifle762Incendiary
+  - MagazineBoxRifle762Incendiary
+  - MagazineRifle762Uranium
+  - MagazineBoxRifle762Uranium
+  # Arcane-End
 
 - type: latheRecipePack
   parent:

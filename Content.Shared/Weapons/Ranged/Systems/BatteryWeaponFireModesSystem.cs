@@ -6,6 +6,12 @@ using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Prototypes;
+// Arcane-Start
+using Content.Shared.Clothing.EntitySystems;
+using Content.Shared.Item;
+using Content.Shared.Wieldable.Components;
+using Robust.Shared.GameStates;
+// Arcane-End
 
 namespace Content.Shared.Weapons.Ranged.Systems;
 
@@ -15,6 +21,10 @@ public sealed partial class BatteryWeaponFireModesSystem : EntitySystem
     [Dependency] private SharedAppearanceSystem _appearanceSystem = default!;
     [Dependency] private SharedGunSystem _gun = default!;
     [Dependency] private SharedPopupSystem _popupSystem = default!;
+    // Arcane-Start
+    [Dependency] private ClothingSystem _clothing = default!;
+    [Dependency] private SharedItemSystem _item = default!;
+    // Arcane-End
 
     public override void Initialize()
     {
@@ -23,6 +33,10 @@ public sealed partial class BatteryWeaponFireModesSystem : EntitySystem
         SubscribeLocalEvent<BatteryWeaponFireModesComponent, UseInHandEvent>(OnUseInHandEvent);
         SubscribeLocalEvent<BatteryWeaponFireModesComponent, GetVerbsEvent<Verb>>(OnGetVerb);
         SubscribeLocalEvent<BatteryWeaponFireModesComponent, ExaminedEvent>(OnExamined);
+        // Arcane-Start
+        SubscribeLocalEvent<BatteryWeaponFireModesComponent, GetVerbsEvent<AlternativeVerb>>(OnGetAltVerb);
+        SubscribeLocalEvent<BatteryWeaponFireModesComponent, AfterAutoHandleStateEvent>(OnModeState);
+        // Arcane-End
     }
 
     private void OnExamined(Entity<BatteryWeaponFireModesComponent> ent, ref ExaminedEvent args)
@@ -45,13 +59,7 @@ public sealed partial class BatteryWeaponFireModesSystem : EntitySystem
 
     private void OnGetVerb(EntityUid uid, BatteryWeaponFireModesComponent component, GetVerbsEvent<Verb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || !args.CanComplexInteract)
-            return;
-
-        if (component.FireModes.Count < 2)
-            return;
-
-        if (!_accessReaderSystem.IsAllowed(args.User, uid))
+        if (!CanChangeMode(uid, component, args)) // Arcane-Edit: Share verb access checks.
             return;
 
         for (var i = 0; i < component.FireModes.Count; i++)
@@ -78,9 +86,75 @@ public sealed partial class BatteryWeaponFireModesSystem : EntitySystem
         }
     }
 
+    // Arcane-Start
+    private bool CanChangeMode<T>(EntityUid uid, BatteryWeaponFireModesComponent component, GetVerbsEvent<T> args) where T : Verb
+    {
+        return args.CanAccess && args.CanInteract && args.CanComplexInteract &&
+            component.FireModes.Count >= 2 && _accessReaderSystem.IsAllowed(args.User, uid);
+    }
+
+    private void OnGetAltVerb(EntityUid uid, BatteryWeaponFireModesComponent component, GetVerbsEvent<AlternativeVerb> args)
+    {
+        if (!component.CycleOnAltClick || !CanChangeMode(uid, component, args))
+            return;
+
+        var index = (component.CurrentFireMode + 1) % component.FireModes.Count;
+        var mode = ProtoMan.Index<EntityPrototype>(component.FireModes[index].Prototype);
+        args.Verbs.Add(new AlternativeVerb
+        {
+            Priority = 1,
+            Text = Loc.GetString("gun-selector-verb", ("mode", mode.Name)),
+            Impact = LogImpact.Medium,
+            Act = () => TryCycleFireMode((uid, component), args.User)
+        });
+    }
+
+    private void OnModeState(Entity<BatteryWeaponFireModesComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        var index = ent.Comp.CurrentFireMode;
+        if (index < 0 || index >= ent.Comp.FireModes.Count)
+            return;
+
+        var mode = ent.Comp.FireModes[index];
+        // The provider networks fire cost, but resolves its projectile from the selected mode.
+        if (TryComp<BatteryAmmoProviderComponent>(ent, out var provider))
+            provider.Prototype = mode.Prototype;
+
+        if (mode.HeldPrefix is { } prefix && TryComp<WieldableComponent>(ent, out var wieldable))
+            wieldable.OldInhandPrefix = prefix;
+    }
+
+    private void ApplyModeVisuals(EntityUid uid, BatteryWeaponFireMode mode)
+    {
+        if (mode.EquippedPrefix is { } equippedPrefix)
+            _clothing.SetEquippedPrefix(uid, equippedPrefix);
+
+        if (mode.HeldPrefix == null && mode.WieldedInhandPrefix == null)
+            return;
+
+        var prefix = mode.HeldPrefix;
+        if (TryComp<WieldableComponent>(uid, out var wieldable))
+        {
+            if (prefix != null)
+                wieldable.OldInhandPrefix = prefix;
+            if (mode.WieldedInhandPrefix is { } wieldedPrefix && wieldable.WieldedInhandPrefix != wieldedPrefix)
+            {
+                wieldable.WieldedInhandPrefix = wieldedPrefix;
+                Dirty(uid, wieldable);
+            }
+
+            if (wieldable.Wielded)
+                prefix = wieldable.WieldedInhandPrefix;
+        }
+
+        if (prefix != null)
+            _item.SetHeldPrefix(uid, prefix);
+    }
+    // Arcane-End
+
     private void OnUseInHandEvent(Entity<BatteryWeaponFireModesComponent> ent, ref UseInHandEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || ent.Comp.CycleOnAltClick) // Arcane-Edit: Keep the mode switch on the configured interaction.
             return;
 
         args.Handled = true;
@@ -133,5 +207,7 @@ public sealed partial class BatteryWeaponFireModesSystem : EntitySystem
 
             _gun.UpdateShots((ent, batteryAmmoProviderComponent));
         }
+
+        ApplyModeVisuals(ent, fireMode); // Arcane
     }
 }

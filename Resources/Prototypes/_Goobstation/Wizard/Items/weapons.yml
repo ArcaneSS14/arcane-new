@@ -6,6 +6,11 @@
   name: arcane barrage
   description: Pew Pew Pew.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: Sprite
     sprite: _Goobstation/Wizard/Objects/Weapons/arcane_barrage.rsi
     state: icon
@@ -47,6 +52,11 @@
   id: WeaponBoltActionEnchanted
   description: Careful not to lose your head.
   components:
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - WideTriggerGuard
+  # Arcane-End
   - type: Sprite
     sprite: _Goobstation/Wizard/Objects/Weapons/enchanted_rifle.rsi
   - type: Item

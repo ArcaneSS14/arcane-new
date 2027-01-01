@@ -93,7 +93,7 @@
   - type: Parry
     parryExhaustionCost: 0.25
     reflectExhaustionCost: 0.25
-    parryMinSkill: 40
+    parryMinSkill: 2 # Arcane-Edit: 40 > 2
     soundOnParry:
       path: /Audio/_Goobstation/Heretic/parry.ogg
       params:

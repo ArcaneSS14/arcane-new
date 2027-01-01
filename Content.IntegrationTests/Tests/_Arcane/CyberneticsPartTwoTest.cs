@@ -45,6 +45,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.NukeOps;
+using Content.Shared.Projectiles;
 using Content.Shared.Salvage.Expeditions;
 using Content.Shared.Standing;
 using Content.Shared.StatusEffectNew;
@@ -614,7 +615,7 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
     }
 
     [Test]
-    public async Task ReviverLecterMagazine()
+    public async Task ReviverRecoversFatalGunshot()
     {
         const int distance = 2;
         await AddAtmosphere();
@@ -632,9 +633,20 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
             // InteractionTestMob normally only has one hand.
             SEntMan.System<SharedHandsSystem>().AddHand(SPlayer, "hand_left", HandLocation.Left);
             patient = InstallReviver().Patient;
+
+            // A controlled lethal threshold avoids relying on the magazine size or weapon damage balance.
+            var prototype = SProtoMan.Index<EntityPrototype>(WeaponRegressionPrototypes.Projectile);
+            Assert.That(prototype.TryComp<ProjectileComponent>(out var projectile, SEntMan.ComponentFactory), Is.True);
+            var lethal = projectile!.Damage.GetTotal() / 2;
+            SEntMan.System<DamageableSystem>().SetDamageModifierSetId(patient, null);
+            var thresholds = SEntMan.System<MobThresholdSystem>();
+            thresholds.SetMobStateThreshold(patient, lethal / 3, MobState.SoftCrit);
+            thresholds.SetMobStateThreshold(patient, lethal * 2 / 3, MobState.Critical);
+            thresholds.SetMobStateThreshold(patient, lethal, MobState.Dead);
+            Assert.That(SEntMan.System<MobStateSystem>().IsAlive(patient), Is.True);
         });
 
-        var gun = await PlaceInHands("WeaponRifleLecter");
+        var gun = await PlaceInHands(WeaponRegressionPrototypes.Rifle);
         await UseInHand();
         Assert.That(Comp<WieldableComponent>(gun).Wielded, Is.True);
         await Server.WaitPost(() =>
@@ -649,32 +661,29 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
         await RunTicks(5);
         var target = SEntMan.GetNetEntity(patient);
         var rifle = ToServer(gun);
-        Assert.That(SGun.GetAmmoCount(rifle), Is.EqualTo(25));
+        var startingAmmo = SGun.GetAmmoCount(rifle);
+        var states = SEntMan.System<MobStateSystem>();
+        var damage = SEntMan.System<DamageableSystem>();
 
-        // Holding the trigger sends a new request whenever the gun is ready.
-        var deadline = Server.Timing.CurTime + TimeSpan.FromSeconds(10);
-        while (Server.Timing.CurTime < deadline && SGun.GetAmmoCount(rifle) > 0)
+        await Client.WaitPost(() =>
         {
-            await Client.WaitPost(() =>
+            CEntMan.RaisePredictiveEvent(new RequestShootEvent
             {
-                if (CEntMan.GetComponent<GunComponent>(ToClient(gun)).NextFire > Client.Timing.CurTime)
-                    return;
-                CEntMan.RaisePredictiveEvent(new RequestShootEvent
-                {
-                    Gun = gun,
-                    Coordinates = TargetCoords,
-                    Target = target,
-                    Continuous = true,
-                });
+                Gun = gun,
+                Coordinates = TargetCoords,
+                Target = target,
+                Continuous = false,
             });
-            await RunTicks(1);
-        }
-        await Client.WaitPost(() => CEntMan.RaisePredictiveEvent(new RequestStopShootEvent { Gun = gun }));
-        await RunSeconds(1);
+            CEntMan.RaisePredictiveEvent(new RequestStopShootEvent { Gun = gun });
+        });
+
+        await PoolManager.WaitUntil(Server, () => states.IsDead(patient) &&
+            SComp<BloodstreamComponent>(patient).BleedAmountFromWounds > 0, maxTicks: 60);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SGun.GetAmmoCount(rifle), Is.Zero);
-            Assert.That(SEntMan.System<MobStateSystem>().IsDead(patient), Is.True);
+            Assert.That(SGun.GetAmmoCount(rifle), Is.EqualTo(startingAmmo - 1));
+            Assert.That(damage.GetAllDamage(patient).DamageDict["Ballistic"], Is.GreaterThan(FixedPoint2.Zero));
+            Assert.That(states.IsDead(patient), Is.True);
         });
 
         await WaitForTreatment(patient, () => SEntMan.System<MobStateSystem>().IsAlive(patient) &&

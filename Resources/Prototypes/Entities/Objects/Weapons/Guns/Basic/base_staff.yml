@@ -17,7 +17,7 @@
   - type: StaticPrice
     price: 30000
   - type: Tag
-    tags: [ WizardStaff ]
+    tags: [ WizardStaff, WideTriggerGuard ] # Arcane-Edit: [ WizardStaff ] > [ WizardStaff, WideTriggerGuard ]
   # </Trauma>
   - type: Sprite
     sprite: Objects/Weapons/Guns/Basic/staves.rsi

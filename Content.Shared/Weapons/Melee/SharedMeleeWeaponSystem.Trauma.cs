@@ -66,6 +66,13 @@ public abstract partial class SharedMeleeWeaponSystem
         if (userPos == targetPos)
             return; // no NaN
 
+        // Arcane-Start
+        var attempt = new PhysicalShoveAttemptEvent(user);
+        RaiseLocalEvent(target, ref attempt);
+        if (attempt.Cancelled)
+            return;
+        // Arcane-End
+
         var pushVector = (targetPos - userPos).Normalized() * _shoveRange;
 
         var animated = HasComp<ItemComponent>(target);

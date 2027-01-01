@@ -15,6 +15,8 @@ public sealed partial class ThunderdomeRuleComponent : Component
     public MapId? Map;
     public HashSet<EntityUid> Grids = new();
     public TimeSpan NextSweep;
+    public TimeSpan? NextCleanup;
+    public readonly HashSet<EntityUid> PendingCleanup = new();
 }
 
 [DataDefinition]

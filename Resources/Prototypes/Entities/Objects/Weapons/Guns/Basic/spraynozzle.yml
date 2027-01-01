@@ -13,6 +13,7 @@
   - type: Tag
     tags:
     - SprayNozzle
+    - WideTriggerGuard # Arcane
   - type: Sprite
     sprite: Objects/Weapons/Guns/Basic/spraynozzle.rsi
     state: icon
