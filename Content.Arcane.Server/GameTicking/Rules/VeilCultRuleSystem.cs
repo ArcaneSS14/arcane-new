@@ -261,11 +261,6 @@ namespace Content.Server.GameTicking.Rules
             // Third
             if (playerCount >= 100 && totalCultEntities >= playerCount * 0.2f || playerCount < 100 && totalCultEntities >= playerCount * 0.3f)
             {
-                foreach (var cultist in GetAllCultists())
-                {
-                    EnsureComp<VeilCogDisplayComponent>(cultist);
-                }
-
                 if (!cult.SecondTriggered)
                 {
                     var actorFilter = Filter.Empty();

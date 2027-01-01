@@ -63,7 +63,6 @@ public abstract partial class SharedVeilCultSystem : EntitySystem
 
         RemComp<VeilCultistComponent>(cultist);
         RemComp<VeilCultistHandsComponent>(cultist);
-        RemComp<VeilCogDisplayComponent>(cultist);
     }
     #endregion
 

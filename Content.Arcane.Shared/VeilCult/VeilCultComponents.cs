@@ -104,9 +104,6 @@ public sealed partial class VeilCultistHandsComponent : Component;
 public sealed partial class VeilCultEnchantedComponent : Component;
 
 [RegisterComponent, NetworkedComponent]
-public sealed partial class VeilCogDisplayComponent : Component;
-
-[RegisterComponent, NetworkedComponent]
 public sealed partial class MidasHandComponent : Component;
 
 [RegisterComponent, NetworkedComponent]
