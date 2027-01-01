@@ -10,3 +10,30 @@ accent-southern-words-5 = aren't
 accent-southern-words-replace-5 = ain't
 accent-southern-words-6 = are not
 accent-southern-words-replace-6 = ain't
+
+# Arcane-Start
+accent-southern-7 = вы все
+accent-southern-7-replace = вы ж усе
+accent-southern-8 = привет
+accent-southern-8-replace = здрасьте
+accent-southern-9 = что
+accent-southern-9-replace = шо
+accent-southern-10 = сейчас
+accent-southern-10-replace = щас
+accent-southern-11 = здесь
+accent-southern-11-replace = тута
+accent-southern-12 = там
+accent-southern-12-replace = тама
+accent-southern-13 = ничего
+accent-southern-13-replace = ничё
+accent-southern-14 = собираюсь
+accent-southern-14-replace = собираюся
+accent-southern-15 = да
+accent-southern-15-replace = ага
+accent-southern-16 = нет
+accent-southern-16-replace = неа
+accent-southern-17 = почему
+accent-southern-17-replace = чой-то
+accent-southern-18 = хорошо
+accent-southern-18-replace = ладнось
+# Arcane-End

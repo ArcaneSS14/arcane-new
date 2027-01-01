@@ -67,3 +67,36 @@ accent-pirate-replaced-31 = rifle
 accent-pirate-replacement-31 = musket
 accent-pirate-replaced-32 = ammo
 accent-pirate-replacement-32 = gunpowder
+
+# Arcane-Start
+accent-pirate-33 = привет
+accent-pirate-33-replace = йо-хо-хо
+accent-pirate-34 = здравствуй
+accent-pirate-34-replace = ахой
+accent-pirate-35 = да
+accent-pirate-35-replace = так точно
+accent-pirate-36 = нет
+accent-pirate-36-replace = никак нет
+accent-pirate-37 = друг
+accent-pirate-37-replace = приятель
+accent-pirate-38 = друзья
+accent-pirate-38-replace = морские волки
+accent-pirate-39 = капитан
+accent-pirate-39-replace = кэп
+accent-pirate-40 = экипаж
+accent-pirate-40-replace = команда
+accent-pirate-41 = станция
+accent-pirate-41-replace = шхуна
+accent-pirate-42 = деньги
+accent-pirate-42-replace = дублоны
+accent-pirate-43 = ящик
+accent-pirate-43-replace = сундук
+accent-pirate-44 = сб
+accent-pirate-44-replace = морская стража
+accent-pirate-45 = помогите
+accent-pirate-45-replace = матросы, помогите
+accent-pirate-46 = идиот
+accent-pirate-46-replace = сухопутная крыса
+accent-pirate-47 = до свидания
+accent-pirate-47-replace = попутного ветра
+# Arcane-End

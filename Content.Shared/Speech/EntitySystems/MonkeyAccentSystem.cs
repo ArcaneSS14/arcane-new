@@ -3,11 +3,14 @@ using Content.Shared.Random.Helpers;
 using Content.Shared.Speech.Components;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using System.Text.RegularExpressions; // Arcane
 
 namespace Content.Shared.Speech.EntitySystems;
 
 public sealed partial class MonkeyAccentSystem : RelayAccentSystem<MonkeyAccentComponent>
 {
+    private static readonly Regex CyrillicRegex = new("[А-Яа-яЁё]"); // Arcane
+
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
 
@@ -57,6 +60,10 @@ public sealed partial class MonkeyAccentSystem : RelayAccentSystem<MonkeyAccentC
 
         accentedMessage.Append('!');
 
+        // Arcane-Start
+        if (CyrillicRegex.IsMatch(message))
+            accentedMessage.Replace('O', 'У').Replace('K', 'К').Replace('H', 'Г').Replace('A', 'А');
+        // Arcane-End
         return accentedMessage.ToString();
     }
 }

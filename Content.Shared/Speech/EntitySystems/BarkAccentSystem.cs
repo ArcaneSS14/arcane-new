@@ -3,11 +3,17 @@ using Content.Shared.Random.Helpers;
 using Content.Shared.Speech.Components;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using System.Text.RegularExpressions; // Arcane
 
 namespace Content.Shared.Speech.EntitySystems;
 
 public sealed partial class BarkAccentSystem : RelayAccentSystem<BarkAccentComponent>
 {
+    // Arcane-Start
+    private static readonly Regex CyrillicRegex = new("[А-Яа-яЁё]");
+    private static readonly Regex RussianBarkRegex = new(@"\b(угу|ах)\b", RegexOptions.IgnoreCase);
+    // Arcane-End
+
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
 
@@ -16,6 +22,7 @@ public sealed partial class BarkAccentSystem : RelayAccentSystem<BarkAccentCompo
         " Woof!", " WOOF", " wof-wof",
     ];
 
+    private static readonly IReadOnlyList<string> RussianBarks = [" Гав!", " ГАВ", " вуф-вуф"]; // Arcane
     private static readonly FrozenDictionary<string, string> SpecialWords =
         new Dictionary<string, string>
         {
@@ -36,8 +43,22 @@ public sealed partial class BarkAccentSystem : RelayAccentSystem<BarkAccentCompo
             message = message.Replace(word, repl);
         }
 
-        return message.Replace("!", random.Pick(Barks))
+        // Arcane-Edit-Start
+        var barks = Barks;
+        if (CyrillicRegex.IsMatch(message))
+        {
+            barks = RussianBarks;
+            message = message.Replace('л', 'р').Replace('Л', 'Р');
+            message = RussianBarkRegex.Replace(message, m =>
+            {
+                var bark = m.Length == 3 ? "вуф" : "гав";
+                return m.Value == m.Value.ToUpperInvariant() ? bark.ToUpperInvariant()
+                    : char.IsUpper(m.Value[0]) ? bark[..1].ToUpperInvariant() + bark[1..] : bark;
+            });
+        }
+        return message.Replace("!", random.Pick(barks))
             .Replace("l", "r")
             .Replace("L", "R");
+        // Arcane-Edit-End
     }
 }

@@ -35,3 +35,22 @@ MutationElvis-popup-move-4 = {$entity} taps {POSS-ADJ($entity)} foot!
 MutationElvis-popup-move-5 = {$entity} dances to an imaginary song!
 MutationElvis-popup-move-6 = {$entity} jiggles {POSS-ADJ($entity)} legs!
 MutationElvis-popup-move-7 = {$entity} snaps {POSS-ADJ($entity)} fingers!
+
+# Arcane-Start
+accent-elvis-9 = cheers
+accent-elvis-9-replace = thank you very much
+accent-elvis-10 = much obliged
+accent-elvis-10-replace = thank you very much
+accent-elvis-11 = hello
+accent-elvis-11-replace = hey baby
+accent-elvis-12 = lady
+accent-elvis-12-replace = honey
+accent-elvis-13 = buddy
+accent-elvis-13-replace = friendo
+accent-elvis-14 = yep
+accent-elvis-14-replace = yeah
+accent-elvis-15 = music
+accent-elvis-15-replace = rock and roll
+accent-elvis-16 = dance
+accent-elvis-16-replace = boogie
+# Arcane-End

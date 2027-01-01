@@ -6,6 +6,12 @@ namespace Content.Shared.Speech.EntitySystems;
 
 public sealed partial class SpanishAccentSystem : RelayAccentSystem<SpanishAccentComponent>
 {
+    // Arcane-Start
+    private static readonly Regex RussianInitialSRegex = new(@"\bс(?=[бвгджзклмнпрстфхцчшщ])");
+    private static readonly Regex RussianCapitalSRegex = new(@"\bС(?=[бвгджзклмнпрстфхцчшщ])");
+    private static readonly Regex RussianUpperSRegex = new(@"\bС(?=[БВГДЖЗКЛМНПРСТФХЦЧШЩ])");
+    // Arcane-End
+
     // for words in all lowercase (multiple "s" are allowed)
     private static readonly Regex RegexLower = new(@"(?<!\w)(s+h*[bcdfgjklmnpqrtvwxz])");
     // For Capitalized Words (Station -> Estation; Capital "S" Is Replaced Directly, Multiple "S" Are Allowed)
@@ -29,6 +35,11 @@ public sealed partial class SpanishAccentSystem : RelayAccentSystem<SpanishAccen
         message = RegexLower.Replace(message, "e$1");
         message = RegexCaps.Replace(message, "Es$1");
         message = RegexUpper.Replace(message, "E$1");
+        // Arcane-Start
+        message = RussianInitialSRegex.Replace(message, "эс");
+        message = RussianCapitalSRegex.Replace(message, "Эс");
+        message = RussianUpperSRegex.Replace(message, "ЭС");
+        // Arcane-End
         return message;
     }
 
