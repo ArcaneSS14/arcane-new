@@ -36,9 +36,9 @@ public sealed partial class ChatSystem
     {
         if (player.AttachedEntity is not { Valid: true } source ||
             !IsNearbyEmoteParticipant(source) ||
-            _chatManager.HandleRateLimit(player) != RateLimitStatus.Allowed ||
             !CanSendInGame(text, shell, player) ||
-            !_actionBlocker.CanEmote(source))
+            !_actionBlocker.CanEmote(source) ||
+            _chatManager.HandleRateLimit(player) != RateLimitStatus.Allowed)
             return;
 
         var message = SanitizeMessageReplaceWords(text.Trim());

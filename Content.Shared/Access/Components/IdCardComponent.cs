@@ -54,7 +54,7 @@ public sealed partial class IdCardComponent : Component
     /// <summary>
     /// Whether this card's job icon may replace the ordinary typing indicator.
     /// </summary>
-    [DataField]
+    [DataField, AutoNetworkedField]
     public bool ShowDepartmentTypingIndicator = true;
     // Arcane-End
 

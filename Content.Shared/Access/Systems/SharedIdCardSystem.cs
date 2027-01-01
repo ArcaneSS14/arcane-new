@@ -244,9 +244,20 @@ public abstract partial class SharedIdCardSystem : EntitySystem
     /// Toggles whether this ID card exposes its department in typing visuals and refreshes the holder's status.
     /// </summary>
     public void ToggleDepartmentTypingIndicator(Entity<IdCardComponent> card)
+        => SetDepartmentTypingIndicator(card, !card.Comp.ShowDepartmentTypingIndicator);
+
+    /// <summary>
+    /// Sets whether this ID card exposes its department in typing visuals and refreshes the holder's status.
+    /// </summary>
+    public bool SetDepartmentTypingIndicator(Entity<IdCardComponent> card, bool show)
     {
-        card.Comp.ShowDepartmentTypingIndicator = !card.Comp.ShowDepartmentTypingIndicator;
+        if (card.Comp.ShowDepartmentTypingIndicator == show)
+            return false;
+
+        card.Comp.ShowDepartmentTypingIndicator = show;
+        Dirty(card);
         _jobStatus.UpdateIdHolderStatus(card.Owner);
+        return true;
     }
     // Arcane-End
 

@@ -103,6 +103,16 @@ public sealed class DepartmentTypingIndicatorTest : GameTest
             Assert.That(pdaCard.Comp.ShowDepartmentTypingIndicator, Is.True);
             Assert.That(reader.FindAccessTags(actor), Is.EquivalentTo(pdaAccess));
 
+            // Agent ID UI message must toggle ShowDepartmentTypingIndicator on the card.
+            var agentCard = SEntity<IdCardComponent>(SSpawnAtPosition("AgentIDCard", map.GridCoords));
+            Assert.That(agentCard.Comp.ShowDepartmentTypingIndicator, Is.True);
+            var hideMsg = new AgentIDCardDepartmentTypingChangedMessage(false);
+            SEntMan.EventBus.RaiseLocalEvent(agentCard.Owner, hideMsg);
+            Assert.That(agentCard.Comp.ShowDepartmentTypingIndicator, Is.False);
+            var showMsg = new AgentIDCardDepartmentTypingChangedMessage(true);
+            SEntMan.EventBus.RaiseLocalEvent(agentCard.Owner, showMsg);
+            Assert.That(agentCard.Comp.ShowDepartmentTypingIndicator, Is.True);
+
             Verb[] TypingVerbs(EntityUid target) => verbs.GetLocalVerbs(target, actor, typeof(Verb))
                 .Where(verb => verb.Text == hideTyping || verb.Text == showTyping).ToArray();
 

@@ -298,6 +298,7 @@ public sealed partial class TypingIndicatorSystem
                 !_chat.TryProccessCollectiveMindMessage(source, request.PrefixText, out _, out var collective, quiet: true) ||
                 collective == null ||
                 !TryComp<CollectiveMindComponent>(source, out var membership) ||
+                (!membership.CanUseInCrit && !_mobState.IsAlive(source)) ||
                 !membership.Channels.Contains(collective.ID) ||
                 !policy.CollectiveMinds.TryGetValue(collective.ID, out var collectiveMode) ||
                 collectiveMode != TypingIndicatorMode.Ordinary)

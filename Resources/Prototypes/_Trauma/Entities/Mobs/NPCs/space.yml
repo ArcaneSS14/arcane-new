@@ -179,10 +179,8 @@
     - id: FoodMeatFish
       amount: 2
   - type: TypingIndicator
-    # Arcane-Edit-Start: alien > fish
-    proto: fish
-    bodyAnchor: -0.03125, -0.1875
-    # Arcane-Edit-End
+    proto: fish # Arcane-Edit: alien > fish
+    bodyAnchor: -0.03125, -0.1875 # Arcane
   - type: Tag
     tags:
     - Carp

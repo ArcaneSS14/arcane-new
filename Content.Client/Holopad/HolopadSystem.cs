@@ -21,15 +21,16 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private TypingIndicatorVisualizerSystem _typingIndicators = default!; // Arcane
 
-    // Arcane-Edit-Start: Remove the separate client typing packet path.
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<HolopadHologramComponent, ComponentStartup>(OnComponentStartup);
         SubscribeLocalEvent<HolopadHologramComponent, BeforePostShaderRenderEvent>(OnShaderRender);
+        /* // Arcane-Edit-Start: Remove the separate client typing packet path.
+        SubscribeAllEvent<TypingChangedEvent>(OnTypingChanged);
+        */ // Arcane-Edit-End
     }
-    // Arcane-Edit-End
 
     private void OnComponentStartup(Entity<HolopadHologramComponent> entity, ref ComponentStartup ev)
     {

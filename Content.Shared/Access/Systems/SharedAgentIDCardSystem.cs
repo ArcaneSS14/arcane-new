@@ -131,6 +131,18 @@ public abstract partial class SharedAgentIdCardSystem : EntitySystem
         UpdateUi(ent);
     }
 
+    // Arcane-Start
+    [SubscribeLocalEvent]
+    private void OnDepartmentTypingChanged(Entity<AgentIDCardComponent> ent, ref AgentIDCardDepartmentTypingChangedMessage args)
+    {
+        if (!TryComp<IdCardComponent>(ent, out var card) ||
+            !_card.SetDepartmentTypingIndicator((ent.Owner, card), args.Show))
+            return;
+
+        UpdateUi(ent);
+    }
+    // Arcane-End
+
     /// <summary>
     /// Update the agent id UI with new component info.
     /// </summary>
@@ -176,3 +188,14 @@ public sealed class AgentIDCardJobIconChangedMessage(ProtoId<JobIconPrototype> i
 {
     public ProtoId<JobIconPrototype> JobIconId { get; } = icon;
 }
+
+// Arcane-Start
+/// <summary>
+/// Sent from the agent ID UI to toggle whether the forged job icon shows on the typing indicator.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class AgentIDCardDepartmentTypingChangedMessage(bool show) : BoundUserInterfaceMessage
+{
+    public bool Show { get; } = show;
+}
+// Arcane-End

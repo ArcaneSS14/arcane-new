@@ -26,10 +26,8 @@
     inject:
       ChloralHydrate: 5 # Goobstation - new chemical
   - type: TypingIndicator
-    # Arcane-Edit-Start
-    proto: alien
-    bodyAnchor: 0.03125, 1.0625
-    # Arcane-Edit-End
+    proto: alien # Arcane-Edit: alien_royal > alien
+    bodyAnchor: 0.03125, 1.0625 # Arcane
   - type: Fixtures
     fixtures:
       fix1:
