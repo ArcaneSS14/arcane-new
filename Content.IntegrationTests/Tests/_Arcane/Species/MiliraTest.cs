@@ -24,6 +24,7 @@ using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Preferences;
+using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Traits;
 using Content.Shared.Wieldable;
 using Content.Trauma.Common.Carrying;
@@ -33,6 +34,7 @@ using Content.Trauma.Shared.Carrying;
 using Content.Trauma.Shared.Heretic.Components.Side;
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.IoC;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
@@ -550,6 +552,140 @@ public sealed class MiliraTest : InteractionTest
     }
 
     [Test]
+    public async Task MiliraSecurityVestsAreRestrictedOnlyInStartingLoadouts()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            foreach (var (roleId, groupId) in new[]
+                     {
+                         ("JobSecurityOfficer", "SecurityOuterClothing"),
+                         ("JobSecurityCadet", "SecurityOuterClothing"),
+                         ("JobBrigmedic", "BrigmedicOuterClothing"),
+                     })
+            {
+                var group = ProtoMan.Index<LoadoutGroupPrototype>(groupId);
+                foreach (var species in new[] { "Milira", "Human", "Harpy" })
+                {
+                    var profile = HumanoidCharacterProfile.DefaultWithSpecies(species);
+
+                    foreach (var vestId in new[] { "MiliraSecArmorShort", "MiliraSecArmorLong" })
+                    {
+                        var loadout = profile.GetLoadoutOrDefault(roleId, ServerSession, profile.Species, SEntMan, ProtoMan);
+                        ProtoId<LoadoutPrototype> vest = vestId;
+                        Assert.That(group.Loadouts, Does.Contain(vest));
+                        loadout.SelectedLoadouts[groupId] = [new Loadout { Prototype = vest }];
+                        // Validate a real saved selection, including a forged selection by a non-Milira.
+                        loadout.EnsureValid(profile, ServerSession!, IoCManager.Instance!);
+                        var hasVest = loadout.SelectedLoadouts.TryGetValue(groupId, out var selected)
+                            && selected.Any(choice => choice.Prototype == vest);
+                        Assert.That(hasVest, Is.EqualTo(species == Milira.Id),
+                            $"{roleId}: {species} selecting {vestId}");
+                    }
+                }
+            }
+
+            // The existing specialized security uniforms are not changed by this option.
+            foreach (var groupId in new[] { "HeadofSecurityOuterClothing", "WardenOuterClothing", "DetectiveOuterClothing" })
+            {
+                var group = ProtoMan.Index<LoadoutGroupPrototype>(groupId);
+                Assert.That(group.Loadouts, Does.Not.Contain(new ProtoId<LoadoutPrototype>("MiliraSecArmorShort")));
+                Assert.That(group.Loadouts, Does.Not.Contain(new ProtoId<LoadoutPrototype>("MiliraSecArmorLong")));
+            }
+
+            // The same armor remains wearable once a round has started.
+            var human = SSpawnAtPosition("MobHuman", MapData.GridCoords);
+            var inventory = SEntMan.System<InventorySystem>();
+            foreach (var vest in new[] { "ClothingOuterArmorMiliraSecShort", "ClothingOuterArmorMiliraSecLong" })
+            {
+                var item = SSpawnAtPosition(vest, MapData.GridCoords);
+                Assert.That(inventory.TryEquip(human, item, "outerClothing"), Is.True);
+                Assert.That(inventory.TryUnequip(human, "outerClothing", out _), Is.True);
+            }
+        });
+    }
+
+    [Test]
+    public async Task MiliraClothingStillImprovesCompatibleFlight()
+    {
+        await RunUntilSynced();
+        await Client.WaitAssertion(() => Assert.That(CEntMan.HasComponent<MiliraFlightClothingFitComponent>(CPlayer), Is.True));
+        await TriggerFlight();
+        await AwaitDoAfters();
+        await Server.WaitAssertion(() =>
+        {
+            var flight = SComp<FlightComponent>(SPlayer);
+            var movement = SComp<MovementSpeedModifierComponent>(SPlayer);
+            var inventory = SEntMan.System<InventorySystem>();
+            var stamina = SComp<StaminaComponent>(SPlayer);
+            var acceleration = movement.WeightlessAcceleration;
+            Assert.That(flight.On, Is.True);
+
+            void AssertFlight(float drainMultiplier, float accelerationMultiplier)
+            {
+                Assert.That(stamina.ActiveDrains[flight.StaminaDrainKey].DrainRate,
+                    Is.EqualTo(flight.StaminaDrainRate * drainMultiplier).Within(0.001f));
+                Assert.That(movement.WeightlessAcceleration,
+                    Is.EqualTo(acceleration * accelerationMultiplier).Within(0.001f));
+            }
+
+            AssertFlight(1f, 1f);
+            foreach (var (prototype, slot) in new[]
+                     {
+                         ("ClothingUniformJumpskirtMiliraLayeredDress", "jumpsuit"),
+                         ("ClothingUniformJumpsuitMiliraLight", "jumpsuit"),
+                         ("ClothingUniformJumpsuitMiliraDark", "jumpsuit"),
+                         ("ClothingOuterArmorMiliraSecShort", "outerClothing"),
+                         ("ClothingOuterArmorMiliraSecLong", "outerClothing"),
+                     })
+            {
+                var item = SSpawnAtPosition(prototype, MapData.GridCoords);
+                var modifier = SComp<FlightClothingModifierComponent>(item);
+                modifier.StaminaDrainModifier = 0.8f;
+                modifier.SpeedModifier = 1.15f;
+                SEntMan.Dirty(item, modifier);
+                Assert.That(inventory.TryEquip(SPlayer, item, slot), Is.True);
+                AssertFlight(modifier.StaminaDrainModifier, modifier.SpeedModifier);
+                Assert.That(inventory.TryUnequip(SPlayer, slot, out _), Is.True);
+                AssertFlight(1f, 1f);
+            }
+
+            var ordinary = SSpawnAtPosition("ClothingUniformJumpsuitColorGrey", MapData.GridCoords);
+            var tailoredVest = SSpawnAtPosition(FlightArmor.Id, MapData.GridCoords);
+            var vestModifier = SComp<FlightClothingModifierComponent>(tailoredVest);
+            vestModifier.StaminaDrainModifier = 0.8f;
+            vestModifier.SpeedModifier = 1.15f;
+            SEntMan.Dirty(tailoredVest, vestModifier);
+            Assert.That(SEntMan.HasComponent<FlightClothingModifierComponent>(ordinary), Is.False);
+            Assert.That(inventory.TryEquip(SPlayer, ordinary, "jumpsuit"), Is.True);
+            AssertFlight(1f, 1f);
+            Assert.That(inventory.TryEquip(SPlayer, tailoredVest, "outerClothing"), Is.True);
+            AssertFlight(vestModifier.StaminaDrainModifier, vestModifier.SpeedModifier);
+            Assert.That(inventory.TryUnequip(SPlayer, "outerClothing", out _), Is.True);
+            Assert.That(inventory.TryUnequip(SPlayer, "jumpsuit", out _), Is.True);
+
+            // Controlled unequal discounts prove the stronger one wins, without stacking.
+            var uniform = SSpawnAtPosition(FlightUniform.Id, MapData.GridCoords);
+            var armor = SSpawnAtPosition(FlightArmor.Id, MapData.GridCoords);
+            var uniformModifier = SComp<FlightClothingModifierComponent>(uniform);
+            var armorModifier = SComp<FlightClothingModifierComponent>(armor);
+            uniformModifier.StaminaDrainModifier = 0.8f;
+            armorModifier.StaminaDrainModifier = 0.6f;
+            uniformModifier.SpeedModifier = 1.15f;
+            armorModifier.SpeedModifier = 1.15f;
+            SEntMan.Dirty(uniform, uniformModifier);
+            SEntMan.Dirty(armor, armorModifier);
+            Assert.That(inventory.TryEquip(SPlayer, uniform, "jumpsuit"), Is.True);
+            Assert.That(inventory.TryEquip(SPlayer, armor, "outerClothing"), Is.True);
+            AssertFlight(MathF.Min(uniformModifier.StaminaDrainModifier, armorModifier.StaminaDrainModifier),
+                uniformModifier.SpeedModifier * armorModifier.SpeedModifier);
+            Assert.That(inventory.TryUnequip(SPlayer, "outerClothing", out _), Is.True);
+            AssertFlight(uniformModifier.StaminaDrainModifier, uniformModifier.SpeedModifier);
+            Assert.That(inventory.TryUnequip(SPlayer, "jumpsuit", out _), Is.True);
+            AssertFlight(1f, 1f);
+        });
+    }
+
+    [Test]
     public async Task FlightKeepsMovementPenaltiesFromHeavyClothing()
     {
         await TriggerFlight();
@@ -620,8 +756,16 @@ public sealed class MiliraTest : InteractionTest
     [Test]
     public async Task RemovingAndReinsertingWingsStopsFlightAndRestoresAction()
     {
+        var clothing = 1f;
+        await Server.WaitAssertion(() =>
+        {
+            var uniform = SSpawnAtPosition(FlightUniform.Id, MapData.GridCoords);
+            clothing = SComp<FlightClothingModifierComponent>(uniform).StaminaDrainModifier;
+            Assert.That(SEntMan.System<InventorySystem>().TryEquip(SPlayer, uniform, "jumpsuit"), Is.True);
+        });
         await TriggerFlight();
         await AwaitDoAfters();
+        await AssertFlightDrainForHands(0, clothing);
         EntityUid wings = default;
         await Server.WaitAssertion(() =>
         {
@@ -646,7 +790,7 @@ public sealed class MiliraTest : InteractionTest
         await TriggerFlight();
         await AwaitDoAfters();
         await RunUntilSynced();
-        await Server.WaitAssertion(() => Assert.That(SComp<FlightComponent>(SPlayer).On, Is.True));
+        await AssertFlightDrainForHands(0, clothing);
         await AssertClientWingAnimation(true);
     }
 

@@ -1,6 +1,6 @@
-using Content.Shared.Chat.TypingIndicator;
+// using Content.Shared.Chat.TypingIndicator; // Arcane-Edit: Removed with the obsolete relay packet
 using Robust.Shared.GameStates;
-using Robust.Shared.Serialization;
+// using Robust.Shared.Serialization; // Arcane-Edit: Removed with the obsolete relay packet
 
 namespace Content.Shared.Holopad;
 
@@ -21,6 +21,7 @@ public sealed partial class HolopadUserComponent : Component
     public HashSet<Entity<HolopadComponent>> LinkedHolopads = new();
 }
 
+/* // Arcane-Edit-Start: Replace raw client relay with the validated local typing event.
 /// <summary>
 /// A networked event raised when the visual state of a hologram is being updated
 /// </summary>
@@ -43,3 +44,4 @@ public sealed class HolopadUserTypingChangedEvent : EntityEventArgs
         State = state;
     }
 }
+*/ // Arcane-Edit-End

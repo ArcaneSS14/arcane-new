@@ -146,14 +146,18 @@ namespace Content.Shared.ActionBlocker
         /// This only checks if something blocks them from speaking, not if they had the ability to do so in the first place.
         /// </summary>
         /// <param name="uid">The mob to check.</param>
-        public bool CanSpeak(EntityUid uid)
+        // Arcane-Edit-Start: Keep actual speech and a quiet eligibility probe on the same permission path.
+        public bool CanSpeak(EntityUid uid) => CanSpeak(uid, quiet: false);
+
+        public bool CanSpeak(EntityUid uid, bool quiet)
         {
             // This one is used as broadcast
-            var ev = new SpeakAttemptEvent(uid);
+            var ev = new SpeakAttemptEvent(uid, quiet);
             RaiseLocalEvent(uid, ev, true);
 
             return !ev.Cancelled;
         }
+        // Arcane-Edit-End
 
         public bool CanDrop(EntityUid uid)
         {

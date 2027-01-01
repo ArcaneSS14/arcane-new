@@ -26,6 +26,7 @@ public sealed partial class AgentIDCardWindow : FancyWindow
     public event Action<string>? OnJobChanged;
 
     public event Action<ProtoId<JobIconPrototype>>? OnJobIconChanged;
+    public event Action<bool>? OnDepartmentTypingChanged; // Arcane
 
     public AgentIDCardWindow()
     {
@@ -39,6 +40,7 @@ public sealed partial class AgentIDCardWindow : FancyWindow
 
         JobLineEdit.OnTextEntered += e => CommitJob(e.Text);
         JobLineEdit.OnFocusExit += e => CommitJob(e.Text);
+        DepartmentTypingCheckBox.OnToggled += args => OnDepartmentTypingChanged?.Invoke(args.Pressed); // Arcane
 
         NameLineEdit.IsValid = s => s.Length <= _cfgManager.GetCVar(CCVars.MaxNameLength);
         JobLineEdit.IsValid = s => s.Length <= _cfgManager.GetCVar(CCVars.MaxIdJobLength);
@@ -135,6 +137,7 @@ public sealed partial class AgentIDCardWindow : FancyWindow
 
         var jobIconProto = _prototypeManager.Index(card.JobIcon);
         CurrentJobIcon.Texture = _spriteSystem.Frame0(jobIconProto.Icon);
+        DepartmentTypingCheckBox.Pressed = card.ShowDepartmentTypingIndicator; // Arcane
     }
 
     private ContainerButton CreateGroupButton(JobIconGroupPrototype groupProto, ButtonGroup buttonGroup)

@@ -1127,3 +1127,46 @@ accent-caveman-words-replace-363 = chief of cave
 
 accent-caveman-words-364 = engi
 accent-caveman-words-replace-364 = cavemake tribe
+
+# Arcane-Start
+accent-caveman-365 = hello
+accent-caveman-365-replace = ug
+accent-caveman-366 = me
+accent-caveman-366-replace = grug
+accent-caveman-367 = myself
+accent-caveman-367-replace = me
+accent-caveman-368 = ours
+accent-caveman-368-replace = me
+accent-caveman-369 = yes
+accent-caveman-369-replace = ug
+accent-caveman-370 = no
+accent-caveman-370-replace = nuh
+accent-caveman-371 = want
+accent-caveman-371-replace = need
+accent-caveman-372 = know
+accent-caveman-372-replace = knows
+accent-caveman-373 = go
+accent-caveman-373-replace = walk
+accent-caveman-374 = help
+accent-caveman-374-replace = grug need help
+accent-caveman-375 = food
+accent-caveman-375-replace = grub
+accent-caveman-376 = hungry
+accent-caveman-376-replace = need food
+accent-caveman-377 = outpost
+accent-caveman-377-replace = big cave
+accent-caveman-378 = mechanic
+accent-caveman-378-replace = rock fixer
+accent-caveman-379 = physician
+accent-caveman-379-replace = bone fixer
+accent-caveman-380 = guards
+accent-caveman-380-replace = club tribe
+accent-caveman-381 = skipper
+accent-caveman-381-replace = big chief
+accent-caveman-382 = firearm
+accent-caveman-382-replace = boom stick
+accent-caveman-383 = research
+accent-caveman-383-replace = magic
+accent-caveman-384 = great
+accent-caveman-384-replace = good good
+# Arcane-End

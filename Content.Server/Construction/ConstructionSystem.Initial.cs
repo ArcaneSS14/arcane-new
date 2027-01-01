@@ -496,6 +496,11 @@ namespace Content.Server.Construction
             // Arcane-Edit-End
         {
             // </Trauma>
+            // Arcane-Start
+            if (!location.IsValid(EntityManager) || !double.IsFinite(angle.Theta))
+                return false;
+            // Arcane-End
+
             if (!ProtoMan.TryIndex(prototypeName, out ConstructionPrototype? constructionPrototype))
             {
                 Log.Error($"Tried to start construction of invalid recipe '{prototypeName}'!");

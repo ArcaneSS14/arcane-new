@@ -139,6 +139,10 @@
     emoteSounds: UnisexArachnid
   - type: TypingIndicator
     proto: spider
+    # Arcane-Start
+    bodyAnchor: -0.09375, 0.125
+    useBodyForEmotes: true
+    # Arcane-End
   - type: CreamPied
     sprite:
       sprite: Effects/creampie.rsi

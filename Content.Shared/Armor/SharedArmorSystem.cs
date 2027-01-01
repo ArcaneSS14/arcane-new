@@ -143,18 +143,24 @@ public abstract partial class SharedArmorSystem : EntitySystem
         {
             foreach (var coefficientArmor in armorModifiers.Coefficients)
             {
-                // Arcane-Edit-Start: protection classes, one per 10% (Orion #315)
+                // Arcane-Edit-Start
                 var protection = (1f - coefficientArmor.Value) * 100f;
-                var level = (int) MathF.Round(MathF.Abs(protection) / 10f);
-                if (level == 0)
+                if (protection == 0f)
                     continue;
+
+                // Remove floating-point noise before truncating to the display band.
+                var percent = (int) MathF.Round(MathF.Abs(protection), 3);
+                var (level, remainder) = Math.DivRem(percent, 10);
+                var armorClass = level == 0 ? "0" : RomanNumerals.ToRoman(level);
+                if (remainder >= 5)
+                    armorClass += "+";
 
                 msg.PushNewline();
                 // TODO: probably make these prototype fields or have a test that they all exist
                 var armorType = Loc.GetString("armor-damage-type-" + coefficientArmor.Key.Id.ToLower());
                 msg.AddMarkupOrThrow(Loc.GetString("armor-coefficient-class-value",
                     ("type", armorType),
-                    ("class", RomanNumerals.ToRoman(level)),
+                    ("class", armorClass),
                     ("protect", protection > 0f)
                 ));
                 // Arcane-Edit-End

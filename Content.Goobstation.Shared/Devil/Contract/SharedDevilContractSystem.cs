@@ -40,15 +40,19 @@ public abstract partial class SharedDevilContractSystem : EntitySystem
         ]
     };
 
-    protected readonly Dictionary<LocId, Func<DevilContractComponent, EntityUid?>> _targetResolvers = new()
+    // Arcane-Edit-Start: Preserve the contract syntax in both languages
+    private readonly Dictionary<string, Func<DevilContractComponent, EntityUid?>> _targetResolvers = new(StringComparer.OrdinalIgnoreCase)
     {
         // The contractee is who is making the deal.
-        ["devil-contract-contractee"] = comp => comp.Signer,
+        ["contractee"] = comp => comp.Signer,
+        ["получатель"] = comp => comp.Signer,
         // The contractor is the entity offering the deal.
-        ["devil-contract-contractor"] = comp => comp.ContractOwner,
+        ["contractor"] = comp => comp.ContractOwner,
+        ["исполнитель"] = comp => comp.ContractOwner,
     };
 
-    protected Regex _clauseRegex = default!;
+    private Regex _clauseRegex = default!;
+    // Arcane-Edit-End
 
     public override void Initialize()
     {
@@ -67,12 +71,48 @@ public abstract partial class SharedDevilContractSystem : EntitySystem
 
     private void InitializeRegex()
     {
-        var escapedPatterns = _targetResolvers.Keys.Select(locId => Loc.GetString(locId)).ToList(); // malicious linq and regex
-        var targetPattern = string.Join("|", escapedPatterns);
+        // Arcane-Edit-Start: Also accept the current locale without depending on it
+        _targetResolvers.TryAdd(Loc.GetString("devil-contract-contractee"), _targetResolvers["contractee"]);
+        _targetResolvers.TryAdd(Loc.GetString("devil-contract-contractor"), _targetResolvers["contractor"]);
 
-        _clauseRegex = new Regex($@"^\s*(?<target>{targetPattern})\s*:\s*(?<clause>.+?)\s*$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.Multiline);
+        var targetPattern = string.Join("|", _targetResolvers.Keys.Select(Regex.Escape));
+        _clauseRegex = new Regex($@"^[^\S\r\n]*(?<target>{targetPattern})[^\S\r\n]*:[^\S\r\n]*(?<clause>[^\r\n]+)\r?$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled | RegexOptions.Multiline);
+        // Arcane-Edit-End
     }
+
+    // Arcane-Start
+    private static string NormalizeClauseKey(string value) =>
+        value.Trim().ToLowerInvariant().Replace(" ", string.Empty);
+
+    private DevilClausePrototype? FindClause(string key)
+    {
+        if (ProtoMan.TryIndex(key, out DevilClausePrototype? clause))
+            return clause;
+
+        foreach (var candidate in ProtoMan.EnumeratePrototypes<DevilClausePrototype>())
+        {
+            if (candidate.Aliases.Any(alias => NormalizeClauseKey(alias) == key))
+                return candidate;
+        }
+
+        return null;
+    }
+
+    protected IEnumerable<(Func<DevilContractComponent, EntityUid?> ResolveTarget, DevilClausePrototype Clause)> ParseClauses(string content)
+    {
+        var processedClauses = new HashSet<string>();
+        foreach (Match match in _clauseRegex.Matches(content))
+        {
+            if (!_targetResolvers.TryGetValue(match.Groups["target"].Value, out var resolver) ||
+                FindClause(NormalizeClauseKey(match.Groups["clause"].Value)) is not { } clause ||
+                !processedClauses.Add(clause.ID))
+                continue;
+
+            yield return (resolver, clause);
+        }
+    }
+    // Arcane-End
 
     #region Event handlers
 
@@ -279,20 +319,13 @@ public abstract partial class SharedDevilContractSystem : EntitySystem
         contract.Comp.CurrentClauses.Clear();
         var newWeight = 0;
 
-        var matches = _clauseRegex.Matches(paper.Content);
-        foreach (Match match in matches)
+        // Arcane-Edit-Start: Use the same parsed clauses as effect application
+        foreach (var (_, clauseProto) in ParseClauses(paper.Content))
         {
-            if (!match.Success)
-                continue;
-
-            var clauseKey = match.Groups["clause"].Value.Trim().ToLowerInvariant().Replace(" ", "");
-
-            if (!ProtoMan.TryIndex(clauseKey, out DevilClausePrototype? clauseProto)
-                || !contract.Comp.CurrentClauses.Add(clauseProto))
-                continue;
-
+            contract.Comp.CurrentClauses.Add(clauseProto);
             newWeight += clauseProto.ClauseWeight;
         }
+        // Arcane-Edit-End
 
         contract.Comp.ContractWeight = newWeight;
         Dirty(contract);

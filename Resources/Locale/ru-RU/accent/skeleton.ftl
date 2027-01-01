@@ -22,3 +22,30 @@ accent-skeleton-words-8 = to be a
 accent-skeleton-words-replace-8 = tibia
 accent-skeleton-words-9 = under
 accent-skeleton-words-replace-9 = ulna
+
+# Arcane-Start
+accent-skeleton-10 = привет
+accent-skeleton-10-replace = костлявый привет
+accent-skeleton-11 = спасибо
+accent-skeleton-11-replace = от всей кости
+accent-skeleton-12 = простите
+accent-skeleton-12-replace = прошу прощения до мозга костей
+accent-skeleton-13 = смешно
+accent-skeleton-13-replace = умора до костей
+accent-skeleton-14 = страшно
+accent-skeleton-14-replace = аж кости трясутся
+accent-skeleton-15 = холодно
+accent-skeleton-15-replace = до костей пробирает
+accent-skeleton-16 = голова
+accent-skeleton-16-replace = черепушка
+accent-skeleton-17 = руки
+accent-skeleton-17-replace = костяшки
+accent-skeleton-18 = тело
+accent-skeleton-18-replace = скелет
+accent-skeleton-19 = сердце
+accent-skeleton-19-replace = сердце за рёбрами
+accent-skeleton-20 = мёртв
+accent-skeleton-20-replace = остались одни кости
+accent-skeleton-21 = устал
+accent-skeleton-21-replace = валюсь с костей
+# Arcane-End

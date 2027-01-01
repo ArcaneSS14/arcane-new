@@ -235,7 +235,7 @@ namespace Content.Server.Chemistry.EntitySystems
             }
 
             // Ensure the number is valid.
-            if (message.Number == 0 || !_storageSystem.HasSpace((container, storage)))
+            if (message.Number == 0 || message.Number > storage.Grid.GetArea() - _storageSystem.GetCumulativeItemAreas((container, storage))) // Arcane-Edit: Bound requests by free storage area
                 return;
 
             // Ensure the amount is valid.
@@ -248,15 +248,35 @@ namespace Content.Server.Chemistry.EntitySystems
 
             var needed = message.Dosage * message.Number;
 
-            if (!WithdrawFromSource(chemMaster, needed, user, out var withdrawal))
+            // Arcane-Edit-Start: Complete storage insertion before withdrawing reagents
+            if (!TryGetSourceSolution(chemMaster, needed, user, out _, out _))
                 return;
-            _labelSystem.Label(container, message.Label);
 
+            var pills = new List<EntityUid>();
             for (var i = 0; i < message.Number; i++)
             {
                 var item = Spawn(PillPrototypeId, Transform(container).Coordinates);
-                _storageSystem.Insert(container, item, out _, user: user, storage);
+                if (!_storageSystem.Insert(container, item, out _, user: user, storage))
+                {
+                    Del(item);
+                    break;
+                }
+
+                pills.Add(item);
+            }
+
+            if (pills.Count != message.Number || !WithdrawFromSource(chemMaster, needed, user, out var withdrawal))
+            {
+                foreach (var pill in pills)
+                    Del(pill);
+                return;
+            }
+
+            _labelSystem.Label(container, message.Label);
+            foreach (var item in pills)
+            {
                 _labelSystem.Label(item, message.Label);
+            // Arcane-Edit-End
 
                 _solutionContainerSystem.EnsureSolution(item, SharedChemMaster.PillSolutionName, out var itemSolution);
                 itemSolution.Comp.Solution.MaxVolume = message.Dosage;
@@ -313,10 +333,29 @@ namespace Content.Server.Chemistry.EntitySystems
             EntityUid? user,
             [NotNullWhen(returnValue: true)] out Solution? outputSolution)
         {
+            // Arcane-Edit-Start
             outputSolution = null;
+            if (!TryGetSourceSolution(chemMaster, neededVolume, user, out var soln, out var solution))
+                return false;
 
-            Solution? solution;
-            Entity<SolutionComponent>? soln = null;
+            outputSolution = solution.SplitSolution(neededVolume);
+
+            if (soln.HasValue)
+                _solutionContainerSystem.UpdateChemicals(soln.Value, needsReactionsProcessing: chemMaster.Comp.DrawSource != ChemMasterDrawSource.Internal);
+
+            return true;
+        }
+
+        private bool TryGetSourceSolution(
+            Entity<ChemMasterComponent> chemMaster,
+            FixedPoint2 neededVolume,
+            EntityUid? user,
+            out Entity<SolutionComponent>? soln,
+            [NotNullWhen(returnValue: true)] out Solution? solution)
+        {
+            soln = null;
+            solution = null;
+            // Arcane-Edit-End
 
             switch (chemMaster.Comp.DrawSource)
             {
@@ -373,12 +412,7 @@ namespace Content.Server.Chemistry.EntitySystems
                     return false;
             }
 
-            outputSolution = solution.SplitSolution(neededVolume);
-
-            if (soln.HasValue)
-                _solutionContainerSystem.UpdateChemicals(soln.Value, needsReactionsProcessing: chemMaster.Comp.DrawSource != ChemMasterDrawSource.Internal); // Arcane-Edit: UpdateChemicals(soln.Value) > keep internal buffer non-reactive
-
-            return true;
+            return true; // Arcane-Edit: Source validation does not withdraw reagents
         }
 
         private void ClickSound(Entity<ChemMasterComponent> chemMaster)

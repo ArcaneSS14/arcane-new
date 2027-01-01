@@ -15,8 +15,11 @@ public sealed partial class DarkWhisperSystem : EntitySystem
     [Dependency] private SharedChatSystem _chat = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    /* // Arcane-Edit-Start: Typing presentation is owned by the validated typing system.
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private EntityQuery<DarkWhisperComponent> _darkWhisperQuery = default!;
+    */ // Arcane-Edit-End
+    [Dependency] private SharedTypingIndicatorSystem _typingIndicators = default!; // Arcane
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -26,7 +29,10 @@ public sealed partial class DarkWhisperSystem : EntitySystem
         SubscribeLocalEvent<DarkWhisperComponent, DarkWhisperEvent>(OnDarkWhisper);
         SubscribeLocalEvent<DarkWhisperComponent, EntitySpokeEvent>(OnDarkWhisperSpoke);
 
-        SubscribeAllEvent<TypingChangedEvent>(OnTypingChanged);
+        // Arcane-Edit-Start: Use validated local relay and clear it when the component is removed.
+        SubscribeLocalEvent<DarkWhisperComponent, TypingIndicatorUpdatedEvent>(OnTypingChanged);
+        SubscribeLocalEvent<DarkWhisperComponent, ComponentShutdown>(OnDarkWhisperShutdown);
+        // Arcane-Edit-End
     }
 
     public override void Update(float frameTime)
@@ -46,8 +52,7 @@ public sealed partial class DarkWhisperSystem : EntitySystem
 
             whisper.Active = false;
 
-            // Reset the visuals
-            _appearance.SetData(whisper.AttachedEntity.Value, TypingIndicatorVisuals.State, TypingIndicatorState.None);
+            SetTypingRelay(uid, whisper.AttachedEntity.Value, TypingIndicatorState.None); // Arcane-Edit: Clear only this relay
 
             whisper.AttachedEntity = null;
             Dirty(uid, whisper);
@@ -59,10 +64,17 @@ public sealed partial class DarkWhisperSystem : EntitySystem
         _popup.PopupEntity(Loc.GetString("dark-whisper-start"), ent.Owner, ent.Owner, PopupType.MediumCaution);
         _popup.PopupEntity(Loc.GetString("dark-whisper-target"), args.Target, args.Target, PopupType.MediumCaution);
 
+        // Arcane-Start
+        if (ent.Comp.AttachedEntity is { } previous && previous != args.Target)
+            SetTypingRelay(ent.Owner, previous, TypingIndicatorState.None);
+        // Arcane-End
+
         ent.Comp.NextUpdate = _timing.CurTime + ent.Comp.Update;
         ent.Comp.AttachedEntity = args.Target;
         ent.Comp.Active = true;
         Dirty(ent);
+
+        SetTypingRelay(ent.Owner, args.Target, _typingIndicators.GetSpeechRelayState(ent.Owner)); // Arcane
 
         args.Handled = true;
     }
@@ -87,15 +99,26 @@ public sealed partial class DarkWhisperSystem : EntitySystem
             ignoreActionBlocker: true);
     }
 
-    private void OnTypingChanged(TypingChangedEvent ev, EntitySessionEventArgs args)
+    // Arcane-Edit-Start: Only validated ordinary speech may be mirrored onto a target.
+    private void OnTypingChanged(Entity<DarkWhisperComponent> ent, ref TypingIndicatorUpdatedEvent ev)
     {
-        var uid = args.SenderSession.AttachedEntity;
-        if (!Exists(uid))
-            return;
-
-        if (!_darkWhisperQuery.TryComp(uid, out var whisper) || whisper.AttachedEntity is not {} attachedEntity)
-            return;
-
-        _appearance.SetData(attachedEntity, TypingIndicatorVisuals.State, ev.State);
+        if (ent.Comp.Active && ent.Comp.AttachedEntity is { } target)
+            SetTypingRelay(ent.Owner, target, ev.RelayState);
     }
+
+    private void OnDarkWhisperShutdown(Entity<DarkWhisperComponent> ent, ref ComponentShutdown args)
+    {
+        if (ent.Comp.AttachedEntity is { } target)
+            SetTypingRelay(ent.Owner, target, TypingIndicatorState.None);
+    }
+
+    private void SetTypingRelay(EntityUid source, EntityUid target, TypingIndicatorState state)
+    {
+        if (!Exists(target))
+            return;
+
+        var ev = new TypingIndicatorRelayChangedEvent(source, state);
+        RaiseLocalEvent(target, ref ev);
+    }
+    // Arcane-Edit-End
 }

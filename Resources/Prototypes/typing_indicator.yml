@@ -1,96 +1,98 @@
 - type: typingIndicator
   id: default
-  typingState: default0
-  idleState: default3
+  # Arcane-Edit-Start
+  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  typingState: default
+  idleState: default_idle
+  offset: -0.15625, 0
+  anchorSide: Left
+  # Arcane-Edit-End
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: default0/default3 > default
   id: defaultUnshaded
-  typingState: default0
-  idleState: default3
   shader: unshaded
 
 - type: typingIndicator
   id: robot
-  typingState: robot0
-  idleState: robot3
+  # Arcane-Edit-Start
+  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  typingState: robot
+  idleState: robot_idle
+  offset: -0.21875, 0.03125
+  anchorSide: Left
+  # Arcane-Edit-End
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: xenoborg0/xenoborg3 > default
   id: xenoborg
-  typingState: xenoborg0
-  idleState: xenoborg3
 
 - type: typingIndicator
   id: alien
-  typingState: alien0
-  idleState: alien3
+  # Arcane-Edit-Start
+  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  typingState: alien
+  idleState: alien_idle
+  offset: -0.21875, 0.0625
+  anchorSide: Left
+  # Arcane-Edit-End
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: guardian0/guardian3 > default
   id: guardian
-  typingState: guardian0
-  idleState: guardian3
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: holo0/holo3 at (0, 0.0625) > default
   id: holo
-  typingState: holo0
-  idleState: holo3
-  offset: 0, 0.0625
 
 - type: typingIndicator
   id: lawyer
-  typingState: lawyer0
-  idleState: lawyer3
-  offset: 0, 0.125
+  # Arcane-Edit-Start
+  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  typingState: lawyer
+  idleState: lawyer_idle
+  offset: -0.15625, 0.0625
+  anchorSide: Left
+  # Arcane-Edit-End
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: moth0/moth3 at (0, 0.125) > default
   id: moth
-  typingState: moth0
-  idleState: moth3
-  offset: 0, 0.125
 
 - type: typingIndicator
   id: spider
-  typingState: spider0
-  idleState: spider3
-  offset: 0, 0.125
+  # Arcane-Edit-Start
+  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  typingState: spider
+  idleState: spider_idle
+  offset: -0.21875, 0
+  anchorSide: Left
+  # Arcane-Edit-End
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: vox0/vox0 at (-0.125, 0.125) > default
   id: vox
-  typingState: vox0
-  idleState: vox0 # TODO add idle state sprite
-  offset: -0.125, 0.125
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: lizard0/lizard3 at (0, 0.0625) > default
   id: lizard
-  typingState: lizard0
-  idleState: lizard3
-  offset: 0, 0.0625
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: slime0/slime3 at (0, 0.125) > default
   id: slime
-  typingState: slime0
-  idleState: slime3
-  offset: 0, 0.125
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: gingerbread0/gingerbread3 at (0, 0.125) > default
   id: gingerbread
-  typingState: gingerbread0
-  idleState: gingerbread3
-  offset: 0, 0.125
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: diona0/diona3 at (0, 0.125) > default
   id: diona
-  typingState: diona0
-  idleState: diona3
-  offset: 0, 0.125
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: regal0/regal3 at (0, 0.125) > default
   id: regal
-  typingState: regal0
-  idleState: regal3
-  offset: 0, 0.125
 
 - type: typingIndicator
+  parent: [ default ] # Arcane-Edit: vulpkanin0/vulpkanin3 at (0, 0.125) > default
   id: vulpkanin
-  typingState: vulpkanin0
-  idleState: vulpkanin3
-  offset: 0, 0.125

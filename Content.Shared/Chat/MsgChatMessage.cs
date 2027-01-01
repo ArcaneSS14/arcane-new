@@ -40,6 +40,7 @@ namespace Content.Shared.Chat
         public bool CanCoalesce; // Goobstation Edit
         public bool HidePopup; // Trauma phones
         public ChatAnnouncement? Announcement; // Arcane
+        public bool SuppressReplay; // Arcane
 
         [NonSerialized]
         public bool Read;
@@ -73,6 +74,7 @@ namespace Content.Shared.Chat
             AudioVolume = copyFrom.AudioVolume;
             Read = copyFrom.Read;
             Announcement = copyFrom.Announcement; // Arcane
+            SuppressReplay = copyFrom.SuppressReplay; // Arcane
         }
     }
 

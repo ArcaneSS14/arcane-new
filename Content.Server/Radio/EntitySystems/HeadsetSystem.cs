@@ -10,7 +10,10 @@ using Content.Shared.Radio.EntitySystems;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 
-using Content.Shared.Zombies; // Arcane
+// Arcane-Start
+using Content.Shared.Chat.TypingIndicator;
+using Content.Shared.Zombies;
+// Arcane-End
 
 namespace Content.Server.Radio.EntitySystems;
 
@@ -35,6 +38,10 @@ public sealed partial class HeadsetSystem : SharedHeadsetSystem
     private void OnKeysChanged(EntityUid uid, HeadsetComponent component, EncryptionChannelsChangedEvent args)
     {
         UpdateRadioChannels(uid, component, args.Component);
+        // Arcane-Start
+        if (component.IsEquipped)
+            RefreshTypingIndicator(Transform(uid).ParentUid);
+        // Arcane-End
     }
 
     private void UpdateRadioChannels(EntityUid uid, HeadsetComponent headset, EncryptionKeyHolderComponent? keyHolder = null)
@@ -54,24 +61,48 @@ public sealed partial class HeadsetSystem : SharedHeadsetSystem
 
     private void OnSpeak(EntityUid uid, WearingHeadsetComponent component, EntitySpokeEvent args)
     {
-        if (HasComp<ZombieComponent>(uid)) // Arcane
+        // Arcane-Edit-Start: Share the real transmission eligibility test with typing.
+        if (args.Channel == null || !TryGetTransmittingHeadset(uid, args.Channel, out var headset))
             return;
 
-        // Arcane-Edit-Start: speak through whichever worn headset has the channel
-        if (args.Channel == null || !_whitelist.IsWhitelistPassOrNull(args.Channel.SendWhitelist, uid)) // Goobstation - Whitelisted channels
-            return;
-
-        foreach (var headset in GetWornHeadsets(uid))
-        {
-            if (!TryComp(headset, out EncryptionKeyHolderComponent? keys) || !keys.Channels.Contains(args.Channel.ID))
-                continue;
-
-            _radio.SendRadioMessage(uid, args.Message, args.Channel, headset);
-            args.Channel = null; // prevent duplicate messages from other listeners.
-            return;
-        }
+        _radio.SendRadioMessage(uid, args.Message, args.Channel, headset);
+        args.Channel = null; // prevent duplicate messages from other listeners.
         // Arcane-Edit-End
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Finds the actual enabled, correctly worn headset that can transmit on this channel.
+    /// Does not send a radio message or query remote receivers.
+    /// </summary>
+    public bool TryGetTransmittingHeadset(EntityUid uid, RadioChannelPrototype channel, out EntityUid headset)
+    {
+        headset = default;
+        if (!HasComp<WearingHeadsetComponent>(uid) || HasComp<ZombieComponent>(uid)
+            || !_whitelist.IsWhitelistPassOrNull(channel.SendWhitelist, uid))
+            return false;
+
+        foreach (var worn in GetWornHeadsets(uid))
+        {
+            if (!TryComp(worn, out EncryptionKeyHolderComponent? keys) || !keys.Channels.Contains(channel.ID))
+                continue;
+
+            headset = worn.Owner;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void RefreshTypingIndicator(EntityUid wearer)
+    {
+        if (!Exists(wearer))
+            return;
+
+        var ev = new TypingIndicatorRefreshEvent();
+        RaiseLocalEvent(wearer, ref ev);
+    }
+    // Arcane-End
 
     protected override void OnGotEquipped(EntityUid uid, HeadsetComponent component, GotEquippedEvent args)
     {
@@ -81,6 +112,7 @@ public sealed partial class HeadsetSystem : SharedHeadsetSystem
             UpdateWearingHeadset(args.EquipTarget); // Arcane-Edit
             UpdateRadioChannels(uid, component);
         }
+        RefreshTypingIndicator(args.EquipTarget); // Arcane
     }
 
     protected override void OnGotUnequipped(EntityUid uid, HeadsetComponent component, GotUnequippedEvent args)
@@ -88,6 +120,7 @@ public sealed partial class HeadsetSystem : SharedHeadsetSystem
         base.OnGotUnequipped(uid, component, args);
         RemComp<ActiveRadioComponent>(uid);
         UpdateWearingHeadset(args.EquipTarget); // Arcane-Edit: the other ear may still have one
+        RefreshTypingIndicator(args.EquipTarget); // Arcane
     }
 
     public void SetEnabled(EntityUid uid, bool value, HeadsetComponent? component = null)
@@ -113,6 +146,11 @@ public sealed partial class HeadsetSystem : SharedHeadsetSystem
             UpdateWearingHeadset(Transform(uid).ParentUid); // Arcane-Edit
             UpdateRadioChannels(uid, component);
         }
+
+        // Arcane-Start
+        if (component.IsEquipped)
+            RefreshTypingIndicator(Transform(uid).ParentUid);
+        // Arcane-End
     }
 
     private void OnHeadsetReceive(EntityUid uid, HeadsetComponent component, ref RadioReceiveEvent args)

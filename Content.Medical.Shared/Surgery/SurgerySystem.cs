@@ -292,13 +292,18 @@ public sealed partial class SurgerySystem : EntitySystem
 
         foreach (var (category, components) in ent.Comp.Components)
         {
-            if (!organs.TryGetValue(category, out var organ) ||
-                !TryComp<OrganComponentsComponent>(organ, out var comps))
-                continue;
+            // Arcane-Edit-Start: Distinguish an absent organ from an unmodified one.
+            if (!organs.TryGetValue(category, out var organ))
+            {
+                args.Cancelled = true;
+                return;
+            }
 
+            TryComp<OrganComponentsComponent>(organ, out var comps);
+            // Arcane-Edit-End
             foreach (var key in components.Keys)
             {
-                if (!comps.AddedKeys.Contains(key))
+                if (comps?.AddedKeys.Contains(key) != true) // Arcane-Edit: !comps.AddedKeys.Contains(key) > comps?.AddedKeys.Contains(key) != true
                     allOnAddFound = false;
                 else
                     zeroOnAddFound = false;

@@ -145,7 +145,8 @@
     speechVerb: Robotic
     speechSounds: Borg
   - type: TypingIndicator
-    proto: robot
+    proto: machine
+    useBodyForEmotes: true
   - type: Vocal
     emoteSounds: UnisexSilicon
   - type: BodyEmotes

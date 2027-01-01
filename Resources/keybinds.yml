@@ -716,3 +716,10 @@ binds:
   type: State
   key: E
 # Arcane-End
+
+# Arcane-Start
+- function: FocusNearbyEmoteWindow
+  type: State
+  mod1: Control
+  key: Apostrophe
+# Arcane-End

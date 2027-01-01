@@ -52,8 +52,5 @@
       collection: CatMeows
 
 - type: typingIndicator
+  parent: [ default ]
   id: felinid
-  spritePath: /Textures/_Arcane/Effects/FelinidTyping.rsi
-  typingState: felinid0
-  idleState: felinid0
-  offset: 0, 0.2

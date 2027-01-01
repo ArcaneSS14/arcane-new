@@ -104,6 +104,7 @@
     speechSounds: SlaughterDemon
   - type: TypingIndicator
     proto: guardian
+    bodyAnchor: 0.09375, 0.0625 # Arcane
   - type: Crawler
   - type: RotationVisuals
     defaultRotation: 90

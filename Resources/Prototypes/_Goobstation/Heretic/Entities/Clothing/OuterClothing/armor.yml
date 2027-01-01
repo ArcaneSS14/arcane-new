@@ -52,7 +52,7 @@
     delayDelta: 3
     knockdownTimeDelta: -3
   - type: StaminaResistance
-    damageCoefficient: 0.5
+    damageCoefficient: 0.45 # Arcane-Edit: 0.5 > 0.45
   - type: HideClothingLayerClothing
     hiddenSlots:
     - jumpsuit
@@ -228,8 +228,10 @@
         Blunt: 0.6
         Slash: 0.6
         Piercing: 0.6
-        Ballistic: 0.5
-        Heat: 0.5
+        # Arcane-Edit-Start
+        Ballistic: 0.45
+        Heat: 0.35
+        # Arcane-Edit-End
         Caustic: 0.8
       flatReductions:
         Ballistic: 2
@@ -353,7 +355,7 @@
   - type: ModifyDelayedKnockdown
     cancel: true
   - type: StaminaResistance
-    damageCoefficient: 0.3
+    damageCoefficient: 0.23 # Arcane-Edit: 0.3 > 0.23
 
 - type: entity
   abstract: true
@@ -501,7 +503,7 @@
     delayDelta: 2
     knockdownTimeDelta: -2
   - type: StaminaResistance
-    damageCoefficient: 0.7
+    damageCoefficient: 0.67 # Arcane-Edit: 0.7 > 0.67
   - type: HideContrabandContent
   - type: UndetectableContraband
   - type: Storage

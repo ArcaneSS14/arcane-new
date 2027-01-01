@@ -67,7 +67,50 @@ public sealed partial class UiMotionTest
         var ordinary = new Button();
         list.AddChild(ordinary);
         _controller.FrameUpdate(new FrameEventArgs(0.02f));
+        Assert.That(ordinary.Modulate, Is.EqualTo(Color.White));
+
+        // An owner can still request an entrance for a real appearance.
+        _controller.QueueAppearance(ordinary);
+        _controller.FrameUpdate(new FrameEventArgs(0.02f));
         Assert.That(ordinary.Modulate.A, Is.InRange(0.01f, 0.99f));
+    }
+
+    [Test]
+    public void DataRefreshDoesNotReplayWindowEntrance()
+    {
+        _window = new TestWindow();
+        var list = new BoxContainer();
+        var initial = new Button();
+        list.AddChild(initial);
+        _window.AddChild(list);
+        _window.Open();
+        _controller.FrameUpdate(new FrameEventArgs(0.02f));
+        Assert.That(initial.Modulate.A, Is.LessThan(1f));
+
+        // Rebuilding while the window entrance is still active must not fade the new controls.
+        list.RemoveAllChildren();
+        var refreshed = new Button();
+        list.AddChild(refreshed);
+        _controller.FrameUpdate(new FrameEventArgs(0.02f));
+        Assert.That(refreshed.Modulate, Is.EqualTo(Color.White));
+
+        _controller.FrameUpdate(new FrameEventArgs(2));
+        list.RemoveAllChildren();
+        var refreshedAgain = new Button();
+        list.AddChild(refreshedAgain);
+        _controller.FrameUpdate(new FrameEventArgs(0.02f));
+        Assert.That(refreshedAgain.Modulate, Is.EqualTo(Color.White));
+
+        refreshedAgain.Visible = false;
+        refreshedAgain.Visible = true;
+        _controller.FrameUpdate(new FrameEventArgs(0.02f));
+        Assert.That(refreshedAgain.Modulate, Is.EqualTo(Color.White));
+
+        // Reopening the window is a new presentation, even for the same control.
+        _window.Close();
+        _window.Open();
+        _controller.FrameUpdate(new FrameEventArgs(0.02f));
+        Assert.That(refreshedAgain.Modulate.A, Is.LessThan(1f));
     }
 
     private bool _slotPrototypesInitialized;
@@ -427,6 +470,33 @@ public sealed partial class UiMotionTest
         _controller.FrameUpdate(new FrameEventArgs(0.02f));
         Assert.That(first.Modulate, Is.EqualTo(Color.White));
         Assert.That(second.Modulate.A, Is.InRange(0.01f, 0.99f));
+    }
+
+    [Test]
+    public void SwitchingVerticalTabsAnimatesPageButNotRecreatedRows()
+    {
+        _window = new TestWindow();
+        var tabs = new VerticalTabContainer();
+        var first = new BoxContainer();
+        var second = new BoxContainer();
+        second.AddChild(new Button());
+        tabs.AddTab(first, "one");
+        tabs.AddTab(second, "two");
+        _window.AddChild(tabs);
+        _window.Open();
+        _controller.FrameUpdate(new FrameEventArgs(2));
+
+        // VerticalTabContainer changes the content pages' visibility on selection.
+        first.Visible = false;
+        second.Visible = true;
+        _controller.FrameUpdate(new FrameEventArgs(0.02f));
+        Assert.That(second.Modulate.A, Is.InRange(0.01f, 0.99f));
+
+        second.RemoveAllChildren();
+        var refreshed = new Button();
+        second.AddChild(refreshed);
+        _controller.FrameUpdate(new FrameEventArgs(0.02f));
+        Assert.That(refreshed.Modulate, Is.EqualTo(Color.White));
     }
 
     [Test]

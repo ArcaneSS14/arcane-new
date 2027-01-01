@@ -70,6 +70,15 @@ namespace Content.Server.Voting
         /// <returns>True if the option ID is valid, false otherwise.</returns>
         bool IsValidOption(int optionId);
 
+        // Arcane-Start
+        /// <summary>
+        /// Checks whether a player is eligible to vote in this vote.
+        /// </summary>
+        /// <param name="session">The player session to check.</param>
+        /// <returns>True if the player is eligible, false otherwise.</returns>
+        bool IsEligible(ICommonSession session);
+        // Arcane-End
+
         /// <summary>
         /// Cast a vote for a specific player.
         /// </summary>

@@ -319,7 +319,7 @@ namespace Content.Server.Cargo.Systems
                 var message = Loc.GetString("cargo-console-unlock-approved-order-broadcast",
                     ("productName", product.Name), // Trauma - remove Loc.GetString its already localized
                     ("orderAmount", order.OrderQuantity),
-                    ("approver", order.Approver ?? string.Empty),
+                    ("approver", FormattedMessage.EscapeText(order.Approver ?? string.Empty)), // Arcane-Edit: Escape approver in the radio announcement
                     ("cost", cost));
                 _radio.SendRadioMessage(uid, message, account.RadioChannel, uid, escapeMarkup: false);
                 if (CargoOrderConsoleComponent.BaseAnnouncementChannel != account.RadioChannel)
@@ -425,14 +425,18 @@ namespace Content.Server.Cargo.Systems
                 ("unit", product.Cost),
                 ("amount", args.Amount),
                 ("cost", product.Cost * args.Amount),
-                ("orderer", args.Requester),
-                ("reason", args.Reason)));
+                // Arcane-Edit-Start: Escape order text before rendering markup.
+                ("orderer", FormattedMessage.EscapeText(args.Requester ?? string.Empty)),
+                ("reason", FormattedMessage.EscapeText(args.Reason ?? string.Empty))));
+                // Arcane-Edit-End
             _paperSystem.SetContent((label, paper), msg.ToMarkup());
 
             var slip = EnsureComp<CargoSlipComponent>(label);
             slip.Product = product.ID;
-            slip.Requester = args.Requester;
-            slip.Reason = args.Reason;
+            // Arcane-Edit-Start
+            slip.Requester = args.Requester ?? string.Empty;
+            slip.Reason = args.Reason ?? string.Empty;
+            // Arcane-Edit-End
             slip.OrderQuantity = args.Amount;
             slip.Account = component.Account;
         }
@@ -744,11 +748,13 @@ namespace Content.Server.Cargo.Systems
                         ("orderNumber", order.OrderId),
                         ("itemName", product.Name),
                         ("orderQuantity", order.OrderQuantity),
-                        ("requester", order.Requester),
-                        ("reason", string.IsNullOrWhiteSpace(order.Reason) ? Loc.GetString("cargo-console-paper-reason-default") : order.Reason),
+                        // Arcane-Edit-Start: Escape order text before rendering markup.
+                        ("requester", FormattedMessage.EscapeText(order.Requester ?? string.Empty)),
+                        ("reason", string.IsNullOrWhiteSpace(order.Reason) ? Loc.GetString("cargo-console-paper-reason-default") : FormattedMessage.EscapeText(order.Reason)),
+                        // Arcane-Edit-End
                         ("account", Loc.GetString(accountProto.Name)),
                         ("accountcode", Loc.GetString(accountProto.Code)),
-                        ("approver", string.IsNullOrWhiteSpace(order.Approver) ? Loc.GetString("cargo-console-paper-approver-default") : order.Approver)));
+                        ("approver", string.IsNullOrWhiteSpace(order.Approver) ? Loc.GetString("cargo-console-paper-approver-default") : FormattedMessage.EscapeText(order.Approver)))); // Arcane-Edit: Escape approver
 
                 // attempt to attach the label to the item
                 if (TryComp<PaperLabelComponent>(item, out var label))

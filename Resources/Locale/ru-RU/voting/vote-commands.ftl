@@ -13,6 +13,8 @@ cmd-vote-on-execute-error-invalid-vote-id = Неверное ID голосова
 cmd-vote-on-execute-error-invalid-vote-options = Неверные параметры голосования
 cmd-vote-on-execute-error-invalid-vote = Неверное голосование
 cmd-vote-on-execute-error-invalid-option = Неверный параметр
+# Arcane
+cmd-vote-on-execute-error-ineligible = Вы не можете участвовать в этом голосовании
 cmd-listvotes-desc = Перечисляет активные голосования
 cmd-listvotes-help = Использование: listvotes
 cmd-cancelvote-desc = Отменяет текущее голосование

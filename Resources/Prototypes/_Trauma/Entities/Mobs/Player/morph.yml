@@ -140,6 +140,7 @@
       amount: 2
   - type: TypingIndicator
     proto: slime
+    bodyAnchor: 0.21875, 0 # Arcane
   - type: Prying
     pryPowered: true
     force: true

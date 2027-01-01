@@ -19,6 +19,7 @@ public sealed partial class GuardShepherdGrabSystem : EntitySystem
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private PacificationSystem _pacification = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private PullingSystem _pulling = default!;
 
@@ -74,7 +75,7 @@ public sealed partial class GuardShepherdGrabSystem : EntitySystem
             || !TryComp<PullableComponent>(target, out var pullable)
             || !pullable.CanBeGrabbed
             || !HasComp<MobStateComponent>(target)
-            || HasComp<PacifiedComponent>(shepherd)
+            || _pacification.IsPacified(shepherd)
             || (pullable.Puller is { } currentPuller && currentPuller != shepherd)
             || (pullable.Puller == shepherd && pullable.GrabStage >= GrabStage.Hard)
             || _pulling.IsPulled(shepherd)

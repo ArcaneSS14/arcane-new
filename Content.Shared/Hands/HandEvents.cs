@@ -101,6 +101,14 @@ namespace Content.Shared.Hands
         }
     }
 
+    // Arcane-Start
+    /// <summary>
+    /// Raised on the hand owner after its active hand changes, including empty selections.
+    /// </summary>
+    [ByRefEvent]
+    public readonly record struct ActiveHandChangedEvent;
+    // Arcane-End
+
     [Serializable, NetSerializable]
     public sealed class RequestSetHandEvent : EntityEventArgs
     {

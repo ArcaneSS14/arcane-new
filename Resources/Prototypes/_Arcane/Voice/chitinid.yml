@@ -8,11 +8,8 @@
   - chat-speech-verb-chitinid-4
 
 - type: typingIndicator
+  parent: [ default ]
   id: chitinid
-  spritePath: /Textures/_Arcane/Effects/speech.rsi
-  typingState: chitinid0
-  idleState: chitinid0
-  offset: -0.2, 0.1
 
 - type: emoteSounds
   id: UnisexChitinid

@@ -10,6 +10,14 @@ public sealed partial class DevilClausePrototype : IPrototype
     [IdDataField]
     public string ID { get; private set; } = default!;
 
+    // Arcane-Start
+    /// <summary>
+    /// Stable alternative clause names accepted in written contracts.
+    /// </summary>
+    [DataField]
+    public List<string> Aliases = [];
+    // Arcane-End
+
     [DataField(required: true)]
     public int ClauseWeight;
 

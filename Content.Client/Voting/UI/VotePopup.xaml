@@ -11,13 +11,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <Control xmlns="https://spacestation14.io" MaxWidth="500"> <!-- Arcane-Edit: MinWidth=300 > No fixed minimum -->
     <PanelContainer StyleClasses="BackgroundPanel" />
-    <BoxContainer Margin="4" Orientation="Vertical">
+    <BoxContainer Name="VoteContents" Margin="4" Orientation="Vertical" SeparationOverride="0"> <!-- Arcane-Edit: Unnamed > Named layout with explicit separation -->
         <Label Name="VoteCaller" />
         <RichTextLabel Name="VoteTitle" />
         <Button Margin="4 4" Name="FollowVoteTarget" Text="{Loc 'ui-vote-follow-button-popup'}" Visible="False"></Button>
 
         <!-- Arcane-Edit-Start -->
-        <ScrollContainer ReturnMeasure="True" MaxHeight="176" HScrollEnabled="False" ReserveScrollbarSpace="True">
+        <ScrollContainer Name="VoteOptionsScroll" ReturnMeasure="True" VerticalExpand="True" HScrollEnabled="False" ReserveScrollbarSpace="True">
             <WrapContainer LayoutAxis="Horizontal" SeparationOverride="4" CrossSeparationOverride="4" Name="VoteOptionsContainer" />
         </ScrollContainer>
         <!-- Arcane-Edit-End -->

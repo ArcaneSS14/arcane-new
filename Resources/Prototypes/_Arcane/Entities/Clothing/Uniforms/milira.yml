@@ -2,7 +2,7 @@
   parent: ClothingUniformSkirtBase
   id: ClothingUniformJumpskirtMiliraLayeredDress
   name: milira layered dress
-  description: A light two-layered white dress tailored with open shoulders and wing cutouts. Anyone can wear it, though winged wearers find flying noticeably easier in it.
+  description: A light two-layered white dress tailored with open shoulders and wing cutouts. Anyone can wear it, though it only benefits Milira in flight.
   components:
   - type: Sprite
     sprite: _Arcane/Clothing/Uniforms/Dresses/milira_layered_dress.rsi
@@ -11,6 +11,9 @@
   - type: FlightClothingModifier
     speedModifier: 1.05
     staminaDrainModifier: 0.9
+    wearerWhitelist:
+      components:
+      - MiliraFlightClothingFit
 
 - type: entity
   parent: ClothingUniformBase
@@ -25,6 +28,9 @@
   - type: FlightClothingModifier
     speedModifier: 1.05
     staminaDrainModifier: 0.9
+    wearerWhitelist:
+      components:
+      - MiliraFlightClothingFit
 
 - type: entity
   parent: ClothingUniformBase
@@ -39,3 +45,6 @@
   - type: FlightClothingModifier
     speedModifier: 1.05
     staminaDrainModifier: 0.9
+    wearerWhitelist:
+      components:
+      - MiliraFlightClothingFit

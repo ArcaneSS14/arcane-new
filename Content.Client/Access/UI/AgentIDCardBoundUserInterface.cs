@@ -31,6 +31,7 @@ public sealed class AgentIDCardBoundUserInterface(EntityUid owner, Enum uiKey) :
         _window.OnNameChanged += OnNameChanged;
         _window.OnJobChanged += OnJobChanged;
         _window.OnJobIconChanged += OnJobIconChanged;
+        _window.OnDepartmentTypingChanged += OnDepartmentTypingChanged; // Arcane
 
         ProtoId<JobIconPrototype> currentIcon = default;
         if (EntMan.TryGetComponent<IdCardComponent>(Owner, out var card))
@@ -67,4 +68,11 @@ public sealed class AgentIDCardBoundUserInterface(EntityUid owner, Enum uiKey) :
     {
         SendPredictedMessage(new AgentIDCardJobIconChangedMessage(newJobIconId));
     }
+
+    // Arcane-Start
+    private void OnDepartmentTypingChanged(bool show)
+    {
+        SendPredictedMessage(new AgentIDCardDepartmentTypingChangedMessage(show));
+    }
+    // Arcane-End
 }

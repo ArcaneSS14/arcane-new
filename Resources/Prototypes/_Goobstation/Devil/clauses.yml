@@ -5,11 +5,13 @@
 
 - type: clause
   id: soulownership
+  aliases: [Владение душой] # Arcane
   clauseWeight: 25
   event: !type:DevilContractSoulOwnershipEvent
 
 - type: clause
   id: weakness
+  aliases: [Слабость] # Arcane
   clauseWeight: -35
   damageModifierSet: DevilDealPositive
 
@@ -39,6 +41,7 @@
 
 - type: clause
   id: fearoffire
+  aliases: [Страх огня] # Arcane
   clauseWeight: -20
   damageModifierSet: HellSpawn
   addedComponents:
@@ -46,12 +49,14 @@
 
 - type: clause
   id: brokeness
+  aliases: [Безденежье] # Arcane
   clauseWeight: -20
   spawnedItems:
   - ClothingShoesRealJordansAutographed
 
 - type: clause
   id: fearofdeath
+  aliases: [Страх смерти] # Arcane
   clauseWeight: -25
   addedComponents:
   - type: MobThresholds
@@ -62,6 +67,7 @@
 
 - type: clause
   id: fearoflight
+  aliases: [Страх света] # Arcane
   clauseWeight: -15
   addedComponents:
   - type: FlashImmunity
@@ -69,12 +75,14 @@
 
 - type: clause
   id: fearofelectricity
+  aliases: [Страх электричества] # Arcane
   clauseWeight: -15
   addedComponents:
   - type: Insulated
 
 - type: clause
   id: gluttony
+  aliases: [Обжорство] # Arcane
   clauseWeight: -10
   removedComponents:
   - type: Satiation
@@ -82,18 +90,21 @@
 
 - type: clause
   id: fearofdrowning
+  aliases: [Страх утопления] # Arcane
   clauseWeight: -10
   addedComponents:
   - type: SpecialBreathingImmunity
 
 - type: clause
   id: fearofclowns
+  aliases: [Страх клоунов] # Arcane
   clauseWeight: -10
   addedComponents:
   - type: NoSlip
 
 - type: clause
   id: fearofcrushing
+  aliases: [Страх раздавливания] # Arcane
   clauseWeight: -10
   effects:
   - !type:ModifyStatusEffect
@@ -102,18 +113,21 @@
 
 - type: clause
   id: fearoffreezing
+  aliases: [Страх замерзания] # Arcane
   clauseWeight: -10
   addedComponents:
   - type: SpecialLowTempImmunity
 
 - type: clause
   id: greed
+  aliases: [Жадность] # Arcane
   clauseWeight: -10
   spawnedItems:
   - SpaceCash30000
 
 - type: clause
   id: pain
+  aliases: [Боль] # Arcane
   clauseWeight: -5
   addedComponents:
   - type: PainNumbness
@@ -124,11 +138,13 @@
 
 - type: clause
   id: chance
+  aliases: [Случайность] # Arcane
   clauseWeight: -20
   event: !type:DevilContractChanceEvent
 
 - type: clause
   id: shadows
+  aliases: [Тени] # Arcane
   clauseWeight: -25
   addedComponents:
   - type: Stealth
@@ -136,6 +152,7 @@
 
 - type: clause
   id: humanity
+  aliases: [Человечность] # Arcane
   clauseWeight: 80
   effects:
   - !type:Polymorph
@@ -143,23 +160,27 @@
 
 - type: clause
   id: strength
+  aliases: [Сила] # Arcane
   clauseWeight: 30
   damageModifierSet: DevilDealNegative
 
 - type: clause
   id: willtofight
+  aliases: [Воля к борьбе] # Arcane
   clauseWeight: 60
   addedComponents:
   - type: Pacified
 
 - type: clause
   id: sight
+  aliases: [Зрение] # Arcane
   clauseWeight: 60
   addedComponents:
   - type: PermanentBlindness
 
 - type: clause
   id: coherence
+  aliases: [Связность] # Arcane
   clauseWeight: 30
   addedComponents:
   - type: BackwardsAccent
@@ -170,6 +191,7 @@
 
 - type: clause
   id: voice
+  aliases: [Голос] # Arcane
   clauseWeight: 20
   effects:
   - !type:ModifyStatusEffect
@@ -178,18 +200,21 @@
 
 - type: clause
   id: aleg
+  aliases: [Нога, Leg] # Arcane
   clauseWeight: 20
   event: !type:DevilContractLosePartEvent
     part: Leg
 
 - type: clause
   id: ahand
+  aliases: [Рука, Hand] # Arcane
   clauseWeight: 20
   event: !type:DevilContractLosePartEvent
     part: Hand
 
 - type: clause
   id: awake
+  aliases: [Бодрствование] # Arcane
   clauseWeight: 35
   addedComponents:
   - type: Narcolepsy
@@ -200,23 +225,27 @@
 
 - type: clause
   id: anorgan
+  aliases: [Орган, Organ] # Arcane
   clauseWeight: 30
   event: !type:DevilContractLoseOrganEvent
 
 - type: clause
   id: legs
+  aliases: [Ноги] # Arcane
   clauseWeight: 40
   addedComponents:
   - type: LegsParalyzed
 
 - type: clause
   id: innerpeace
+  aliases: [Внутренний покой] # Arcane
   clauseWeight: 5
   addedComponents:
   - type: TileMovement
 
 - type: clause
   id: death
+  aliases: [Смерть] # Arcane
   clauseWeight: -25
   addedComponents:
   - type: CheatDeath
@@ -224,6 +253,7 @@
 
 - type: clause
   id: mortality
+  aliases: [Смертность] # Arcane
   clauseWeight: -135
   addedComponents:
   - type: CheatDeath
@@ -231,6 +261,7 @@
 
 - type: clause
   id: time
+  aliases: [Время] # Arcane
   clauseWeight: 150
   addedComponents:
   - type: DelayedDeath

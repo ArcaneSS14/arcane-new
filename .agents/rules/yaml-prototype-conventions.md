@@ -9,7 +9,7 @@ Declare the scalar header in this order:
 type > abstract > parent > id > name > suffix > description > placement > categories > components
 ```
 
-Everything else follows the shape the type declares. Write new `parent` fields as an inline list even for a single parent (`parent: [BaseSubdermalImplant]`), reuse existing `SoundCollection` or shared prototype lists instead of duplicating identical entries, and note that YAML dictionary fields on child prototypes replace (rather than merge) inherited parent maps (e.g. `InitialBody.organs` or visualizer maps).
+Everything else follows the shape the type declares. Write a single `parent` as a plain scalar without brackets (`parent: BaseItem`) and use an inline list only for multiple parents (`parent: [PartHuman, BaseHead]`), reuse existing `SoundCollection` or shared prototype lists instead of duplicating identical entries, and note that YAML dictionary fields on child prototypes replace (rather than merge) inherited parent maps (e.g. `InitialBody.organs` or visualizer maps).
 
 ## Lists
 
@@ -31,7 +31,7 @@ components:
 
 The same rule applies to every list and mapping value in the file. `tags:` values line up with `tags:`, not past it.
 
-Use inline lists for `parent`, and regular lists for everything else. This is not a small-sample observation: inline `parent: [...]` appears in over a thousand entity prototypes in this repository.
+Use a scalar for a single `parent` (`parent: BaseItem`), inline lists only for multiple `parent` entries, and regular lists for everything else.
 
 ```yaml
 parent: [PartHuman, BaseHead]

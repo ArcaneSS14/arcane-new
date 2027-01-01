@@ -32,6 +32,10 @@
       150: 0.9
       170: 0.7
       195: 0.6
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: -0.25, 0.1875
+  # Arcane-End
   # - type: GuideHelp
   #   guides:
   #   - XenomorphSentinel

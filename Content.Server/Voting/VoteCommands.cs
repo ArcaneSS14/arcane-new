@@ -214,6 +214,14 @@ namespace Content.Server.Voting
                 return;
             }
 
+            // Arcane-Start
+            if (optionN != null && !vote.IsEligible(shell.Player!))
+            {
+                shell.WriteError(Loc.GetString("cmd-vote-on-execute-error-ineligible"));
+                return;
+            }
+            // Arcane-End
+
             vote.CastVote(shell.Player!, optionN);
         }
     }

@@ -1,0 +1,98 @@
+- type: typingIndicator
+  parent: [default]
+  id: emote
+  typingState: emote
+  idleState: emote_idle
+  offset: -0.125, 0.0625
+
+- type: typingIndicator
+  parent: [default]
+  id: radio
+  typingState: radio
+  idleState: radio_idle
+  offset: 0.0625, 0
+  anchorSide: Right
+
+- type: typingIndicator
+  parent: [default]
+  id: departmentMedical
+  typingState: department_medical
+  idleState: department_medical_idle
+  offset: -0.15625, 0.0625
+
+- type: typingIndicator
+  parent: [default]
+  id: departmentEngineering
+  typingState: department_engineering
+  idleState: department_engineering_idle
+  offset: -0.15625, 0.0625
+
+- type: typingIndicator
+  parent: [default]
+  id: departmentScience
+  typingState: department_science
+  idleState: department_science_idle
+  offset: -0.15625, 0.0625
+
+- type: typingIndicator
+  parent: [default]
+  id: departmentCommand
+  typingState: department_command
+  idleState: department_command_idle
+  offset: -0.15625, 0.0625
+
+- type: typingIndicator
+  parent: [default]
+  id: departmentSecurity
+  typingState: department_security
+  idleState: department_security_idle
+  offset: -0.15625, 0.0625
+
+- type: typingIndicator
+  parent: [default]
+  id: departmentCargo
+  typingState: department_cargo
+  idleState: department_cargo_idle
+  offset: -0.15625, 0.0625
+
+- type: typingIndicator
+  parent: [default]
+  id: departmentChiefEngineer
+  typingState: department_chief_engineer
+  idleState: department_chief_engineer_idle
+  offset: -0.15625, 0.0625
+
+- type: typingIndicator
+  parent: [default]
+  id: machine
+  typingState: machine
+  idleState: machine_idle
+  offset: -0.1875, 0.03125
+
+- type: typingIndicator
+  parent: [default]
+  id: syndicateRobot
+  typingState: syndibot
+  idleState: syndibot_idle
+  offset: -0.1875, 0.0625
+
+- type: typingIndicator
+  parent: [default]
+  id: hydrakin
+  typingState: hydrakin
+  idleState: hydrakin_idle
+  offset: -0.09375, 0.09375
+
+- type: typingIndicator
+  parent: [default]
+  id: blob
+  typingState: blob
+  idleState: blob_idle
+  offset: -0.25, 0.34375
+
+- type: typingIndicator
+  parent: [default]
+  id: fish
+  typingState: fish
+  idleState: fish_idle
+  offset: -0.09375, 0.125

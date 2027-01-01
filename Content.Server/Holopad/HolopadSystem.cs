@@ -25,6 +25,8 @@ using Robust.Shared.Utility;
 using System.Linq;
 using Content.Shared.Power.EntitySystems;
 
+using Content.Server.Chat.TypingIndicator; // Arcane
+
 namespace Content.Server.Holopad;
 
 public sealed partial class HolopadSystem : SharedHolopadSystem
@@ -33,6 +35,7 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
     [Dependency] private UserInterfaceSystem _userInterfaceSystem = default!;
     [Dependency] private TransformSystem _xformSystem = default!;
     [Dependency] private AppearanceSystem _appearanceSystem = default!;
+    [Dependency] private TypingIndicatorSystem _typingIndicators = default!; // Arcane
     [Dependency] private SharedPointLightSystem _pointLightSystem = default!;
     [Dependency] private SharedAmbientSoundSystem _ambientSoundSystem = default!;
     [Dependency] private SharedStationAiSystem _stationAiSystem = default!;
@@ -64,7 +67,7 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
         SubscribeLocalEvent<HolopadComponent, TelephoneMessageSentEvent>(OnTelephoneMessageSent);
 
         // Networked events
-        SubscribeNetworkEvent<HolopadUserTypingChangedEvent>(OnTypingChanged);
+        SubscribeLocalEvent<HolopadUserComponent, TypingIndicatorUpdatedEvent>(OnTypingChanged); // Arcane-Edit: Validated local state, not a second client packet
 
         // Component start/shutdown events
         SubscribeLocalEvent<HolopadComponent, ComponentInit>(OnHolopadInit);
@@ -296,29 +299,22 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
 
     #region: Networked events
 
-    private void OnTypingChanged(HolopadUserTypingChangedEvent ev, EntitySessionEventArgs args)
+    // Arcane-Edit-Start: Relay only server-validated ordinary speech state.
+    private void OnTypingChanged(Entity<HolopadUserComponent> ent, ref TypingIndicatorUpdatedEvent ev)
     {
-        var uid = args.SenderSession.AttachedEntity;
-
-        if (!Exists(uid))
-            return;
-
-        if (!TryComp<HolopadUserComponent>(uid, out var holopadUser))
-            return;
-
-        foreach (var linkedHolopad in holopadUser.LinkedHolopads)
+        foreach (var linkedHolopad in ent.Comp.LinkedHolopads)
         {
-            var receiverHolopads = GetLinkedHolopads(linkedHolopad);
-
-            foreach (var receiverHolopad in receiverHolopads)
+            var relayState = HasActiveSpeechListener(linkedHolopad) ? ev.RelayState : TypingIndicatorState.None;
+            foreach (var receiverHolopad in GetLinkedHolopads(linkedHolopad))
             {
                 if (receiverHolopad.Comp.Hologram == null)
                     continue;
 
-                _appearanceSystem.SetData(receiverHolopad.Comp.Hologram.Value, TypingIndicatorVisuals.State, ev.State);
+                _appearanceSystem.SetData(receiverHolopad.Comp.Hologram.Value, TypingIndicatorVisuals.State, relayState);
             }
         }
     }
+    // Arcane-Edit-End
 
     #endregion
 
@@ -358,17 +354,22 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
 
     #region: Misc events
 
+    // Arcane-Start
+    private bool HasActiveSpeechListener(Entity<HolopadComponent> holopad)
+        => HasComp<ActiveListenerComponent>(holopad) &&
+           (!TryComp<TelephoneComponent>(holopad, out var telephone) || !telephone.Muted);
+    // Arcane-End
+
     private void OnEmote(Entity<HolopadUserComponent> entity, ref EmoteEvent args)
     {
         foreach (var linkedHolopad in entity.Comp.LinkedHolopads)
         {
             // Treat the ability to hear speech as the ability to also perceive emotes
             // (these are almost always going to be linked)
-            if (!HasComp<ActiveListenerComponent>(linkedHolopad))
+            // Arcane-Edit-Start: Share the existing active listener and mute check.
+            if (!HasActiveSpeechListener(linkedHolopad))
                 continue;
-
-            if (TryComp<TelephoneComponent>(linkedHolopad, out var linkedHolopadTelephone) && linkedHolopadTelephone.Muted)
-                continue;
+            // Arcane-Edit-End
 
             var receivingHolopads = GetLinkedHolopads(linkedHolopad);
             var range = receivingHolopads.Count > 1 ? ChatTransmitRange.HideChat : ChatTransmitRange.GhostRangeLimit;
@@ -640,8 +641,11 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
             if (!TryComp<HolopadHologramComponent>(linkedHolopad.Comp.Hologram, out var holopadHologram))
                 continue;
 
-            if (user == null)
-                _appearanceSystem.SetData(linkedHolopad.Comp.Hologram.Value, TypingIndicatorVisuals.State, false);
+            // Arcane-Edit-Start: Initialize a newly connected hologram from current validated state, and clear with the enum.
+            var typingState = user != null && HasActiveSpeechListener(entity)
+                ? _typingIndicators.GetSpeechRelayState(user.Value.Owner) : TypingIndicatorState.None;
+            _appearanceSystem.SetData(linkedHolopad.Comp.Hologram.Value, TypingIndicatorVisuals.State, typingState);
+            // Arcane-Edit-End
 
             holopadHologram.LinkedEntity = user;
             Dirty(linkedHolopad.Comp.Hologram.Value, holopadHologram);

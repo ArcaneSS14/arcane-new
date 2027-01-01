@@ -1,3 +1,5 @@
+using Robust.Shared.Serialization; // Arcane
+
 namespace Content.Shared.Chat
 {
     /// <summary>
@@ -6,7 +8,7 @@ namespace Content.Shared.Chat
     /// <remarks>
     ///     Maps to <see cref="ChatChannel"/>, giving better names.
     /// </remarks>
-    [Flags]
+    [Flags, Serializable, NetSerializable] // Arcane-Edit: Networked typing channel
     public enum ChatSelectChannel : uint // Goobstation - Starlight collective mind port
     {
         None = 0,
@@ -57,6 +59,10 @@ namespace Content.Shared.Chat
         /// </summary>
         Admin = ChatChannel.AdminChat,
 
-        Console = ChatChannel.Unspecified
+        // Arcane-Edit-Start
+        Console = ChatChannel.Unspecified,
+
+        NearbyEmotes = 1u << 16
+        // Arcane-Edit-End
     }
 }

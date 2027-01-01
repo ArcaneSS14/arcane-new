@@ -83,7 +83,12 @@ public sealed partial class CosmicBlankSystem : EntitySystem
 
             mind.PreventGhosting = false;
             _mind.TransferTo(mindEnt, comp.OriginalBody);
-            RemComp<CosmicBlankComponent>(comp.OriginalBody);
+            // Arcane-Edit-Start: Release the shunt's claim without removing the sacrifice's marker.
+            if (TryComp<CosmicSacrificedComponent>(comp.OriginalBody, out var sacrificed))
+                sacrificed.WasBlank = false;
+            else
+                RemComp<CosmicBlankComponent>(comp.OriginalBody);
+            // Arcane-Edit-End
             RemComp<CosmicCultExamineComponent>(comp.OriginalBody);
             _popup.PopupEntity(Loc.GetString("cosmicability-blank-return"), comp.OriginalBody, comp.OriginalBody);
             QueueDel(uid);
@@ -125,6 +130,10 @@ public sealed partial class CosmicBlankSystem : EntitySystem
         var mind = Comp<MindComponent>(mindEnt);
         mind.PreventGhosting = true;
 
+        // Arcane-Start: Record the independent shunt before transferring its mind.
+        if (TryComp<CosmicSacrificedComponent>(target, out var sacrificed))
+            sacrificed.WasBlank = true;
+        // Arcane-End
         EnsureComp<CosmicBlankComponent>(target);
         var examine = EnsureComp<CosmicCultExamineComponent>(target);
         examine.CultistText = "cosmic-examine-text-abilityblank";

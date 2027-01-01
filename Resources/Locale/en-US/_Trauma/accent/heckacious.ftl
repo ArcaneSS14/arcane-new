@@ -182,3 +182,34 @@ accent-heckacious-words-89 = shit
 accent-heckacious-words-replace-89 = balls warmed oveur
 accent-heckacious-words-90 = he's
 accent-heckacious-words-replace-90 = he'ss
+
+# Arcane-Start
+accent-heckacious-91 = hello
+accent-heckacious-91-replace = hewwo
+accent-heckacious-92 = what
+accent-heckacious-92-replace = wut
+accent-heckacious-93 = yes
+accent-heckacious-93-replace = ye
+accent-heckacious-94 = no
+accent-heckacious-94-replace = nah
+accent-heckacious-95 = yours
+accent-heckacious-95-replace = youres
+accent-heckacious-96 = knows
+accent-heckacious-96-replace = nose
+accent-heckacious-97 = economics
+accent-heckacious-97-replace = econonicks
+accent-heckacious-98 = games
+accent-heckacious-98-replace = gaems
+accent-heckacious-99 = now
+accent-heckacious-99-replace = nao
+accent-heckacious-100 = good
+accent-heckacious-100-replace = gud
+accent-heckacious-101 = why
+accent-heckacious-101-replace = y
+accent-heckacious-102 = thanks
+accent-heckacious-102-replace = thanx
+accent-heckacious-103 = please
+accent-heckacious-103-replace = plz
+accent-heckacious-104 = station
+accent-heckacious-104-replace = statoin
+# Arcane-End

@@ -230,9 +230,11 @@
   - type: Tag
     tags:
     - MothershipPinpointerPiece
-  - type: Construction
-    graph: RepairMothershipPinpointer
-    node: start
+# Arcane-Edit-Start: Keep crafting at four pieces
+#  - type: Construction
+#    graph: RepairMothershipPinpointer
+#    node: start
+# Arcane-Edit-End
 
 - type: entity
   parent: PinpointerMothership

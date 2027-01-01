@@ -57,44 +57,71 @@ public sealed partial class LoadoutWindow : FancyWindow
             RoleNameEdit.OnTextChanged += args => OnNameChanged?.Invoke(args.Text);
         }
 
-        // Hide if no groups
-        if (proto.Groups.Count == 0)
+        // Arcane-Edit-Start: Omit groups with no applicable loadouts.
+        foreach (var group in proto.Groups)
+        {
+            if (!protoManager.Resolve(group, out var groupProto))
+                continue;
+
+            if (groupProto.Hidden)
+                continue;
+
+            var container = new LoadoutGroupContainer(profile, loadout, groupProto, session, collection);
+            if (!container.HasVisibleLoadouts)
+            {
+                container.Dispose();
+                continue;
+            }
+
+            LoadoutGroupsContainer.AddTab(container, Loc.GetString(groupProto.Name));
+            _groups.Add(container);
+
+            container.OnLoadoutPressed += args =>
+            {
+                OnLoadoutPressed?.Invoke(group, args);
+            };
+
+            container.OnLoadoutUnpressed += args =>
+            {
+                OnLoadoutUnpressed?.Invoke(group, args);
+            };
+        }
+
+        if (_groups.Count == 0)
         {
             LoadoutGroupsContainer.Visible = false;
             SetSize = Vector2.Zero;
         }
-        else
-        {
-            foreach (var group in proto.Groups)
-            {
-                if (!protoManager.Resolve(group, out var groupProto))
-                    continue;
-
-                if (groupProto.Hidden)
-                    continue;
-
-                var container = new LoadoutGroupContainer(profile, loadout, protoManager.Index(group), session, collection);
-                LoadoutGroupsContainer.AddTab(container, Loc.GetString(groupProto.Name));
-                _groups.Add(container);
-
-                container.OnLoadoutPressed += args =>
-                {
-                    OnLoadoutPressed?.Invoke(group, args);
-                };
-
-                container.OnLoadoutUnpressed += args =>
-                {
-                    OnLoadoutUnpressed?.Invoke(group, args);
-                };
-            }
-        }
+        // Arcane-Edit-End
     }
+
+    // Arcane-Start
+    public override void Close()
+    {
+        base.Close();
+        // Loadout rows own preview entities until disposed.
+        Dispose();
+    }
+    // Arcane-End
 
     public void RefreshLoadouts(RoleLoadout loadout, ICommonSession session, IDependencyCollection collection)
     {
-        foreach (var group in _groups)
+        // Arcane-Edit-Start: Drop emptied tabs without closing unrelated tabs.
+        for (var i = _groups.Count - 1; i >= 0; i--)
         {
+            var group = _groups[i];
             group.RefreshLoadouts(Profile, loadout, session, collection);
+
+            if (!group.HasVisibleLoadouts)
+            {
+                LoadoutGroupsContainer.RemoveChild(group);
+                group.Dispose();
+                _groups.RemoveAt(i);
+            }
         }
+
+        if (_groups.Count == 0)
+            Close();
+        // Arcane-Edit-End
     }
 }

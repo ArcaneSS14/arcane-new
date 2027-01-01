@@ -35,6 +35,11 @@ class DiscordChangelogTest(unittest.TestCase):
         text = "\n".join(c.get("content", "") for c in card["components"][0]["components"])
         for expected in ("Автор", "PR #42", "Исправлено", "Исправлена ошибка.", "Экспериментальные"):
             self.assertIn(expected, text)
+        components = card["components"][0]["components"]
+        self.assertEqual(components[0]["content"], "Автор: **Автор** · <t:1793786400:d> · [PR #42](https://github.com/ArcaneSS14/arcane-new/pull/42)")
+        self.assertEqual([component["type"] for component in components], [10, 14, 10])
+        self.assertNotIn("Изменения Arcane", text)
+        self.assertNotIn("Журнал изменений", text)
         self.assertEqual(card["allowed_mentions"], {"parse": []})
         self.assertNotIn("content", card)
         self.assertNotIn("embeds", card)
@@ -79,12 +84,13 @@ class DiscordChangelogTest(unittest.TestCase):
         self.assertGreater(len(cards), 1)
         for i, card in enumerate(cards, 1):
             components = card["components"][0]["components"]
-            bodies.append(components[2]["content"])
+            bodies.append(components[2 if i == 1 else 0]["content"])
             self.assertLessEqual(text_length(bodies[-1]), 3000)
             self.assertLessEqual(sum(text_length(c.get("content", "")) for c in components), 4000)
-            self.assertIn("PR #42", components[0]["content"])
-            self.assertEqual("продолжение" in components[0]["content"], i > 1)
-            self.assertTrue(components[-1]["content"].endswith(f"{i}/{len(cards)}"))
+            self.assertEqual([c["type"] for c in components], [10, 14, 10, 10] if i == 1 else [10, 10])
+            self.assertEqual(components[-1]["content"], f"-# {i}/{len(cards)}")
+            self.assertEqual("PR #42" in components[0]["content"], i == 1)
+            self.assertEqual("Автор:" in components[0]["content"], i == 1)
         self.assertEqual("".join(bodies),
                          "### 🆕 Добавлено\n• " + first + "\n\n### 🐛 Исправлено\n• Список исправлений:\n"
                          + "\u00a0" * 2 + r"\* Первый подпункт" + "\n" + "\u00a0" * 4 + "- " + "Ж😀" * 2500
@@ -97,12 +103,13 @@ class DiscordChangelogTest(unittest.TestCase):
         cards = list(render_entry(entry(changes=[{"type": "Add", "message": message}], media=media)))
         rendered = ""
         seen_media = []
-        for card in cards:
+        for index, card in enumerate(cards):
             components = card["components"][0]["components"]
             text = "".join(c.get("content", "") for c in components)
             self.assertLessEqual(text_length(text), 4000)
-            if components[2]["type"] == 10 and not components[2]["content"].startswith("-#"):
-                rendered += components[2]["content"]
+            body = components[2 if index == 0 else 0]
+            if body["type"] == 10 and not body["content"].startswith("-#"):
+                rendered += body["content"]
             for component in components:
                 if component["type"] == 12:
                     self.assertLessEqual(len(component["items"]), 10)
@@ -116,6 +123,8 @@ class DiscordChangelogTest(unittest.TestCase):
         fallbacks = link_fallback(card)
         text = "\n".join(c.get("content", "") for p in fallbacks for c in p["components"][0]["components"])
         self.assertIn("Исправлена ошибка.", text)
+        self.assertEqual(text.count("PR #42"), 1)
+        self.assertEqual(text.count("Автор:"), 1)
         for link in links:
             self.assertIn(link, text)
         for p in fallbacks:
@@ -129,10 +138,105 @@ class DiscordChangelogTest(unittest.TestCase):
             self.assertTrue(any(f"<{url}>" in text for text in texts))
         self.assertTrue(all(text_length(text) <= 4000 for text in texts))
 
+    def test_media_only_continuation_keeps_one_counter_without_empty_fallback_message(self):
+        original = entry(media=[f"https://example.org/{i}.png" for i in range(23)])
+        cards = list(render_entry(original))
+        self.assertEqual(len(cards), 3)
+        components = cards[1]["components"][0]["components"]
+        self.assertEqual([c["type"] for c in components], [12, 10])
+        self.assertEqual(components[-1]["content"], "-# 2/3")
+        fallback, = link_fallback(cards[1])
+        texts = [c["content"] for c in fallback["components"][0]["components"]]
+        self.assertEqual(texts[-1], "-# 2/3")
+        self.assertIn(original["media"][10], texts[0])
+        self.assertNotIn("PR #42", texts[0])
+        with tempfile.TemporaryDirectory() as directory:
+            state = DeliveryState(Path(directory) / "delivery.json")
+            send = Mock(return_value=None)
+            state.deliver_entry(original, render_entry, send)
+            state.finish()
+            self.assertEqual(send.call_count, 3)
+            self.assertTrue(any(message["heading"].endswith("(2/3)") for message in state.messages.values()))
+
+    def test_identical_continuations_from_distinct_prs_have_distinct_receipts(self):
+        first = entry(changes=[{"type": "Fix", "message": "Ж😀" * 2500}])
+        second = {**first, "id": 2, "url": "https://github.com/ArcaneSS14/arcane-new/pull/43"}
+        plans = [list(render_entry(value)) for value in (first, second)]
+        self.assertEqual(plans[0][1]["components"][0]["components"], plans[1][1]["components"][0]["components"])
+        self.assertNotEqual(plans[0][1]["components"][0]["id"], plans[1][1]["components"][0]["id"])
+        with tempfile.TemporaryDirectory() as directory:
+            filename = Path(directory) / "delivery.json"
+            state = DeliveryState(filename)
+            send = Mock(return_value=None)
+            for value in (first, second):
+                state.deliver_entry(value, render_entry, send)
+            state.finish()
+            self.assertEqual(send.call_count, sum(map(len, plans)))
+            restored = DeliveryState(filename)
+            restored.absorb(json.loads(filename.read_text()))
+            for value in (first, second):
+                restored.deliver_entry(value, render_entry, send)
+            self.assertEqual(send.call_count, sum(map(len, plans)))
+
+    def test_legacy_frozen_plans_with_shared_media_keep_distinct_fallback_receipts(self):
+        link = "https://example.org/shared.png"
+        entries = [entry(id=number, url=f"https://github.com/ArcaneSS14/arcane-new/pull/{number}")
+                   for number in (42, 43)]
+        plans = {}
+        expected = []
+        for original in entries:
+            url = original["url"]
+            header = {"type": 10, "content": f"## Изменения Arcane · [PR #{original['id']}]({url})\n-# Автор: **Автор** · <t:1793786400:d>"}
+            components = [
+                header,
+                {"type": 14, "divider": True, "spacing": 1},
+                {"type": 10, "content": "### 🐛 Исправлено\n• Исправлена ошибка."},
+                {"type": 12, "items": [{"media": {"url": link}, "description": "Медиа к изменению"}]},
+                {"type": 10, "content": "-# Arcane Station · Журнал изменений"},
+            ]
+            box = {"type": 17, "accent_color": 0xD1BA6E, "components": components}
+            original_payload = {"flags": 1 << 15, "allowed_mentions": {"parse": []}, "components": [box]}
+            plans[url] = [original_payload]
+            expected.extend([
+                original_payload,
+                {**original_payload, "components": [{**box, "components": [c for c in components if c["type"] != 12]}]},
+                {**original_payload, "components": [{**box, "components": [header, {"type": 10, "content": f"### Медиа к изменению\n<{link}>"}]}]},
+            ])
+        with tempfile.TemporaryDirectory() as directory:
+            filename = Path(directory) / "delivery.json"
+            old_state = DeliveryState(filename)
+            old_state.planned = plans
+            old_state.prepared = True
+            old_state.save()
+            restored = DeliveryState(filename)
+            restored.absorb(json.loads(filename.read_text()))
+            send = Mock(side_effect=lambda payload: link_fallback(payload) or None)
+            for original in entries:
+                restored.deliver_entry(original, render_entry, send)
+            restored.finish()
+            self.assertEqual(send.call_count, len(expected))
+            self.assertEqual([call.args[0] for call in send.call_args_list], expected)
+            self.assertTrue(all(delivery.payload_key(payload) in restored.confirmed for payload in expected))
+            retry = DeliveryState(filename)
+            retry.absorb(json.loads(filename.read_text()))
+            for original in entries:
+                retry.deliver_entry(original, render_entry, send)
+            self.assertEqual(send.call_count, len(expected))
+
+    def test_identical_body_fallbacks_from_different_pages_have_distinct_receipts(self):
+        original = entry(changes=[{"type": "Fix", "message": "a" * 14000}],
+                         media=[f"https://example.org/{i}.png" for i in range(40)])
+        cards = list(render_entry(original))
+        first = link_fallback(cards[1])[0]["components"][0]
+        second = link_fallback(cards[2])[0]["components"][0]
+        self.assertEqual(first["components"][0]["content"], second["components"][0]["content"])
+        self.assertNotEqual(first["components"][0]["id"], second["components"][0]["id"])
+
     def test_long_escaped_author_list_is_preserved_across_pages(self):
         author = "😀Имя_*@Автор[1], " * 1500 + "ПоследнийАвтор"
         cards = list(render_entry(entry(author=author)))
-        body = "".join(card["components"][0]["components"][2]["content"] for card in cards)
+        body = "".join(card["components"][0]["components"][2 if index == 0 else 0]["content"]
+                       for index, card in enumerate(cards))
         self.assertIn(escape_text(author), body)
         for card in cards:
             self.assertLessEqual(sum(text_length(c.get("content", "")) for c in card["components"][0]["components"]), 4000)

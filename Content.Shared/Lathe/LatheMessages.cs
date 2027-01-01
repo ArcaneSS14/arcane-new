@@ -1,3 +1,4 @@
+using Content.Shared.Materials; // Arcane
 using Content.Shared.Research.Prototypes;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
@@ -13,12 +14,20 @@ public sealed class LatheUpdateState : BoundUserInterfaceState
 
     public ProtoId<LatheRecipePrototype>? CurrentlyProducing;
 
-    public LatheUpdateState(List<ProtoId<LatheRecipePrototype>> recipes, LatheRecipeBatch[] queue, ProtoId<LatheRecipePrototype>? currentlyProducing = null)
+    // Arcane-Start: the total available to this lathe, computed by the server across the whole material pool,
+    // so the client does not need every silo to check recipe availability.
+    public Dictionary<ProtoId<MaterialPrototype>, int> Materials;
+
+    public LatheUpdateState(List<ProtoId<LatheRecipePrototype>> recipes, LatheRecipeBatch[] queue,
+        ProtoId<LatheRecipePrototype>? currentlyProducing = null,
+        Dictionary<ProtoId<MaterialPrototype>, int>? materials = null)
     {
         Recipes = recipes;
         Queue = queue;
         CurrentlyProducing = currentlyProducing;
+        Materials = materials ?? new();
     }
+    // Arcane-End
 }
 
 /// <summary>

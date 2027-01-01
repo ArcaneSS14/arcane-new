@@ -268,7 +268,7 @@
     reflective:
     - None
   - type: ChangeTemperatureOnCollide
-    heat: -100000 # Arcane-Edit: -50000 > -100000
+    heat: -200000 # Arcane-Edit: -50000 > -200000
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
     layers:
@@ -295,7 +295,7 @@
     reflective:
     - None
   - type: ChangeTemperatureOnCollide # This will probably be tweaked.
-    heat: 150000 # Arcane-Edit: 50000 > 150000
+    heat: 300000 # Arcane-Edit: 50000 > 300000
   - type: Sprite
     sprite: _Trauma/Objects/Weapons/Guns/Projectiles/laser.rsi
     layers:

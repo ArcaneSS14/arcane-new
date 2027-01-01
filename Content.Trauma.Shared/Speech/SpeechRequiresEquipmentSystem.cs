@@ -27,7 +27,7 @@ public sealed partial class SpeechRequiresEquipmentSystem : EntitySystem
             if (!_inventory.TryGetSlotEntity(ent, slot, out var item)
             || _whitelist.IsWhitelistFail(whitelist, item.Value))
             {
-                if (ent.Comp.FailMessage != null)
+                if (!args.Quiet && ent.Comp.FailMessage != null) // Arcane-Edit: Extend typing presentation
                     _popup.PopupEntity(Loc.GetString(ent.Comp.FailMessage), ent, ent);
 
                 args.Cancel();

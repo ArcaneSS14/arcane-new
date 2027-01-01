@@ -97,7 +97,7 @@ public abstract partial class SharedStaminaSystem : EntitySystem
             if (entity.Comp.StaminaDamage > 0f)
                 EnsureComp<ActiveStaminaComponent>(entity);
 
-            ExitStamCrit(entity);
+            ExitStamCrit(entity, force: true); // Arcane-Edit: ExitStamCrit(entity) > ExitStamCrit(entity, force: true)
         }
     }
 
@@ -135,19 +135,22 @@ public abstract partial class SharedStaminaSystem : EntitySystem
     private void OnRejuvenate(Entity<StaminaComponent> entity, ref RejuvenateEvent args)
     {
         // Arcane-Edit-Start: share full stamina reset with callers like CnsRebooterSystem.
-        ResetStamina(entity.AsNullable());
+        ResetStamina(entity.AsNullable(), force: true);
         // Arcane-Edit-End
     }
 
     // Arcane-Start
-    public void ResetStamina(Entity<StaminaComponent?> entity)
+    public void ResetStamina(Entity<StaminaComponent?> entity, bool force = false)
     {
         if (!Resolve(entity, ref entity.Comp, false))
             return;
 
+        if (!force && entity.Comp.ForcedCriticalUntil > Timing.CurTime)
+            return;
+
         if (entity.Comp.Critical || entity.Comp.StaminaDamage >= entity.Comp.CritThreshold)
         {
-            ExitStamCrit(entity, entity.Comp);
+            ExitStamCrit(entity, entity.Comp, force);
         }
 
         entity.Comp.StaminaDamage = 0;
@@ -487,7 +490,7 @@ public abstract partial class SharedStaminaSystem : EntitySystem
 
             // Handle exiting critical condition and restoring stamina damage
             if (comp.Critical)
-                ExitStamCrit(uid, comp);
+                ExitStamCrit(uid, comp, force: true); // Arcane-Edit: ExitStamCrit(uid, comp) > ExitStamCrit(uid, comp, force: true)
             // Goob - If theres no active drains, recover stamina.
             if (!comp.ActiveDrains.Values.Any(x => x.DrainRate > 0))
                 TakeStaminaDamage(
@@ -499,16 +502,39 @@ public abstract partial class SharedStaminaSystem : EntitySystem
         }
     }
 
-    // goob edit - stunmeta
-    private void EnterStamCrit(EntityUid uid, StaminaComponent? component = null, bool hardStun = false)
+    // Arcane-Start
+    /// <summary>
+    /// Applies a fixed stamina crit, exempt from normal damage resistance and stun duration modifiers.
+    /// </summary>
+    public void ForceStamCrit(Entity<StaminaComponent?> entity, TimeSpan duration)
     {
-        if (!Resolve(uid, ref component) || component.Critical)
+        if (duration <= TimeSpan.Zero || HasComp<GodmodeComponent>(entity))
+            return;
+
+        if (!Resolve(entity, ref entity.Comp, false))
+        {
+            StunSystem.TryForceParalyzeDuration(entity, duration, true);
+            return;
+        }
+
+        EnterStamCrit(entity.Owner, entity.Comp, true, duration);
+    }
+
+    public TimeSpan? GetForcedStamCritEnd(Entity<StaminaComponent?> entity)
+        => Resolve(entity, ref entity.Comp, false) && entity.Comp.Critical &&
+           entity.Comp.ForcedCriticalUntil is { } end && end > Timing.CurTime ? end : null;
+    // Arcane-End
+
+    // goob edit - stunmeta
+    private void EnterStamCrit(EntityUid uid, StaminaComponent? component = null, bool hardStun = false, TimeSpan? forcedDuration = null) // Arcane-Edit: hardStun = false > hardStun = false, TimeSpan? forcedDuration = null
+    {
+        if (!Resolve(uid, ref component) || (component.Critical && forcedDuration == null)) // Arcane-Edit: component.Critical > component.Critical && forcedDuration == null
         {
             return;
         }
 
         // if our entity is under stims make threshold bigger
-        if (TryComp<StamcritResistComponent>(uid, out var stamres)
+        if (forcedDuration == null && TryComp<StamcritResistComponent>(uid, out var stamres) // Arcane-Edit: TryComp > forcedDuration == null && TryComp
             && component.StaminaDamage < component.CritThreshold * stamres.Multiplier)
             return;
 
@@ -519,26 +545,45 @@ public abstract partial class SharedStaminaSystem : EntitySystem
             return;
         }
 
+        // Arcane-Start
+        var wasCritical = component.Critical;
+        if (forcedDuration is { } duration && !StunSystem.TryForceParalyzeDuration(uid, duration, true))
+            return;
+        // Arcane-End
+
         component.Critical = true;
         component.StaminaDamage = component.CritThreshold;
 
-        StunSystem.TryUpdateParalyzeDuration(uid, component.StunTime, true);
+        // Arcane-Edit-Start
+        if (forcedDuration is { } forced)
+        {
+            var end = Timing.CurTime + forced;
+            if (component.ForcedCriticalUntil is { } previous && previous > end)
+                end = previous;
 
+            component.ForcedCriticalUntil = end;
+            var next = end + StamCritBufferTime;
+            if (!wasCritical || component.NextUpdate < next)
+                component.NextUpdate = next;
 
-        // <Trauma>
-        var modifierEv = new GetClothingStunModifierEvent(uid);
-        RaiseLocalEvent(uid, modifierEv, true); // Arcane-Edit: Relay the body and its worn stun modifiers.
-        // </Trauma>
-
-        // Give them buffer before being able to be re-stunned
-        component.NextUpdate = Timing.CurTime + component.StunTime * modifierEv.Modifier + StamCritBufferTime; // Trauma - use modifierEv
+            AdjustStatus(uid);
+            UpdateStaminaVisuals((uid, component));
+        }
+        else
+        {
+            StunSystem.TryUpdateParalyzeDuration(uid, component.StunTime, true);
+            var modifierEv = new GetClothingStunModifierEvent(uid);
+            RaiseLocalEvent(uid, modifierEv, true);
+            component.NextUpdate = Timing.CurTime + component.StunTime * modifierEv.Modifier + StamCritBufferTime;
+        }
+        // Arcane-Edit-End
         EnsureComp<ActiveStaminaComponent>(uid);
         Dirty(uid, component);
 
         _adminLogger.Add(LogType.Stamina, LogImpact.Medium, $"{ToPrettyString(uid):user} entered stamina crit");
     }
 
-    public void ExitStamCrit(EntityUid uid, StaminaComponent? component = null) // Trauma - made public
+    public void ExitStamCrit(EntityUid uid, StaminaComponent? component = null, bool force = false) // Arcane-Edit: component = null > component = null, bool force = false
     {
         if (!Resolve(uid, ref component) ||
             !component.Critical)
@@ -546,7 +591,13 @@ public abstract partial class SharedStaminaSystem : EntitySystem
             return;
         }
 
+        // Arcane-Start
+        if (!force && component.ForcedCriticalUntil > Timing.CurTime)
+            return;
+        // Arcane-End
+
         component.Critical = false;
+        component.ForcedCriticalUntil = null; // Arcane
         component.AfterCritical = true;  // Set to true to indicate that stamina will be restored after exiting stamcrit
         component.NextUpdate = Timing.CurTime;
 

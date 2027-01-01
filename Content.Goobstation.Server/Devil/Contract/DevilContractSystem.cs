@@ -13,7 +13,7 @@ using Content.Shared.Paper;
 using Content.Shared.Damage.Systems;
 using Robust.Shared.Random;
 using System.Linq;
-using System.Text.RegularExpressions;
+// using System.Text.RegularExpressions; // Arcane-Edit: Removed
 
 namespace Content.Goobstation.Server.Devil.Contract;
 
@@ -44,38 +44,18 @@ public sealed partial class DevilContractSystem : SharedDevilContractSystem
 
         UpdateContractWeight(contract);
 
-        var matches = _clauseRegex.Matches(paper.Content);
-        var processedClauses = new HashSet<string>();
-
-        foreach (Match match in matches)
+        // Arcane-Edit-Start: Resolve aliases once per canonical clause
+        foreach (var (resolveTarget, clause) in ParseClauses(paper.Content))
         {
-            if (!match.Success)
-                continue;
-
-            var targetKey = match.Groups["target"].Value.Trim().ToLowerInvariant().Replace(" ", "");
-            var clauseKey = match.Groups["clause"].Value.Trim().ToLowerInvariant().Replace(" ", "");
-
-            var locId = _targetResolvers.Keys.FirstOrDefault(id => Loc.GetString(id).Equals(targetKey, StringComparison.OrdinalIgnoreCase));
-            var resolver = _targetResolvers[locId];
-
-            if (resolver(contract.Comp) is not { } target || TerminatingOrDeleted(target))
+            if (resolveTarget(contract.Comp) is not { } target || TerminatingOrDeleted(target))
             {
-                Log.Warning($"Bad target entity for {locId}!");
-                continue;
-            }
-
-            if (!ProtoMan.TryIndex(clauseKey, out DevilClausePrototype? clause))
-                continue;
-
-            // no duplicates
-            if (!processedClauses.Add(clauseKey))
-            {
-                Log.Warning($"Attempted to apply duplicate clause: {clauseKey} on contract {ToPrettyString(contract)}");
+                Log.Warning($"Bad target entity for clause {clause.ID}!");
                 continue;
             }
 
             ApplyEffectToTarget(target, clause, contract);
         }
+        // Arcane-Edit-End
     }
 
     private void ApplyEffectToTarget(EntityUid target, DevilClausePrototype clause, Entity<DevilContractComponent>? contract)

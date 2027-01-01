@@ -44,6 +44,7 @@ public sealed partial class PullingSystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedColorFlashEffectSystem _color = default!;
     [Dependency] private SharedCombatModeSystem _combatMode = default!;
+    [Dependency] private PacificationSystem _pacification = default!; // Arcane
     [Dependency] private SharedStaminaSystem _stamina = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
@@ -186,7 +187,7 @@ public sealed partial class PullingSystem
             || !Resolve(puller.Owner, ref puller.Comp)
             || (puller.Comp.RequiresGrabStageOverride && grabStageOverride == null) // Arcane-Edit
             || !pullable.Comp.CanBeGrabbed
-            || HasComp<PacifiedComponent>(puller)
+            || _pacification.IsPacified(puller) // Arcane-Edit: HasComp<PacifiedComponent>(puller) > _pacification.IsPacified(puller)
             || !HasComp<MobStateComponent>(pullable)
             || pullable.Comp.Puller != puller
             || puller.Comp.Pulling != pullable
@@ -460,7 +461,10 @@ public sealed partial class PullingSystem
         if (component.GrabStage != GrabStage.Suffocate)
             return;
 
-        _popup.PopupEntity(Loc.GetString("popup-grabbed-cant-speak"), uid, uid, PopupType.MediumCaution); // You cant speak while someone is choking you
+        // Arcane-Edit-Start
+        if (!args.Quiet)
+            _popup.PopupEntity(Loc.GetString("popup-grabbed-cant-speak"), uid, uid, PopupType.MediumCaution); // You cant speak while someone is choking you
+        // Arcane-Edit-End
 
         args.Cancel();
     }

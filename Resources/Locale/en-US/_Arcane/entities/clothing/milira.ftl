@@ -1,5 +1,5 @@
 ent-ClothingUniformJumpskirtMiliraLayeredDress = milira layered dress
-    .desc = A light two-layered white dress tailored with open shoulders and wing cutouts. Anyone can wear it, though winged wearers find flying noticeably easier in it.
+    .desc = A light two-layered white dress tailored with open shoulders and wing cutouts. Anyone can wear it, though it only benefits Milira in flight.
 
 ent-ClothingUniformJumpsuitMiliraLight = milira light jumpsuit
     .desc = A light-colored form-fitting jumpsuit tailored with wing cutouts for unobstructed flight. Comfortable for any crewmember and especially well-suited to Milira.
@@ -19,3 +19,4 @@ ent-CrateServiceMiliraGear = milira clothing crate
 flight-clothing-examine-both = Tailored with wing cutouts: reduces flight stamina drain by [color=lightgreen]{ $stamina }%[/color] and increases flight acceleration by [color=lightgreen]{ $speed }%[/color].
 flight-clothing-examine-stamina = Tailored with wing cutouts: reduces flight stamina drain by [color=lightgreen]{ $stamina }%[/color].
 flight-clothing-examine-speed = Tailored with wing cutouts: increases flight acceleration by [color=lightgreen]{ $speed }%[/color].
+flight-clothing-examine-incompatible = These wing cutouts do not improve your flight.

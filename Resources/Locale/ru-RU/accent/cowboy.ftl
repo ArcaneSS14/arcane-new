@@ -196,3 +196,36 @@ accent-cowboy-words-48 = много
 accent-cowboy-replacement-76 = шерифовой службы
 accent-cowboy-replacement-86 = конокрад
 accent-cowboy-replacement-95 = не в своей тарелке
+
+# Arcane-Start
+accent-cowboy-100 = привет
+accent-cowboy-100-replace = здорово, ковбой
+accent-cowboy-101 = здравствуйте
+accent-cowboy-101-replace = моё почтение
+accent-cowboy-102 = друг
+accent-cowboy-102-replace = напарник
+accent-cowboy-103 = приятель
+accent-cowboy-103-replace = партнёр
+accent-cowboy-104 = капитан
+accent-cowboy-104-replace = шериф
+accent-cowboy-105 = сб
+accent-cowboy-105-replace = помощники шерифа
+accent-cowboy-106 = станция
+accent-cowboy-106-replace = ранчо
+accent-cowboy-107 = бар
+accent-cowboy-107-replace = салун
+accent-cowboy-108 = пистолет
+accent-cowboy-108-replace = шестизарядник
+accent-cowboy-109 = деньги
+accent-cowboy-109-replace = баксы
+accent-cowboy-110 = да
+accent-cowboy-110-replace = ага
+accent-cowboy-111 = нет
+accent-cowboy-111-replace = не-а
+accent-cowboy-112 = до свидания
+accent-cowboy-112-replace = бывай
+accent-cowboy-113 = пошли
+accent-cowboy-113-replace = поскакали
+accent-cowboy-114 = хорошо
+accent-cowboy-114-replace = лады
+# Arcane-End

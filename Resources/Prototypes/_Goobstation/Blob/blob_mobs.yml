@@ -117,6 +117,10 @@
       - ReagentId: Blood
         Quantity: 50
     bleedReductionAmount: 30
+  # Arcane-Start
+  - type: TypingIndicator
+    proto: blob
+  # Arcane-End
 
 # Blobbernaut
 - type: entity
@@ -230,6 +234,11 @@
         Quantity: 300
     bleedReductionAmount: 30
   - type: MovementIgnoreGravity
+  # Arcane-Start
+  - type: TypingIndicator
+    proto: blob
+    bodyAnchor: 0.09375, 0.125
+  # Arcane-End
 
 # TODO: base mob protos
 # Observer

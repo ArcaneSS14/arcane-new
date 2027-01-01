@@ -163,6 +163,7 @@
   - type: LarvaInfestationVision
   - type: TypingIndicator
     proto: alien
+    bodyAnchor: 0.09375, 0.09375 # Arcane
   - type: ZombieImmune
   - type: NoSlip
   - type: ShowHealthIcons

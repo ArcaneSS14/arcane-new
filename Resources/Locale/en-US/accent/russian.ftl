@@ -23,3 +23,18 @@ accent-russian-words-replace-5 = comrades
 
 accent-russian-words-6 = cheers
 accent-russian-words-replace-6 = na zdorovje
+
+# Arcane-Start
+accent-russian-7 = yep
+accent-russian-7-replace = da
+accent-russian-8 = nope
+accent-russian-8-replace = nyet
+accent-russian-9 = hello
+accent-russian-9-replace = privet
+accent-russian-10 = gran
+accent-russian-10-replace = babushka
+accent-russian-11 = thanks
+accent-russian-11-replace = spasibo
+accent-russian-12 = captain
+accent-russian-12-replace = comrade captain
+# Arcane-End

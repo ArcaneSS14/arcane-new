@@ -13,6 +13,9 @@
     - WhitelistChameleon
   - type: FlightClothingModifier
     staminaDrainModifier: 0.9
+    wearerWhitelist:
+      components:
+      - MiliraFlightClothingFit
 
 - type: entity
   parent: [BaseSecurityContraband, ClothingOuterArmorBase]
@@ -29,3 +32,6 @@
     - WhitelistChameleon
   - type: FlightClothingModifier
     staminaDrainModifier: 0.9
+    wearerWhitelist:
+      components:
+      - MiliraFlightClothingFit

@@ -5,6 +5,8 @@ namespace Content.Shared.Speech.EntitySystems;
 
 public sealed partial class MothAccentSystem : RelayAccentSystem<MothAccentComponent>
 {
+    private static readonly Regex RussianBuzzRegex = new("([жЖзЗ])\\1*"); // Arcane
+
     private static readonly Regex RegexLowerBuzz = new("z{1,3}");
     private static readonly Regex RegexUpperBuzz = new("Z{1,3}");
 
@@ -15,6 +17,7 @@ public sealed partial class MothAccentSystem : RelayAccentSystem<MothAccentCompo
         // buZZZ
         message = RegexUpperBuzz.Replace(message, "ZZZ");
 
+        message = RussianBuzzRegex.Replace(message, "$1$1$1"); // Arcane
         return message;
     }
 }
