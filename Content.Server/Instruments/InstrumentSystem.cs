@@ -289,10 +289,10 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
         instrument.FilteredChannels[msg.Channel] = msg.Value;
 
-        if (msg.Value && instrument.Playing) // Arcane-Edit: Reset notes only during playback
+        if (msg.Value && instrument.Playing) // Arcane-Edit: msg.Value > msg.Value && instrument.Playing
         {
             // Prevent stuck notes when turning off a channel... Shrimple.
-            RaiseNetworkEvent(new InstrumentMidiEventEvent(msg.Uid, [RobustMidiEvent.AllNotesOff((byte)msg.Channel, 0)]));
+            RaiseNetworkEvent(new InstrumentMidiEventEvent(msg.Uid, [RobustMidiEvent.AllNotesOff((byte)msg.Channel, 0)]), Filter.Pvs(uid, entityManager: EntityManager)); // Arcane-Edit: global broadcast > PVS filter
         }
 
         Dirty(uid, instrument);

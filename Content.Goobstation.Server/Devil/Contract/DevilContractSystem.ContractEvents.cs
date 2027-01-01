@@ -2,6 +2,7 @@
 
 using System.Linq;
 using Content.Goobstation.Shared.Devil;
+// using Content.Medical.Common.Body; // Arcane-Edit: Removed
 using Content.Medical.Shared.Wounds;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;

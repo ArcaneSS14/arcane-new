@@ -106,17 +106,22 @@ public sealed partial class LoadoutWindow : FancyWindow
 
     public void RefreshLoadouts(RoleLoadout loadout, ICommonSession session, IDependencyCollection collection)
     {
-        foreach (var group in _groups)
+        // Arcane-Edit-Start: Drop emptied tabs without closing unrelated tabs.
+        for (var i = _groups.Count - 1; i >= 0; i--)
         {
+            var group = _groups[i];
             group.RefreshLoadouts(Profile, loadout, session, collection);
 
-            // Arcane-Start: Removing a stale selected item can make its whole tab inapplicable.
             if (!group.HasVisibleLoadouts)
             {
-                Close();
-                return;
+                LoadoutGroupsContainer.RemoveChild(group);
+                group.Dispose();
+                _groups.RemoveAt(i);
             }
-            // Arcane-End
         }
+
+        if (_groups.Count == 0)
+            Close();
+        // Arcane-Edit-End
     }
 }

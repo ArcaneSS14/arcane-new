@@ -242,17 +242,15 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
         }
     }
 
-    // Arcane-Edit-Start
-    /// <summary>
-    /// Creates a UI container from the previously resolved option state.
-    /// </summary>
+    // Arcane-Edit-Start: Build loadout row from resolved option state.
     private LoadoutContainer CreateLoadoutUI(LoadoutOption option, LoadoutSystem loadoutSystem)
     {
         var proto = option.Prototype;
         var cont = new LoadoutContainer(proto, !option.Enabled && !option.Pressed, option.Reason);
+    // Arcane-Edit-End
 
         cont.Text = loadoutSystem.GetName(proto);
-        cont.Select.Pressed = option.Pressed;
+        cont.Select.Pressed = option.Pressed; // Arcane-Edit: loadout.SelectedLoadouts.Any(...) > option.Pressed
 
         cont.Select.OnPressed += args =>
         {
@@ -264,5 +262,4 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
 
         return cont;
     }
-    // Arcane-Edit-End
 }

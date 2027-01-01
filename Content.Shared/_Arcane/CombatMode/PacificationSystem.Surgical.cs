@@ -38,7 +38,7 @@ public sealed partial class PacificationSystem
     private void OnSurgicalStartup(Entity<SurgicalPacificationComponent> ent, ref ComponentStartup args)
     {
         if (!ent.Comp.Suspended && HasComp<CombatModeComponent>(ent))
-            _alertsSystem.ShowAlert(ent, SurgicalPacificationAlert);
+            _alertsSystem.ShowAlert(ent.Owner, SurgicalPacificationAlert);
     }
 
     private void OnSurgicalShutdown(Entity<SurgicalPacificationComponent> ent, ref ComponentShutdown args)

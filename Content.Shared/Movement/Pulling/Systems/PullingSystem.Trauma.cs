@@ -187,7 +187,7 @@ public sealed partial class PullingSystem
             || !Resolve(puller.Owner, ref puller.Comp)
             || (puller.Comp.RequiresGrabStageOverride && grabStageOverride == null) // Arcane-Edit
             || !pullable.Comp.CanBeGrabbed
-            || _pacification.IsPacified(puller) // Arcane-Edit
+            || _pacification.IsPacified(puller) // Arcane-Edit: HasComp<PacifiedComponent>(puller) > _pacification.IsPacified(puller)
             || !HasComp<MobStateComponent>(pullable)
             || pullable.Comp.Puller != puller
             || puller.Comp.Pulling != pullable

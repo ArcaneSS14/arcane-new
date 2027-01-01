@@ -303,7 +303,7 @@ public sealed partial class SurgerySystem : EntitySystem
             // Arcane-Edit-End
             foreach (var key in components.Keys)
             {
-                if (comps?.AddedKeys.Contains(key) != true) // Arcane-Edit
+                if (comps?.AddedKeys.Contains(key) != true) // Arcane-Edit: !comps.AddedKeys.Contains(key) > comps?.AddedKeys.Contains(key) != true
                     allOnAddFound = false;
                 else
                     zeroOnAddFound = false;

@@ -72,7 +72,7 @@ public sealed partial class PacificationSystem : EntitySystem
         => BlockShot(ent.Owner, ref ent.Comp.LastAttackedEntity, ref ent.Comp.NextPopupTime, ent.Comp.PopupCooldown, ref args);
     // Arcane-Edit-End
 
-    private void BlockShot(EntityUid user, ref EntityUid? lastAttacked, ref TimeSpan? nextPopup, TimeSpan cooldown, ref ShotAttemptedEvent args) // Arcane-Edit
+    private void BlockShot(EntityUid user, ref EntityUid? lastAttacked, ref TimeSpan? nextPopup, TimeSpan cooldown, ref ShotAttemptedEvent args) // Arcane-Edit: OnShootAttempt > BlockShot
     {
         // Arcane-Edit-Start
         if (CanShootWhilePacified(args.Used))
@@ -147,10 +147,12 @@ public sealed partial class PacificationSystem : EntitySystem
         // Arcane-Edit-End
     }
 
+    // Arcane-Edit-Start: Share throw blocking with surgical pacification.
     private void OnBeforeThrow(Entity<PacifiedComponent> ent, ref BeforeThrowEvent args)
-        => BlockThrow(ent.Owner, ref args); // Arcane-Edit
+        => BlockThrow(ent.Owner, ref args);
 
-    private void BlockThrow(EntityUid ent, ref BeforeThrowEvent args) // Arcane-Edit
+    private void BlockThrow(EntityUid ent, ref BeforeThrowEvent args)
+    // Arcane-Edit-End
     {
         var thrownItem = args.ItemUid;
         var itemName = Identity.Entity(thrownItem, EntityManager);

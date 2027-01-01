@@ -97,7 +97,7 @@ public abstract partial class SharedStaminaSystem : EntitySystem
             if (entity.Comp.StaminaDamage > 0f)
                 EnsureComp<ActiveStaminaComponent>(entity);
 
-            ExitStamCrit(entity);
+            ExitStamCrit(entity, force: true); // Arcane-Edit: ExitStamCrit(entity) > ExitStamCrit(entity, force: true)
         }
     }
 
@@ -135,19 +135,22 @@ public abstract partial class SharedStaminaSystem : EntitySystem
     private void OnRejuvenate(Entity<StaminaComponent> entity, ref RejuvenateEvent args)
     {
         // Arcane-Edit-Start: share full stamina reset with callers like CnsRebooterSystem.
-        ResetStamina(entity.AsNullable());
+        ResetStamina(entity.AsNullable(), force: true);
         // Arcane-Edit-End
     }
 
     // Arcane-Start
-    public void ResetStamina(Entity<StaminaComponent?> entity)
+    public void ResetStamina(Entity<StaminaComponent?> entity, bool force = false)
     {
         if (!Resolve(entity, ref entity.Comp, false))
             return;
 
+        if (!force && entity.Comp.ForcedCriticalUntil > Timing.CurTime)
+            return;
+
         if (entity.Comp.Critical || entity.Comp.StaminaDamage >= entity.Comp.CritThreshold)
         {
-            ExitStamCrit(entity, entity.Comp);
+            ExitStamCrit(entity, entity.Comp, force);
         }
 
         entity.Comp.StaminaDamage = 0;
@@ -487,7 +490,7 @@ public abstract partial class SharedStaminaSystem : EntitySystem
 
             // Handle exiting critical condition and restoring stamina damage
             if (comp.Critical)
-                ExitStamCrit(uid, comp);
+                ExitStamCrit(uid, comp, force: true); // Arcane-Edit: ExitStamCrit(uid, comp) > ExitStamCrit(uid, comp, force: true)
             // Goob - If theres no active drains, recover stamina.
             if (!comp.ActiveDrains.Values.Any(x => x.DrainRate > 0))
                 TakeStaminaDamage(
@@ -580,13 +583,18 @@ public abstract partial class SharedStaminaSystem : EntitySystem
         _adminLogger.Add(LogType.Stamina, LogImpact.Medium, $"{ToPrettyString(uid):user} entered stamina crit");
     }
 
-    public void ExitStamCrit(EntityUid uid, StaminaComponent? component = null) // Trauma - made public
+    public void ExitStamCrit(EntityUid uid, StaminaComponent? component = null, bool force = false) // Arcane-Edit: component = null > component = null, bool force = false
     {
         if (!Resolve(uid, ref component) ||
             !component.Critical)
         {
             return;
         }
+
+        // Arcane-Start
+        if (!force && component.ForcedCriticalUntil > Timing.CurTime)
+            return;
+        // Arcane-End
 
         component.Critical = false;
         component.ForcedCriticalUntil = null; // Arcane

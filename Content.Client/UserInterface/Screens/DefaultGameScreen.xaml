@@ -1,4 +1,4 @@
-<!-- Arcane-Edit: Declare the voting namespace -->
+<!-- Arcane: Declare the voting namespace -->
 <screens:DefaultGameScreen
     xmlns="https://spacestation14.io"
     xmlns:screens="clr-namespace:Content.Client.UserInterface.Screens"

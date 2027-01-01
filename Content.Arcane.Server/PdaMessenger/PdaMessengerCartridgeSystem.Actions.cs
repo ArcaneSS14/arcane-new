@@ -37,9 +37,11 @@ public sealed partial class PdaMessengerCartridgeSystem
         if (GetSendBlock(actor) != null || now < card.NextPost)
             return false;
 
-        card.NextPost = now + TimeSpan.FromMilliseconds(250);
         if (messageCount == 0)
+        {
+            card.NextPost = now + TimeSpan.FromMilliseconds(250);
             return true;
+        }
 
         if (!TryComp<ActorComponent>(actor, out var actorComponent) || actorComponent.PlayerSession.AttachedEntity != actor)
             return false;
@@ -58,6 +60,7 @@ public sealed partial class PdaMessengerCartridgeSystem
             return false;
         }
 
+        card.NextPost = now + TimeSpan.FromMilliseconds(250);
         _messagePosts[session.UserId] = recent;
         return true;
     }

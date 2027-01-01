@@ -102,13 +102,13 @@ public sealed partial class CatEmoteSpamCountermeasureSystem : EntitySystem
         count++;
         _meowTracker[uid] = count;
 
-        // Arcane-Edit-Start
+        // Arcane-Edit-Start: Dispatch vocal emote punishment without hard/soft double trigger.
         if (count >= _hardEmoteThreshold)
             Smite(uid);
         else
             TrySoftThresholdSmite(uid, count);
+        // Arcane-Edit-End
     }
-    // Arcane-Edit-End
 
     private void TrySoftThresholdSmite(EntityUid uid, int count)
     {

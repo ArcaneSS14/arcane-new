@@ -13,6 +13,7 @@ using Content.Shared.Paper;
 using Content.Shared.Damage.Systems;
 using Robust.Shared.Random;
 using System.Linq;
+// using System.Text.RegularExpressions; // Arcane-Edit: Removed
 
 namespace Content.Goobstation.Server.Devil.Contract;
 
