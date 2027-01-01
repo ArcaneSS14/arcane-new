@@ -6,15 +6,18 @@ using Content.Server.Chat.Systems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Chat;
+using Content.Shared.Chat.TypingIndicator;
 using Content.Shared.Damage.ForceSay;
 using Content.Shared.Eye;
 using Content.Shared.Mind;
+using Content.Shared.StatusEffectNew;
 using Robust.Client.UserInterface;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane.Chat;
 
@@ -104,7 +107,7 @@ public sealed class NearbyEmoteTest : GameTest
             Assert.That(chat.CanReceiveNearbyEmote(source, listener), Is.True);
         });
 
-        await AssertLiteralSelfDispatch(listener);
+        await AssertConnectedChatContracts(listener);
 
         await Server.WaitAssertion(() =>
         {
@@ -130,7 +133,50 @@ public sealed class NearbyEmoteTest : GameTest
         });
     }
 
-    private async Task AssertLiteralSelfDispatch(EntityUid source)
+    private async Task AssertSpeechTypingFollowsMute(EntityUid source)
+    {
+        var clientSource = ToClientUid(source);
+        var appearance = Server.System<SharedAppearanceSystem>();
+        var typing = Server.System<SharedTypingIndicatorSystem>();
+        var status = Server.System<StatusEffectsSystem>();
+        EntProtoId muted = "StatusEffectMuted";
+
+        foreach (var state in new[] { TypingIndicatorState.Idle, TypingIndicatorState.Typing })
+        {
+            await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(
+                new TypingChangedEvent(CEntMan.GetNetEntity(clientSource), state, ChatSelectChannel.Local, '\0', '\0')));
+            await Pair.RunUntilSynced();
+            await Server.WaitAssertion(() =>
+            {
+                AssertSpeechState(state);
+                Assert.That(status.TryAddStatusEffect(source, muted, out _), Is.True);
+                AssertSpeechState(TypingIndicatorState.None);
+                Assert.That(status.TryRemoveStatusEffect(source, muted), Is.True);
+            });
+
+            // Removal queues deletion. No new typing request should be needed to restore the previous state.
+            await Pair.RunTicksSync(1);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(status.HasStatusEffect(source, muted), Is.False);
+                AssertSpeechState(state);
+            });
+        }
+
+        await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(
+            new TypingChangedEvent(CEntMan.GetNetEntity(clientSource), TypingIndicatorState.None, ChatSelectChannel.None, '\0', '\0')));
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() => AssertSpeechState(TypingIndicatorState.None));
+
+        void AssertSpeechState(TypingIndicatorState expected)
+        {
+            Assert.That(appearance.TryGetData<TypingIndicatorState>(source, TypingIndicatorVisuals.State, out var displayed), Is.True);
+            Assert.That(displayed, Is.EqualTo(expected));
+            Assert.That(typing.GetSpeechRelayState(source), Is.EqualTo(expected));
+        }
+    }
+
+    private async Task AssertConnectedChatContracts(EntityUid source)
     {
         const string message = ";nearby-emote-protocol-probe";
         EntityUid? previousAttachment = null;
@@ -154,6 +200,8 @@ public sealed class NearbyEmoteTest : GameTest
                 Assert.That(session.AttachedEntity, Is.EqualTo(source));
             });
             await Pair.RunUntilSynced();
+
+            await AssertSpeechTypingFollowsMute(source);
 
             var previousCount = 0;
             await Client.WaitPost(() =>

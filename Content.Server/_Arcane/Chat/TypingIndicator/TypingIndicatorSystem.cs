@@ -16,6 +16,8 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Players;
 using Content.Shared.Players.RateLimiting;
+using Content.Shared.Speech.Muting;
+using Content.Shared.StatusEffectNew.Components;
 using Content.Shared.StatusIcon.Components;
 using Content.Shared.Zombies;
 using Content.Trauma.Common.CollectiveMind;
@@ -155,15 +157,16 @@ public sealed partial class TypingIndicatorSystem
         => RefreshActive(ent);
 
     private void OnContainerInserted(EntityUid uid, TypingIndicatorComponent component, EntInsertedIntoContainerMessage args)
-    {
-        if (TryComp<CuffableComponent>(uid, out var cuffable) && args.Container == cuffable.Container)
-            RefreshActive((uid, component));
-    }
+        => RefreshForContainerChange((uid, component), args.Entity, args.Container);
 
     private void OnContainerRemoved(EntityUid uid, TypingIndicatorComponent component, EntRemovedFromContainerMessage args)
+        => RefreshForContainerChange((uid, component), args.Entity, args.Container);
+
+    private void RefreshForContainerChange(Entity<TypingIndicatorComponent> ent, EntityUid changed, BaseContainer container)
     {
-        if (TryComp<CuffableComponent>(uid, out var cuffable) && args.Container == cuffable.Container)
-            RefreshActive((uid, component));
+        if ((TryComp<CuffableComponent>(ent.Owner, out var cuffable) && container == cuffable.Container) ||
+            (container.ID == StatusEffectContainerComponent.ContainerId && HasComp<MutedStatusEffectComponent>(changed)))
+            RefreshActive(ent);
     }
 
     private void ClearRequest(Entity<TypingIndicatorComponent> ent)
