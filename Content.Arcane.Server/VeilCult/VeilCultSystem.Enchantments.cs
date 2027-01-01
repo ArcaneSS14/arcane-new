@@ -227,7 +227,8 @@ public sealed partial class VeilCultSystem
     private void OnActivateCamouflage(EntityUid uid, EnchantedComponent comp, CamouflageEnchantActionEvent args)
     {
         EnsureComp<StealthComponent>(args.Performer, out var stealth);
-        _stealth.SetVisibility(args.Performer, 1.5f, stealth);
+        _stealth.SetEnabled(args.Performer, true, stealth);
+        _stealth.SetVisibility(args.Performer, -1.5f, stealth);
 
         Timer.Spawn(TimeSpan.FromSeconds(10),
             () =>
