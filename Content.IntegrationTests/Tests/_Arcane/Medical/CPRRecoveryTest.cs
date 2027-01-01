@@ -180,11 +180,18 @@ public sealed class CPRRecoveryTest : GameTest
             var threshold = OxygenThreshold(patient);
             var damage = threshold + 2f;
             Damage(patient, damage);
+            _damage.ChangeDamage(patient, new() { DamageDict = { ["Bloodloss"] = 6f } },
+                targetPart: TargetBodyPart.Vital, ignoreResistances: true, interruptsDoAfters: false);
+            var initialOxygen = Oxygen(patient);
+            var initialBloodloss = Bloodloss(patient);
             _mob.ChangeMobState(patient, MobState.Dead);
             var cycle = new CPRCompletedEvent(rescuer, true, 0.3f);
             SEntMan.EventBus.RaiseLocalEvent(patient, ref cycle);
             var oxygen = Oxygen(patient);
+            var bloodloss = Bloodloss(patient);
             Assert.That(oxygen, Is.LessThan(damage));
+            Assert.That(initialBloodloss - bloodloss, Is.EqualTo(initialOxygen - oxygen).Within(0.001f));
+            Assert.That(bloodloss, Is.GreaterThan(0f));
             Assert.That(cycle.ReviveChance, Is.EqualTo(Math.Clamp(1f - oxygen / threshold, 0f, 1f)).Within(0.0001f));
             SEntMan.System<MobThresholdSystem>().SetMobStateThreshold(patient, (threshold + 10f) * 2f, MobState.SoftCrit);
             var newThreshold = OxygenThreshold(patient);
@@ -192,8 +199,10 @@ public sealed class CPRRecoveryTest : GameTest
             cycle = new CPRCompletedEvent(rescuer, false, 0.3f);
             SEntMan.EventBus.RaiseLocalEvent(patient, ref cycle);
             Assert.That(Oxygen(patient), Is.EqualTo(oxygen), "Compressions must not treat oxygen damage.");
+            Assert.That(Bloodloss(patient), Is.EqualTo(bloodloss), "Compressions must not treat bloodloss damage.");
             Assert.That(cycle.ReviveChance, Is.EqualTo(Math.Clamp(1f - oxygen / newThreshold, 0f, 1f)).Within(0.0001f));
-            Damage(patient, -oxygen);
+            _damage.ChangeDamage(patient, new() { DamageDict = { ["Asphyxiation"] = -oxygen, ["Bloodloss"] = -bloodloss } },
+                targetPart: TargetBodyPart.Vital, ignoreResistances: true, interruptsDoAfters: false);
             var heart = _heart.GetHeart(patient)!.Value;
             _heart.SetRate(heart.Owner, heart.Comp!, 0, true);
             _mob.ChangeMobState(patient, MobState.Dead);
@@ -351,6 +360,9 @@ public sealed class CPRRecoveryTest : GameTest
 
     private float Oxygen(EntityUid patient)
         => _damage.GetAllDamage(patient).DamageDict.GetValueOrDefault("Asphyxiation").Float();
+
+    private float Bloodloss(EntityUid patient)
+        => _damage.GetAllDamage(patient).DamageDict.GetValueOrDefault("Bloodloss").Float();
 
     private void Start(EntityUid patient, EntityUid performer)
         => SEntMan.System<SharedVerbSystem>().GetLocalVerbs(patient, performer, typeof(InnateVerb))

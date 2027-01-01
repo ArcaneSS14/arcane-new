@@ -31,6 +31,7 @@
       ChloralHydrate: 10
   - type: TypingIndicator
     proto: alien_royal
+    bodyAnchor: 0.625, 1.28125 # Arcane
   - type: Fixtures
     fixtures:
       fix1:

@@ -9,7 +9,7 @@ namespace Content.Shared.Speech.EntitySystems;
 
 public sealed partial class ParrotAccentSystem : RelayAccentSystem<ParrotAccentComponent>
 {
-    private static readonly Regex WordCleanupRegex = new("[^A-Za-z0-9 -]");
+    private static readonly Regex WordCleanupRegex = new("[^A-Za-zА-Яа-яЁё0-9 -]"); // Arcane-Edit: [^A-Za-z0-9 -] > [^A-Za-zА-Яа-яЁё0-9 -]
 
     [Dependency] private IGameTiming _timing = default!;
 

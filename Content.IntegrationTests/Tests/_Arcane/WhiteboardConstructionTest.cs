@@ -6,6 +6,7 @@ using Content.Shared.Stacks;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics.Systems;
 
@@ -79,6 +80,23 @@ public sealed class WhiteboardConstructionTest : InteractionTest
         // The same footprint must be rechecked after the delay, before the materials are consumed.
         await Delete(obstruction);
         await Pair.RunUntilSynced();
+        foreach (var (location, invalidAngle) in new[]
+                 {
+                     (EntityCoordinates.Invalid, angle),
+                     (origin, new Angle(double.NaN)),
+                 })
+        {
+            Task<bool> invalid = default!;
+            await Server.WaitPost(() =>
+            {
+                invalid = SConstruction.TryStartStructureConstruction(SPlayer, board, location, invalidAngle);
+            });
+            Assert.That(invalid.IsCompletedSuccessfully, Is.True);
+            Assert.That(await invalid, Is.False);
+            Assert.That(ActiveDoAfters, Is.Empty);
+        }
+        await AssertMaterials(4, 5);
+
         Task<bool> started = default!;
         await Server.WaitPost(() =>
         {

@@ -297,3 +297,36 @@ accent-cowboy-replacement-98 = hollered
 
 accent-cowboy-words-99 = yelling
 accent-cowboy-replacement-99 = hollering
+
+# Arcane-Start
+accent-cowboy-100 = greetings
+accent-cowboy-100-replace = howdy
+accent-cowboy-101 = hiya
+accent-cowboy-101-replace = howdy
+accent-cowboy-102 = comrade
+accent-cowboy-102-replace = partner
+accent-cowboy-103 = buddy
+accent-cowboy-103-replace = pardner
+accent-cowboy-104 = captain
+accent-cowboy-104-replace = sheriff
+accent-cowboy-105 = guards
+accent-cowboy-105-replace = deputies
+accent-cowboy-106 = station
+accent-cowboy-106-replace = ranch
+accent-cowboy-107 = bar
+accent-cowboy-107-replace = saloon
+accent-cowboy-108 = revolver
+accent-cowboy-108-replace = six-shooter
+accent-cowboy-109 = money
+accent-cowboy-109-replace = bucks
+accent-cowboy-110 = yes
+accent-cowboy-110-replace = yep
+accent-cowboy-111 = no
+accent-cowboy-111-replace = nope
+accent-cowboy-112 = farewell
+accent-cowboy-112-replace = so long
+accent-cowboy-113 = go
+accent-cowboy-113-replace = ride
+accent-cowboy-114 = okay
+accent-cowboy-114-replace = alrighty
+# Arcane-End

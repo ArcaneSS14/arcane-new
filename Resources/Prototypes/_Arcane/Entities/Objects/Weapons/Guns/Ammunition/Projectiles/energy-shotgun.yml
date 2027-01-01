@@ -39,8 +39,8 @@
     soundHit: null
     forceSound: true
   - type: Tracer
-    color: "#00CCFF"
-    length: 1
+    color: "#FFFFFF00"
+    lifetime: 0
   - type: TimedDespawn
     lifetime: 0.28 # Approximately seven tiles at the projector's speed.
   - type: DragnetProjectile

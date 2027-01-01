@@ -163,6 +163,11 @@
     ClothingNeckGothicCloak: 2
     # Arcane-End
     # </Trauma>
+    # Arcane-Start
+    ClothingUniformJumpskirtMiliraLayeredDress: 3
+    ClothingUniformJumpsuitMiliraLight: 3
+    ClothingUniformJumpsuitMiliraDark: 3
+    # Arcane-End
     # DO NOT ADD MORE, USE UNIFORM DYING
   contrabandInventory:
     # Arcane-Start

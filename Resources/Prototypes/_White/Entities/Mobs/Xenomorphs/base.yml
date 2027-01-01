@@ -120,6 +120,7 @@
         Piercing: 10
   - type: TypingIndicator
     proto: alien
+    bodyAnchor: 0.03125, 0 # Arcane
   - type: AtmosExposed
   - type: Temperature
     temperature: 310.15

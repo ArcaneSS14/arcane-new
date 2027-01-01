@@ -295,6 +295,23 @@
     accent-pirate-replaced-30: accent-pirate-replacement-30
     accent-pirate-replaced-31: accent-pirate-replacement-31
     accent-pirate-replaced-32: accent-pirate-replacement-32
+    # Arcane-Start
+    accent-pirate-33: accent-pirate-33-replace
+    accent-pirate-34: accent-pirate-34-replace
+    accent-pirate-35: accent-pirate-35-replace
+    accent-pirate-36: accent-pirate-36-replace
+    accent-pirate-37: accent-pirate-37-replace
+    accent-pirate-38: accent-pirate-38-replace
+    accent-pirate-39: accent-pirate-39-replace
+    accent-pirate-40: accent-pirate-40-replace
+    accent-pirate-41: accent-pirate-41-replace
+    accent-pirate-42: accent-pirate-42-replace
+    accent-pirate-43: accent-pirate-43-replace
+    accent-pirate-44: accent-pirate-44-replace
+    accent-pirate-45: accent-pirate-45-replace
+    accent-pirate-46: accent-pirate-46-replace
+    accent-pirate-47: accent-pirate-47-replace
+    # Arcane-End
 
 - type: accent
   id: cowboy
@@ -398,6 +415,23 @@
     accent-cowboy-words-97: accent-cowboy-replacement-97
     accent-cowboy-words-98: accent-cowboy-replacement-98
     accent-cowboy-words-99: accent-cowboy-replacement-99
+    # Arcane-Start
+    accent-cowboy-100: accent-cowboy-100-replace
+    accent-cowboy-101: accent-cowboy-101-replace
+    accent-cowboy-102: accent-cowboy-102-replace
+    accent-cowboy-103: accent-cowboy-103-replace
+    accent-cowboy-104: accent-cowboy-104-replace
+    accent-cowboy-105: accent-cowboy-105-replace
+    accent-cowboy-106: accent-cowboy-106-replace
+    accent-cowboy-107: accent-cowboy-107-replace
+    accent-cowboy-108: accent-cowboy-108-replace
+    accent-cowboy-109: accent-cowboy-109-replace
+    accent-cowboy-110: accent-cowboy-110-replace
+    accent-cowboy-111: accent-cowboy-111-replace
+    accent-cowboy-112: accent-cowboy-112-replace
+    accent-cowboy-113: accent-cowboy-113-replace
+    accent-cowboy-114: accent-cowboy-114-replace
+    # Arcane-End
 
 - type: accent
   id: southern
@@ -408,6 +442,20 @@
     accent-southern-words-4: accent-southern-words-replace-4
     accent-southern-words-5: accent-southern-words-replace-5
     accent-southern-words-6: accent-southern-words-replace-6
+    # Arcane-Start
+    accent-southern-7: accent-southern-7-replace
+    accent-southern-8: accent-southern-8-replace
+    accent-southern-9: accent-southern-9-replace
+    accent-southern-10: accent-southern-10-replace
+    accent-southern-11: accent-southern-11-replace
+    accent-southern-12: accent-southern-12-replace
+    accent-southern-13: accent-southern-13-replace
+    accent-southern-14: accent-southern-14-replace
+    accent-southern-15: accent-southern-15-replace
+    accent-southern-16: accent-southern-16-replace
+    accent-southern-17: accent-southern-17-replace
+    accent-southern-18: accent-southern-18-replace
+    # Arcane-End
 
 # For the chat sanitization system
 - type: accent
@@ -634,6 +682,14 @@
     accent-russian-words-4: accent-russian-words-replace-4
     accent-russian-words-5: accent-russian-words-replace-5
     accent-russian-words-6: accent-russian-words-replace-6
+    # Arcane-Start
+    accent-russian-7: accent-russian-7-replace
+    accent-russian-8: accent-russian-8-replace
+    accent-russian-9: accent-russian-9-replace
+    accent-russian-10: accent-russian-10-replace
+    accent-russian-11: accent-russian-11-replace
+    accent-russian-12: accent-russian-12-replace
+    # Arcane-End
 
 - type: accent
   id: skeleton
@@ -653,3 +709,17 @@
     accent-skeleton-words-7: accent-skeleton-words-replace-7
     accent-skeleton-words-8: accent-skeleton-words-replace-8
     accent-skeleton-words-9: accent-skeleton-words-replace-9
+    # Arcane-Start
+    accent-skeleton-10: accent-skeleton-10-replace
+    accent-skeleton-11: accent-skeleton-11-replace
+    accent-skeleton-12: accent-skeleton-12-replace
+    accent-skeleton-13: accent-skeleton-13-replace
+    accent-skeleton-14: accent-skeleton-14-replace
+    accent-skeleton-15: accent-skeleton-15-replace
+    accent-skeleton-16: accent-skeleton-16-replace
+    accent-skeleton-17: accent-skeleton-17-replace
+    accent-skeleton-18: accent-skeleton-18-replace
+    accent-skeleton-19: accent-skeleton-19-replace
+    accent-skeleton-20: accent-skeleton-20-replace
+    accent-skeleton-21: accent-skeleton-21-replace
+    # Arcane-End

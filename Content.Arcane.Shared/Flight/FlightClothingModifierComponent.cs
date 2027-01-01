@@ -1,4 +1,5 @@
 using Content.Shared.Inventory;
+using Content.Shared.Whitelist;
 using Robust.Shared.GameStates;
 
 namespace Content.Arcane.Shared.Flight;
@@ -27,4 +28,11 @@ public sealed partial class FlightClothingModifierComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public SlotFlags RequiredSlots = SlotFlags.INNERCLOTHING | SlotFlags.OUTERCLOTHING;
+
+    /// <summary>
+    /// Optional whitelist of wearers whose bodies are compatible with these flight modifiers.
+    /// Does not restrict equipping the clothing.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public EntityWhitelist? WearerWhitelist;
 }

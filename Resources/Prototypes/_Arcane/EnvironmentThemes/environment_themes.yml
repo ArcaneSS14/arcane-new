@@ -195,6 +195,12 @@
     targetRsi: _Arcane/EnvironmentThemes/Old/Walls/debug.rsi
   - sourceRsi: Structures/Walls/gold.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Walls/gold.rsi
+  - sourceRsi: Structures/Walls/marble.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Walls/riveted.rsi
+    smoothing:
+      base: riveted
+      legacyFrameOrder: true
+      mergeAltMask: true
   - sourceRsi: Structures/Walls/meat.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Walls/meat.rsi
   - sourceRsi: Structures/Walls/mining.rsi

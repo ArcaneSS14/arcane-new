@@ -21,6 +21,7 @@ using Content.Shared.Emag.Systems;
 using Content.Shared.Lathe;
 using Content.Shared.Lathe.Prototypes;
 using Content.Shared.Materials;
+using Content.Shared.Materials.OreSilo; // Arcane
 using Content.Shared.Power;
 using Content.Shared.ReagentSpeed;
 using Content.Shared.Research.Components;
@@ -58,6 +59,8 @@ namespace Content.Server.Lathe
         /// Per-tick cache
         /// </summary>
         private readonly List<GasMixture> _environments = new();
+        private readonly HashSet<EntityUid> _pendingPoolUiRefresh = new(); // Arcane: coalesces multiple pool change events per tick
+        private readonly List<EntityUid> _poolUiRefreshBuffer = new(); // Arcane: avoids collection modification during Update
 
         public override void Initialize()
         {
@@ -77,6 +80,7 @@ namespace Content.Server.Lathe
 
             SubscribeLocalEvent<LatheComponent, BeforeActivatableUIOpenEvent>((u, c, _) => UpdateUserInterfaceState(u, c));
             SubscribeLocalEvent<LatheComponent, MaterialAmountChangedEvent>(OnMaterialAmountChanged);
+            SubscribeLocalEvent<OreSilosChangedEvent>(OnPoolGridChanged); // Arcane
             // Arcane-Start
             SubscribeLocalEvent<LatheComponent, RefreshPartsEvent>(OnPartsRefresh);
             SubscribeLocalEvent<LatheComponent, UpgradeExamineEvent>(OnUpgradeExamine);
@@ -87,6 +91,25 @@ namespace Content.Server.Lathe
         }
         public override void Update(float frameTime)
         {
+            // Arcane-Start: refresh each affected open lathe once per tick after all material transfers settle.
+            if (_pendingPoolUiRefresh.Count > 0)
+            {
+                _poolUiRefreshBuffer.Clear();
+                _poolUiRefreshBuffer.AddRange(_pendingPoolUiRefresh);
+                _pendingPoolUiRefresh.Clear();
+
+                foreach (var client in _poolUiRefreshBuffer)
+                {
+                    if (!TryComp<LatheComponent>(client, out var lathe) || !_uiSys.IsUiOpen(client, LatheUiKey.Key))
+                        continue;
+
+                    UpdateUserInterfaceState(client, lathe);
+                }
+
+                _poolUiRefreshBuffer.Clear();
+            }
+            // Arcane-End
+
             var query = EntityQueryEnumerator<LatheProducingComponent, LatheComponent>();
             while (query.MoveNext(out var uid, out var comp, out var lathe))
             {
@@ -308,8 +331,12 @@ namespace Content.Server.Lathe
             if (producing == null && component.Queue.First is { } node)
                 producing = node.Value.Recipe;
 
-            var state = new LatheUpdateState(GetAvailableRecipes(uid, component), component.Queue.ToArray(), producing);
+            // Arcane-Start: send the pooled materials the server itself uses for CanProduce, so the client's recipe
+            // availability matches the server's even when the silos of the pool are not all sent to this client.
+            var materials = _materialStorage.GetStoredMaterials(uid);
+            var state = new LatheUpdateState(GetAvailableRecipes(uid, component), component.Queue.ToArray(), producing, materials);
             _uiSys.SetUiState(uid, LatheUiKey.Key, state);
+            // Arcane-End
         }
 
         /// <summary>
@@ -357,6 +384,17 @@ namespace Content.Server.Lathe
         {
             UpdateUserInterfaceState(uid, component);
         }
+
+        // Arcane-Start: coalesces multiple pool events raised within a single operation into one final UI snapshot.
+        private void OnPoolGridChanged(ref OreSilosChangedEvent args)
+        {
+            foreach (var client in args.Clients)
+            {
+                if (HasComp<LatheComponent>(client))
+                    _pendingPoolUiRefresh.Add(client);
+            }
+        }
+        // Arcane-End
 
         /// <summary>
         /// Initialize the UI and appearance.

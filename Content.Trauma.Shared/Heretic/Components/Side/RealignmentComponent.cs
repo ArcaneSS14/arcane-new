@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared.Movement.Systems; // Arcane
 
 namespace Content.Trauma.Shared.Heretic.Components.Side;
 
@@ -15,5 +16,6 @@ public sealed partial class RealignmentComponent : Component
        "StatusEffectStunned",
        "StatusEffectForcedSleeping",
        "StatusEffectDrowsiness",
+       MovementModStatusSystem.LinkedElectrodeSlowdown, // Arcane
     };
 }

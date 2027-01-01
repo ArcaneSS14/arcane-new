@@ -110,7 +110,8 @@ public sealed partial class CnsRebooterSystem : EntitySystem
 
     private void OnBeforeStatus(Entity<CnsRebooterUserComponent> ent, ref BeforeStatusEffectAddedEvent args)
     {
-        if (args.Effect == SharedStunSystem.StunId && IsProtected(ent))
+        if ((args.Effect == SharedStunSystem.StunId || args.Effect == MovementModStatusSystem.LinkedElectrodeSlowdown) &&
+            IsProtected(ent))
             args.Cancelled = true;
     }
 
@@ -148,7 +149,8 @@ public sealed partial class CnsRebooterSystem : EntitySystem
             if (implant.ProtectedUntil is {} protectedUntil && now >= protectedUntil)
             {
                 implant.ProtectedUntil = null;
-                RestoreStamina(body);
+                if (_stamina.GetForcedStamCritEnd(body) == null)
+                    RestoreStamina(body);
                 _movement.RefreshMovementSpeedModifiers(body);
                 Dirty(uid, implant);
             }
@@ -165,6 +167,13 @@ public sealed partial class CnsRebooterSystem : EntitySystem
 
             if (now < rebootAt)
                 continue;
+
+            if (implant.CooldownUntil == null && _stamina.GetForcedStamCritEnd(body) is { } forcedEnd)
+            {
+                implant.RebootAt = forcedEnd;
+                Dirty(uid, implant);
+                continue;
+            }
 
             implant.RebootAt = null;
             if (implant.CooldownUntil != null)

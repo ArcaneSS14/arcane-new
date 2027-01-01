@@ -22,13 +22,6 @@ public sealed partial class GunComponent : Component
 
     // Arcane-Start
     /// <summary>
-    /// Maximum downward pitch variation as a fraction of the authored gunshot pitch.
-    /// Zero keeps the authored sound parameters.
-    /// </summary>
-    [DataField]
-    public float GunshotPitchVariation;
-
-    /// <summary>
     /// Lower the gunshot pitch as its energy ammo is depleted.
     /// </summary>
     [DataField]

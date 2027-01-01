@@ -56,6 +56,7 @@ using Robust.Shared.Timing;
 // Arcane-Start
 using Content.Server.Spawners.Components;
 using Content.Server.Spawners.EntitySystems;
+using Content.Shared.Chat.TypingIndicator;
 using Content.Shared._Arcane.Administration;
 // Arcane-End
 
@@ -486,6 +487,67 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
         else if (TryComp(monument.Owner, out TransformComponent? xform) &&
                  xform.GridUid is { } grid && !TerminatingOrDeleted(grid))
             _sound.StopStationEventMusic(grid, StationEventMusicType.CosmicCult);
+
+        RestoreSacrifices(monument.Owner);
+    }
+
+    /// <summary>
+    /// Grants non-sacrificial respiration immunity and keeps an ongoing sacrifice's baseline current.
+    /// </summary>
+    internal void GrantNonRespirating(EntityUid uid)
+    {
+        var existed = TryComp<CosmicNonRespiratingComponent>(uid, out var respiration);
+        respiration ??= EnsureComp<CosmicNonRespiratingComponent>(uid);
+        if (!TryComp<CosmicSacrificedComponent>(uid, out var sacrificed))
+            return;
+
+        if (!existed)
+            sacrificed.WasNonRespiratingWhenCritical = respiration.EnableWhenCritical;
+        sacrificed.WasNonRespirating = true;
+        Dirty(uid, sacrificed);
+    }
+
+    /// <summary>
+    /// Reverses the sacrifices of a cancelled monument without healing the bodies.
+    /// </summary>
+    internal void RestoreSacrifices(EntityUid monument)
+    {
+        var query = AllEntityQuery<CosmicSacrificedComponent>();
+        while (query.MoveNext(out var uid, out var comp))
+        {
+            if (comp.SacrificingMonument != monument || TerminatingOrDeleted(uid))
+                continue;
+
+            var vessel = comp.AstralForm;
+            if (!TerminatingOrDeleted(vessel))
+            {
+                if (!_mind.TryGetMind(vessel, out var mind, out var mindComp))
+                    QueueDel(vessel);
+                else if (comp.SacrificedMind == mind && mindComp.OwnedEntity == vessel)
+                {
+                    // Do not evict an unrelated mind if the original body has acquired one.
+                    var destination = _mind.TryGetMind(uid, out var occupant, out _) && occupant != mind
+                        ? (EntityUid?) null
+                        : uid;
+                    _mind.TransferTo(mind, destination);
+                    QueueDel(vessel);
+                }
+            }
+
+            if (!comp.WasBlank)
+                RemComp<CosmicBlankComponent>(uid);
+            if (TryComp<CosmicNonRespiratingComponent>(uid, out var resp))
+            {
+                if (comp.WasNonRespirating)
+                {
+                    resp.EnableWhenCritical = comp.WasNonRespiratingWhenCritical;
+                    Dirty(uid, resp);
+                }
+                else
+                    RemComp<CosmicNonRespiratingComponent>(uid);
+            }
+            RemComp<CosmicSacrificedComponent>(uid);
+        }
     }
 
     [SubscribeLocalEvent]
@@ -493,7 +555,7 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
     {
         // The association component may already be gone during entity deletion.
         // Match the exact current monument instead of relying on shutdown order.
-        var query = EntityQueryEnumerator<CosmicCultRuleComponent>();
+        var query = AllEntityQuery<CosmicCultRuleComponent>();
         while (query.MoveNext(out var uid, out var rule))
         {
             if (rule.MonumentInGame is { } current && current.Owner == monument.Owner)
@@ -649,7 +711,13 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
         var transmitter = EnsureComp<IntrinsicRadioTransmitterComponent>(uid);
         var radio = EnsureComp<ActiveRadioComponent>(uid);
         radio.Channels.Add("CosmicRadio");
-        transmitter.Channels.Add("CosmicRadio");
+        // Arcane-Edit-Start: Refresh when the actual transmitter gains a channel.
+        if (transmitter.Channels.Add("CosmicRadio"))
+        {
+            var refresh = new TypingIndicatorRefreshEvent();
+            RaiseLocalEvent(uid, ref refresh);
+        }
+        // Arcane-Edit-End
 
         if (_player.TryGetSessionById(mind.UserId, out var session))
         {
@@ -738,7 +806,7 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
         EnsureComp<CosmicSubtleMarkComponent>(uid);
         _status.TrySetStatusEffectDuration(uid, PressureImmunity);
         EnsureComp<SpecialLowTempImmunityComponent>(uid);
-        EnsureComp<CosmicNonRespiratingComponent>(uid);
+        GrantNonRespirating(uid); // Arcane-Edit: Ensure component > Register independent immunity grant
 
         cultComp.WasWeakToHoly = HasComp<WeakToHolyComponent>(uid);
         if (!cultComp.WasWeakToHoly)
@@ -751,6 +819,10 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
         var radio = EnsureComp<ActiveRadioComponent>(uid);
         radio.Channels = ["CosmicRadio"];
         transmitter.Channels = ["CosmicRadio"];
+        // Arcane-Start
+        var refresh = new TypingIndicatorRefreshEvent();
+        RaiseLocalEvent(uid, ref refresh);
+        // Arcane-End
 
         cultComp.DamageTransferActionEntity = _actions.AddAction(uid, cultComp.DamageTransferAction);
 
@@ -786,8 +858,13 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
             _actions.RemoveAction(action);
         }
 
-        if (TryComp<IntrinsicRadioTransmitterComponent>(ent, out var transmitter))
-            transmitter.Channels.Remove("CosmicRadio");
+        // Arcane-Edit-Start: Refresh only when the actual transmitter loses the channel.
+        if (TryComp<IntrinsicRadioTransmitterComponent>(ent, out var transmitter) && transmitter.Channels.Remove("CosmicRadio"))
+        {
+            var refresh = new TypingIndicatorRefreshEvent();
+            RaiseLocalEvent(ent.Owner, ref refresh);
+        }
+        // Arcane-Edit-End
 
         if (TryComp<ActiveRadioComponent>(ent, out var radio))
             radio.Channels.Remove("CosmicRadio");
@@ -834,8 +911,13 @@ public sealed partial class CosmicCultRuleSystem : GameRuleSystem<CosmicCultRule
 
         _actions.RemoveAction(ent.Comp.DamageTransferActionEntity);
 
-        if (TryComp<IntrinsicRadioTransmitterComponent>(ent, out var transmitter))
-            transmitter.Channels.Remove("CosmicRadio");
+        // Arcane-Edit-Start: Refresh only when the actual transmitter loses the channel.
+        if (TryComp<IntrinsicRadioTransmitterComponent>(ent, out var transmitter) && transmitter.Channels.Remove("CosmicRadio"))
+        {
+            var refresh = new TypingIndicatorRefreshEvent();
+            RaiseLocalEvent(ent.Owner, ref refresh);
+        }
+        // Arcane-Edit-End
 
         if (TryComp<ActiveRadioComponent>(ent, out var radio))
             radio.Channels.Remove("CosmicRadio");

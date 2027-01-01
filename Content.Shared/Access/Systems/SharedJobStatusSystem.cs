@@ -23,7 +23,13 @@ public abstract partial class SharedJobStatusSystem : EntitySystem
         SubscribeLocalEvent<JobStatusComponent, DidEquipHandEvent>((uid, comp, _) => UpdateStatus((uid, comp)));
         SubscribeLocalEvent<JobStatusComponent, DidUnequipEvent>((uid, comp, _) => UpdateStatus((uid, comp)));
         SubscribeLocalEvent<JobStatusComponent, DidUnequipHandEvent>((uid, comp, _) => UpdateStatus((uid, comp)));
+        SubscribeLocalEvent<JobStatusComponent, ActiveHandChangedEvent>(OnActiveHandChanged); // Arcane
     }
+
+    // Arcane-Start
+    private void OnActiveHandChanged(Entity<JobStatusComponent> ent, ref ActiveHandChangedEvent args)
+        => UpdateStatus(ent.AsNullable());
+    // Arcane-End
 
     /// <summary>
     /// Updates this mob's job and crew status depending on their currently equipped or held pda or Id card.
@@ -33,34 +39,53 @@ public abstract partial class SharedJobStatusSystem : EntitySystem
         if (!Resolve(ent, ref ent.Comp, false))
             return;
 
-        var iconId = JobIconForNoId;
+        // Arcane-Edit-Start: Share the HUD's actual card, including a different card with the same icon.
+        var hasCard = TryGetStatusIdCard(ent.Owner, out var card);
+        var iconId = hasCard ? card.Comp.JobIcon : JobIconForNoId;
 
-        if (_accessReader.FindAccessItemsInventory(ent.Owner, out var items))
+        var isCrew = ProtoMan.Index(iconId).IsCrewJob;
+        if (ent.Comp.JobStatusIcon != iconId || ent.Comp.IsCrew != isCrew)
+        {
+            ent.Comp.JobStatusIcon = iconId;
+            ent.Comp.IsCrew = isCrew;
+            Dirty(ent);
+        }
+
+        var updated = new JobStatusUpdatedEvent(hasCard ? card.Owner : null);
+        RaiseLocalEvent(ent.Owner, ref updated);
+        // Arcane-Edit-End
+    }
+
+    // Arcane-Start
+    /// <summary>
+    /// Resolves the same first applicable ID as the job status HUD.
+    /// </summary>
+    public bool TryGetStatusIdCard(EntityUid uid, out Entity<IdCardComponent> card)
+    {
+        if (_accessReader.FindAccessItemsInventory(uid, out var items))
         {
             foreach (var item in items)
             {
-                // ID Card
                 if (TryComp<IdCardComponent>(item, out var id))
                 {
-                    iconId = id.JobIcon;
-                    break;
+                    card = (item, id);
+                    return true;
                 }
 
-                // PDA
                 if (TryComp<PdaComponent>(item, out var pda)
-                    && pda.ContainedId != null
-                    && TryComp(pda.ContainedId, out id))
+                    && pda.ContainedId is { } contained
+                    && TryComp<IdCardComponent>(contained, out id))
                 {
-                    iconId = id.JobIcon;
-                    break;
+                    card = (contained, id);
+                    return true;
                 }
             }
         }
 
-        ent.Comp.JobStatusIcon = iconId;
-        ent.Comp.IsCrew = ProtoMan.Index(iconId).IsCrewJob;
-        Dirty(ent);
+        card = default;
+        return false;
     }
+    // Arcane-End
 
     /// <summary>
     /// Updates the job status of the entity wearing/holding the given ID card.
@@ -76,3 +101,8 @@ public abstract partial class SharedJobStatusSystem : EntitySystem
         UpdateStatus(holder);
     }
 }
+
+// Arcane-Start
+[ByRefEvent]
+public readonly record struct JobStatusUpdatedEvent(EntityUid? Card);
+// Arcane-End

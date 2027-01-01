@@ -156,7 +156,7 @@ public partial class ChatBox : UIWidget
 
     private void OnChannelSelect(ChatSelectChannel channel)
     {
-        _controller.UpdateSelectedChannel(this);
+        _controller.NotifyChatChannelChange(this); // Arcane-Edit: Update selector and typing together
     }
 
     // Goobstation moved to .Goob.cs
@@ -204,7 +204,10 @@ public partial class ChatBox : UIWidget
     {
         var formatted = new FormattedMessage(4); // WD EDIT // specifying size beforehand smells like a useless microoptimisation, but i'll give them the benefit of doubt
         formatted.PushColor(color);
-        formatted.AddMarkupOrThrow(message);
+        // Arcane-Edit-Start
+        if (!formatted.TryAddMarkup(message, out _))
+            formatted.AddText(message);
+        // Arcane-Edit-End
         formatted.Pop();
         /* // Arcane-Edit-Start: Move repeat counter formatting to FormatRepeatCount.
         if(repeat != 0) // WD EDIT START
@@ -248,7 +251,10 @@ public partial class ChatBox : UIWidget
 
     public void CycleChatChannel(bool forward)
     {
-        var idx = Array.IndexOf(ChannelSelectorPopup.ChannelSelectorOrder, SelectedChannel);
+        // Arcane-Edit-Start
+        var channel = SelectedChannel == ChatSelectChannel.NearbyEmotes ? ChatSelectChannel.Emotes : SelectedChannel;
+        var idx = Array.IndexOf(ChannelSelectorPopup.ChannelSelectorOrder, channel);
+        // Arcane-Edit-End
         do
         {
             // go over every channel until we find one we can actually select.
@@ -294,23 +300,19 @@ public partial class ChatBox : UIWidget
 
     private void OnTextChanged(LineEditEventArgs args)
     {
-        // Update channel select button to correct channel if we have a prefix.
-        _controller.UpdateSelectedChannel(this);
-
-        // Warn typing indicator about change
-        _controller.NotifyChatTextChange();
+        _controller.NotifyChatTextChange(this); // Arcane-Edit: Update selector and typing together
     }
 
     private void OnFocusEnter(LineEditEventArgs args)
     {
         // Warn typing indicator about focus
-        _controller.NotifyChatFocus(true);
+        _controller.NotifyChatFocus(this, true); // Arcane-Edit: Extend typing presentation
     }
 
     private void OnFocusExit(LineEditEventArgs args)
     {
         // Warn typing indicator about focus
-        _controller.NotifyChatFocus(false);
+        _controller.NotifyChatFocus(this, false); // Arcane-Edit: Extend typing presentation
     }
 
     protected override void Dispose(bool disposing)
@@ -322,6 +324,7 @@ public partial class ChatBox : UIWidget
         Contents.SelectionCopied -= CopySnackbar.ShowConfirmation;
         Contents.OnKeyBindDown -= CopySnackbar.OnChatKeyBindDown;
         // Arcane-End
+        _controller.NotifyChatFocus(this, false); // Arcane
         _controller.UnregisterChat(this);
         _announcementLocale.CultureChanged -= OnAnnouncementCultureChanged; // Arcane
         ChatInput.Input.OnTextEntered -= OnTextEntered;

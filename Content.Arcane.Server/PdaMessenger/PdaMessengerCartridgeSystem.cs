@@ -191,6 +191,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         ClearChat();
         _usedIds.Clear();
         _mutedPlayers.Clear();
+        _messagePosts.Clear();
         _pendingSync.Clear();
         _syncBuffer.Clear();
         _keepaliveTimer = 0f;
@@ -659,7 +660,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         if (text.Length == 0 && send.ImageId == null ||
             text.Length > _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength) ||
             send.ImageId is { } image && (_media.GetEntry(image) == null || !_gallery.Contains(loader, image)) ||
-            !TryCard(loader, out var card) || !TryReservePostCooldown(card, actor))
+            !TryCard(loader, out var card) || !TryReservePostCooldown(card, actor, messageCount: 1))
             return;
 
         StopTyping(ent.Owner, actor);

@@ -17,7 +17,7 @@
   - type: SurgeryOrganOnAddCondition
     components:
       Brain:
-      - type: Pacified
+      - type: SurgicalPacification
     inverse: true
   - type: SurgeryPartCondition
     parts: [ Head ]
@@ -39,7 +39,7 @@
   - type: SurgeryOrganOnAddCondition
     components:
       Brain:
-      - type: Pacified
+      - type: SurgicalPacification
   - type: SurgeryPartCondition
     parts: [ Head ]
 
@@ -55,7 +55,7 @@
     - type: Drill
     addOrganOnAdd:
       Brain:
-      - type: Pacified
+      - type: SurgicalPacification
     duration: 5
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/drill.rsi
@@ -73,9 +73,11 @@
     tool:
     - type: Hemostat
     duration: 4
+    bodyRemove:
+    - type: SurgicalPacification
     removeOrganOnAdd:
       Brain:
-      - type: Pacified
+      - type: SurgicalPacification
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi
     state: hemostat

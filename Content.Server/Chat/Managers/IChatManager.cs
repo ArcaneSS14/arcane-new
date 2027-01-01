@@ -27,8 +27,15 @@ namespace Content.Server.Chat.Managers
 
         // Trauma - moved ChatMessageToOne into ISharedChatManager
 
+        // Arcane-Edit-Start: Add optional client replay opt-out
+        /// <summary>
+        /// Sends a chat message to the selected clients.
+        /// <paramref name="recordReplay"/> controls server replay recording; <paramref name="suppressClientReplay"/>
+        /// skips recording the delivered message in each recipient's replay.
+        /// </summary>
         void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay,
-            IEnumerable<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null);
+            IEnumerable<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null, bool suppressClientReplay = false);
+        // Arcane-Edit-End
 
         void ChatMessageToManyFiltered(Filter filter, ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride, string? audioPath = null, float audioVolume = 0);
 

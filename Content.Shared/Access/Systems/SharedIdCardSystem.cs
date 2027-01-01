@@ -228,6 +228,7 @@ public abstract partial class SharedIdCardSystem : EntitySystem
 
         id.JobIcon = jobIcon.ID;
         Dirty(uid, id);
+        _jobStatus.UpdateIdHolderStatus(uid); // Arcane
 
         if (player != null)
         {
@@ -237,6 +238,28 @@ public abstract partial class SharedIdCardSystem : EntitySystem
 
         return true;
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Toggles whether this ID card exposes its department in typing visuals and refreshes the holder's status.
+    /// </summary>
+    public void ToggleDepartmentTypingIndicator(Entity<IdCardComponent> card)
+        => SetDepartmentTypingIndicator(card, !card.Comp.ShowDepartmentTypingIndicator);
+
+    /// <summary>
+    /// Sets whether this ID card exposes its department in typing visuals and refreshes the holder's status.
+    /// </summary>
+    public bool SetDepartmentTypingIndicator(Entity<IdCardComponent> card, bool show)
+    {
+        if (card.Comp.ShowDepartmentTypingIndicator == show)
+            return false;
+
+        card.Comp.ShowDepartmentTypingIndicator = show;
+        Dirty(card);
+        _jobStatus.UpdateIdHolderStatus(card.Owner);
+        return true;
+    }
+    // Arcane-End
 
     public bool TryChangeJobDepartment(EntityUid uid, JobPrototype job, IdCardComponent? id = null)
     {

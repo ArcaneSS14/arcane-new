@@ -2762,6 +2762,10 @@
     - Penguin
     - TauCetiBasic
   # </Trauma>
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: 0, -0.15625
+  # Arcane-End
   - type: Sprite
     drawdepth: Mobs
     layers:
@@ -3025,6 +3029,10 @@
     emoteSounds: UnisexArachnid
   - type: TypingIndicator
     proto: spider
+    # Arcane-Start
+    bodyAnchor: 0, 0.1875
+    useBodyForEmotes: true
+    # Arcane-End
   - type: Tag
     tags:
     - DoorBumpOpener

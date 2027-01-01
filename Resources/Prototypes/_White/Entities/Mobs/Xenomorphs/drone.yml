@@ -22,6 +22,10 @@
   - type: Xenomorph
     caste: Drone
   - type: Cuffable
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: -0.25, 0.1875
+  # Arcane-End
   # - type: GuideHelp
   #   guides:
   #   - XenomorphDrone

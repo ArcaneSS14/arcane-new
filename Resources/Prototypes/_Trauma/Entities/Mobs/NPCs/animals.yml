@@ -1243,6 +1243,10 @@
     baseSprintSpeed: 0.25
   - type: TypingIndicator
     proto: spider
+    # Arcane-Start
+    bodyAnchor: -0.09375, -0.15625
+    useBodyForEmotes: true
+    # Arcane-End
   - type: Tag
     tags:
     - FootstepSound

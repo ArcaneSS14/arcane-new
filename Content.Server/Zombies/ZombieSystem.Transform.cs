@@ -166,6 +166,7 @@ public sealed partial class ZombieSystem
         var combat = EnsureComp<CombatModeComponent>(target);
         // Arcane-Edit-Start: Transform the body, not the live player's or status effect's restrictions.
         _pacification.SuspendBodyPacification(target);
+        _pacification.SetSurgicalPacificationSuspended(target, true);
         _pacification.SetBodyCanDisarm(target, false, combat);
         // Arcane-Edit-End
 

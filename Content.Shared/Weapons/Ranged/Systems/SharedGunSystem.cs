@@ -75,8 +75,6 @@ public abstract partial class SharedGunSystem : EntitySystem
     [Dependency] protected TagSystem TagSystem = default!;
     [Dependency] protected ThrowingSystem ThrowingSystem = default!;
 
-    private readonly IRobustRandom _gunshotAudioRandom = new RobustRandom(); // Arcane: Keep cosmetic randomness separate.
-
     /// <summary>
     /// Default projectile speed
     /// </summary>
@@ -821,11 +819,6 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         var chargePitch = GetChargeGunshotPitch(chargeAmmo, shotIndex);
         var parameters = sound.Params.WithPitchScale(sound.Params.Pitch * chargePitch);
-        if (gun.Comp.GunshotPitchVariation is > 0f and < 1f)
-        {
-            parameters = parameters.WithVariation(null)
-                .WithPitchScale(parameters.Pitch * _gunshotAudioRandom.NextFloat(1f - gun.Comp.GunshotPitchVariation, 1f));
-        }
 
         var playback = Audio.PlayPredicted(sound, gun, user, parameters);
         if (playback is { } audio && chargePitch < 1f)

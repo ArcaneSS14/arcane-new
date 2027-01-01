@@ -118,5 +118,11 @@ public sealed partial class DamageSpecifier
         // Arcane-End
         // Damage cannot be blocked/parried
         NoParry = 1 << 4, // Arcane-Edit: 1 << 2 > 1 << 4; avoid pressure flag overlap.
+        // Arcane-Start
+        /// <summary>
+        /// Does not execute Destructible thresholds for this damage change.
+        /// </summary>
+        NoDestruction = 1 << 5,
+        // Arcane-End
     }
 }

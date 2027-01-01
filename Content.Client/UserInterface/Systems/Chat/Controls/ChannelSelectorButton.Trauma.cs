@@ -8,6 +8,7 @@ public sealed partial class ChannelSelectorButton
 {
     public void UpdateChannelSelectButton(ChatSelectChannel channel, Shared.Radio.RadioChannelPrototype? radio, CollectiveMindPrototype? collectiveMind = null)
     {
+        ToolTip = channel == ChatSelectChannel.NearbyEmotes ? Loc.GetString("hud-chatbox-select-channel-nearbyemotes-tooltip") : null; // Arcane
         if (radio != null)
         {
             Text = Loc.GetString(radio.Name);

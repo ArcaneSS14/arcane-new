@@ -1,3 +1,4 @@
+using Content.Shared.Movement.Systems;
 using Robust.Shared.Audio;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
@@ -55,7 +56,7 @@ public sealed partial class LinkedStaminaGunComponent : Component
     /// Status effect prototype maintained for the linked movement slowdown.
     /// </summary>
     [DataField]
-    public EntProtoId SlowStatus = "LinkedElectrodeSlowdown";
+    public EntProtoId SlowStatus = MovementModStatusSystem.LinkedElectrodeSlowdown;
 
     /// <summary>
     /// Status effect prototype maintained when knockdown would expire between pulses.

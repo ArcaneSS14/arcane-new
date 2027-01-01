@@ -37,7 +37,7 @@ using static Robust.Client.UserInterface.Controls.BaseButton;
 using static Robust.Client.UserInterface.Controls.LineEdit;
 using static Robust.Client.UserInterface.Controls.MultiselectOptionButton<
     Content.Client.UserInterface.Systems.Actions.Windows.ActionsWindow.Filters>;
-using static Robust.Client.UserInterface.Controls.TextureRect;
+// using static Robust.Client.UserInterface.Controls.TextureRect; // Arcane-Edit: Removed
 using static Robust.Shared.Input.Binding.PointerInputCmdHandler;
 
 namespace Content.Client.UserInterface.Systems.Actions;
@@ -55,7 +55,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private ActionButtonContainer? _container;
     private readonly DragDropHelper<ActionButton> _menuDragHelper;
-    private readonly TextureRect _dragShadow;
+    private readonly SpriteView _dragShadow; // Arcane-Edit: TextureRect > SpriteView
     private ActionsWindow? _window;
 
     private ActionsBar? ActionsBar => UIManager.GetActiveUIWidgetOrNull<ActionsBar>();
@@ -78,14 +78,17 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     public ActionUIController()
     {
         _menuDragHelper = new DragDropHelper<ActionButton>(OnMenuBeginDrag, OnMenuContinueDrag, OnMenuEndDrag);
-        _dragShadow = new TextureRect
+        // Arcane-Edit-Start
+        _dragShadow = new SpriteView
         {
             MinSize = new Vector2(64, 64),
-            Stretch = StretchMode.Scale,
+            Scale = new Vector2(2, 2),
             Visible = false,
             SetSize = new Vector2(64, 64),
+            OverrideDirection = Robust.Shared.Maths.Direction.South,
             MouseFilter = MouseFilterMode.Ignore
         };
+        // Arcane-Edit-End
     }
 
     public override void Initialize()
@@ -254,6 +257,11 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             // </Trauma>
         }
 
+        // Arcane-Start
+        if (_menuDragHelper.Dragged != null)
+            _menuDragHelper.EndDrag();
+        _dragShadow.Orphan();
+        // Arcane-End
         ClearActionSlotReservations(); // Arcane
         CommandBinds.Unregister<ActionUIController>();
     }
@@ -688,26 +696,12 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private bool OnMenuBeginDrag()
     {
-        // TODO ACTIONS
-        // The dragging icon shuld be based on the entity's icon style. I.e. if the action has a large icon texture,
-        // and a small item/provider sprite, then the dragged icon should be the big texture, not the provider.
-        if (_menuDragHelper.Dragged?.Action is {} action)
-        {
-            if (EntityManager.TryGetComponent(action.Comp.EntityIcon, out SpriteComponent? itemSprite)
-                && itemSprite.Icon?.GetFrame(RsiDirection.South, 0) is {} itemFrame)
-            {
-                _dragShadow.Texture = itemFrame;
-            }
-            else if (EntityManager.TryGetComponent(action.Owner, out SpriteComponent? actionSprite)
-                && actionSprite.Icon?.GetFrame(RsiDirection.South, 0) is {} actionFrame)
-            {
-                _dragShadow.Texture = actionFrame;
-            }
-            else
-            {
-                _dragShadow.Texture = null;
-            }
-        }
+        // Arcane-Edit-Start: Render the live icon selected by the action button
+        if (_menuDragHelper.Dragged is { } button)
+            button.UpdateDragPreview(_dragShadow);
+        else
+            _dragShadow.SetEntity(null);
+        // Arcane-Edit-End
 
         LayoutContainer.SetPosition(_dragShadow, UIManager.MousePositionScaled.Position - new Vector2(32, 32));
         return true;
@@ -724,7 +718,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     private void OnMenuEndDrag()
     {
         Customization?.UpdateDragHint(null, Vector2.Zero); // Arcane
-        _dragShadow.Texture = null;
+        _dragShadow.SetEntity(null); // Arcane-Edit: Clear the live entity reference
         _dragShadow.Visible = false;
         UpdateActionBarBackgrounds();
     }
@@ -742,6 +736,10 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private void UnloadGui()
     {
+        // Arcane-Start
+        if (_menuDragHelper.Dragged != null)
+            _menuDragHelper.EndDrag();
+        // Arcane-End
         _actionsSystem?.UnlinkAllActions();
 
         if (ActionsBar == null)

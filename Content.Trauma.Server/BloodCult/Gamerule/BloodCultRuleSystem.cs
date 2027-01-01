@@ -75,6 +75,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     [Dependency] private EntityQuery<SoulShardComponent> _soulShardQuery = default!;
 
     private static readonly Color AnnounceColor = Color.FromHex("#dc143c");
+    private static readonly TimeSpan CultStageCheckInterval = TimeSpan.FromSeconds(1); // Arcane
 
     private List<EntityUid> _targets = new();
     private int? _narSieSummonedRound; // Arcane
@@ -102,13 +103,19 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     }
     // Arcane-End
 
-    // Arcane-Start: Reuse the active rule tick for the delayed cult victory.
+    // Arcane-Start: Reuse the active rule tick for delayed effects.
     protected override void ActiveTick(EntityUid uid, BloodCultRuleComponent component, GameRuleComponent gameRule, float frameTime)
     {
         base.ActiveTick(uid, component, gameRule, frameTime);
 
-        if (GameTicker.RunLevel != GameRunLevel.InRound ||
-            component.NarSieRoundEndAt is not { } end || _timing.CurTime < end)
+        if (GameTicker.RunLevel != GameRunLevel.InRound)
+            return;
+
+        var now = _timing.CurTime;
+        if (!component.NarSieSummoned)
+            UpdateCultStage((uid, component), now);
+
+        if (component.NarSieRoundEndAt is not { } end || now < end)
             return;
 
         component.NarSieRoundEndAt = null;
@@ -154,6 +161,9 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
     protected override void Ended(Entity<BloodCultRuleComponent> rule, ref GameRuleEndedEvent args)
     {
         base.Ended(rule, ref args);
+        rule.Comp.RedEyesRevealAt = null;
+        rule.Comp.PentagramRevealAt = null;
+        rule.Comp.NextStageCheckAt = TimeSpan.Zero;
         SetOfferingTarget(rule, null);
     }
 
@@ -246,12 +256,11 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
         _cult.SetCultRule(mob, rule);
         if (!_constructQuery.HasComp(mob) && !_soulShardQuery.HasComp(mob))
         {
-            // Arcane-Edit-Start: Do not register the same cultist twice.
+            // Arcane-Edit-Start
             if (!rule.Comp.Cultists.Contains(mob))
                 rule.Comp.Cultists.Add(mob);
+            UpdateNewCultistAppearance(mob, rule.Comp);
             // Arcane-Edit-End
-            UpdateCultistAppearance(mob, rule.Comp.Stage, rule.Comp.EyeColor);
-            UpdateCultStage(rule.Comp);
         }
 
         // W pvs
@@ -313,8 +322,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
             return;
 
         cult.Cultists.Add(args.Mob);
-        UpdateCultistAppearance(args.Mob, cult.Stage, cult.EyeColor);
-        UpdateCultStage(cult);
+        UpdateNewCultistAppearance(args.Mob, cult);
     }
     // Arcane-End
 
@@ -580,24 +588,87 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
         RemComp<PentagramComponent>(cultist);
     }
 
-    private void UpdateCultStage(BloodCultRuleComponent cultRule)
+    // Arcane-Start
+    private void UpdateNewCultistAppearance(EntityUid uid, BloodCultRuleComponent cultRule)
     {
-        var cultistsCount = cultRule.Cultists.Count;
-        var prevStage = cultRule.Stage;
+        UpdateCultistAppearance(uid, cultRule.Stage, cultRule.EyeColor);
 
-        if (cultistsCount >= cultRule.PentagramThreshold)
-        {
-            cultRule.Stage = CultStage.Pentagram;
+        if (cultRule.PentagramRevealAt != null || cultRule.Stage == CultStage.Pentagram)
             SelectRandomLeader(cultRule);
+    }
+    // Arcane-End
+
+    // Arcane-Edit-Start
+    private void UpdateCultStage(Entity<BloodCultRuleComponent> rule, TimeSpan now)
+    {
+        var cultRule = rule.Comp;
+        var needsEyes = cultRule.Stage == CultStage.Start && cultRule.RedEyesRevealAt == null;
+        var needsPentagram = cultRule.Stage != CultStage.Pentagram && cultRule.PentagramRevealAt == null;
+
+        if ((needsEyes || needsPentagram) && now >= cultRule.NextStageCheckAt)
+        {
+            cultRule.NextStageCheckAt = now + CultStageCheckInterval;
+            CheckCultStageThresholds(rule, now);
         }
-        else if (cultistsCount >= cultRule.RedEyeThreshold)
-            cultRule.Stage = CultStage.RedEyes;
-        else
-            cultRule.Stage = CultStage.Start;
+
+        var prevStage = cultRule.Stage;
+        if (cultRule.RedEyesRevealAt is { } eyes && now >= eyes)
+        {
+            cultRule.RedEyesRevealAt = null;
+            if (cultRule.Stage == CultStage.Start)
+                cultRule.Stage = CultStage.RedEyes;
+        }
+
+        if (cultRule.PentagramRevealAt is { } halo && now >= halo && cultRule.Stage == CultStage.RedEyes)
+        {
+            cultRule.PentagramRevealAt = null;
+            cultRule.Stage = CultStage.Pentagram;
+        }
 
         if (cultRule.Stage != prevStage)
             UpdateCultistsAppearance(cultRule);
     }
+
+    private void CheckCultStageThresholds(Entity<BloodCultRuleComponent> rule, TimeSpan now)
+    {
+        var cultists = 0;
+        var players = 0;
+        var query = AllEntityQuery<MindComponent>();
+        while (query.MoveNext(out var mindId, out var mind))
+        {
+            // OwnedEntity keeps disconnected or temporarily observing players in the population.
+            if (mind.UserId == null || mind.OwnedEntity is not { } body ||
+                TerminatingOrDeleted(body) || EntityManager.IsQueuedForDeletion(body) || HasComp<GhostComponent>(body) ||
+                !TryComp<MobStateComponent>(body, out var state) ||
+                state.CurrentState is not (MobState.Alive or MobState.SoftCrit or MobState.Critical))
+                continue;
+
+            players++;
+
+            if (IsCultistBody(body) && rule.Comp.Cultists.Contains(body) && _cult.MindGetRule(mindId)?.Owner == rule.Owner)
+                cultists++;
+        }
+
+        if (cultists == 0)
+            return;
+
+        var cultRule = rule.Comp;
+        var ratio = (double) cultists / players;
+        var revealAt = now + cultRule.AppearanceRevealDelay;
+        var reachedPentagram = cultRule.Stage != CultStage.Pentagram && cultRule.PentagramRevealAt == null &&
+            ratio >= cultRule.PentagramRatioThreshold;
+
+        if (cultRule.Stage == CultStage.Start && cultRule.RedEyesRevealAt == null &&
+            (ratio >= cultRule.RedEyeRatioThreshold || reachedPentagram))
+            cultRule.RedEyesRevealAt = revealAt;
+
+        if (reachedPentagram)
+        {
+            cultRule.PentagramRevealAt = revealAt;
+            SelectRandomLeader(cultRule);
+        }
+    }
+    // Arcane-Edit-End
 
     private void UpdateCultistsAppearance(BloodCultRuleComponent cultRule)
     {
@@ -648,7 +719,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
             return;
 
         var leader = _random.Pick(candidates);
-        AddComp<BloodCultLeaderComponent>(leader);
+        EnsureComp<BloodCultLeaderComponent>(leader); // Arcane-Edit: AddComp > EnsureComp
         cultRule.LeaderSelected = true;
         cultRule.CultLeader = leader;
     }

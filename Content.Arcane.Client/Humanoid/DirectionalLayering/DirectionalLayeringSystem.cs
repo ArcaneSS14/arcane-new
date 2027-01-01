@@ -83,7 +83,7 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
         SubscribeLocalEvent<VisualBodyComponent, VisualBodyMarkingsChangedEvent>(OnMarkingsChanged);
         SubscribeLocalEvent<VisualBodyComponent, VisualBodyLayersChangedEvent>(OnLayersChanged);
         SubscribeLocalEvent<VisualBodyComponent, ProfilePreviewSpriteDrawingEvent>(OnPreviewDrawing);
-        SubscribeLocalEvent<VisualBodyComponent, FrontFacingSpriteCopiedEvent>(OnFrontFacingSpriteCopied);
+        SubscribeLocalEvent<VisualBodyComponent, DirectionalSpriteCopiedEvent>(OnDirectionalSpriteCopied);
         SubscribeLocalEvent<VisualBodyComponent, AfterAutoHandleStateEvent>(OnBodyState);
         _prototypes.PrototypesReloaded += OnPrototypesReloaded;
         SubscribeLocalEvent<EquipmentVisualsUpdatedEvent>(OnEquipmentVisualsUpdated);
@@ -162,14 +162,19 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
         ApplyOrdering((uid, humanoid, sprite), state, state.DummyView.Value);
     }
 
-    private void OnFrontFacingSpriteCopied(Entity<VisualBodyComponent> source, ref FrontFacingSpriteCopiedEvent args)
+    private void OnDirectionalSpriteCopied(Entity<VisualBodyComponent> source, ref DirectionalSpriteCopiedEvent args)
     {
         if (!TryComp<SpriteComponent>(source.Owner, out var sprite))
             return;
 
+        var view = GetView(args.Direction);
+        ApplyHeldOrdering(source.Owner, args.Copy, view);
         var tail = GetTailKeys((source.Owner, source.Comp, sprite));
-        if (tail.Count > 0)
-            InsertBlock(args.Copy, ExtractBlocks(args.Copy, tail)[0], 0);
+        if (tail.Count == 0)
+            return;
+
+        var layers = ExtractBlocks(args.Copy, tail)[0];
+        InsertBlock(args.Copy, layers, GetTailIndex(args.Copy, view));
     }
 
     private void Invalidate(EntityUid body)
@@ -261,12 +266,14 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
     {
         var previous = state.View;
         state.View = view;
+        state.HeldLayersDirty = false;
+        var sprite = (ent.Owner, ent.Comp2);
         if (!state.MarkingsDirty && state.EarsAboveHair == ent.Comp1.EarsAboveHair &&
             (previous == view || (previous is DirectionalView.East or DirectionalView.West &&
                 view is DirectionalView.East or DirectionalView.West)))
         {
-            ApplyHeldOrdering(ent, state, view);
-            KeepTailAtEdge((ent.Owner, ent.Comp2), state, view);
+            ApplyHeldOrdering(ent.Owner, sprite, view);
+            KeepTailAtEdge(sprite, state, view);
             return;
         }
 
@@ -280,7 +287,6 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
         var cloak = cloakAnchor != null ? GetSlotKeys(ent, "neck", ears, tail) : new List<object>();
         var wings = GetWingKeys(ent, ears, tail, out var wingAnchor);
 
-        var sprite = (ent.Owner, ent.Comp2);
         var blocks = ExtractBlocks(sprite, ears, tail, cloak, wings);
         var earLayers = blocks[0];
         var tailLayers = blocks[1];
@@ -296,47 +302,45 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
         if (blocks[3].Count > 0)
             InsertBlock(sprite, blocks[3], TryGetIndex(ent, wingAnchor, out var wingIndex) ? wingIndex : null);
 
-        ApplyHeldOrdering(ent, state, view);
+        ApplyHeldOrdering(ent.Owner, sprite, view);
         if (tailLayers.Count > 0)
         {
-            InsertBlock(sprite, tailLayers, GetTailIndex(ent, view));
+            InsertBlock(sprite, tailLayers, GetTailIndex(sprite, view));
             state.TailEdgeKey = view == DirectionalView.Back ? tailLayers[^1].Key : tailLayers[0].Key;
         }
     }
 
-    private void ApplyHeldOrdering(Entity<VisualBodyComponent, SpriteComponent> ent, LayeringState state, DirectionalView view)
+    private void ApplyHeldOrdering(EntityUid source, Entity<SpriteComponent> sprite, DirectionalView view)
     {
-        state.HeldLayersDirty = false;
         if (view is not (DirectionalView.East or DirectionalView.West) ||
-            !TryComp<HandsComponent>(ent.Owner, out var hands) ||
-            !_hands.TryGetHeldLayerKeys((ent.Owner, hands), HandLocation.Left, out var left) ||
-            !_hands.TryGetHeldLayerKeys((ent.Owner, hands), HandLocation.Right, out var right))
+            !TryComp<HandsComponent>(source, out var hands) ||
+            !_hands.TryGetHeldLayerKeys((source, hands), HandLocation.Left, out var left) ||
+            !_hands.TryGetHeldLayerKeys((source, hands), HandLocation.Right, out var right))
             return;
 
         var near = view == DirectionalView.East ? right : left;
         var far = view == DirectionalView.East ? left : right;
-        if (FirstHeldLayer(ent, near) is not { } firstNear)
+        if (FirstHeldLayer(sprite, near) is not { } firstNear)
             return;
 
         foreach (var key in far)
         {
-            if (!TryGetIndex(ent, key, out var index) || index < firstNear)
+            if (!TryGetSpriteIndex(sprite, key, out var index) || index < firstNear)
                 continue;
 
             // Move existing layer objects, including displacement layers. A turn is not an item visual update.
-            var sprite = (ent.Owner, ent.Comp2);
             var layers = ExtractBlocks(sprite, new List<object>(far))[0];
-            InsertBlock(sprite, layers, FirstHeldLayer(ent, near));
+            InsertBlock(sprite, layers, FirstHeldLayer(sprite, near));
             return;
         }
     }
 
-    private int? FirstHeldLayer(Entity<VisualBodyComponent, SpriteComponent> ent, IReadOnlyCollection<string> keys)
+    private int? FirstHeldLayer(Entity<SpriteComponent> sprite, IReadOnlyCollection<string> keys)
     {
         var first = int.MaxValue;
         foreach (var key in keys)
         {
-            if (TryGetIndex(ent, key, out var index))
+            if (TryGetSpriteIndex(sprite, key, out var index))
                 first = Math.Min(first, index);
         }
 
@@ -395,17 +399,17 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
         return ent.Comp1.EarsAboveHair ? highest + 1 : lowest == int.MaxValue ? 0 : lowest;
     }
 
-    private int? GetTailIndex(Entity<VisualBodyComponent, SpriteComponent> ent, DirectionalView view)
+    private int? GetTailIndex(Entity<SpriteComponent> sprite, DirectionalView view)
     {
         switch (view)
         {
             // Facing the camera the tail points away from it, so it goes behind every layer.
             case DirectionalView.Front:
                 return 0;
-            case DirectionalView.East or DirectionalView.West when TryGetLowestLeg(ent, out var legIdx):
+            case DirectionalView.East or DirectionalView.West when TryGetLowestLeg(sprite, out var legIdx):
                 return legIdx;
             case DirectionalView.East or DirectionalView.West:
-                return TryGetIndex(ent, HumanoidVisualLayers.Wings, out var wings) ? wings : null;
+                return TryGetSpriteIndex(sprite, HumanoidVisualLayers.Wings, out var wings) ? wings : null;
             default:
                 return null; // From behind, the tail is closest to the viewer.
         }
@@ -589,12 +593,12 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
         return anchor;
     }
 
-    private bool TryGetLowestLeg(Entity<VisualBodyComponent, SpriteComponent> ent, out int lowest)
+    private bool TryGetLowestLeg(Entity<SpriteComponent> sprite, out int lowest)
     {
         lowest = int.MaxValue;
         foreach (var leg in LegLayers)
         {
-            if (TryGetIndex(ent, leg, out var index))
+            if (TryGetSpriteIndex(sprite, leg, out var index))
                 lowest = Math.Min(lowest, index);
         }
 

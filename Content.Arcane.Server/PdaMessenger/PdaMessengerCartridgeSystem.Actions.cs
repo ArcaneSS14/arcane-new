@@ -1,15 +1,26 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Arcane.Shared.PdaMessenger;
+using Content.Server.Administration.Managers;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.Database;
 using Content.Shared.DeviceNetwork.Events;
 using Content.Shared.PDA;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
 
 namespace Content.Arcane.Server.PdaMessenger;
 
 public sealed partial class PdaMessengerCartridgeSystem
 {
+    private const int MessagePostLimit = 5;
+    private static readonly TimeSpan MessagePostWindow = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan RestrictedPostWindow = TimeSpan.FromSeconds(10);
+
+    [Dependency] private IBanManager _banManager = default!;
+
+    // Retain the last five admitted posts, including across reconnects and changes of punishment.
+    private readonly Dictionary<NetUserId, List<TimeSpan>> _messagePosts = new();
     private bool TryCard(EntityUid loader, [NotNullWhen(true)] out PdaMessengerIdComponent? card)
     {
         card = null;
@@ -20,12 +31,65 @@ public sealed partial class PdaMessengerCartridgeSystem
     internal bool Blocks(EntityUid loader, string userId, string peerId)
         => !TryCard(loader, out var card) || card.UserId != userId || card.BlockedUserIds.Contains(peerId);
 
-    private bool TryReservePostCooldown(PdaMessengerIdComponent card, EntityUid actor)
+    private bool TryReservePostCooldown(PdaMessengerIdComponent card, EntityUid actor, int messageCount = 0)
     {
-        if (GetSendBlock(actor) != null || _timing.CurTime < card.NextPost)
+        var now = _timing.CurTime;
+        if (GetSendBlock(actor) != null || now < card.NextPost)
             return false;
 
-        card.NextPost = _timing.CurTime + TimeSpan.FromMilliseconds(250);
+        if (messageCount == 0)
+        {
+            card.NextPost = now + TimeSpan.FromMilliseconds(250);
+            return true;
+        }
+
+        if (!TryComp<ActorComponent>(actor, out var actorComponent) || actorComponent.PlayerSession.AttachedEntity != actor)
+            return false;
+
+        var session = actorComponent.PlayerSession;
+        var restricted = _banManager.IsDClassBanned(session) || _banManager.IsHardPacifismBanned(session);
+        if (!_messagePosts.TryGetValue(session.UserId, out var recent))
+            recent = new List<TimeSpan>(MessagePostLimit);
+
+        if (!TryRecordMessagePosts(recent, now, restricted, messageCount))
+        {
+            var reason = restricted && messageCount > 1
+                ? "pda-messenger-forward-comment-rate-limited"
+                : "chat-manager-rate-limited";
+            _popup.PopupEntity(Loc.GetString(reason), actor, actor);
+            return false;
+        }
+
+        card.NextPost = now + TimeSpan.FromMilliseconds(250);
+        _messagePosts[session.UserId] = recent;
+        return true;
+    }
+
+    /// <summary>
+    /// Reserves all messages in a send atomically. Forwarding with a comment reserves two posts.
+    /// </summary>
+    internal static bool TryRecordMessagePosts(List<TimeSpan> recent, TimeSpan now, bool restricted, int messageCount)
+    {
+        if (messageCount < 1 || messageCount > MessagePostLimit)
+            return false;
+
+        var expiredNeeded = recent.Count + messageCount - MessagePostLimit;
+        if (restricted)
+        {
+            if (messageCount != 1 || recent.Count != 0 && now - recent[^1] < RestrictedPostWindow)
+                return false;
+        }
+        else if (expiredNeeded > 0 && now - recent[expiredNeeded - 1] < MessagePostWindow)
+        {
+            return false;
+        }
+
+        if (expiredNeeded > 0)
+            recent.RemoveRange(0, expiredNeeded);
+
+        for (var i = 0; i < messageCount; i++)
+            recent.Add(now);
+
         return true;
     }
 

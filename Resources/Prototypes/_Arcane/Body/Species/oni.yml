@@ -117,6 +117,12 @@
         - MobLayer
   - type: Damageable
     damageModifierSet: Oni
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 8
+  - type: DrunkennessModifier
+    durationMultiplier: 0.5
   - type: Butcherable
     spawned:
     - id: FoodMeatHuman

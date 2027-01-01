@@ -106,3 +106,36 @@ accent-pirate-replacement-31 = musket
 
 accent-pirate-replaced-32 = ammo
 accent-pirate-replacement-32 = gunpowder
+
+# Arcane-Start
+accent-pirate-33 = greetings
+accent-pirate-33-replace = ahoy
+accent-pirate-34 = hiya
+accent-pirate-34-replace = ahoy
+accent-pirate-35 = indeed
+accent-pirate-35-replace = aye
+accent-pirate-36 = nope
+accent-pirate-36-replace = nay
+accent-pirate-37 = companion
+accent-pirate-37-replace = matey
+accent-pirate-38 = friends
+accent-pirate-38-replace = me hearties
+accent-pirate-39 = skipper
+accent-pirate-39-replace = cap'n
+accent-pirate-40 = crew
+accent-pirate-40-replace = mateys
+accent-pirate-41 = station
+accent-pirate-41-replace = ship
+accent-pirate-42 = currency
+accent-pirate-42-replace = doubloons
+accent-pirate-43 = box
+accent-pirate-43-replace = chest
+accent-pirate-44 = security
+accent-pirate-44-replace = navy
+accent-pirate-45 = help
+accent-pirate-45-replace = all hands on deck
+accent-pirate-46 = fool
+accent-pirate-46-replace = landlubber
+accent-pirate-47 = goodbye
+accent-pirate-47-replace = fair winds
+# Arcane-End

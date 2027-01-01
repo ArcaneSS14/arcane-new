@@ -26,7 +26,9 @@ public abstract partial class SharedAgentIdCardSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedIdCardSystem _card = default!;
     [Dependency] private SharedJobSystem _job = default!;
+    /* // Arcane-Edit-Start
     [Dependency] private SharedJobStatusSystem _jobStatus = default!;
+    */ // Arcane-Edit-End
 
     /// <summary>
     /// Steals access from interacted ids.
@@ -123,9 +125,23 @@ public abstract partial class SharedAgentIdCardSystem : EntitySystem
         if (_job.TryGetJobFromIcon(jobIcon.ID, out var job))
             _card.TryChangeJobDepartment(ent, job);
 
+        /* // Arcane-Edit-Start: Job status already refreshed by the icon setter
         _jobStatus.UpdateIdHolderStatus(ent);
+        */ // Arcane-Edit-End
         UpdateUi(ent);
     }
+
+    // Arcane-Start
+    [SubscribeLocalEvent]
+    private void OnDepartmentTypingChanged(Entity<AgentIDCardComponent> ent, ref AgentIDCardDepartmentTypingChangedMessage args)
+    {
+        if (!TryComp<IdCardComponent>(ent, out var card) ||
+            !_card.SetDepartmentTypingIndicator((ent.Owner, card), args.Show))
+            return;
+
+        UpdateUi(ent);
+    }
+    // Arcane-End
 
     /// <summary>
     /// Update the agent id UI with new component info.
@@ -172,3 +188,14 @@ public sealed class AgentIDCardJobIconChangedMessage(ProtoId<JobIconPrototype> i
 {
     public ProtoId<JobIconPrototype> JobIconId { get; } = icon;
 }
+
+// Arcane-Start
+/// <summary>
+/// Sent from the agent ID UI to toggle whether the forged job icon shows on the typing indicator.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class AgentIDCardDepartmentTypingChangedMessage(bool show) : BoundUserInterfaceMessage
+{
+    public bool Show { get; } = show;
+}
+// Arcane-End

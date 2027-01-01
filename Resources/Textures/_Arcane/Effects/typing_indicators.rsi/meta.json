@@ -1,0 +1,565 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "TGStation contributors, talk.dmi at e5d96253e20ecc0782d03b8340398897dcb2e73b (CC-BY-SA-3.0 assets). Spider by PixelTheKermit (Github), source ss14-ganimed/Ganimed14 at 241a3dee406c2b467ad0ede214d6ffc2f59dd7e2. Hydrakin by zethine_07, source Monolith-Station/Monolith at 1272dfe4190a25dda90bdf627917c96b7bb41d99. Radio by Nikovnik (Github: nkokic), radio idle modified by kotobdev (Github), source new-frontiers-14/frontier-station-14 at 4ecd0f4c5074cae5f006bc14a29a64e0c1b5d059. Department and emote: Adapted from MOLOT-BlueMoon-Station icons/mob/talk.dmi at e9ece923dd956fb78ae6cb83e1eaaf259b61a432. BYOND padding cropped; idle frames extracted by DeepLagoon. Source SHA256: c26095637bf1b71e07d0b876cb75d12f7edcfb57a8b0170a3298536d39490c4a. DeepLagoon-Station at df1304f27e1772162d0106799b7c7c7d613ec67a. Cargo, Engineering, Security and Chief Engineer recolored for ArcaneSS14 by prior approved native asset revisions. Transparent DMI padding cropped, left/right sprites mirrored/translated as needed. All sources CC-BY-SA-3.0.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "default",
+      "delays": [
+        [
+          0.3,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          1.0,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "default_idle",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.05,
+          0.05,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          1.0,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "robot",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "robot_idle",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "machine",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "machine_idle",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "syndibot",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.05,
+          0.05,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "syndibot_idle",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "alien",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.2,
+          0.1,
+          0.1,
+          0.2,
+          0.1,
+          0.1,
+          0.1,
+          1.0,
+          0.1,
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "alien_idle",
+      "delays": [
+        [
+          0.1,
+          0.05,
+          0.05,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          1.0,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.6
+        ]
+      ]
+    },
+    {
+      "name": "alienroyal",
+      "delays": [
+        [
+          0.05,
+          0.05,
+          0.1,
+          0.1,
+          0.1,
+          0.075,
+          0.05,
+          0.2,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.075,
+          0.05,
+          0.2,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.05,
+          0.1,
+          1.0,
+          0.1,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "alienroyal_idle",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          1.0,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "blob",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.05,
+          0.05
+        ]
+      ]
+    },
+    {
+      "name": "blob_idle",
+      "delays": [
+        [
+          1.0,
+          1.0,
+          0.1,
+          1.0,
+          0.6,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "fish",
+      "delays": [
+        [
+          0.05,
+          0.11000000000000001,
+          0.125,
+          0.175,
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "fish_idle",
+      "delays": [
+        [
+          0.45,
+          0.3,
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "spider",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "spider_idle",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "hydrakin",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "hydrakin_idle",
+      "delays": [
+        [
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ]
+      ]
+    },
+    {
+      "name": "radio",
+      "delays": [
+        [
+          0.2,
+          0.3,
+          0.3,
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "radio_idle",
+      "delays": [
+        [
+          0.5,
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "emote",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          1
+        ]
+      ]
+    },
+    {
+      "name": "emote_idle"
+    },
+    {
+      "name": "department_medical",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "department_medical_idle"
+    },
+    {
+      "name": "department_science",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "department_science_idle"
+    },
+    {
+      "name": "department_command",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "department_command_idle"
+    },
+    {
+      "name": "department_cargo",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "department_cargo_idle"
+    },
+    {
+      "name": "department_engineering",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "department_engineering_idle"
+    },
+    {
+      "name": "department_security",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "department_security_idle"
+    },
+    {
+      "name": "department_chief_engineer",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "department_chief_engineer_idle"
+    },
+    {
+      "name": "lawyer",
+      "delays": [
+        [
+          1.0,
+          0.05,
+          0.1,
+          0.05,
+          0.5,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "lawyer_idle",
+      "delays": [
+        [
+          0.15,
+          0.15,
+          0.15,
+          0.15,
+          0.125,
+          0.1,
+          0.125,
+          0.15
+        ]
+      ]
+    }
+  ]
+}

@@ -484,3 +484,5 @@
     layers:
     - state: parrot
       shader: unshaded
+  - type: TypingIndicator
+    bodyAnchor: 0.09375, 0.03125

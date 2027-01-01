@@ -169,7 +169,10 @@ public partial class MobStateSystem
     {
         if (HasComp<AllowNextCritSpeechComponent>(uid))
         {
-            RemCompDeferred<AllowNextCritSpeechComponent>(uid);
+            // Arcane-Edit-Start
+            if (!args.Quiet)
+                RemCompDeferred<AllowNextCritSpeechComponent>(uid);
+            // Arcane-Edit-End
             return;
         }
 

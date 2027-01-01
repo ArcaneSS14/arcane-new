@@ -130,14 +130,14 @@
           - Healing
     - item: MedicatedSuture
       hand: *suture_hand
-    - item: RegenerativeMesh
+    - item: RegenerativeMeshOpened # Arcane-Edit: RegenerativeMesh > RegenerativeMeshOpened
       hand: &mesh_hand
         emptyLabel: borg-slot-topicals-empty
-        emptyRepresentative: RegenerativeMesh
+        emptyRepresentative: RegenerativeMeshOpened # Arcane-Edit: RegenerativeMesh > RegenerativeMeshOpened
         whitelist:
           components:
           - Healing
-    - item: RegenerativeMesh
+    - item: RegenerativeMeshOpened # Arcane-Edit: RegenerativeMesh > RegenerativeMeshOpened
       hand: *mesh_hand
     - item: Bloodpack
       hand: &bloodpack_hand

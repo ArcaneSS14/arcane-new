@@ -76,6 +76,10 @@
         Base: spider_crab_dead
       Dead:
         Base: spider_crab_dead
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: 0.03125, -0.21875
+  # Arcane-End
 
 - type: entity
   parent: MobCobraSpace
@@ -175,7 +179,8 @@
     - id: FoodMeatFish
       amount: 2
   - type: TypingIndicator
-    proto: alien
+    proto: fish # Arcane-Edit: alien > fish
+    bodyAnchor: -0.03125, -0.1875 # Arcane
   - type: Tag
     tags:
     - Carp

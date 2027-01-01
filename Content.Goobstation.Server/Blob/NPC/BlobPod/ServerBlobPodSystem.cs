@@ -72,6 +72,12 @@ public sealed partial class ServerBlobPodSystem : BlobPodSystem
 
     public bool Zombify(Entity<BlobPodComponent> ent, EntityUid target, bool broadcastEffects = true) // Arcane-Edit: always broadcast effects > optional broadcast effects
     {
+        // Arcane-Start
+        if (TerminatingOrDeleted(ent) || TerminatingOrDeleted(target) ||
+            ent.Comp.ZombifiedEntityUid != null || HasComp<ZombieBlobComponent>(target))
+            return false;
+        // Arcane-End
+
         _inventory.TryGetSlotEntity(target, HeadSlot, out var headItem); // Arcane-Edit: literal > shared head slot
         if (HasComp<BlobMobComponent>(headItem))
             return false;
@@ -130,45 +136,50 @@ public sealed partial class ServerBlobPodSystem : BlobPodSystem
     [SubscribeLocalEvent]
     private void OnZombify(Entity<BlobPodComponent> ent, ref BlobPodZombifyDoAfterEvent args)
     {
+        // Arcane-Edit-Start
         ent.Comp.IsZombifying = false;
-        if (args.Handled || args.Target is not { } target)
-        {
-            _audio.Stop(ent.Comp.ZombifyStingStream, ent.Comp.ZombifyStingStream);
-            ent.Comp.ZombifyStingStream = null;
-            return;
-        }
+        _audio.Stop(ent.Comp.ZombifyStingStream, ent.Comp.ZombifyStingStream);
+        ent.Comp.ZombifyStingStream = null;
+        if (!HasComp<HTNComponent>(ent))
+            ent.Comp.ZombifyTarget = null;
+        if (!TerminatingOrDeleted(ent))
+            Dirty(ent);
 
-        if (args.Cancelled)
+        if (args.Handled)
             return;
 
-        Zombify(ent, target);
+        args.Handled = true;
+
+        if (args.Cancelled || args.Target is not { } target || !CanZombifyCorpse(ent, target))
+            return;
+
+        if (Zombify(ent, target))
+            ent.Comp.ZombifyTarget = null;
+        // Arcane-Edit-End
     }
 
+    // Arcane-Start
+    private bool CanZombifyCorpse(Entity<BlobPodComponent> ent, EntityUid target)
+    {
+        return !TerminatingOrDeleted(ent) && !TerminatingOrDeleted(target) &&
+               ent.Comp.ZombifiedEntityUid == null &&
+               HasComp<HumanoidProfileComponent>(target) &&
+               !_mobs.IsAlive(target) && !HasComp<ZombieBlobComponent>(target);
+    }
+    // Arcane-End
+
+    // Arcane-Edit-Start
     public override bool NpcStartZombify(Entity<BlobPodComponent> ent, EntityUid target)
+        => StartZombify(ent, target);
+
+    /// <summary>
+    /// Attempts to start turning a valid corpse into a blob zombie.
+    /// </summary>
+    /// <returns>Whether zombification was started.</returns>
+    public bool StartZombify(Entity<BlobPodComponent> ent, EntityUid target)
     {
-        if (!HasComp<HumanoidProfileComponent>(target))
+        if (ent.Comp.IsZombifying || !CanZombifyCorpse(ent, target) || !_blocker.CanInteract(ent, target))
             return false;
-        if (_mobs.IsAlive(target))
-            return false;
-        if (!_blocker.CanInteract(ent, target))
-            return false;
-
-        StartZombify(ent, target);
-        return true;
-    }
-
-    public void StartZombify(Entity<BlobPodComponent> ent, EntityUid target)
-    {
-        ent.Comp.ZombifyTarget = target;
-        Dirty(ent);
-
-        _popup.PopupEntity(Loc.GetString("blob-mob-zombify-second-start", ("pod", ent)), target, target,
-            Content.Shared.Popups.PopupType.LargeCaution);
-        _popup.PopupEntity(Loc.GetString("blob-mob-zombify-third-start", ("pod", ent), ("target", target)), target,
-            Filter.PvsExcept(target), true, Content.Shared.Popups.PopupType.LargeCaution);
-
-        ent.Comp.ZombifyStingStream = _audio.PlayPvs(ent.Comp.ZombifySoundPath, target);
-        ent.Comp.IsZombifying = true;
 
         var ev = new BlobPodZombifyDoAfterEvent();
         var args = new DoAfterArgs(EntityManager, ent, ent.Comp.ZombifyDelay, ev, ent, target: target)
@@ -179,6 +190,28 @@ public sealed partial class ServerBlobPodSystem : BlobPodSystem
             MultiplyDelay = false
         };
 
-        _doAfter.TryStartDoAfter(args);
+        if (!_doAfter.TryStartDoAfter(args))
+            return false;
+
+        // Instant DoAfters may already have raised the completion event.
+        if (ev.Handled)
+        {
+            if (HasComp<HTNComponent>(ent))
+                ent.Comp.ZombifyTarget = target;
+            return true;
+        }
+
+        ent.Comp.ZombifyTarget = target;
+        ent.Comp.IsZombifying = true;
+        Dirty(ent);
+
+        _popup.PopupEntity(Loc.GetString("blob-mob-zombify-second-start", ("pod", ent)), target, target,
+            Content.Shared.Popups.PopupType.LargeCaution);
+        _popup.PopupEntity(Loc.GetString("blob-mob-zombify-third-start", ("pod", ent), ("target", target)), target,
+            Filter.PvsExcept(target), true, Content.Shared.Popups.PopupType.LargeCaution);
+
+        ent.Comp.ZombifyStingStream = _audio.PlayPvs(ent.Comp.ZombifySoundPath, target);
+        return true;
     }
+    // Arcane-Edit-End
 }

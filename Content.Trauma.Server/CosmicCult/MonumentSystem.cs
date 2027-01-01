@@ -186,14 +186,28 @@ public sealed partial class MonumentSystem : SharedMonumentSystem
             {
                 Spawn(ent.Comp.SacrificeVfx, Transform(target).Coordinates);
                 ent.Comp.BufferTimer -= ent.Comp.BufferSacrificeSpeedup;
-                EnsureComp<CosmicBlankComponent>(target);
+                // Arcane-Edit-Start: Bind the sacrifice and its reversible effects to this monument.
                 EnsureComp<CosmicSacrificedComponent>(target, out var sacComp);
+                sacComp.SacrificingMonument = ent.Owner;
+                sacComp.WasBlank = HasComp<CosmicBlankComponent>(target);
+                EnsureComp<CosmicBlankComponent>(target);
                 sacComp.WasNonRespirating = HasComp<CosmicNonRespiratingComponent>(target);
-                EnsureComp<CosmicNonRespiratingComponent>(target).EnableWhenCritical = true;
-                if (!_mind.TryGetMind(target, out var mind, out _)) continue;
-                var vessel = Spawn(ent.Comp.SacrificeVessel, Transform(target).Coordinates);
-                sacComp.AstralForm = vessel;
-                _mind.TransferTo(mind, vessel);
+                var resp = EnsureComp<CosmicNonRespiratingComponent>(target);
+                sacComp.WasNonRespiratingWhenCritical = resp.EnableWhenCritical;
+                resp.EnableWhenCritical = true;
+                Dirty(target, resp);
+
+                if (_mind.TryGetMind(target, out var mind, out _))
+                {
+                    var vessel = Spawn(ent.Comp.SacrificeVessel, Transform(target).Coordinates);
+                    sacComp.AstralForm = vessel;
+                    sacComp.SacrificedMind = mind;
+                }
+                Dirty(target, sacComp);
+
+                if (sacComp.SacrificedMind is { } sacrificedMind)
+                    _mind.TransferTo(sacrificedMind, sacComp.AstralForm);
+                // Arcane-Edit-End
             }
         }
     }
@@ -289,25 +303,7 @@ public sealed partial class MonumentSystem : SharedMonumentSystem
             cultComp.MonumentActionEntity = _actions.AddAction(cultist, cultComp.MonumentAction);
         }
 
-        var query = EntityQueryEnumerator<CosmicSacrificedComponent>(); // All the sacrificed people go back to normal. No healing though.
-        while (query.MoveNext(out var uid, out var comp))
-        {
-            if (_mind.TryGetMind(comp.AstralForm, out var mind, out _))
-                _mind.TransferTo(mind, uid);
-            RemComp<CosmicBlankComponent>(uid);
-            if (TryComp<CosmicNonRespiratingComponent>(uid, out var respComp))
-            {
-                if (comp.WasNonRespirating)
-                {
-                    respComp.EnableWhenCritical = false;
-                    respComp.EnableWhenAlive = true;
-                }
-                else
-                    RemComp<CosmicNonRespiratingComponent>(uid);
-            }
-            RemComp<CosmicSacrificedComponent>(uid);
-            QueueDel(comp.AstralForm);
-        }
+        _cultRule.RestoreSacrifices(ent.Owner); // Arcane-Edit: Global sacrifice cleanup > Reuse monument-scoped cleanup
 
         Spawn(ent.Comp.DespawnVfx, Transform(ent).Coordinates);
         /* // Arcane-Edit-Start: Queue deletion before cancellation side effects.

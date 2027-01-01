@@ -427,16 +427,23 @@ internal sealed partial class ChatManager : IChatManager
         }
     }
 
-    public void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, IEnumerable<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null)
-        => ChatMessageToMany(channel, message, wrappedMessage, source, hideChat, recordReplay, clients.ToList(), colorOverride, audioPath, audioVolume, author);
+    // Arcane-Edit-Start: Forward optional client replay opt-out through the existing dispatch.
+    /// <inheritdoc />
+    public void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, IEnumerable<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null, bool suppressClientReplay = false)
+        => ChatMessageToMany(channel, message, wrappedMessage, source, hideChat, recordReplay, clients.ToList(), colorOverride, audioPath, audioVolume, author, suppressClientReplay: suppressClientReplay);
 
-    public void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, List<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null, bool canCoalesce = true)
-        => ChatMessageToMany(null, channel, message, wrappedMessage, source, hideChat, recordReplay, clients, colorOverride, audioPath, audioVolume, author); // Arcane-Edit: Inlined dispatch > forward to announcement-aware overload
+    /// <summary>
+    /// Dispatches to the specified client list. <paramref name="suppressClientReplay"/> skips recipient
+    /// replay recording independently of <paramref name="recordReplay"/> for server recording.
+    /// </summary>
+    public void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, List<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null, bool canCoalesce = true, bool suppressClientReplay = false)
+        => ChatMessageToMany(null, channel, message, wrappedMessage, source, hideChat, recordReplay, clients, colorOverride, audioPath, audioVolume, author, suppressClientReplay);
+    // Arcane-Edit-End
 
     // Arcane-Start: Forward optional announcement metadata
     private void ChatMessageToMany(ChatAnnouncement? announcement, ChatChannel channel, string message, string wrappedMessage,
         EntityUid source, bool hideChat, bool recordReplay, List<INetChannel> clients, Color? colorOverride = null,
-        string? audioPath = null, float audioVolume = 0, NetUserId? author = null)
+        string? audioPath = null, float audioVolume = 0, NetUserId? author = null, bool suppressClientReplay = false)
     // Arcane-End
     {
         var user = author == null ? null : EnsurePlayer(author);
@@ -446,7 +453,7 @@ internal sealed partial class ChatManager : IChatManager
         foreach (var client in clients)
         {
             var customWrapMessage = PrependFollowButtonIfAppropriate(wrappedMessage, source, client);
-            var msg = new ChatMessage(channel, message, customWrapMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume) { Announcement = announcement }; // Arcane-Edit: new ChatMessage(...) > attach Announcement metadata
+            var msg = new ChatMessage(channel, message, customWrapMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume) { Announcement = announcement, SuppressReplay = suppressClientReplay }; // Arcane-Edit: Attach announcement and replay metadata
             _netManager.ServerSendMessage(new MsgChatMessage { Message = msg }, client);
         }
 

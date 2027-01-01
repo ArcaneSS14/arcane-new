@@ -101,6 +101,7 @@
         Structural: 60
   - type: TypingIndicator
     proto: guardian
+    bodyAnchor: -0.0625, 0.25 # Arcane
   - type: Puller
     needsHands: false
   - type: ActionsContainer

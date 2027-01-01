@@ -238,6 +238,7 @@
     verbText: Open Ore Silo UI
   - type: OreSilo
     range: 15
+    poolId: RevolutionaryStockpile # Arcane
   - type: MasterSiloClient # theft
   - type: MaterialStorage
     ignoreColor: true

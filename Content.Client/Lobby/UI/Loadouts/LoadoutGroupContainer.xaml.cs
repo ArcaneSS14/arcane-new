@@ -8,6 +8,7 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using System.Linq;
+using Robust.Shared.Utility; // Arcane
 
 namespace Content.Client.Lobby.UI.Loadouts;
 
@@ -23,6 +24,15 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
     private Dictionary<string, bool> _openedGroups = new();
 
     private readonly LoadoutGroupPrototype _groupProto;
+
+    // Arcane-Start
+    /// <summary>
+    /// Whether this group contains a selectable, removable, or potentially selectable loadout.
+    /// </summary>
+    public bool HasVisibleLoadouts { get; private set; }
+
+    private readonly record struct LoadoutOption(LoadoutPrototype Prototype, bool Pressed, bool Enabled, FormattedMessage? Reason);
+    // Arcane-End
 
     public event Action<ProtoId<LoadoutPrototype>>? OnLoadoutPressed;
     public event Action<ProtoId<LoadoutPrototype>>? OnLoadoutUnpressed;
@@ -74,7 +84,7 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
             });
         }
 
-        LoadoutsContainer.RemoveAllChildren();
+        LoadoutsContainer.DisposeAllChildren(); // Arcane-Edit: Dispose rows to release their preview entities.
 
         // Arcane-Start: sponsor loadouts are injected into the inventory group
         var groupLoadouts = _groupProto.Loadouts;
@@ -91,23 +101,39 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
         }
         // Arcane-End
 
-        // Get all loadout prototypes for this group.
-        var validProtos = groupLoadouts.Select(id => protoMan.Index(id)); // Arcane-Edit: _groupProto.Loadouts > groupLoadouts
+        // Arcane-Edit-Start: Resolve availability before creating any preview controls.
+        HasVisibleLoadouts = false;
+        if (!loadout.SelectedLoadouts.TryGetValue(_groupProto.ID, out var selected))
+            return;
 
-        /*
-         * Group the prototypes based on their GroupBy field.
-         * - If GroupBy is null or empty, fallback to grouping by the prototype ID itself.
-         * - The result is a dictionary where:
-         *   - The key is either GroupBy or ID (if GroupBy is not set).
-         *   - The value is the list of prototypes that belong to that group.
-         *
-         * This allows grouping loadouts into sub-categories within the group.
-         */
-        var groups = validProtos
-        .GroupBy(p => string.IsNullOrEmpty(p.GroupBy)
-                         ? p.ID
-                         : p.GroupBy)
-        .ToDictionary(g => g.Key, g => g.ToList());
+        var options = new List<LoadoutOption>(groupLoadouts.Count);
+        foreach (var id in groupLoadouts)
+        {
+            var proto = protoMan.Index(id);
+            var pressed = selected.Any(e => e.Prototype == proto.ID);
+            if (!pressed && !proto.Effects.All(effect => effect.IsVisible(profile, protoMan)))
+                continue;
+            var enabled = loadout.IsValid(profile, session, proto.ID, collection, out var reason);
+            var useful = pressed || enabled ||
+                proto.Effects.All(effect => effect.CanBecomeSelectable(profile, loadout, proto, session, collection));
+
+            HasVisibleLoadouts |= useful;
+
+#if !DEBUG
+            if (_groupProto.HideLocked && !useful)
+                continue;
+#endif
+
+            options.Add(new LoadoutOption(proto, pressed, enabled, reason));
+        }
+
+        if (!HasVisibleLoadouts)
+            return;
+
+        var groups = options
+            .GroupBy(option => string.IsNullOrEmpty(option.Prototype.GroupBy) ? option.Prototype.ID : option.Prototype.GroupBy)
+            .ToDictionary(g => g.Key, g => g.ToList());
+        // Arcane-Edit-End
 
         foreach (var kvp in groups)
         {
@@ -115,23 +141,15 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
 
             if (protos.Count > 1)
             {
-                /*
-                 * Build the list of UI elements for each loadout prototype:
-                 * - For each prototype, create its corresponding LoadoutContainer UI element.
-                 * - Set HorizontalExpand to true so elements properly stretch in layout.
-                 * - Collect all UI elements into a list for further processing.
-                 */
-                // <Trauma> - delinq, check that CreateLoadoutUi isnt null
+                // Arcane-Edit-Start: All options here are already filtered.
                 var uiElements = new List<LoadoutContainer>(protos.Count);
                 foreach (var proto in protos)
                 {
-                    if (CreateLoadoutUI(proto, profile, loadout, session, collection, loadoutSystem) is not {} elem)
-                        continue;
-
+                    var elem = CreateLoadoutUI(proto, loadoutSystem);
                     elem.HorizontalExpand = true;
                     uiElements.Add(elem);
                 }
-                // </Trauma>
+                // Arcane-Edit-End
 
                 /*
                 * Determine which element should be displayed first:
@@ -155,7 +173,7 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
                 {
                     Visible = _openedGroups.GetValueOrDefault(kvp.Key, false)
                 };
-                var toggle = CreateToggleButton(kvp, firstElement, subContainer);
+                CreateToggleButton(kvp.Key, firstElement, subContainer); // Arcane-Edit: Pass the group key directly.
 
                 LoadoutsContainer.AddChild(firstElement);
                 LoadoutsContainer.AddChild(subContainer);
@@ -170,10 +188,7 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
             }
             else
             {
-                // <Trauma> - check if it's not null first
-                if (CreateLoadoutUI(protos[0], profile, loadout, session, collection, loadoutSystem) is {} child)
-                    LoadoutsContainer.AddChild(child);
-                // </Trauma>
+                LoadoutsContainer.AddChild(CreateLoadoutUI(protos[0], loadoutSystem)); // Arcane-Edit: Options are already filtered.
             }
         }
 
@@ -191,7 +206,7 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
         // Arcane-Edit-End
     }
 
-    private ToggleLoadoutButton CreateToggleButton(KeyValuePair<string, List<LoadoutPrototype>> kvp, LoadoutContainer firstElement, SubLoadoutContainer subContainer)
+    private ToggleLoadoutButton CreateToggleButton(string key, LoadoutContainer firstElement, SubLoadoutContainer subContainer) // Arcane-Edit: Use the group key.
     {
         var toggle = new ToggleLoadoutButton
         {
@@ -207,7 +222,7 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
             subContainer.Visible = willOpen;
             toggle.Text = willOpen ? OpenedGroupMark : ClosedGroupMark;
             toggle.Pressed = willOpen;
-            _openedGroups[kvp.Key] = willOpen;
+            _openedGroups[key] = willOpen; // Arcane-Edit: kvp.Key > key
         };
 
         firstElement.AddChild(toggle);
@@ -227,46 +242,15 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
         }
     }
 
-    /// <summary>
-    /// Creates a UI container for a single Loadout item.
-    ///
-    /// This method was extracted from RefreshLoadouts because the logic for creating
-    /// individual loadout items is used multiple times inside that method, and duplicating
-    /// the code made it harder to maintain.
-    ///
-    /// Logic:
-    /// - Checks if the item is currently selected in the loadout.
-    /// - Checks if the item is valid for selection (IsValid).
-    /// - Creates a LoadoutContainer with the appropriate status (disabled / active).
-    /// - Subscribes to button press events to handle selection and deselection.
-    /// </summary>
-    /// <param name="proto">The loadout item prototype.</param>
-    /// <param name="profile">The humanoid character profile.</param>
-    /// <param name="loadout">The current role loadout for the user.</param>
-    /// <param name="session">The user's session.</param>
-    /// <param name="collection">The dependency injection container.</param>
-    /// <param name="loadoutSystem">The loadout system instance.</param>
-    /// <returns>A fully initialized LoadoutContainer for UI display.</returns>
-    // Trauma - made optional
-    private LoadoutContainer? CreateLoadoutUI(LoadoutPrototype proto, HumanoidCharacterProfile profile, RoleLoadout loadout, ICommonSession session, IDependencyCollection collection, LoadoutSystem loadoutSystem)
+    // Arcane-Edit-Start: Build loadout row from resolved option state.
+    private LoadoutContainer CreateLoadoutUI(LoadoutOption option, LoadoutSystem loadoutSystem)
     {
-        var selected = loadout.SelectedLoadouts[_groupProto.ID];
-
-        var pressed = selected.Any(e => e.Prototype == proto.ID);
-
-        var enabled = loadout.IsValid(profile, session, proto.ID, collection, out var reason);
-        // <Trauma> - supports hiding locked loadouts with LoadoutGroupPrototype.HideLocked (on release)
-        #if !DEBUG
-        if (_groupProto.HideLocked && !enabled)
-            return null;
-        #endif
-        // </Trauma>
-
-        var cont = new LoadoutContainer(proto, !enabled, reason);
+        var proto = option.Prototype;
+        var cont = new LoadoutContainer(proto, !option.Enabled && !option.Pressed, option.Reason);
+    // Arcane-Edit-End
 
         cont.Text = loadoutSystem.GetName(proto);
-
-        cont.Select.Pressed = pressed;
+        cont.Select.Pressed = option.Pressed; // Arcane-Edit: loadout.SelectedLoadouts.Any(...) > option.Pressed
 
         cont.Select.OnPressed += args =>
         {
