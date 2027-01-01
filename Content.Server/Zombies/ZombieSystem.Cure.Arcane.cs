@@ -329,6 +329,7 @@ public sealed partial class ZombieSystem
             _pacification.SetBodyCanDisarm(uid, snapshot.CanDisarm);
         else
             RemComp<CombatModeComponent>(uid);
+        _pacification.SetSurgicalPacificationSuspended(uid, false);
 
         if (snapshot.Puller is { } puller && !HasComp<PullerComponent>(uid))
             AddComp(uid, puller);

@@ -282,6 +282,20 @@ public partial class ActionButton : Control, IEntityControl // Arcane-Edit: seal
         }
     }
 
+    // Arcane-Start
+    internal void UpdateDragPreview(SpriteView preview)
+    {
+        // The views already resolve the icon style and missing item/action sprites.
+        preview.SetEntity(GetVisibleIconEntity(_bigItemSpriteView) ?? GetVisibleIconEntity(_bigActionIcon)
+            ?? GetVisibleIconEntity(_smallItemSpriteView) ?? GetVisibleIconEntity(_smallActionIcon));
+    }
+
+    private EntityUid? GetVisibleIconEntity(SpriteView view)
+        => view.Visible && view.Entity is { } entity && _entities.HasComponent<SpriteComponent>(entity.Owner)
+            ? entity.Owner
+            : null;
+    // Arcane-End
+
     public void UpdateIcons()
     {
         UpdateItemIcon();

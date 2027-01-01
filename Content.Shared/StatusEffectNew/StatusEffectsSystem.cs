@@ -146,7 +146,7 @@ public sealed partial class StatusEffectsSystem : EntitySystem
         return true;
     }
 
-    public bool CanAddStatusEffect(EntityUid uid, EntProtoId effectProto)
+    public bool CanAddStatusEffect(EntityUid uid, EntProtoId effectProto, bool force = false) // Arcane-Edit: effectProto > effectProto, bool force = false
     {
         if (!ProtoMan.Resolve(effectProto, out var effectProtoData) || TerminatingOrDeleted(uid)) // Trauma - skip deleting entities
             return false;
@@ -154,8 +154,13 @@ public sealed partial class StatusEffectsSystem : EntitySystem
         if (!effectProtoData.TryComp<StatusEffectComponent>(out var effectProtoComp, Factory))
             return false;
 
-        if (!_whitelist.CheckBoth(uid, effectProtoComp.Blacklist, effectProtoComp.Whitelist))
+        if (!_whitelist.CheckBoth(uid, force ? null : effectProtoComp.Blacklist, effectProtoComp.Whitelist)) // Arcane-Edit: blacklist > force ? null : blacklist
             return false;
+
+        // Arcane-Start
+        if (force)
+            return true;
+        // Arcane-End
 
         var ev = new BeforeStatusEffectAddedEvent(effectProto);
         RaiseLocalEvent(uid, ref ev);
@@ -175,12 +180,14 @@ public sealed partial class StatusEffectsSystem : EntitySystem
     /// <param name="duration">Duration of status effect. Leave null and the effect will be permanent until it is removed using <c>TryRemoveStatusEffect</c>.</param>
     /// <param name="delay">The delay of the effect. Leave null and the effect will be immediate.</param>
     /// <param name="statusEffect">The EntityUid of the status effect we have just created or null if we couldn't create one.</param>
+    /// <param name="force">Ignore status immunity, but retain structural eligibility checks.</param> <!-- Arcane -->
     public bool TryAddStatusEffect( // Trauma - made public
         EntityUid target,
         EntProtoId effectProto,
         [NotNullWhen(true)] out EntityUid? statusEffect,
         TimeSpan? duration = null,
-        TimeSpan? delay = null
+        TimeSpan? delay = null, // Arcane-Edit: delay = null > delay = null,
+        bool force = false // Arcane
     )
     {
         statusEffect = null;
@@ -188,7 +195,7 @@ public sealed partial class StatusEffectsSystem : EntitySystem
         if (duration <= TimeSpan.Zero)
             return false;
 
-        if (!CanAddStatusEffect(target, effectProto))
+        if (!CanAddStatusEffect(target, effectProto, force)) // Arcane-Edit: effectProto > effectProto, force
             return false;
 
         EnsureComp<StatusEffectContainerComponent>(target);

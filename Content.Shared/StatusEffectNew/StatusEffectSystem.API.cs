@@ -103,12 +103,14 @@ public sealed partial class StatusEffectsSystem
     /// <param name="delay">The delay of the effect. If a start time already exists, the closest time takes precedence. Leave null for the effect to be instant.</param>
     /// <param name="statusEffect">The EntityUid of the status effect we have just created or null if it doesn't exist.</param>
     /// <returns>True if effect exists and its duration is set properly, false in case effect cannot be applied.</returns>
+    /// <param name="force">Ignore status immunity, but retain structural eligibility checks.</param> <!-- Arcane -->
     public bool TryUpdateStatusEffectDuration(
         EntityUid target,
         EntProtoId effectProto,
         [NotNullWhen(true)] out EntityUid? statusEffect,
         TimeSpan? duration = null,
-        TimeSpan? delay = null
+        TimeSpan? delay = null, // Arcane-Edit: delay = null > delay = null,
+        bool force = false // Arcane
     )
     {
         if (duration <= TimeSpan.Zero)
@@ -118,7 +120,7 @@ public sealed partial class StatusEffectsSystem
         }
 
         if (!TryGetStatusEffect(target, effectProto, out statusEffect))
-            return TryAddStatusEffect(target, effectProto, out statusEffect, duration, delay);
+            return TryAddStatusEffect(target, effectProto, out statusEffect, duration, delay, force); // Arcane-Edit: delay > delay, force
 
         if (!_effectQuery.TryComp(statusEffect, out var statusEffectComponent))
             return false;

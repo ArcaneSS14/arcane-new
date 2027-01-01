@@ -25,6 +25,7 @@ using JetBrains.Annotations;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
+using Content.Shared.Damage; // Arcane
 
 namespace Content.Server.Destructible;
 
@@ -66,6 +67,11 @@ public sealed partial class DestructibleSystem : SharedDestructibleSystem
     private void OnDamageChanged(Entity<DestructibleComponent> entity, ref DamageChangedEvent args)
     {
         var (uid, comp) = entity;
+
+        // Arcane-Start
+        if (args.DamageDelta?.HasFlag(DamageSpecifier.DamageFlags.NoDestruction) == true)
+            return;
+        // Arcane-End
 
         // <Trauma>
         if (!comp.Enabled)
