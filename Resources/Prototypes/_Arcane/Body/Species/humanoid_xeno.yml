@@ -208,6 +208,8 @@
     - StatusEffectPressureImmunity
   - type: TypingIndicator
     proto: alien
+    bodyAnchor: 0.15625, 0.09375
+    useBodyForEmotes: true
   - type: Speech
     speechVerb: LargeMob
     allowedEmotes: [ 'Hiss', 'Roars', 'Rumbles', 'Growl', 'Scream' ]

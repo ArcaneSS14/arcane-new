@@ -348,7 +348,7 @@
         Slash: 10
         Structural: 10
   - type: TypingIndicator
-    proto: alien
+    proto: fish # Arcane-Edit: alien > fish
   - type: Tag
     tags:
     - Carp

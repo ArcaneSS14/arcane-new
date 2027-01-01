@@ -55,14 +55,18 @@ public sealed partial class RadioSystem : SharedRadioSystem
 
     private void OnIntrinsicSpeak(EntityUid uid, IntrinsicRadioTransmitterComponent component, EntitySpokeEvent args)
     {
-        if (args.Channel != null
-            && component.Channels.Contains(args.Channel.ID)
-            && _whitelist.IsWhitelistPassOrNull(args.Channel.SendWhitelist, uid)) // Goobstation - Whitelisted radio channels
+        if (args.Channel != null && CanTransmitIntrinsic(uid, args.Channel, component)) // Arcane-Edit: Share actual intrinsic channel eligibility
         {
             SendRadioMessage(uid, args.Message, args.Channel, uid, language: args.Language); // Trauma - add language
             args.Channel = null; // prevent duplicate messages from other listeners.
         }
     }
+
+    // Arcane-Start
+    internal bool CanTransmitIntrinsic(EntityUid uid, RadioChannelPrototype channel, IntrinsicRadioTransmitterComponent? component = null)
+        => Resolve(uid, ref component, false) && component.Channels.Contains(channel.ID) &&
+           _whitelist.IsWhitelistPassOrNull(channel.SendWhitelist, uid);
+    // Arcane-End
 
     private void OnIntrinsicReceive(EntityUid uid, IntrinsicRadioReceiverComponent component, ref RadioReceiveEvent args)
     {

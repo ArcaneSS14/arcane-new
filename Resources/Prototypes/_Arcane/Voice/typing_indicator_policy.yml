@@ -1,0 +1,97 @@
+- type: typingIndicatorPolicy
+  id: default
+  emote: emote
+  radio: radio
+  channels:
+    Local: Ordinary
+    Whisper: Ordinary
+    Radio: Radio
+    Emotes: Emote
+    NearbyEmotes: Emote
+    CollectiveMind: Ordinary
+    Dead: Ordinary
+    OOC: None
+    LOOC: None
+    Admin: None
+    Console: None
+  # Only an allowed channel through an actual worn radio can use the radio visual.
+  # Private and intrinsic-only routes never reveal a distinct channel or affiliation.
+  radioChannels:
+    Common: Radio
+    CentCom: Radio
+    Command: Radio
+    Engineering: Radio
+    Medical: Radio
+    Science: Radio
+    Security: Radio
+    Service: Radio
+    Supply: Radio
+    Legal: Radio
+    Syndicate: Ordinary
+    InteQ: Ordinary
+    Revolutionary: Ordinary
+    HeadRevolutionary: Ordinary
+    Binary: Ordinary
+    Xenoborg: Ordinary
+    Mothership: Ordinary
+    Freelance: Ordinary
+    Future: Ordinary
+    Handheld: Ordinary
+    EggRadio: Ordinary
+    RadioShow: Ordinary
+    CosmicRadio: None
+  collectiveMinds:
+    Dragonmind: Ordinary
+    Blobmind: Ordinary
+    Dronemind: Ordinary
+    Mousemind: Ordinary
+    Binglemind: Ordinary
+    Xenomorphivemind: Ordinary
+    HumanoidXenomind: Ordinary
+    Empathy: Ordinary
+    Lingmind: None
+    Tidemind: None
+    MansusLink: None
+    Abductormind: None
+    Shadowmind: None
+    Dantalion: None
+    Wraithmind: None
+    BloodCult: None
+  languageOverrides:
+    XenoHivemind: Ordinary
+  # The job icon on the same ID card used by the crew-status HUD is authoritative.
+  # Heads use their department; unmapped IDs retain the ordinary body/clothing visual.
+  jobIcons:
+    JobIconCaptain: departmentCommand
+    JobIconAdjutant: departmentCommand
+    JobIconCommandMaid: departmentCommand
+    JobIconChiefEngineer: departmentChiefEngineer
+    JobIconAtmosphericTechnician: departmentEngineering
+    JobIconStationEngineer: departmentEngineering
+    JobIconTechnicalAssistant: departmentEngineering
+    JobIconRoboticist: departmentEngineering
+    JobIconSeniorEngineer: departmentEngineering
+    JobIconChiefMedicalOfficer: departmentMedical
+    JobIconChemist: departmentMedical
+    JobIconMedicalDoctor: departmentMedical
+    JobIconMedicalIntern: departmentMedical
+    JobIconParamedic: departmentMedical
+    JobIconPsychologist: departmentMedical
+    JobIconVirologist: departmentMedical
+    JobIconSeniorPhysician: departmentMedical
+    JobIconResearchDirector: departmentScience
+    JobIconResearchAssistant: departmentScience
+    JobIconScientist: departmentScience
+    JobIconGeneticist: departmentScience
+    JobIconSeniorResearcher: departmentScience
+    JobIconHeadOfSecurity: departmentSecurity
+    JobIconBrigmedic: departmentSecurity
+    JobIconDetective: departmentSecurity
+    JobIconSecurityCadet: departmentSecurity
+    JobIconSecurityOfficer: departmentSecurity
+    JobIconWarden: departmentSecurity
+    JobIconSeniorOfficer: departmentSecurity
+    JobIconSecurityClown: departmentSecurity
+    JobIconCargoTechnician: departmentCargo
+    JobIconShaftMiner: departmentCargo
+    JobIconQuarterMaster: departmentCargo

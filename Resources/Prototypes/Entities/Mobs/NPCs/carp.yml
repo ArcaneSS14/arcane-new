@@ -71,7 +71,7 @@
           Blunt: 5
           Slash: 7
     - type: TypingIndicator
-      proto: alien
+      proto: fish # Arcane-Edit: alien > fish
     - type: Tag
       tags:
       - Carp
@@ -113,8 +113,10 @@
   components:
   - type: Sprite
     sprite: Mobs/Aliens/Carps/magic.rsi
-  - type: TypingIndicator
-    proto: guardian
+# Arcane-Edit-Start: Inherit body typing visual
+#   - type: TypingIndicator
+#     proto: guardian
+# Arcane-Edit-End
 
 - type: entity
   parent: BaseMobCarp
@@ -136,8 +138,10 @@
         - MobMask
         layer:
         - Opaque
-  - type: TypingIndicator
-    proto: robot
+# Arcane-Edit-Start: Inherit body typing visual
+#   - type: TypingIndicator
+#     proto: robot
+# Arcane-Edit-End
 
 - type: entity
   parent: MobCarp
@@ -246,6 +250,10 @@
       types:
         Slash: 10
         Bloodloss: 5
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: -0.125, 0.28125
+  # Arcane-End
 
 - type: entity
   parent: MobShark

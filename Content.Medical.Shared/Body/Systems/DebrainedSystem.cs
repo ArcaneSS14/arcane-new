@@ -66,7 +66,10 @@ public sealed partial class DebrainedSystem : EntitySystem
 
     private void OnSpeakAttempt(EntityUid uid, DebrainedComponent _, SpeakAttemptEvent args)
     {
-        _popup.PopupEntity(Loc.GetString("speech-muted"), uid, uid);
+        // Arcane-Edit-Start
+        if (!args.Quiet)
+            _popup.PopupEntity(Loc.GetString("speech-muted"), uid, uid);
+        // Arcane-Edit-End
         args.Cancel();
     }
 

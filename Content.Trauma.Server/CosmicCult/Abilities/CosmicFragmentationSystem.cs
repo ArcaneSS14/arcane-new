@@ -15,6 +15,8 @@ using Content.Trauma.Shared.CosmicCult;
 using Content.Trauma.Shared.CosmicCult.Components;
 using Robust.Shared.Containers;
 
+using Content.Shared.Chat.TypingIndicator; // Arcane
+
 namespace Content.Trauma.Server.CosmicCult.Abilities;
 
 // TODO: predict this shit
@@ -111,17 +113,26 @@ public sealed partial class CosmicFragmentationSystem : EntitySystem
         if (!TryComp<IntrinsicRadioTransmitterComponent>(ent, out var radio) || !TryComp<ActiveRadioComponent>(ent, out var transmitter))
             return;
 
+        // Arcane-Edit-Start: Refresh only when the intrinsic transmitter changes channel.
+        bool changed;
         if (ent.Comp.LastLawset.Id == "CosmicCultLaws")
         {
-            radio.Channels.Add(CultRadio);
+            changed = radio.Channels.Add(CultRadio);
             transmitter.Channels.Add(CultRadio);
             _antag.SendBriefing(ent, Loc.GetString("cosmiccult-silicon-subverted-briefing"), Color.FromHex("#4cabb3"), null);
         }
         else
         {
-            radio.Channels.Remove(CultRadio);
+            changed = radio.Channels.Remove(CultRadio);
             transmitter.Channels.Remove(CultRadio);
         }
+
+        if (changed)
+        {
+            var refresh = new TypingIndicatorRefreshEvent();
+            RaiseLocalEvent(ent.Owner, ref refresh);
+        }
+        // Arcane-Edit-End
     }
 }
 

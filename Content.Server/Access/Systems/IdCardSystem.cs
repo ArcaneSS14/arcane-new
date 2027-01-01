@@ -16,6 +16,8 @@ using Content.Shared.Popups;
 using Robust.Shared.Random;
 using Content.Server.Kitchen.EntitySystems;
 
+using Content.Shared.Verbs; // Arcane
+
 namespace Content.Server.Access.Systems;
 
 public sealed partial class IdCardSystem : SharedIdCardSystem
@@ -31,7 +33,24 @@ public sealed partial class IdCardSystem : SharedIdCardSystem
         base.Initialize();
 
         SubscribeLocalEvent<IdCardComponent, BeingMicrowavedEvent>(OnMicrowaved);
+        SubscribeLocalEvent<GetVerbsEvent<Verb>>(OnTypingIndicatorVerb); // Arcane
     }
+
+    // Arcane-Start
+    private void OnTypingIndicatorVerb(GetVerbsEvent<Verb> args)
+    {
+        var owner = args.Target;
+        if (!args.CanAccess || !args.CanInteract || !TryGetIdCard(owner, out var card))
+            return;
+
+        args.Verbs.Add(new Verb
+        {
+            Text = Loc.GetString(card.Comp.ShowDepartmentTypingIndicator
+                ? "id-card-hide-department-typing" : "id-card-show-department-typing"),
+            Act = () => ToggleDepartmentTypingIndicator(card),
+        });
+    }
+    // Arcane-End
 
     private void OnMicrowaved(EntityUid uid, IdCardComponent component, BeingMicrowavedEvent args)
     {

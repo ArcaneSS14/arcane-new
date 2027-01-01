@@ -573,6 +573,7 @@
       - XenoborgModuleGeneric
   - type: TypingIndicator
     proto: xenoborg
+    bodyAnchor: 0.1875, -0.03125 # Arcane
   - type: Speech
     speechVerb: Robotic
     speechSounds: Xenoborg

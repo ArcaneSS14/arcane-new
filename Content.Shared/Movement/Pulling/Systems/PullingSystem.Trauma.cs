@@ -461,7 +461,10 @@ public sealed partial class PullingSystem
         if (component.GrabStage != GrabStage.Suffocate)
             return;
 
-        _popup.PopupEntity(Loc.GetString("popup-grabbed-cant-speak"), uid, uid, PopupType.MediumCaution); // You cant speak while someone is choking you
+        // Arcane-Edit-Start
+        if (!args.Quiet)
+            _popup.PopupEntity(Loc.GetString("popup-grabbed-cant-speak"), uid, uid, PopupType.MediumCaution); // You cant speak while someone is choking you
+        // Arcane-Edit-End
 
         args.Cancel();
     }

@@ -100,6 +100,7 @@
       amount: 5
   - type: TypingIndicator
     proto: alien
+    bodyAnchor: -0.25, 0.1875 # Arcane
   - type: Temperature
     temperature: 310.15
   - type: TemperatureDamage
@@ -196,6 +197,10 @@
         Base: crit
       Dead:
         Base: dead
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: -0.125, -0.375
+  # Arcane-End
 
 - type: entity
   name: ancient warrior
@@ -235,6 +240,10 @@
         Base: crit
       Dead:
         Base: dead
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: 0.28125, 0.25
+  # Arcane-End
 
 - type: entity
   name: ancient crusher
@@ -274,6 +283,10 @@
         Base: crit
       Dead:
         Base: dead
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: -0.03125, 0
+  # Arcane-End
 
 - type: entity
   name: ancient ravager
@@ -312,6 +325,10 @@
         Base: dead
   - type: DashAction
     actionProto: ActionDashGeneric
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: -0.21875, 0.59375
+  # Arcane-End
 
 - type: entity
   name: ancient king
@@ -367,6 +384,10 @@
       collection: XenoFootstepLarge
       params:
         volume: -6
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: 0.125, 0.6875
+  # Arcane-End
 
 - type: entity
   parent: CMBaseXeno
@@ -439,6 +460,11 @@
       - MobState
       - Door
       - Wall
+  # Arcane-Start
+  - type: TypingIndicator
+    proto: alien_royal
+    bodyAnchor: 0.625, 0.6875
+  # Arcane-End
 
 - type: entity
   parent: CMMobXenoQueen
@@ -499,6 +525,11 @@
   - type: ToolRefinable
     refineResult:
     - id: RogueTailWeapon
+  # Arcane-Start
+  - type: TypingIndicator
+    proto: alien
+    bodyAnchor: 0.125, 0.71875
+  # Arcane-End
 
 - type: entity
   id: CMMobXenoDroneSentient

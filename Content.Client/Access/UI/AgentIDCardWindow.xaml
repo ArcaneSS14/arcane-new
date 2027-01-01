@@ -33,6 +33,7 @@
 					        <Label Name="CurrentNumber" Text="{Loc 'agent-id-card-current-number'}" />
 					        <LineEdit Name="NumberLineEdit" PlaceHolder="#0000" />
 					        <!-- </Trauma> -->
+                            <CheckBox Name="DepartmentTypingCheckBox" Text="{Loc 'id-card-show-department-typing'}" Margin="0 6 0 0" /> <!-- Arcane -->
                         </BoxContainer>
                     </ScrollContainer>
 

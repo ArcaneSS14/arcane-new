@@ -59,6 +59,8 @@
     layers:
     - state: sombrero_penguin
       shader: unshaded
+  - type: TypingIndicator
+    bodyAnchor: 0.1875, -0.15625
 
 - type: customGhost
   parent: ArcaneSponsorGhost
@@ -131,6 +133,8 @@
     layers:
     - state: cat_ghost
       shader: unshaded
+  - type: TypingIndicator
+    bodyAnchor: 0.09375, 0.0625
 
 - type: customGhost
   parent: ArcaneSponsorGhost

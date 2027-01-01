@@ -13,10 +13,23 @@ public sealed class TypingChangedEvent : EntityEventArgs
 {
     public readonly TypingIndicatorState State;
 
-    public TypingChangedEvent(TypingIndicatorState state)
+    // Arcane-Start
+    public readonly NetEntity Source;
+    public readonly ChatSelectChannel Channel;
+    public readonly char Prefix;
+    public readonly char PrefixKey;
+    // Arcane-End
+
+    // Arcane-Edit-Start: Send the candidate channel and fixed-size prefix, never the draft.
+    public TypingChangedEvent(NetEntity source, TypingIndicatorState state, ChatSelectChannel channel, char prefix, char prefixKey)
     {
+        Source = source;
         State = state;
+        Channel = channel;
+        Prefix = prefix;
+        PrefixKey = prefixKey;
     }
+    // Arcane-Edit-End
 }
 
 /// <summary>
@@ -57,3 +70,17 @@ public sealed class BeforeShowTypingIndicatorEvent : IInventoryRelayEvent
         return _overrideIndicator;
     }
 }
+
+// Arcane-Start
+/// <summary>
+/// A server-validated typing state that may be forwarded only for ordinary speech.
+/// </summary>
+[ByRefEvent]
+public readonly record struct TypingIndicatorUpdatedEvent(TypingIndicatorState RelayState);
+
+[ByRefEvent]
+public readonly record struct TypingIndicatorRefreshEvent;
+
+[ByRefEvent]
+public readonly record struct TypingIndicatorRelayChangedEvent(EntityUid Source, TypingIndicatorState State);
+// Arcane-End

@@ -8,11 +8,8 @@
   - chat-speech-verb-rodentia-4
 
 - type: typingIndicator
+  parent: [ default ]
   id: rodentia
-  spritePath: /Textures/_Arcane/Effects/speech.rsi
-  typingState: rodentia0
-  idleState: rodentia0
-  offset: 0, 0.2
 
 - type: emoteSounds
   id: MaleRodentia

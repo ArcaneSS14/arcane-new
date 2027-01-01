@@ -90,6 +90,12 @@ internal sealed partial class ChatManager : IChatManager
                 _consoleHost.ExecuteCommand($"me \"{CommandParsing.Escape(str)}\"");
                 break;
 
+            // Arcane-Start
+            case ChatSelectChannel.NearbyEmotes:
+                _consoleHost.ExecuteCommand($"nearbyemote \"{CommandParsing.Escape(str)}\"");
+                break;
+            // Arcane-End
+
             case ChatSelectChannel.Dead:
                 if (_systems.GetEntitySystemOrNull<GhostSystem>() is {IsGhost: true})
                     goto case ChatSelectChannel.Local;

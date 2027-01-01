@@ -59,7 +59,10 @@ public sealed partial class MutedStatusEffectSystem : EntitySystem
             return; // Cannot mute if there's no speech involved
         // </Trauma>
 
-        _popup.PopupEntity(Loc.GetString(ent.Comp.SpeakPopup), target, target);
+        // Arcane-Edit-Start
+        if (!args.Args.Quiet)
+            _popup.PopupEntity(Loc.GetString(ent.Comp.SpeakPopup), target, target);
+        // Arcane-Edit-End
 
         args.Args.Cancel();
     }

@@ -113,6 +113,10 @@
       interactFailureString: petting-failure-syndicate-cyborg
       interactSuccessSound:
         path: /Audio/Ambience/Objects/periodic_beep.ogg
+    # Arcane-Start
+    - type: TypingIndicator
+      proto: syndicateRobot
+    # Arcane-End
 
 - type: entity
   id: BorgChassisSyndicateMedical
@@ -152,6 +156,10 @@
         collection: FootstepHoverBorg
         params:
           volume: -6
+    # Arcane-Start
+    - type: TypingIndicator
+      proto: syndicateRobot
+    # Arcane-End
 
 - type: entity
   id: BorgChassisSyndicateSaboteur
@@ -387,3 +395,7 @@
     noMindState: synd_sec_derelict
   - type: Construction
     node: derelictcyborg
+  # Arcane-Start
+  - type: TypingIndicator
+    proto: syndicateRobot
+  # Arcane-End

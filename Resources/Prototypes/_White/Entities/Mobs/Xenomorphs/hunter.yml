@@ -48,6 +48,10 @@
   - type: MovementSpeedModifier
     baseWalkSpeed: 3
     baseSprintSpeed: 5.8
+  # Arcane-Start
+  - type: TypingIndicator
+    bodyAnchor: -0.03125, 0
+  # Arcane-End
   # - type: GuideHelp
   #   guides:
   #   - XenomorphHunter

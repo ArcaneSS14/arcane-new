@@ -26,7 +26,10 @@ public sealed partial class NeedsTongueSystem : EntitySystem
             return;
 
         // TODO: change to PopupEntity if chat gets predicted
-        _popup.PopupEntity("You have no tongue!", ent, ent);
+        // Arcane-Edit-Start
+        if (!args.Quiet)
+            _popup.PopupEntity("You have no tongue!", ent, ent);
+        // Arcane-Edit-End
         args.Cancel();
     }
 }
