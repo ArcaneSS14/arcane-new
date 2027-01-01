@@ -67,7 +67,6 @@
   idleState: spider_idle
   offset: -0.21875, 0
   anchorSide: Left
-  useBodyForEmotes: true
   # Arcane-Edit-End
 
 - type: typingIndicator

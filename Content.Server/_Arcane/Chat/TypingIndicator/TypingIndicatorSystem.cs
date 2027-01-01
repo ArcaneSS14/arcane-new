@@ -42,7 +42,7 @@ public sealed partial class TypingIndicatorSystem
     [Dependency] private CommonLanguageSystem _language = default!;
     [Dependency] private PlayerRateLimitManager _rateLimit = default!;
 
-    private static readonly ProtoId<TypingIndicatorPolicyPrototype> Policy = "ArcaneTypingIndicators";
+    private static readonly ProtoId<TypingIndicatorPolicyPrototype> Policy = "default";
     private const string RateLimitKey = "TypingIndicator";
 
     private readonly record struct Presentation(TypingIndicatorState State, string Indicator, TypingIndicatorState RelayState);
@@ -265,7 +265,7 @@ public sealed partial class TypingIndicatorSystem
         Presentation ExplicitMode(TypingIndicatorMode indicatorMode, ProtoId<TypingIndicatorPrototype> indicator)
         {
             if (indicatorMode == TypingIndicatorMode.Emote &&
-                (!HasComp<HumanoidProfileComponent>(source) || ProtoMan.Index(ent.Comp.TypingIndicatorPrototype).UseBodyForEmotes))
+                (!HasComp<HumanoidProfileComponent>(source) || ent.Comp.UseBodyForEmotes))
                 indicator = ent.Comp.TypingIndicatorPrototype;
 
             return new Presentation(request.State, indicator.Id, TypingIndicatorState.None);

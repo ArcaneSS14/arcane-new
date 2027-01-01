@@ -52,7 +52,7 @@
     - SyndicateAgent
   # Arcane-Start
   - type: TypingIndicator
-    proto: arcaneSyndicateRobot
+    proto: syndicateRobot
   # Arcane-End
 
 - type: entity

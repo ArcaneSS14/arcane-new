@@ -1,118 +1,98 @@
 - type: typingIndicator
-  id: arcaneEmote
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: emote
   typingState: emote
   idleState: emote_idle
   offset: -0.125, 0.0625
-  anchorSide: Left
 
 - type: typingIndicator
-  id: arcaneRadio
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: radio
   typingState: radio
   idleState: radio_idle
   offset: 0.0625, 0
   anchorSide: Right
 
 - type: typingIndicator
-  id: arcaneDepartmentMedical
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: departmentMedical
   typingState: department_medical
   idleState: department_medical_idle
   offset: -0.15625, 0.0625
-  anchorSide: Left
 
 - type: typingIndicator
-  id: arcaneDepartmentEngineering
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: departmentEngineering
   typingState: department_engineering
   idleState: department_engineering_idle
   offset: -0.15625, 0.0625
-  anchorSide: Left
 
 - type: typingIndicator
-  id: arcaneDepartmentScience
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: departmentScience
   typingState: department_science
   idleState: department_science_idle
   offset: -0.15625, 0.0625
-  anchorSide: Left
 
 - type: typingIndicator
-  id: arcaneDepartmentCommand
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: departmentCommand
   typingState: department_command
   idleState: department_command_idle
   offset: -0.15625, 0.0625
-  anchorSide: Left
 
 - type: typingIndicator
-  id: arcaneDepartmentSecurity
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: departmentSecurity
   typingState: department_security
   idleState: department_security_idle
   offset: -0.15625, 0.0625
-  anchorSide: Left
 
 - type: typingIndicator
-  id: arcaneDepartmentCargo
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: departmentCargo
   typingState: department_cargo
   idleState: department_cargo_idle
   offset: -0.15625, 0.0625
-  anchorSide: Left
 
 - type: typingIndicator
-  id: arcaneDepartmentChiefEngineer
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: departmentChiefEngineer
   typingState: department_chief_engineer
   idleState: department_chief_engineer_idle
   offset: -0.15625, 0.0625
-  anchorSide: Left
 
 - type: typingIndicator
-  id: arcaneMachine
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: machine
   typingState: machine
   idleState: machine_idle
   offset: -0.1875, 0.03125
-  anchorSide: Left
-  useBodyForEmotes: true
 
 - type: typingIndicator
-  id: arcaneSyndicateRobot
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: syndicateRobot
   typingState: syndibot
   idleState: syndibot_idle
   offset: -0.1875, 0.0625
-  anchorSide: Left
 
 - type: typingIndicator
-  parent: [ alien ]
-  id: arcaneAlien
-  useBodyForEmotes: true
-
-- type: typingIndicator
-  id: arcaneHydrakin
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: hydrakin
   typingState: hydrakin
   idleState: hydrakin_idle
   offset: -0.09375, 0.09375
-  anchorSide: Left
-  useBodyForEmotes: true
 
 - type: typingIndicator
-  id: arcaneBlob
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: blob
   typingState: blob
   idleState: blob_idle
   offset: -0.25, 0.34375
-  anchorSide: Left
 
 - type: typingIndicator
-  id: arcaneFish
-  spritePath: /Textures/_Arcane/Effects/typing_indicators.rsi
+  parent: [default]
+  id: fish
   typingState: fish
   idleState: fish_idle
   offset: -0.09375, 0.125
-  anchorSide: Left

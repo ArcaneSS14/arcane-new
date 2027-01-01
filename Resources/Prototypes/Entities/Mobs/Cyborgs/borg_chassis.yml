@@ -115,7 +115,7 @@
         path: /Audio/Ambience/Objects/periodic_beep.ogg
     # Arcane-Start
     - type: TypingIndicator
-      proto: arcaneSyndicateRobot
+      proto: syndicateRobot
     # Arcane-End
 
 - type: entity
@@ -158,7 +158,7 @@
           volume: -6
     # Arcane-Start
     - type: TypingIndicator
-      proto: arcaneSyndicateRobot
+      proto: syndicateRobot
     # Arcane-End
 
 - type: entity
@@ -397,5 +397,5 @@
     node: derelictcyborg
   # Arcane-Start
   - type: TypingIndicator
-    proto: arcaneSyndicateRobot
+    proto: syndicateRobot
   # Arcane-End

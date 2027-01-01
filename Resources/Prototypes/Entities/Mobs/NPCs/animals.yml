@@ -3029,7 +3029,10 @@
     emoteSounds: UnisexArachnid
   - type: TypingIndicator
     proto: spider
-    bodyAnchor: 0, 0.1875 # Arcane
+    # Arcane-Start
+    bodyAnchor: 0, 0.1875
+    useBodyForEmotes: true
+    # Arcane-End
   - type: Tag
     tags:
     - DoorBumpOpener

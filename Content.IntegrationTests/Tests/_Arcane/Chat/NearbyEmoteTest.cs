@@ -9,6 +9,7 @@ using Content.Shared.Chat;
 using Content.Shared.Chat.TypingIndicator;
 using Content.Shared.Damage.ForceSay;
 using Content.Shared.Eye;
+using Content.Shared.Humanoid;
 using Content.Shared.Mind;
 using Content.Shared.StatusEffectNew;
 using Robust.Client.UserInterface;
@@ -176,6 +177,73 @@ public sealed class NearbyEmoteTest : GameTest
         }
     }
 
+    private async Task AssertBodyEmoteIndicators(EntityUid source, EntityUid mind)
+    {
+        var appearance = Server.System<SharedAppearanceSystem>();
+        var minds = Server.System<SharedMindSystem>();
+        ProtoId<TypingIndicatorPolicyPrototype> policyId = "default";
+        var commonVisual = string.Empty;
+        await Server.WaitAssertion(() => commonVisual = SProtoMan.Index(policyId).Emote.Id);
+        await AssertVisual(source, commonVisual);
+
+        foreach (var (prototype, usesBodyVisual) in new[]
+                 {
+                     ("MobShadowkin", false),
+                     ("MobShadowling", false),
+                     ("MobHumanoidXeno", true)
+                 })
+        {
+            EntityUid probe = default;
+            var expected = commonVisual;
+            try
+            {
+                await Server.WaitAssertion(() =>
+                {
+                    probe = SSpawnAtPosition(prototype, SComp<TransformComponent>(source).Coordinates);
+                    Assert.That(SEntMan.HasComponent<HumanoidProfileComponent>(probe), Is.True);
+                    var bodyVisual = SComp<TypingIndicatorComponent>(probe).TypingIndicatorPrototype.Id;
+                    Assert.That(bodyVisual, Is.Not.EqualTo(commonVisual));
+                    if (usesBodyVisual)
+                        expected = bodyVisual;
+                    minds.TransferTo(mind, probe, ghostCheckOverride: true, createGhost: false);
+                    Assert.That(ServerSession!.AttachedEntity, Is.EqualTo(probe));
+                });
+                await Pair.RunUntilSynced();
+                await AssertVisual(probe, expected);
+            }
+            finally
+            {
+                if (probe != default)
+                {
+                    await Server.WaitPost(() =>
+                    {
+                        minds.TransferTo(mind, source, ghostCheckOverride: true, createGhost: false);
+                        SDeleteNow(probe);
+                    });
+                    await Pair.RunUntilSynced();
+                }
+            }
+        }
+
+        async Task AssertVisual(EntityUid body, string expected)
+        {
+            var clientBody = ToClientUid(body);
+            foreach (var channel in new[] { ChatSelectChannel.Emotes, ChatSelectChannel.NearbyEmotes })
+            {
+                await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(
+                    new TypingChangedEvent(CEntMan.GetNetEntity(clientBody), TypingIndicatorState.Typing, channel, '\0', '\0')));
+                await Pair.RunUntilSynced();
+                await Server.WaitAssertion(() =>
+                {
+                    Assert.That(appearance.TryGetData<TypingIndicatorState>(body, TypingIndicatorVisuals.State, out var state), Is.True);
+                    Assert.That(state, Is.EqualTo(TypingIndicatorState.Typing));
+                    Assert.That(appearance.TryGetData<string>(body, TypingIndicatorVisuals.Indicator, out var indicator), Is.True);
+                    Assert.That(indicator, Is.EqualTo(expected));
+                });
+            }
+        }
+    }
+
     private async Task AssertConnectedChatContracts(EntityUid source)
     {
         const string message = ";nearby-emote-protocol-probe";
@@ -219,6 +287,8 @@ public sealed class NearbyEmoteTest : GameTest
                 Assert.That(received[^1].Msg.Channel, Is.EqualTo(ChatChannel.Emotes));
                 Assert.That(received[^1].Msg.SuppressReplay, Is.True);
             });
+
+            await AssertBodyEmoteIndicators(source, mindId!.Value);
         }
         finally
         {

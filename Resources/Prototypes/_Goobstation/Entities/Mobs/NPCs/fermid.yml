@@ -78,7 +78,10 @@
     allowedEmotes: ['Click', 'Chitter']
   - type: TypingIndicator
     proto: spider
-    bodyAnchor: -0.125, 0.09375 # Arcane
+    # Arcane-Start
+    bodyAnchor: -0.125, 0.09375
+    useBodyForEmotes: true
+    # Arcane-End
   - type: Fauna
 
 - type: entity

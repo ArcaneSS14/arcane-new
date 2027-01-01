@@ -47,12 +47,6 @@ public sealed partial class TypingIndicatorPrototype : IPrototype, IInheritingPr
     /// </summary>
     [DataField("anchorSide")]
     public TypingIndicatorAnchorSide AnchorSide;
-
-    /// <summary>
-    /// Whether a humanoid with this public body visual also uses it for emotes.
-    /// </summary>
-    [DataField]
-    public bool UseBodyForEmotes;
     // Arcane-End
 }
 

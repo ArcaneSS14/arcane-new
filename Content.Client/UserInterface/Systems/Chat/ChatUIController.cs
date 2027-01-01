@@ -853,6 +853,13 @@ public sealed partial class ChatUIController : UIController
         var text = box.ChatInput.Input.Text;
         box.ChatInput.Input.Clear();
         box.ChatInput.Input.ReleaseKeyboardFocus();
+        // Arcane-Start
+        if (channel == ChatSelectChannel.NearbyEmotes)
+        {
+            var fallback = GetPreferredChannel();
+            box.SafelySelectChannel((SelectableChannels & fallback) != 0 ? fallback : ChatSelectChannel.OOC);
+        }
+        // Arcane-End
         UpdateSelectedChannel(box);
 
         if (string.IsNullOrWhiteSpace(text))

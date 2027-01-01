@@ -204,7 +204,10 @@
       Alive: BorgHealth
       Dead: BorgDead
   - type: TypingIndicator
-    proto: arcaneMachine # Arcane-Edit: robot > arcaneMachine
+    # Arcane-Edit-Start: robot > machine
+    proto: machine
+    useBodyForEmotes: true
+    # Arcane-Edit-End
   - type: Destructible
     thresholds:
     - trigger:

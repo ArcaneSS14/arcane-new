@@ -119,7 +119,7 @@
     bleedReductionAmount: 30
   # Arcane-Start
   - type: TypingIndicator
-    proto: arcaneBlob
+    proto: blob
   # Arcane-End
 
 # Blobbernaut
@@ -236,7 +236,7 @@
   - type: MovementIgnoreGravity
   # Arcane-Start
   - type: TypingIndicator
-    proto: arcaneBlob
+    proto: blob
     bodyAnchor: 0.09375, 0.125
   # Arcane-End
 

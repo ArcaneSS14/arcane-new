@@ -27,6 +27,12 @@ public sealed partial class TypingIndicatorComponent : Component
     [DataField("bodyAnchor"), AutoNetworkedField]
     public Vector2 BodyAnchor;
 
+    /// <summary>
+    /// Whether this humanoid uses its body indicator for emotes instead of the common emote visual.
+    /// </summary>
+    [DataField]
+    public bool UseBodyForEmotes;
+
     // Transient server input and validated relay state; never serialized or networked.
     public TypingRequest? Request;
     public TypingIndicatorState SpeechRelay;
