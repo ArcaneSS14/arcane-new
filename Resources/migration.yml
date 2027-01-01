@@ -1700,4 +1700,5 @@ GunSafeSpecialEquipmentSecureAmber: GunSafeSpecialEquipmentSecureBlue
 GunSafePhaser: GunSafeStunnerSecure
 GunSafeSubMachineGunWt550: GunSafeSurplusSecureAmber
 GunSafeBallisticRandom: GunSafeRandomBallisticSecureAmber
+RegenerativeMeshClosed: RegenerativeMesh
 # Arcane-End

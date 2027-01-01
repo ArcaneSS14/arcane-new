@@ -10,3 +10,4 @@ pda-messenger-ui-cancel-forward = Отменить пересылку
 pda-messenger-ui-forwarded = Переслано
 pda-messenger-ui-forwarded-with-author = Переслано · { $name }
 pda-messenger-ui-forward-failed = Не удалось переслать. Откройте исходное сообщение и выберите «Переслать» заново.
+pda-messenger-forward-comment-rate-limited = При ограничении на одно сообщение пересылайте без комментария.

@@ -81,7 +81,10 @@ public sealed partial class FlavorPreview : Control
 
     public void SetEntity(EntityUid? uid)
     {
-        CharacterView.SetEntity(uid);
+        // Arcane-Edit-Start
+        _portraitSource = uid;
+        RefreshPortrait();
+        // Arcane-Edit-End
     }
 
     public void SetCharacter(string name, ProtoId<SpeciesPrototype> species, Sex sex, Gender gender, string customSpeciesName = "") // Arcane-Edit: gender > gender, customSpeciesName
@@ -144,6 +147,7 @@ public sealed partial class FlavorPreview : Control
     {
         _direction = (_direction + step + Directions.Length) % Directions.Length;
         CharacterView.OverrideDirection = Directions[_direction];
+        RefreshPortrait(); // Arcane
     }
 
     private static void SetText(RichTextLabel label, string text, string emptyKey)

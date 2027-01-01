@@ -27,6 +27,13 @@ public sealed partial class PacificationSystem : EntitySystem
         SubscribeLocalEvent<PacifiedComponent, AttackAttemptEvent>(OnAttackAttempt);
         SubscribeLocalEvent<PacifiedComponent, ShotAttemptedEvent>(OnShootAttempt);
         SubscribeLocalEvent<PacifismDangerousAttackComponent, AttemptPacifiedAttackEvent>(OnPacifiedDangerousAttack);
+        // Arcane-Start
+        SubscribeLocalEvent<SurgicalPacificationComponent, ComponentStartup>(OnSurgicalStartup);
+        SubscribeLocalEvent<SurgicalPacificationComponent, ComponentShutdown>(OnSurgicalShutdown);
+        SubscribeLocalEvent<SurgicalPacificationComponent, BeforeThrowEvent>(OnSurgicalThrowAttempt);
+        SubscribeLocalEvent<SurgicalPacificationComponent, AttackAttemptEvent>(OnSurgicalAttackAttempt);
+        SubscribeLocalEvent<SurgicalPacificationComponent, ShotAttemptedEvent>(OnSurgicalShootAttempt);
+        // Arcane-End
     }
 
     private bool PacifiedCanAttack(EntityUid user, EntityUid target, [NotNullWhen(false)] out string? reason)
@@ -45,21 +52,27 @@ public sealed partial class PacificationSystem : EntitySystem
         return true;
     }
 
-    private void ShowPopup(Entity<PacifiedComponent> user, EntityUid target, string reason)
+    // Arcane-Edit-Start
+    private void ShowPopup(EntityUid user, EntityUid target, string reason,
+        ref EntityUid? lastAttacked, ref TimeSpan? nextPopup, TimeSpan cooldown)
     {
-        // Popup logic.
-        // Cooldown is needed because the input events for melee/shooting etc. will fire continuously
-        if (target == user.Comp.LastAttackedEntity
-            && !(_timing.CurTime > user.Comp.NextPopupTime))
+        // The input events can fire continuously.
+        if (target == lastAttacked && !(_timing.CurTime > nextPopup))
             return;
 
         var targetName = Identity.Entity(target, EntityManager);
         _popup.PopupEntity(Loc.GetString(reason, ("entity", targetName)), user, user);
-        user.Comp.NextPopupTime = _timing.CurTime + user.Comp.PopupCooldown;
-        user.Comp.LastAttackedEntity = target;
+        nextPopup = _timing.CurTime + cooldown;
+        lastAttacked = target;
     }
+    // Arcane-Edit-End
 
+    // Arcane-Edit-Start
     private void OnShootAttempt(Entity<PacifiedComponent> ent, ref ShotAttemptedEvent args)
+        => BlockShot(ent.Owner, ref ent.Comp.LastAttackedEntity, ref ent.Comp.NextPopupTime, ent.Comp.PopupCooldown, ref args);
+    // Arcane-Edit-End
+
+    private void BlockShot(EntityUid user, ref EntityUid? lastAttacked, ref TimeSpan? nextPopup, TimeSpan cooldown, ref ShotAttemptedEvent args) // Arcane-Edit: OnShootAttempt > BlockShot
     {
         // Arcane-Edit-Start
         if (CanShootWhilePacified(args.Used))
@@ -69,7 +82,7 @@ public sealed partial class PacificationSystem : EntitySystem
         // Disallow firing guns in all cases.
         // Arcane-Edit-Start: Both hands share one attempted input and its popup cooldown.
         if (!args.Quiet)
-            ShowPopup(ent, args.Used, "pacified-cannot-fire-gun");
+            ShowPopup(user, args.Used, "pacified-cannot-fire-gun", ref lastAttacked, ref nextPopup, cooldown);
         // Arcane-Edit-End
         args.Cancel();
     }
@@ -83,13 +96,18 @@ public sealed partial class PacificationSystem : EntitySystem
         }
 
         // Arcane-Edit-Start
+        BlockAttack(uid, ref component.LastAttackedEntity, ref component.NextPopupTime, component.PopupCooldown, args);
+    }
+
+    private void BlockAttack(EntityUid uid, ref EntityUid? lastAttacked, ref TimeSpan? nextPopup, TimeSpan cooldown, AttackAttemptEvent args)
+    {
         if (CanAttackWhilePacified(uid, args, out var reason))
             return;
 
-        ShowPopup((uid, component), args.Target!.Value, reason);
-        // Arcane-Edit-End
+        ShowPopup(uid, args.Target!.Value, reason, ref lastAttacked, ref nextPopup, cooldown);
         args.Cancel();
     }
+    // Arcane-Edit-End
 
     private void OnStartup(EntityUid uid, PacifiedComponent component, ComponentStartup args)
     {
@@ -123,10 +141,18 @@ public sealed partial class PacificationSystem : EntitySystem
                 _combatSystem.SetCanDisarm(uid, true, combatMode);
         }
         // Arcane-Edit-End
-        _alertsSystem.ClearAlert(uid, component.PacifiedAlert);
+        // Arcane-Edit-Start
+        if (!IsSurgicallyPacified(uid) || component.PacifiedAlert != SurgicalPacificationAlert)
+            _alertsSystem.ClearAlert(uid, component.PacifiedAlert);
+        // Arcane-Edit-End
     }
 
+    // Arcane-Edit-Start: Share throw blocking with surgical pacification.
     private void OnBeforeThrow(Entity<PacifiedComponent> ent, ref BeforeThrowEvent args)
+        => BlockThrow(ent.Owner, ref args);
+
+    private void BlockThrow(EntityUid ent, ref BeforeThrowEvent args)
+    // Arcane-Edit-End
     {
         var thrownItem = args.ItemUid;
         var itemName = Identity.Entity(thrownItem, EntityManager);

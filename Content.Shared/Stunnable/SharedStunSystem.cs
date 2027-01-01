@@ -401,10 +401,16 @@ public abstract partial class SharedStunSystem : EntitySystem
         return duration * modifier.Multiplier;
     }
 
-    private bool UpdateParalysisDuration(EntityUid uid, TimeSpan? duration, bool visualized)
+    /// <summary>
+    /// Applies a fixed paralysis duration without the ordinary immunity or duration modifiers.
+    /// </summary>
+    public bool TryForceParalyzeDuration(EntityUid uid, TimeSpan duration, bool visualized = false)
+        => UpdateParalysisDuration(uid, duration, visualized, force: true);
+
+    private bool UpdateParalysisDuration(EntityUid uid, TimeSpan? duration, bool visualized, bool force = false)
     // Arcane-End
     {
-        if (!_status.TryUpdateStatusEffectDuration(uid, StunId, duration))
+        if (!_status.TryUpdateStatusEffectDuration(uid, StunId, out _, duration, force: force)) // Arcane-Edit: duration > out _, duration, force: force
             return false;
 
         // We can't exit knockdown when we're stunned, so this prevents knockdown lasting longer than the stun.

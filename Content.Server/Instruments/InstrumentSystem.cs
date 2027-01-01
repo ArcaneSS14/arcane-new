@@ -21,6 +21,11 @@ using Robust.Shared.GameStates;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
+// Arcane-Start
+using Content.Server.Players.RateLimiting;
+using Content.Shared.Players.RateLimiting;
+// Arcane-End
+
 namespace Content.Server.Instruments;
 
 [UsedImplicitly]
@@ -35,11 +40,13 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private ExamineSystemShared _examineSystem = default!;
     [Dependency] private IAdminLogManager _adminLogSystem = default!;
+    [Dependency] private PlayerRateLimitManager _rateLimit = default!; // Arcane
 
     [Dependency] private EntityQuery<InstrumentComponent> _instrumentQuery = default!;
     [Dependency] private EntityQuery<ActiveInstrumentComponent> _activeInstrumentQuery = default!;
 
     private const float MaxInstrumentBandRange = 10f;
+    private const string PlaybackRateLimitKey = "InstrumentPlayback"; // Arcane
 
     // Band Requests are queued and delayed both to avoid metagaming and to prevent spamming it, since it's expensive.
     private const float BandRequestDelay = 1.0f;
@@ -51,6 +58,12 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         base.Initialize();
 
         InitializeCVars();
+        // Arcane-Start
+        _rateLimit.Register(PlaybackRateLimitKey, new RateLimitRegistration(
+            CCVars.MidiPlaybackRateLimitPeriod,
+            CCVars.MidiPlaybackRateLimitCount,
+            session => _popup.PopupCursor(Loc.GetString("instrument-component-finger-cramps-max-message"), session, PopupType.LargeCaution)));
+        // Arcane-End
 
         SubscribeNetworkEvent<InstrumentMidiEventEvent>(OnMidiEventRx);
         SubscribeNetworkEvent<InstrumentStartMidiEvent>(OnMidiStart);
@@ -124,6 +137,11 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
         if (!IsInstrumentPlayer(uid, args.SenderSession.AttachedEntity)) // Arcane-Edit: Nullable player comparison > Require an attached instrument player
             return;
+
+        // Arcane-Start
+        if (instrument.Playing || !TryCountPlayback(uid, args.SenderSession))
+            return;
+        // Arcane-End
 
         instrument.Playing = true;
         Dirty(uid, instrument);
@@ -215,11 +233,16 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
         if (master != null)
         {
-            if (!HasComp<ActiveInstrumentComponent>(master))
+            if (master == uid || !HasComp<ActiveInstrumentComponent>(master)) // Arcane-Edit: Reject self-linking
                 return;
 
             if (!TryComp<InstrumentComponent>(master, out var masterInstrument) || masterInstrument.Master != null)
                 return;
+
+            // Arcane-Start
+            if (instrument.Master == master || !TryCountPlayback(uid, args.SenderSession))
+                return;
+            // Arcane-End
 
             instrument.Master = master;
             instrument.FilteredChannels.SetAll(false);
@@ -235,6 +258,17 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         }
     }
 
+    // Arcane-Start
+    private bool TryCountPlayback(EntityUid uid, ICommonSession session)
+    {
+        if (_rateLimit.CountAction(session, PlaybackRateLimitKey) == RateLimitStatus.Allowed)
+            return true;
+
+        _bui.CloseUi(uid, InstrumentUiKey.Key);
+        return false;
+    }
+    // Arcane-End
+
     private void OnMidiSetFilteredChannel(InstrumentSetFilteredChannelEvent msg, EntitySessionEventArgs args)
     {
         var uid = GetEntity(msg.Uid);
@@ -246,7 +280,7 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
             return;
 
         // Arcane-Start
-        if (msg.Channel < 0 || msg.Channel >= instrument.FilteredChannels.Length)
+        if (msg.Channel < 0 || msg.Channel >= instrument.FilteredChannels.Length || instrument.FilteredChannels[msg.Channel] == msg.Value)
             return;
         // Arcane-End
 
@@ -255,10 +289,10 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
         instrument.FilteredChannels[msg.Channel] = msg.Value;
 
-        if (msg.Value)
+        if (msg.Value && instrument.Playing) // Arcane-Edit: msg.Value > msg.Value && instrument.Playing
         {
             // Prevent stuck notes when turning off a channel... Shrimple.
-            RaiseNetworkEvent(new InstrumentMidiEventEvent(msg.Uid, [RobustMidiEvent.AllNotesOff((byte)msg.Channel, 0)]));
+            RaiseNetworkEvent(new InstrumentMidiEventEvent(msg.Uid, [RobustMidiEvent.AllNotesOff((byte)msg.Channel, 0)]), Filter.Pvs(uid, entityManager: EntityManager)); // Arcane-Edit: global broadcast > PVS filter
         }
 
         Dirty(uid, instrument);
@@ -402,6 +436,7 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         if (!instrument.Playing
             || args.SenderSession.AttachedEntity != player
             || player == null
+            || msg.MidiEvent is not { Length: > 0 } // Arcane
             || args.SenderSession.AttachedEntity is not { } attached)
         {
             return;

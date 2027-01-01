@@ -99,7 +99,7 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
                 if (TryComp<TypingIndicatorComponent>(target.Value, out var sourceTyping))
                     bodyAnchor = sourceTyping.BodyAnchor;
 
-                var copied = new FrontFacingSpriteCopiedEvent((hologram, hologramSprite));
+                var copied = new DirectionalSpriteCopiedEvent((hologram, hologramSprite), Direction.South);
                 RaiseLocalEvent(target.Value, ref copied);
                 // Arcane-End
             }

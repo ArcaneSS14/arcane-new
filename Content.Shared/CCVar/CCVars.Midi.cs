@@ -21,4 +21,12 @@ public sealed partial class CCVars
     /// </summary>
     public static readonly CVarDef<int> MidiMaxChannelNameLength =
         CVarDef.Create("midi.max_channel_name_length", 64, CVar.SERVERONLY);
+
+    // Arcane-Start
+    public static readonly CVarDef<int> MidiPlaybackRateLimitCount =
+        CVarDef.Create("midi.playback_rate_limit_count", 5, CVar.SERVERONLY);
+
+    public static readonly CVarDef<float> MidiPlaybackRateLimitPeriod =
+        CVarDef.Create("midi.playback_rate_limit_period", 15f, CVar.SERVERONLY);
+    // Arcane-End
 }

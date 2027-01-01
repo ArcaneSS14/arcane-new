@@ -33,8 +33,11 @@ public sealed partial class CPRRecoverySystem : EntitySystem
     {
         if (args.CanVentilate)
         {
-            _damage.ChangeDamage(ent.Owner, new DamageSpecifier { DamageDict = { ["Asphyxiation"] = -3 } },
-                targetPart: TargetBodyPart.Vital, interruptsDoAfters: false, ignoreResistances: true);
+            const int healingAmount = -3;
+            _damage.ChangeDamage(ent.Owner, new DamageSpecifier
+            {
+                DamageDict = { ["Asphyxiation"] = healingAmount, ["Bloodloss"] = healingAmount }
+            }, targetPart: TargetBodyPart.Vital, interruptsDoAfters: false, ignoreResistances: true);
         }
 
         if (_heart.GetHeart(ent) != null)

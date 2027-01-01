@@ -90,8 +90,12 @@ public sealed partial class StationAlertLevelLockSystem : EntitySystem
         if (!ent.Comp.Enabled || ent.Comp.LockedAlertLevels.Count == 0)
             return;
 
-        var levels = string.Join(", ", ent.Comp.LockedAlertLevels.Select(id => ProtoMan.Index(id).LocalizedName.ToLowerInvariant()));
         // Arcane-Edit-Start
+        var levels = string.Join(", ", ent.Comp.LockedAlertLevels.Select(id =>
+        {
+            var proto = ProtoMan.Index(id);
+            return $"[color={proto.Color.ToHex()}]{FormattedMessage.EscapeText(proto.LocalizedName.ToLowerInvariant())}[/color]";
+        }));
         var examineKey = ent.Comp.BypassAccess.Count != 0
             ? "arcane-station-alert-level-bypass-examined"
             : "station-alert-level-lock-examined";

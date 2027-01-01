@@ -34,10 +34,12 @@ public sealed partial class PdaMessengerCartridgeSystem
         var accepted = false;
         Guid? forwardedImageId = null;
         var acceptedComment = string.Empty;
+        var comment = request.Comment?.Trim();
         if (ent.Comp.Server is { } server && !string.IsNullOrEmpty(request.Recipient) &&
-            !string.IsNullOrEmpty(request.SourceConversation) && request.Comment is { } comment &&
-            comment.Trim().Length <= _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength)
-            && CanForwardPost(loader, sender, request.SourceConversation, request.MessageId) && TryReservePostCooldown(card, actor))
+            !string.IsNullOrEmpty(request.SourceConversation) && comment != null &&
+            comment.Length <= _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength) &&
+            CanForwardPost(loader, sender, request.SourceConversation, request.MessageId) &&
+            TryReservePostCooldown(card, actor, messageCount: comment.Length == 0 ? 1 : 2))
         {
             var receipt = Guid.NewGuid();
             var payload = new PdaMessengerForwardPayload
@@ -47,7 +49,7 @@ public sealed partial class PdaMessengerCartridgeSystem
                 SourceConversation = request.SourceConversation,
                 MessageId = request.MessageId,
                 Recipient = request.Recipient,
-                Comment = comment.Trim(),
+                Comment = comment,
                 HideAuthor = request.HideAuthor,
                 SourceContentRevision = request.SourceContentRevision,
             };

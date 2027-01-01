@@ -129,6 +129,11 @@
   components:
   - type: Sprite
     state: hos_office
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - AreaSecuritySmiteProtection
+  # Arcane-End
 
 - type: entity
   parent: BaseAreaCommand

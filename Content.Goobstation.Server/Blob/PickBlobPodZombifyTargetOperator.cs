@@ -36,7 +36,7 @@ public sealed partial class PickBlobPodZombifyTargetOperator : HTNOperator
     [DataField]
     public string PathfindKey = NPCBlackboard.PathfindKey;
 
-    private List<EntityUid> _targets = new();
+    // private List<EntityUid> _targets = new(); // Arcane-Edit: Local to Plan
 
     public override void Initialize(IEntitySystemManager sysManager)
     {
@@ -55,7 +55,7 @@ public sealed partial class PickBlobPodZombifyTargetOperator : HTNOperator
     {
         var owner = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
 
-        _targets.Clear();
+        var targets = new List<EntityUid>(); // Arcane-Edit: Use a list local to each async plan
         foreach (var entity in _factions.GetNearbyHostiles(owner, Range))
         {
             if (!_humanoidQuery.HasComp(entity))
@@ -64,10 +64,10 @@ public sealed partial class PickBlobPodZombifyTargetOperator : HTNOperator
             if (_mob.IsAlive(entity))
                 continue;
 
-            _targets.Add(entity);
+            targets.Add(entity); // Arcane-Edit: _targets > targets
         }
 
-        foreach (var target in _targets)
+        foreach (var target in targets) // Arcane-Edit: _targets > targets
         {
             if (!_xformQuery.TryGetComponent(target, out var xform))
                 continue;

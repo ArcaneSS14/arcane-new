@@ -7,6 +7,8 @@ using Content.Trauma.Shared.Antag;
 using Content.Trauma.Shared.CosmicCult;
 using Content.Trauma.Shared.CosmicCult.Components;
 // Arcane-Start
+using Content.Server.GameTicking;
+using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Trauma.Server.CosmicCult;
@@ -140,6 +142,92 @@ public sealed class CosmicCultTest : InteractionTest
             Assert.That(SEntMan.EntityExists(animation), Is.False);
             Assert.That(SComp<CosmicCultRuleComponent>(ruleUid).FinaleAnimation, Is.Null);
             Assert.That(SEntMan.EntityQueryEnumerator<CosmicGodComponent>().MoveNext(out _, out _), Is.False);
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task CancellingMonumentRestoresOnlyItsSacrifices(bool deleteMonument)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            _smite.MakeAntag(ServerSession, Smite);
+            var cult = SEntMan.System<CosmicCultRuleSystem>();
+            var minds = SEntMan.System<SharedMindSystem>();
+            var ticker = SEntMan.System<ServerGameTicker>();
+            var rule = cult.AssociatedGamerule(SPlayer)!.Value;
+            var coordinates = SComp<TransformComponent>(SPlayer).Coordinates;
+            var monument = SEntMan.SpawnEntity(Monument, coordinates);
+            var otherMonument = SEntMan.SpawnEntity(Monument, coordinates);
+            cult.TransferCultAssociation(SPlayer, monument);
+            rule.Comp.MonumentInGame = (monument, SComp<MonumentComponent>(monument));
+
+            var restored = Sacrifice(monument, true);
+            var untouched = Sacrifice(otherMonument, false);
+            var mindless = SEntMan.SpawnEntity(Urist, coordinates);
+            SEntMan.System<MobStateSystem>().ChangeMobState(mindless, MobState.Critical);
+            SEntMan.EnsureComponent<CosmicSacrificedComponent>(mindless).SacrificingMonument = monument;
+            SEntMan.EnsureComponent<CosmicBlankComponent>(mindless);
+            SEntMan.EnsureComponent<CosmicNonRespiratingComponent>(mindless).EnableWhenCritical = true;
+
+            try
+            {
+                if (deleteMonument)
+                    SEntMan.DeleteEntity(monument);
+                else
+                    Assert.That(ticker.EndGameRule(rule.Owner), Is.True);
+
+                Assert.That(rule.Comp.MonumentInGame, Is.Null);
+                Assert.That(minds.TryGetMind(restored.Body, out var restoredMind, out _), Is.True);
+                Assert.That(restoredMind, Is.EqualTo(restored.Mind));
+                Assert.That(SEntMan.IsQueuedForDeletion(restored.Vessel), Is.True);
+                Assert.That(SEntMan.HasComponent<CosmicSacrificedComponent>(restored.Body), Is.False);
+                Assert.That(SEntMan.HasComponent<CosmicBlankComponent>(restored.Body), Is.True);
+                var respiration = SComp<CosmicNonRespiratingComponent>(restored.Body);
+                Assert.That(respiration.EnableWhenCritical, Is.False);
+                Assert.That(respiration.EnableWhenAlive, Is.False);
+                Assert.That(SEntMan.HasComponent<CosmicSacrificedComponent>(mindless), Is.False);
+                Assert.That(SEntMan.HasComponent<CosmicBlankComponent>(mindless), Is.False);
+                Assert.That(SEntMan.HasComponent<CosmicNonRespiratingComponent>(mindless), Is.False);
+                Assert.That(minds.TryGetMind(mindless, out _, out _), Is.False);
+                Assert.That(SEntMan.System<MobStateSystem>().IsCritical(mindless), Is.True);
+                Assert.That(SEntMan.HasComponent<CosmicSacrificedComponent>(untouched.Body), Is.True);
+                Assert.That(minds.TryGetMind(untouched.Vessel, out var otherMind, out _), Is.True);
+                Assert.That(otherMind, Is.EqualTo(untouched.Mind));
+                Assert.That(SEntMan.IsQueuedForDeletion(untouched.Vessel), Is.False);
+                Assert.That(rule.Comp.WinType, Is.EqualTo(CosmicWinType.CrewWin));
+
+                // An independent end or repeated end cannot restore another monument's victims.
+                ticker.EndGameRule(rule.Owner);
+                Assert.That(minds.TryGetMind(restored.Body, out var sameMind, out _), Is.True);
+                Assert.That(sameMind, Is.EqualTo(restored.Mind));
+                Assert.That(minds.TryGetMind(untouched.Vessel, out otherMind, out _), Is.True);
+                Assert.That(otherMind, Is.EqualTo(untouched.Mind));
+            }
+            finally
+            {
+                minds.WipeMind(restored.Mind);
+                minds.WipeMind(untouched.Mind);
+            }
+
+            (EntityUid Body, EntityUid Vessel, EntityUid Mind) Sacrifice(EntityUid owner, bool existingEffects)
+            {
+                var body = SEntMan.SpawnEntity(Urist, coordinates);
+                var vessel = SEntMan.SpawnEntity(SComp<MonumentComponent>(owner).SacrificeVessel, coordinates);
+                var mind = minds.CreateMind(null);
+                minds.TransferTo(mind, vessel);
+                var sacrificed = SEntMan.EnsureComponent<CosmicSacrificedComponent>(body);
+                sacrificed.SacrificingMonument = owner;
+                sacrificed.AstralForm = vessel;
+                sacrificed.SacrificedMind = mind;
+                sacrificed.WasBlank = existingEffects;
+                sacrificed.WasNonRespirating = existingEffects;
+                SEntMan.EnsureComponent<CosmicBlankComponent>(body);
+                var respiration = SEntMan.EnsureComponent<CosmicNonRespiratingComponent>(body);
+                respiration.EnableWhenCritical = true;
+                respiration.EnableWhenAlive = !existingEffects;
+                return (body, vessel, mind);
+            }
         });
     }
     // Arcane-End

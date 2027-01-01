@@ -1,5 +1,5 @@
 ent-ClothingUniformJumpskirtMiliraLayeredDress = двухслойное платье милир
-    .desc = Лёгкое белое двухслойное платье с открытыми плечами и вырезами под крылья. Подойдёт любому, но крылатым в нём заметно проще летать.
+    .desc = Лёгкое белое двухслойное платье с открытыми плечами и вырезами под крылья. Подойдёт любому, но облегчает полёт только милирам.
 
 ent-ClothingUniformJumpsuitMiliraLight = светлый комбинезон милир
     .desc = Светлый облегающий комбинезон с вырезами на спине под крылья. Удобен для любого члена экипажа и особенно хорошо подходит милирам.
@@ -16,6 +16,7 @@ ent-ClothingOuterArmorMiliraSecLong = длинный бронежилет СБ �
 ent-CrateServiceMiliraGear = ящик одежды милир
     .desc = Содержит набор платьев и комбинезонов с вырезами под крылья в стиле милир.
 
-flight-clothing-examine-both = Пошито с вырезами под крылья: снижает расход выносливости в полёте на [color=lightgreen]{ $stamina }%[/color] и ускоряет полёт на [color=lightgreen]{ $speed }%[/color].
+flight-clothing-examine-both = Пошито с вырезами под крылья: снижает расход выносливости в полёте на [color=lightgreen]{ $stamina }%[/color] и увеличивает ускорение в полёте на [color=lightgreen]{ $speed }%[/color].
 flight-clothing-examine-stamina = Пошито с вырезами под крылья: снижает расход выносливости в полёте на [color=lightgreen]{ $stamina }%[/color].
-flight-clothing-examine-speed = Пошито с вырезами под крылья: ускоряет полёт на [color=lightgreen]{ $speed }%[/color].
+flight-clothing-examine-speed = Пошито с вырезами под крылья: увеличивает ускорение в полёте на [color=lightgreen]{ $speed }%[/color].
+flight-clothing-examine-incompatible = Эти вырезы под крылья не дают вам преимуществ в полёте.

@@ -16,7 +16,7 @@ TYPES = {
     "Remove": ("🗑️ Удалено", 0xD16E6E),
 }
 ACCENT = 0x9882CE
-TEXT_BUDGET = 3000  # Leave room for the repeated heading and footer.
+TEXT_BUDGET = 3000  # Leave room for the first page's metadata and the part counter.
 
 
 def text_length(value):
@@ -78,17 +78,20 @@ def media_urls(entry):
 def render_entry(entry):
     url = safe_url(entry.get("url"))
     pr = re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/pull/(\d+)/?", url or "")
-    title = "История Arcane" if entry.get("historical") else "Изменения Arcane"
-    heading = f"## {title} · [PR #{pr[1]}]({url})" if pr else "## " + title
+    # The receipt hashes the payload; identical continuations of different PRs
+    # must remain distinct without displaying the PR number again.
+    card_id = 2 * int(pr[1]) if pr else 2 * int(entry["id"]) + 1
     author = escape_text(entry.get("author") or "Неизвестный автор")
     long_author = text_length(author) > 240
-    details = "-# Авторы: в тексте ниже" if long_author else f"-# Автор: **{author}**"
+    details = "Авторы: в тексте ниже" if long_author else f"Автор: **{author}**"
     try:
         date = datetime.fromisoformat(str(entry.get("time")))
         if date.tzinfo is not None:
             details += f" · <t:{int(date.timestamp())}:d>"
     except (ValueError, TypeError, OverflowError):
         pass
+    if pr:
+        details += f" · [PR #{pr[1]}]({url})"
 
     grouped = []
     for change in entry.get("changes") or []:
@@ -113,11 +116,12 @@ def render_entry(entry):
     count = max(len(pages), len(galleries))
     color = TYPES[grouped[0][0]][1] if len(grouped) == 1 and grouped[0][0] in TYPES else ACCENT
     for index in range(count):
-        title = heading if index == 0 else heading + " · продолжение"
-        components = [
-            {"type": 10, "content": title + "\n" + details},
-            {"type": 14, "divider": True, "spacing": 1},
-        ]
+        components = []
+        if index == 0:
+            components = [
+                {"type": 10, "content": details},
+                {"type": 14, "divider": True, "spacing": 1},
+            ]
         if index < len(pages):
             components.append({"type": 10, "content": pages[index]})
         if index < len(galleries):
@@ -125,14 +129,15 @@ def render_entry(entry):
                 {"media": {"url": item}, "description": "Медиа к изменению"}
                 for item in galleries[index]
             ]})
-        footer = "Arcane Station · Журнал изменений"
         if count > 1:
-            footer += f" · {index + 1}/{count}"
-        components.append({"type": 10, "content": "-# " + footer})
+            components.append({"type": 10, "content": f"-# {index + 1}/{count}"})
+        # Keep identical body-only fallbacks from different pages distinct, too.
+        part_id = index + 1
+        components[0]["id"] = part_id if part_id < card_id else part_id + 1
         yield {
             "flags": 1 << 15,
             "allowed_mentions": {"parse": []},
-            "components": [{"type": 17, "accent_color": color, "components": components}],
+            "components": [{"type": 17, "id": card_id, "accent_color": color, "components": components}],
         }
 
 
@@ -143,7 +148,9 @@ def link_fallback(payload):
     links = [item["media"]["url"] for component in components if component["type"] == 12 for item in component["items"]]
     if not links:
         return []
-    result = [{**payload, "components": [{**card, "components": [c for c in components if c["type"] != 12]}]}]
+    content = [c for c in components if c["type"] != 12]
+    counter = content.pop() if content and re.fullmatch(r"-# \d+/\d+", content[-1].get("content", "")) else None
+    result = [{**payload, "components": [{**card, "components": content}]}] if content else []
     pages = []
     text = "### Медиа к изменению"
     for url in links:
@@ -155,6 +162,14 @@ def link_fallback(payload):
         else:
             text += "\n" + line
     pages.append(text)
-    for text in pages:
-        result.append({**payload, "components": [{**card, "components": [components[0], {"type": 10, "content": text}]}]})
+    for index, text in enumerate(pages):
+        content = [{"type": 10, "content": text}]
+        if "id" not in card:
+            # Preserve receipt identities for frozen plans from before component IDs.
+            content.insert(0, components[0])
+        elif "id" in components[0]:
+            content[0]["id"] = components[0]["id"]
+        if index == len(pages) - 1 and counter:
+            content.append(counter)
+        result.append({**payload, "components": [{**card, "components": content}]})
     return result

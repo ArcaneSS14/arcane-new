@@ -52,8 +52,13 @@ namespace Content.Client.Lathe.UI
             switch (state)
             {
                 case LatheUpdateState msg:
+                    // Arcane-Start: push server-computed pool total to the lathe UI.
                     if (_menu != null)
+                    {
                         _menu.Recipes = msg.Recipes;
+                        _menu.SetPooledMaterials(msg.Materials);
+                    }
+                    // Arcane-End
                     _menu?.PopulateRecipes();
                     _menu?.UpdateCategories();
                     _menu?.PopulateQueueList(msg.Queue);

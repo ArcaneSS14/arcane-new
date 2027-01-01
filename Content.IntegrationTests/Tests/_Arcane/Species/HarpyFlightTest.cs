@@ -3,6 +3,7 @@ using Content.Client.Actions;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Inventory;
 using Content.Shared.Movement.Components;
 using Robust.Shared.Prototypes;
 
@@ -53,6 +54,88 @@ public sealed class HarpyFlightTest : InteractionTest
             Assert.That(stamina.Critical, Is.True);
             Assert.That(flight.On, Is.False);
             Assert.That(stamina.ActiveDrains.ContainsKey(flight.StaminaDrainKey), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task MiliraClothingDoesNotImproveHarpyFlight()
+    {
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CEntMan.HasComponent<MiliraFlightClothingFitComponent>(CPlayer), Is.False);
+            var flight = CComp<FlightComponent>(CPlayer);
+            Assert.That(flight.ToggleActionEntity, Is.Not.Null);
+            var actions = CEntMan.System<ActionsSystem>();
+            actions.TriggerAction(actions.GetAction(flight.ToggleActionEntity!.Value)!.Value);
+        });
+        await RunUntilSynced();
+        await AwaitDoAfters();
+
+        await Server.WaitAssertion(() =>
+        {
+            var flight = SComp<FlightComponent>(SPlayer);
+            var movement = SComp<MovementSpeedModifierComponent>(SPlayer);
+            var inventory = SEntMan.System<InventorySystem>();
+            var stamina = SComp<StaminaComponent>(SPlayer);
+            var acceleration = movement.WeightlessAcceleration;
+            Assert.That(flight.On, Is.True);
+
+            void AssertFlight(float drainMultiplier, float accelerationMultiplier)
+            {
+                Assert.That(stamina.ActiveDrains[flight.StaminaDrainKey].DrainRate,
+                    Is.EqualTo(flight.StaminaDrainRate * drainMultiplier).Within(0.001f));
+                Assert.That(movement.WeightlessAcceleration,
+                    Is.EqualTo(acceleration * accelerationMultiplier).Within(0.001f));
+            }
+
+            AssertFlight(1f, 1f);
+            foreach (var (prototype, slot) in new[]
+                     {
+                         ("ClothingUniformJumpskirtMiliraLayeredDress", "jumpsuit"),
+                         ("ClothingUniformJumpsuitMiliraLight", "jumpsuit"),
+                         ("ClothingUniformJumpsuitMiliraDark", "jumpsuit"),
+                         ("ClothingOuterArmorMiliraSecShort", "outerClothing"),
+                         ("ClothingOuterArmorMiliraSecLong", "outerClothing"),
+                     })
+            {
+                var item = SSpawnAtPosition(prototype, MapData.GridCoords);
+                var modifier = SComp<FlightClothingModifierComponent>(item);
+                modifier.StaminaDrainModifier = 0.8f;
+                modifier.SpeedModifier = 1.15f;
+                SEntMan.Dirty(item, modifier);
+                Assert.That(inventory.TryEquip(SPlayer, item, slot), Is.True);
+                AssertFlight(1f, 1f);
+                Assert.That(inventory.TryUnequip(SPlayer, slot, out _), Is.True);
+                AssertFlight(1f, 1f);
+            }
+
+            // Both pieces must remain ordinary wearable equipment, with neither flight bonus applied.
+            var uniform = SSpawnAtPosition("ClothingUniformJumpsuitMiliraLight", MapData.GridCoords);
+            var vest = SSpawnAtPosition("ClothingOuterArmorMiliraSecShort", MapData.GridCoords);
+            foreach (var item in new[] { uniform, vest })
+            {
+                var modifier = SComp<FlightClothingModifierComponent>(item);
+                modifier.StaminaDrainModifier = 0.8f;
+                modifier.SpeedModifier = 1.15f;
+                SEntMan.Dirty(item, modifier);
+            }
+            Assert.That(inventory.TryEquip(SPlayer, uniform, "jumpsuit"), Is.True);
+            Assert.That(inventory.TryEquip(SPlayer, vest, "outerClothing"), Is.True);
+            AssertFlight(1f, 1f);
+            Assert.That(inventory.TryUnequip(SPlayer, "jumpsuit", out _), Is.True);
+            Assert.That(inventory.TryUnequip(SPlayer, "outerClothing", out _), Is.True);
+
+            // A future item without a wearer restriction still uses the generic flight-clothing contract.
+            var generic = SComp<FlightClothingModifierComponent>(uniform);
+            generic.WearerWhitelist = null;
+            generic.SpeedModifier = 1.15f;
+            generic.StaminaDrainModifier = 0.8f;
+            SEntMan.Dirty(uniform, generic);
+            Assert.That(inventory.TryEquip(SPlayer, uniform, "jumpsuit"), Is.True);
+            AssertFlight(generic.StaminaDrainModifier, generic.SpeedModifier);
+            Assert.That(inventory.TryUnequip(SPlayer, "jumpsuit", out _), Is.True);
+            AssertFlight(1f, 1f);
         });
     }
 }

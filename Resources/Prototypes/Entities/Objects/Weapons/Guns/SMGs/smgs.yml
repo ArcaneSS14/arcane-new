@@ -18,7 +18,6 @@
     - suitStorage
   - type: AmmoCounter
   - type: Gun
-    gunshotPitchVariation: 0.1 # Arcane
     minAngle: 2
     maxAngle: 16
     fireRate: 8

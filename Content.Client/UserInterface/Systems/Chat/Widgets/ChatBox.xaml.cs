@@ -204,7 +204,10 @@ public partial class ChatBox : UIWidget
     {
         var formatted = new FormattedMessage(4); // WD EDIT // specifying size beforehand smells like a useless microoptimisation, but i'll give them the benefit of doubt
         formatted.PushColor(color);
-        formatted.AddMarkupOrThrow(message);
+        // Arcane-Edit-Start
+        if (!formatted.TryAddMarkup(message, out _))
+            formatted.AddText(message);
+        // Arcane-Edit-End
         formatted.Pop();
         /* // Arcane-Edit-Start: Move repeat counter formatting to FormatRepeatCount.
         if(repeat != 0) // WD EDIT START

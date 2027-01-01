@@ -22,6 +22,15 @@ public sealed partial class BlobPodZombifyOperator : HTNOperator
         _blobPod = sysManager.GetEntitySystem<BlobPodSystem>();
     }
 
+    // Arcane-Start
+    public override void Startup(NPCBlackboard blackboard)
+    {
+        var owner = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
+        if (_entManager.TryGetComponent<BlobPodComponent>(owner, out var pod) && !pod.IsZombifying)
+            pod.ZombifyTarget = null;
+    }
+    // Arcane-End
+
     public override HTNOperatorStatus Update(NPCBlackboard blackboard, float frameTime)
     {
         var owner = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);

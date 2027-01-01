@@ -78,10 +78,23 @@ public sealed partial class AtmosAlertsComputerSystem : SharedAtmosAlertsCompute
         InitalizeConsole(uid, component);
     }
 
-    private static void OnFocusChangedMessage(EntityUid uid, AtmosAlertsComputerComponent component, AtmosAlertsComputerFocusChangeMessage args) // Arcane-Edit: private void > private static void
+    // Arcane-Edit-Start: Validate focus against the console's grid.
+    private void OnFocusChangedMessage(EntityUid uid, AtmosAlertsComputerComponent component, AtmosAlertsComputerFocusChangeMessage args)
     {
-        component.FocusDevice = args.FocusDevice;
+        if (args.FocusDevice is not { } netEntity
+            || !TryGetEntity(netEntity, out var focus)
+            || !TryComp(focus.Value, out TransformComponent? focusXform)
+            || Transform(uid).GridUid is not { } gridUid
+            || focusXform.GridUid != gridUid
+            || !HasComp<AirAlarmComponent>(focus.Value))
+        {
+            component.FocusDevice = null;
+            return;
+        }
+
+        component.FocusDevice = netEntity;
     }
+    // Arcane-Edit-End
 
     private void OnGridSplit(ref GridSplitEvent args)
     {
@@ -265,7 +278,13 @@ public sealed partial class AtmosAlertsComputerSystem : SharedAtmosAlertsCompute
         EnsureComp<NavMapComponent>(gridUid);
 
         // Gathering remaining data to be send to the client
-        var focusAlarmData = GetFocusAlarmData(uid, GetEntity(component.FocusDevice), gridUid);
+        // Arcane-Edit-Start: Clear stale focus without resolving an invalid network entity.
+        var focusAlarmData = TryGetEntity(component.FocusDevice, out var focusDevice)
+            ? GetFocusAlarmData(uid, focusDevice, gridUid)
+            : null;
+        if (focusAlarmData == null)
+            component.FocusDevice = null;
+        // Arcane-Edit-End
 
         // Set the UI state
         _userInterfaceSystem.SetUiState(uid, AtmosAlertsComputerUiKey.Key,
@@ -418,10 +437,10 @@ public sealed partial class AtmosAlertsComputerSystem : SharedAtmosAlertsCompute
 
     private AtmosAlertsFocusDeviceData? GetFocusAlarmData(EntityUid uid, EntityUid? focusDevice, EntityUid gridUid)
     {
-        if (focusDevice == null)
+        // Arcane-Edit-Start
+        if (focusDevice == null || !TryComp(focusDevice.Value, out TransformComponent? focusDeviceXform))
             return null;
-
-        var focusDeviceXform = Transform(focusDevice.Value);
+        // Arcane-Edit-End
 
         if (!focusDeviceXform.Anchored ||
             focusDeviceXform.GridUid != gridUid ||

@@ -15,6 +15,7 @@ using Content.Shared.Weapons.Melee;
 using Content.Trauma.Common.Wizard;
 using Content.Trauma.Shared.Blink;
 using Robust.Shared.Audio.Systems;
+using Content.Shared.Movement.Systems; // Arcane
 
 namespace Content.Trauma.Shared.Wizard.Spellblade;
 
@@ -55,10 +56,11 @@ public abstract partial class SharedSpellbladeSystem : CommonSpellbladeSystem
 
     private void OnBeforeStatusEffect(Entity<ShieldedComponent> ent, ref BeforeStatusEffectAddedEvent args)
     {
-        if (!ent.Comp.AntiStun || args.Effect != StatusEffectStunned)
-            return;
-
-        args.Cancelled = true;
+        // Arcane-Edit-Start: Also reject linked electrode slowdown
+        if (ent.Comp.AntiStun &&
+            (args.Effect == StatusEffectStunned || args.Effect == MovementModStatusSystem.LinkedElectrodeSlowdown))
+            args.Cancelled = true;
+        // Arcane-Edit-End
     }
 
     private void OnBeforeStaminaDamage(Entity<ShieldedComponent> ent, ref BeforeStaminaDamageEvent args)
