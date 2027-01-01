@@ -4781,3 +4781,22 @@ Entries:
   prNumber: 386
   labels: []
   media: []
+- author: mxgnvrx
+  changes:
+  - type: Tweak
+    message: В одеждоматы добавлено по одному экземпляру каждого вида милирской одежды и бронежилетов СБ.
+  - type: Add
+    message: Милиры-бригмедики могут выбрать оба вида милирских бронежилетов. Стартовый выбор этих жилетов у офицеров, кадетов и бригмедиков доступен только милирам.
+  - type: Fix
+    message: Бонусы милирской одежды и бронежилетов к полёту действуют только на милир.
+  id: 250
+  time: '2026-12-31T17:28:44.000Z'
+  url: https://github.com/ArcaneSS14/arcane-new/pull/385
+  prNumber: 385
+  labels:
+  - Fix
+  - Tweak
+  - Balance
+  media:
+  - https://raw.githubusercontent.com/mxgnvrx/arcane-new/c1f112e413e0fc05cb894b535d166b6e3bbfcd43/PR-Milira-Clothing-Access/01-brigmedic-milira.png
+  - https://raw.githubusercontent.com/mxgnvrx/arcane-new/c1f112e413e0fc05cb894b535d166b6e3bbfcd43/PR-Milira-Clothing-Access/02-brigmedic-human.png
