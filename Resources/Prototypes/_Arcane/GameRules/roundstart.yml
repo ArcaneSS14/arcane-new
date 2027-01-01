@@ -18,6 +18,8 @@
   - type: GameRule
     minPlayers: 15
   - type: VeilCultRule
+  - type: DynamicRuleCost
+    cost: 150
   - type: AntagObjectives
     objectives:
     - VeilCultRitualObjective
