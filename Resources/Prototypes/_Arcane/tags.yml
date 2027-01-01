@@ -307,3 +307,18 @@
 
 - type: Tag
   id: WideTriggerGuard
+
+- type: Tag
+  id: Brass
+
+- type: Tag
+  id: ChargedBrass
+
+- type: Tag
+  id: InteractionCog
+
+- type: Tag
+  id: StrangeShard
+
+- type: Tag
+  id: SoulVessel

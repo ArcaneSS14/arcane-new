@@ -57,3 +57,17 @@
   rules:
     - SecretPlusHigh
     - MeteorSwarmScheduler
+
+- type: gamePreset
+  id: VeilCult
+  alias:
+  - ratvar
+  name: veil-cult-title
+  description: veil-cult-description
+  showInVote: false
+  rules:
+  - VeilCult
+  - BasicStationEventScheduler
+  - MeteorSwarmScheduler
+  - SpaceTrafficControlEventScheduler
+  - BasicRoundstartVariation

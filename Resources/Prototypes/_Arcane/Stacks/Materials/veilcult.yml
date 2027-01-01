@@ -1,0 +1,6 @@
+- type: stack
+  parent: BaseSheetStack
+  id: ChargedBrass
+  name: stack-chargedbrass
+  icon: { sprite: /Textures/_Arcane/Objects/Materials/Sheets/metal.rsi, state: chargedbrass }
+  spawn: SheetChargedBrass1

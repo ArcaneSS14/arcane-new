@@ -101,3 +101,4 @@ guide-entry-sop-service-passenger = Passenger
 
 guide-entry-arcane-nanochem = NanoChem Chemical Terminal
 guide-entry-arcane-nanochem-restricted = Restricted reaction index
+guide-entry-veilcult = Ratvar's Faithful

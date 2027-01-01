@@ -1,0 +1,9 @@
+- type: entity
+  parent: BaseMindRoleAntag
+  id: MindRoleVeilCultist
+  name: Veil Cultist Role
+  components:
+  - type: MindRole
+    antagPrototype: VeilCultist
+    roleType: TeamAntagonist
+  - type: VeilCultistRole

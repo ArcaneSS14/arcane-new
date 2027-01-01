@@ -1,0 +1,52 @@
+- type: entity
+  parent: SheetOtherBase
+  id: SheetChargedBrass
+  name: charged brass
+  description: Brass sheets charged with energy by Ratvar's followers.
+  suffix: Full, DO NOT MAP
+  components:
+  - type: Material
+  - type: PhysicalComposition
+    materialComposition:
+      ChargedBrass: 100
+  - type: Stack
+    stackType: ChargedBrass
+    baseLayer: base
+    layerStates:
+    - chargedbrass
+    - chargedbrass_2
+    - chargedbrass_2
+  - type: Sprite
+    sprite: _Arcane/Objects/Materials/Sheets/metal.rsi
+    state: chargedbrass_3
+    layers:
+    - state: chargedbrass_3
+      map: ["base"]
+  - type: Appearance
+  - type: Item
+    heldPrefix: chargedbrass
+  - type: Tag
+    tags:
+    - Brass
+    - ChargedBrass
+    - ConstructionMaterial
+
+- type: entity
+  parent: SheetChargedBrass
+  id: SheetChargedBrass6
+  name: charged brass
+  description: A stack of six charged brass sheets.
+  suffix: 6
+  components:
+  - type: Stack
+    count: 6
+
+- type: entity
+  parent: SheetChargedBrass
+  id: SheetChargedBrass1
+  name: charged brass
+  description: A single sheet of charged brass.
+  suffix: Single, DO NOT MAP
+  components:
+  - type: Stack
+    count: 1

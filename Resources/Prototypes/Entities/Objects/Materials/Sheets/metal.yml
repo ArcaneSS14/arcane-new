@@ -105,6 +105,12 @@
       - ReagentId: Brass
         Quantity: 10
 
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - Brass
+  # Arcane-End
+
 - type: entity
   parent: SheetBrass
   id: SheetBrass10

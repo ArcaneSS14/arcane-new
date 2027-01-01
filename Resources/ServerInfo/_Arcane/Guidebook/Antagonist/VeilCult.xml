@@ -1,0 +1,70 @@
+<Document>
+# Ratvar's Faithful
+
+The Veil Cult is a station-wide antagonist team devoted to Ratvar. Cultists share one energy pool and work together to recruit, build clockwork structures, place beacons, and open a portal.
+
+## Starting out
+
+At round start, a cultist receives ten sheets of brass, a clockwork slab, and the Midas Touch action. The slab is used to anchor and unanchor cult structures. Use the construction menu's Veil Cult category to build an altar or clockwork lathe.
+
+## Recruiting at the altar
+
+Place an eligible living humanoid on the altar and select **Recruit the lost**. The target must have a mind and be within one tile of the altar. The offering takes two seconds, so stay beside the altar. A successful offer converts and revives the target, grants 100 cult energy, and gives the new cultist the cult role and its abilities.
+
+A living target protected by a mindshield or Bible is not converted. If such a target is dead and still has a mind, the altar transfers that mind into a soul vessel instead. This captures a soul; it does not recruit a new cultist. The altar reports when an offer succeeds or when no eligible target is nearby.
+
+## Energy and materials
+
+The altar's energy option shows the team's shared energy.
+
+- Each accepted offering adds 100 energy.
+- An anchored beacon on the station grid adds 25 energy every five seconds and heals nearby cultists and constructs. Keep beacons at least ten tiles apart; a beacon also needs to be placed near each assigned navigation beacon.
+- An interaction cog installed in an APC adds 10 energy every five seconds while the APC has enough charge. It drains 25,000 APC charge per tick. Open the APC's maintenance panel to install or remove the cog, and do not install another one within 1.5 tiles of an existing cult cog.
+
+Use the **Midas Touch** action. If you are holding an unenchanted item that can be enchanted, it opens the enchantment selection instead. Otherwise, it gives you a Midas hand. Use that hand on a material stack; the two-second action is interrupted by movement or damage:
+
+- Steel becomes brass without spending cult energy.
+- Brass or plasteel becomes charged brass at a cost of 100 cult energy per sheet.
+
+The Midas hand can also be used on a borg or an AI core to add two laws: obey Ratvar's Faithful unless an order would harm a member of the Faithful, and keep the Faithful's orders secret unless that conflicts with previous laws. The two-second action is interrupted by movement or damage.
+
+## Building and manufacturing
+
+In the construction menu, choose the **Veil Cult** category:
+
+- The altar costs four sheets of brass.
+- The clockwork lathe costs ten sheets of brass.
+- A beacon costs six sheets of charged brass.
+
+The clockwork lathe has sixteen recipes, including the clockwork slab and weapons, brass armor and robes, the judicial visor, clockwork treads, a cyborg module, a cogscarab, a clockwork marauder, and a clockwork shield. Check each recipe for its brass and charged-brass cost.
+
+## What the equipment does
+
+- **Clockwork slab:** a construction tool and enchantable item. Its Stun charm knocks down on a hit; Teleportation opens a list of named cult beacons and starts a four-second teleport (damage interrupts it); Force Passage opens a door when struck; Seal Wounds heals a cultist ally when hit; Hide Gears toggles nearby cult structures when used in hand. Most of these are consumed on use.
+- **Strange shard:** not a soul container. Use it on a dead cultist to revive them; the shard is consumed after a three-second action. After all assigned beacon objectives are satisfied, use a shard on the altar to spend 500 energy and begin the final ritual. The portal appears after the six-second action. After CentCom's announcement, it plays Ratvar's global arrival sequence: `ratvar_reveal.ogg`, `a_new_dawn.ogg`, another `ratvar_reveal.ogg`, then `ratvar_rises.ogg`; Ratvar appears after the last track and a brief spawn animation. Keep the portal intact until then. Its Time Stop charm freezes nearby enemies for seven seconds while leaving cultists and constructs unaffected; Reconstruction heals nearby cultists and constructs and can turn nearby walls and floors to brass; EMP disables nearby electronics. Each is a one-use effect that consumes the shard.
+- **Soul vessel:** stores the mind taken from an eligible protected corpse; it can also appear when a mind-bearing cult construct dies. A ghost can take control of the vessel, but cannot move or speak. Use it on an empty compatible body to transfer the mind; the vessel is consumed. It cannot be used to insert a mind into a borg chassis or cogscarab.
+- **Judicial visor:** toggle it to see in the dark.
+- **Robes and brass cuirass:** protective clothing with a toggleable hood or helmet. Activate their granted action while wearing them: robes can grant Haste or Camouflage, while the cuirass can create smoke, reflect projectiles, or temporarily harden its plates.
+- **Clockwork gauntlets:** protect the hands and can be enchanted with faster attacks, burning strikes, or a stun effect.
+- **Interaction cog:** an APC power drain that feeds the shared cult energy pool; it is not a storage item.
+- **Cogscarab:** a compact, tool-carrying drone that ghosts can take over. It cannot speak and comes with an omnitool.
+- **Clockwork marauder:** a hostile cult construct produced by the lathe.
+- **Clockwork cyborg module:** gives a cyborg jaws of life, a clockwork slab, and a clockwork sword.
+
+## Enchanting
+
+Hold an eligible unenchanted item and activate **Midas Touch**. Choose one of the enchantments shown for that item. The enchantment takes five seconds and costs 100 shared energy; moving or taking damage interrupts it. The original item is replaced by its enchanted version. Some enchantments grant an action, while others activate on a hit or when the item is used in hand. Follow the action's tooltip and watch for one-use or timed effects.
+
+### Other enchantment effects
+
+- **Sword:** Bloodshed adds extra piercing damage to the next hit. Swordsman temporarily makes attacks faster when activated.
+- **Hammer:** Crusher adds blunt damage to the next wielded hit; Dismantling adds structural damage to the next wielded hit; Knockback empowers three hits to throw targets and damage stamina.
+- **Spear:** activate Confusion before striking. The next hit reverses a moving target's controls for 15 seconds, then consumes the enchantment. Electrical Touch gives the wielded spear three EMP strikes.
+- **Robes:** Haste increases movement speed for eight seconds; Camouflage grants stealth for ten seconds.
+- **Cuirass:** Smoke creates a smoke cloud; Reflection reflects up to four projectiles or hitscan shots; Harden Plates improves armor for eight seconds.
+- **Gauntlets:** North Star increases attack speed for seven seconds; Red Flame ignites targets hit for five seconds; Stun paralyzes the target for two seconds on the next hit.
+
+## Opening the portal
+
+Place a beacon near every assigned navigation beacon. When the altar confirms the objectives are complete and the team has at least 500 energy, use a strange shard on the altar. Stay in place through the six-second action, then defend the portal through its arrival sequence until Ratvar appears.
+</Document>

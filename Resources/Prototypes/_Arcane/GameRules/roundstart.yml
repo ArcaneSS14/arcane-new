@@ -10,3 +10,23 @@
       prob: 0.5
     - id: SpyRule
       prob: 0.05
+
+- type: entity
+  parent: [ BaseGameRule, BaseRoundstartAntagRule ]
+  id: VeilCult
+  components:
+  - type: GameRule
+    minPlayers: 15
+  - type: VeilCultRule
+  - type: AntagObjectives
+    objectives:
+    - VeilCultRitualObjective
+  - type: AntagSelection
+    lateJoinAdditional: true
+    antags:
+    - !type:LinearAntagCount
+      proto: VeilCultist
+      playerRatio: 10
+      range:
+        min: 2
+        max: 4
