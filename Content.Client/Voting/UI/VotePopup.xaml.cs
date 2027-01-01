@@ -84,23 +84,41 @@ namespace Content.Client.Voting.UI
             }
 
             var contentSize = VoteContents.Margin.Deflate(availableSize);
-            var fixedRowsSize = contentSize with { Y = float.PositiveInfinity };
+            var optionsHeight = Math.Max(0f, contentSize.Y - MeasureFixedRows(contentSize));
+            if (VoteOptionsScroll.MaxHeight != optionsHeight)
+                VoteOptionsScroll.MaxHeight = optionsHeight;
+
+            return base.MeasureOverride(availableSize);
+        }
+
+        internal float MeasureVotingMinimum(float width)
+        {
+            var contentSize = VoteContents.Margin.Deflate(new Vector2(Math.Min(width, MaxWidth), float.PositiveInfinity));
+            var height = MeasureFixedRows(contentSize);
+            if (_voteButtons.Length > 0)
+            {
+                VoteOptionsScroll.Measure(contentSize);
+                height += _voteButtons[0].Button.DesiredSize.Y;
+            }
+
+            return VoteContents.Margin.Inflate(new Vector2(0, height)).Y;
+        }
+
+        private float MeasureFixedRows(Vector2 availableSize)
+        {
+            availableSize.Y = float.PositiveInfinity;
             var separation = VoteContents.SeparationOverride.GetValueOrDefault();
-            var optionsHeight = contentSize.Y;
+            var height = 0f;
             foreach (var child in VoteContents.Children)
             {
                 if (child == VoteOptionsScroll || !child.Visible)
                     continue;
 
-                child.Measure(fixedRowsSize);
-                optionsHeight -= child.DesiredSize.Y + separation;
+                child.Measure(availableSize);
+                height += child.DesiredSize.Y + separation;
             }
 
-            optionsHeight = Math.Max(0f, optionsHeight);
-            if (VoteOptionsScroll.MaxHeight != optionsHeight)
-                VoteOptionsScroll.MaxHeight = optionsHeight;
-
-            return base.MeasureOverride(availableSize);
+            return height;
         }
 
         internal void InvalidatePrecedingVotes()
@@ -108,6 +126,7 @@ namespace Content.Client.Voting.UI
             if (Parent is not BoxContainer { Orientation: BoxContainer.LayoutOrientation.Vertical } stack)
                 return;
 
+            stack.InvalidateMeasure();
             var position = GetPositionInParent();
             for (var i = 0; i < position; i++)
             {
