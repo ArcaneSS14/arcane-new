@@ -50,7 +50,6 @@
   - BackwardsAccent
   - BarkAccent
   - BleatingAccent
-  - CharactersAccent # Arcane
   - DamagedSiliconAccent
   - FrenchAccent
   - FrontalLisp
@@ -74,6 +73,7 @@
   - SouthernAccent
   - SpanishAccent
   - StutteringAccent
+  - CharactersAccent # Arcane
   eventComponents:
   - Damageable # Sprites and damage modifier
   - Flammable # Displacements
