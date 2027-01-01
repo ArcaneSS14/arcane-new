@@ -97,6 +97,6 @@ accent-pirate-45 = помогите
 accent-pirate-45-replace = матросы, помогите
 accent-pirate-46 = идиот
 accent-pirate-46-replace = сухопутная крыса
-accent-pirate-47 = прощай
+accent-pirate-47 = до свидания
 accent-pirate-47-replace = попутного ветра
 # Arcane-End
