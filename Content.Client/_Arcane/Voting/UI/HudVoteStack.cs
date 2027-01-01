@@ -40,7 +40,7 @@ public sealed class HudVoteStack : BoxContainer
             if (child is not VotePopup { Visible: true } vote)
                 continue;
 
-            voteMinimum = Math.Max(voteMinimum, vote.MeasureVotingMinimum(hudSize.X));
+            voteMinimum += vote.MeasureVotingMinimum(hudSize.X);
             activeVotes++;
         }
 
@@ -51,8 +51,8 @@ public sealed class HudVoteStack : BoxContainer
         var gridLimit = Math.Max(1f, _combinedMaxHeight);
         if (activeVotes > 0)
         {
-            // Reserve enough for the equal-share fallback when several long votes are active.
-            voteMinimum *= activeVotes;
+            var separation = SeparationOverride ?? StylePropertyDefault(StylePropertySeparation, 0);
+            voteMinimum += separation * (activeVotes - 1);
             actions.Measure(hudSize);
             var actionRow = 0f;
             foreach (var child in grid.Children)

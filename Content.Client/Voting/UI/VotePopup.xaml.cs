@@ -68,6 +68,7 @@ namespace Content.Client.Voting.UI
             if (float.IsFinite(availableSize.Y) && Parent is BoxContainer { Orientation: BoxContainer.LayoutOrientation.Vertical } stack)
             {
                 var followingHeight = 0f;
+                var followingMinimum = 0f;
                 var remainingCount = 1;
                 for (var i = GetPositionInParent() + 1; i < stack.ChildCount; i++)
                 {
@@ -76,11 +77,21 @@ namespace Content.Client.Voting.UI
 
                     following.Measure(availableSize with { Y = float.PositiveInfinity });
                     followingHeight += following.DesiredSize.Y;
+                    followingMinimum += following.MeasureVotingMinimum(availableSize.X);
                     remainingCount++;
                 }
 
-                // Reserve space for later votes if their natural heights do not fit.
-                availableSize.Y = Math.Max(availableSize.Y / remainingCount, availableSize.Y - followingHeight);
+                if (remainingCount > 1)
+                {
+                    var minimum = MeasureVotingMinimum(availableSize.X);
+                    var totalMinimum = minimum + followingMinimum;
+                    var surplus = availableSize.Y - totalMinimum;
+
+                    // Share only space beyond the individual minima; short votes can leave more for others.
+                    availableSize.Y = surplus >= 0f
+                        ? Math.Max(minimum + surplus / remainingCount, availableSize.Y - followingHeight)
+                        : availableSize.Y * minimum / totalMinimum;
+                }
             }
 
             var contentSize = VoteContents.Margin.Deflate(availableSize);
