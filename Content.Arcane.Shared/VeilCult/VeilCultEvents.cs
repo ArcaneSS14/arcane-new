@@ -69,10 +69,6 @@ public sealed partial class CamouflageEnchantActionEvent : InstantActionEvent
 {
 }
 
-public sealed partial class AbsorbEnchantActionEvent : InstantActionEvent
-{
-}
-
 public sealed partial class SmokeEnchantActionEvent : InstantActionEvent
 {
 }

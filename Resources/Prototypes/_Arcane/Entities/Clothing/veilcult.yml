@@ -1,8 +1,8 @@
 - type: entity
   id: ClothingHandsClockworkGauntlets
   parent: [ ClothingHandsBase, BaseEnchantable ]
-  name: ent-ClothingHandsClockworkGauntlets
-  description: ent-ClothingHandsClockworkGauntlets.desc
+  name: clockwork gauntlets
+  description: Brass-plated gloves that protect your hands and strike with surprising force.
   components:
   - type: Armor
     modifiers:
@@ -42,8 +42,8 @@
 - type: entity
   id: ClothingOuterVeilCultRobes
   parent: [ ClothingOuterStorageBase, BaseEnchantable ]
-  name: ent-ClothingOuterVeilCultRobes
-  description: ent-ClothingOuterVeilCultRobes.desc
+  name: clockwork robes
+  description: Protective robes with a hood and storage space.
   components:
   - type: Sprite
     sprite: _Arcane/Clothing/OuterClothing/Coats/clockrobe.rsi
@@ -76,8 +76,8 @@
 - type: entity
   id: VeilCultBrassCuirass
   parent: [ ClothingOuterBaseLarge, BaseMajorContraband, AllowSuitStorageClothing, BaseEnchantable ]
-  name: ent-VeilCultBrassCuirass
-  description: ent-VeilCultBrassCuirass.desc
+  name: brass cuirass
+  description: Heavy brass armor that can unfold a protective helmet.
   components:
   - type: Sprite
     sprite: _Arcane/Clothing/OuterClothing/Armor/cuirass.rsi
@@ -112,8 +112,8 @@
   parent: ClothingHeadHelmetArmoredBase
   id: ClothingHeadHelmetClockworkCuirass
   categories: [ HideSpawnMenu ]
-  name: ent-ClothingHeadHelmetClockworkCuirass
-  description: ent-ClothingHeadHelmetClockworkCuirass.desc
+  name: brass cuirass helmet
+  description: A protective helmet concealed inside the brass cuirass.
   components:
   - type: Sprite
     sprite: _Arcane/Clothing/Head/Helmets/cuirass_helmet.rsi
@@ -133,8 +133,8 @@
   parent: ClothingHeadHatHoodWinterBase
   id: ClothingHeadHatHoodVeilCultRobes
   categories: [ HideSpawnMenu ]
-  name: ent-ClothingHeadHatHoodVeilCultRobes
-  description: ent-ClothingHeadHatHoodVeilCultRobes.desc
+  name: clockwork robe hood
+  description: A hood that completes the clockwork robes.
   components:
   - type: HideLayerClothing
     slots:
@@ -154,8 +154,8 @@
 - type: entity
   parent: [ClothingEyesBase, BaseNightVisionGoggles]
   id: ClothingEyesJudicialVisor
-  name: ent-ClothingEyesJudicialVisor
-  description: ent-ClothingEyesJudicialVisor.desc
+  name: judicial visor
+  description: A toggleable visor that lets you see in the dark.
   components:
   - type: Sprite
     sprite: _Arcane/Clothing/Eyes/judicialvisor.rsi
@@ -186,8 +186,8 @@
 - type: entity
   parent: ClothingShoesBootsCowboyBrown
   id: ClothingShoesClockworkTreads
-  name: ent-ClothingShoesClockworkTreads
-  description: ent-ClothingShoesClockworkTreads.desc
+  name: clockwork treads
+  description: Heavy boots that reduce movement slowdowns from damage.
   components:
   - type: Sprite
     sprite: _Arcane/Clothing/Shoes/Boots/clockwork_treads.rsi

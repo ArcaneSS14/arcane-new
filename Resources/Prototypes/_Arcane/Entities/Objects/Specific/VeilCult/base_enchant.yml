@@ -1,7 +1,7 @@
 - type: entity
+  abstract: true
   parent: BaseItem
   id: BaseEnchantable
-  abstract: true
   components:
   - type: UserInterface
     interfaces:

@@ -312,6 +312,9 @@
   id: Brass
 
 - type: Tag
+  id: AreaSecuritySmiteProtection
+
+- type: Tag
   id: ChargedBrass
 
 - type: Tag

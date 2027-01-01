@@ -108,6 +108,9 @@
   # Arcane-Start
   - type: Tag
     tags:
+    - Sheet
+    - Metal
+    - ConstructionMaterial
     - Brass
   # Arcane-End
 

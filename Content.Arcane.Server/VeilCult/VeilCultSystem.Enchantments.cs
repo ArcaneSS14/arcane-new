@@ -36,6 +36,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Containers;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Stealth;
 using Content.Shared.Wall;
@@ -46,6 +47,7 @@ namespace Content.Server.Veil.Cult;
 public sealed partial class VeilCultSystem
 {
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedDoorSystem _door = default!;
     [Dependency] private TileSystem _tile = default!;
     [Dependency] private SharedMapSystem _map = default!;
@@ -67,7 +69,6 @@ public sealed partial class VeilCultSystem
         SubscribeLocalEvent<EnchantedComponent, HasteEnchantActionEvent>(OnActivateHaste);
         SubscribeLocalEvent<EnchantedComponent, ReflectionEnchantActionEvent>(OnActivateReflection);
         SubscribeLocalEvent<EnchantedComponent, CamouflageEnchantActionEvent>(OnActivateCamouflage);
-        SubscribeLocalEvent<EnchantedComponent, AbsorbEnchantActionEvent>(OnActivateAbsorb);
         SubscribeLocalEvent<EnchantedComponent, SmokeEnchantActionEvent>(OnActivateSmoke);
         SubscribeLocalEvent<EnchantedComponent, HardenPlatesEnchantActionEvent>(OnActivateHardenPlates);
         SubscribeLocalEvent<EnchantedComponent, NorthStarEnchantActionEvent>(OnActivateNorthStar);
@@ -179,15 +180,35 @@ public sealed partial class VeilCultSystem
         cloth.WalkModifier = haste.WalkModifier;
         Dirty(uid, cloth);
 
-        _speed.RefreshMovementSpeedModifiers(args.Performer);
+        var originalWearer = args.Performer;
+        if (_container.TryGetContainingContainer(uid, out var container))
+            originalWearer = container.Owner;
+
+        _speed.RefreshMovementSpeedModifiers(originalWearer);
         Timer.Spawn(haste.Time, () =>
         {
+            if (!Exists(uid))
+                return;
+
             RemComp<EnchantedComponent>(uid);
             RemComp<HasteEnchantComponent>(uid);
             cloth.SprintModifier = oldSprint;
             cloth.WalkModifier = oldWalk;
             Dirty(uid, cloth);
-            _speed.RefreshMovementSpeedModifiers(args.Performer);
+
+            if (Exists(uid))
+            {
+                if (_container.TryGetContainingContainer(uid, out var currentContainer))
+                {
+                    _speed.RefreshMovementSpeedModifiers(currentContainer.Owner);
+                    if (currentContainer.Owner != originalWearer)
+                        _speed.RefreshMovementSpeedModifiers(originalWearer);
+                }
+                else if (Exists(originalWearer))
+                {
+                    _speed.RefreshMovementSpeedModifiers(originalWearer);
+                }
+            }
         });
 
         args.Handled = true;
@@ -199,15 +220,6 @@ public sealed partial class VeilCultSystem
         refl.ReflectingInHands = false;
         refl.ReflectProb = 1f;
         refl.InRightPlace = true;
-
-        args.Handled = true;
-    }
-
-    private void OnActivateAbsorb(EntityUid uid, EnchantedComponent comp, AbsorbEnchantActionEvent args)
-    {
-        var user = args.Performer;
-        _popup.PopupEntity(Loc.GetString("veil-cult-enchantment-unavailable"), user, user);
-        RemComp<EnchantedComponent>(uid);
 
         args.Handled = true;
     }

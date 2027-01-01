@@ -1,8 +1,8 @@
 - type: entity
   id: MobClockworkMarouder
   parent: [ SimpleMobBase, MobCombat, BaseMobDestructible ]
-  name: ent-MobClockworkMarouder
-  description: ent-MobClockworkMarouder.desc
+  name: clockwork marauder
+  description: A brass knight that protects the faithful and attacks their enemies.
   components:
   - type: Sprite
     drawdepth: Mobs
@@ -53,8 +53,8 @@
 - type: entity
   id: MobCogscarab
   parent: SimpleSpaceMobBase
-  name: ent-MobCogscarab
-  description: ent-MobCogscarab.desc
+  name: cogscarab
+  description: A compact clockwork drone built to carry tools and assist the cult.
   components:
   - type: Sprite
     drawdepth: SmallMobs
@@ -155,8 +155,8 @@
 - type: entity
   id: MobRatvarVeilCult
   parent: MobRatvar
-  name: ent-MobRatvarVeilCult
-  description: ent-MobRatvarVeilCult.desc
+  name: Ratvar
+  description: Your mind aches as it fails to understand the complex mechanics of what is before you.
   components:
   - type: AnnounceOnSpawn
     sound: null
@@ -164,9 +164,9 @@
 - type: entity
   id: MobRatvarVeilCultSpawn
   parent: MobRatvarSpawn
-  name: ent-MobRatvarVeilCultSpawn
-  suffix: ent-MobRatvarVeilCultSpawn.suffix
-  description: ent-MobRatvarVeilCultSpawn.desc
+  name: Ratvar
+  suffix: Spawn
+  description: Your mind aches as it fails to understand the complex mechanics of what is before you.
   components:
   - type: SpawnOnDespawn
     prototype: MobRatvarVeilCult

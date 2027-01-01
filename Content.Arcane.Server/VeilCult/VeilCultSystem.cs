@@ -143,12 +143,12 @@ public sealed partial class VeilCultSystem : SharedVeilCultSystem
                         {
                             cult.EnergyCount += 10;
                         }
-						if (cogComponent.NextSoundTick <= 0)
-						{
-							cogComponent.NextSoundTick = 30;
-							_audio.PlayPvs(_audio.ResolveSound(cogComponent.Sound), cog);
-						}
-					}
+                        if (cogComponent.NextSoundTick <= 0)
+                        {
+                            cogComponent.NextSoundTick = 30;
+                            _audio.PlayPvs(_audio.ResolveSound(cogComponent.Sound), cog);
+                        }
+                    }
                 }
             }
 
@@ -360,6 +360,7 @@ public sealed partial class VeilCultSystem : SharedVeilCultSystem
         AnnounceRitualActivation(uid);
         var portal = Spawn("VeilCultPortal", Transform(uid).Coordinates);
         cult.RitualGoing = true;
+        RaiseLocalEvent(new VeilRitualConductedEvent());
         StartRatvarSequence(portal, cult.Owner);
         QueueDel(args.Target.Value);
     }
@@ -551,6 +552,9 @@ public sealed partial class VeilCultSystem : SharedVeilCultSystem
 
     private void OnSoulVesselInserted(EntityUid uid, SoulVesselComponent comp, AfterInteractEvent args)
     {
+        if (!args.CanReach)
+            return;
+
         if (_mind.TryGetMind(uid, out var mindId, out var mindComp))
         {
             if (args.Target is { } target && TryComp<MindContainerComponent>(target, out var mindContainer) && !mindContainer.HasMind)

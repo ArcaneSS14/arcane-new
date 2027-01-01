@@ -59,6 +59,7 @@ namespace Content.Server.GameTicking.Rules
         [Dependency] private ServerGlobalSoundSystem _sound = default!;
         [Dependency] private StatusEffectsSystem _effects = default!;
         [Dependency] private ChatSystem _chat = default!;
+        [Dependency] private MobStateSystem _mobState = default!;
 
         private static readonly ProtoId<NpcFactionPrototype> Faction = "VeilCult";
         private static readonly EntProtoId Clumsy = "StatusEffectClumsyClown";
@@ -211,7 +212,7 @@ namespace Content.Server.GameTicking.Rules
 
             _npcFaction.AddFaction(uid, Faction);
             _adminLogManager.Add(LogType.Mind, LogImpact.Medium, $"{ToPrettyString(uid)} converted into a Veil Cult");
-            if (mindId == default || !_role.MindHasRole<VeilCultistComponent>(mindId))
+            if (mindId == default || !_role.MindHasRole<VeilCultistRoleComponent>(mindId))
                 _role.MindAddRole(mindId, "MindRoleVeilCultist");
             if (mind is { UserId: not null } && _player.TryGetSessionById(mind.UserId, out var session))
                 _antag.SendBriefing(session, MakeBriefing(uid), Color.Orange, new SoundPathSpecifier("/Audio/_Arcane/Ambience/Antag/veilcult_start.ogg"));
@@ -434,7 +435,16 @@ namespace Content.Server.GameTicking.Rules
             if (cult == null)
                 return;
 
-            var hasLivingCultists = EntityQuery<VeilCultistComponent>().Any();
+            var hasLivingCultists = false;
+            var cultists = EntityQueryEnumerator<VeilCultistComponent>();
+            while (cultists.MoveNext(out var cultist, out _))
+            {
+                if (_mobState.IsAlive(cultist))
+                {
+                    hasLivingCultists = true;
+                    break;
+                }
+            }
             if (!hasLivingCultists && !cult.VeilCultWinCondition.Contains(VeilCultWinType.GodCalled)
                 && !cult.VeilCultWinCondition.Contains(VeilCultWinType.RitualConducted))
             {

@@ -243,9 +243,6 @@ public sealed partial class ReflectionEnchantComponent : Component
 public sealed partial class CamouflageEnchantComponent : Component;
 
 [RegisterComponent, NetworkedComponent]
-public sealed partial class AbsorbEnchantComponent : Component;
-
-[RegisterComponent, NetworkedComponent]
 public sealed partial class SmokeEnchantComponent : Component;
 
 [RegisterComponent, NetworkedComponent]
