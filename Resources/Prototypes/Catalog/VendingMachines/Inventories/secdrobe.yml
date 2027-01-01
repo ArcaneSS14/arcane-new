@@ -46,6 +46,10 @@
     ClothingHeadHelmetJustice: 1
     ClothingHeadHelmetBasic: 2
     ClothingHeadHelmetBasicAlt: 2
+    # Arcane-Start
+    ClothingOuterArmorMiliraSecShort: 2
+    ClothingOuterArmorMiliraSecLong: 2
+    # Arcane-End
     ClothingHatBeretSecurityComouflage: 1 # Arcane
   contrabandInventory:
     ClothingMaskClownSecurity: 1
