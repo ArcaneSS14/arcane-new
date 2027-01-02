@@ -1,23 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.Cargo.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
+/* using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom; */ // Arcane-Edit: Removed
 
 namespace Content.Trauma.Shared.Antag;
 
+// Arcane-Edit-Start
 /// <summary>
-/// Lets security summon a random antag if all the antags died to prevent chudshift.
-/// Also gives them free money to have IC reason to do it...
+/// Requests a security grant in exchange for releasing the current round's threat reserve.
 /// </summary>
 [RegisterComponent, NetworkedComponent]
-[AutoGenerateComponentState, AutoGenerateComponentPause]
+// Arcane-Edit-End
 public sealed partial class AntagSummonerComponent : Component
 {
+    /* // Arcane-Edit-Start
     /// <summary>
     /// The gamerule to start when used.
     /// </summary>
     [DataField]
     public EntProtoId GameRule = "SecurityRandomAntagRule";
+    */ // Arcane-Edit-End
 
     /// <summary>
     /// How much money to give <see cref="Account"/>.
@@ -31,6 +33,7 @@ public sealed partial class AntagSummonerComponent : Component
     [DataField]
     public ProtoId<CargoAccountPrototype> Account = "Security";
 
+    /* // Arcane-Edit-Start
     /// <summary>
     /// When another antag can next be summoned.
     /// </summary>
@@ -43,6 +46,7 @@ public sealed partial class AntagSummonerComponent : Component
     /// </summary>
     [DataField]
     public TimeSpan Cooldown = TimeSpan.FromMinutes(30);
+    */ // Arcane-Edit-End
 }
 
 [Serializable, NetSerializable]
@@ -53,3 +57,12 @@ public enum AntagSummonerUiKey : byte
 
 [Serializable, NetSerializable]
 public sealed class SummonAntagMessage : BoundUserInterfaceMessage;
+
+// Arcane-Start
+[Serializable, NetSerializable]
+public sealed class SecurityGrantUiState(TimeSpan? readyAt, int reward) : BoundUserInterfaceState
+{
+    public readonly TimeSpan? ReadyAt = readyAt;
+    public readonly int Reward = reward;
+}
+// Arcane-End
