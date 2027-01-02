@@ -53,6 +53,14 @@ namespace Content.Server.Voting.Managers
         /// <param name="voteType">The type of standard vote to make.</param>
         void CreateStandardVote(ICommonSession? initiator, StandardVoteType voteType, string[]? args = null);
 
+        // Arcane-Start
+        /// <summary>Starts the server's mode ballot, followed by its map ballot, once per lobby.</summary>
+        void StartLobbyVotes();
+
+        /// <summary>Commits only the last accepted ballot for the map and mode that actually finished.</summary>
+        void CommitPlayedLobbyVotes(int round, string? map, string? preset);
+        // Arcane-End
+
         /// <summary>
         /// Create a non-standard vote with special parameters.
         /// </summary>

@@ -11,11 +11,10 @@ public sealed partial class AntagSummonerBUI : BoundUserInterface
     public AntagSummonerBUI(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
         _window = this.CreateWindow<AntagSummonerWindow>();
-        if (EntMan.TryGetComponent<AntagSummonerComponent>(owner, out var comp))
-            _window.SetComp(comp);
+        _window.SetState(null); // Arcane-Edit: Wait for the authoritative grant state
         _window.OnSummonPressed += () =>
         {
-            SendPredictedMessage(new SummonAntagMessage());
+            SendMessage(new SummonAntagMessage()); // Arcane-Edit: Predicted > server only
             Close();
         };
     }
@@ -24,6 +23,15 @@ public sealed partial class AntagSummonerBUI : BoundUserInterface
     {
         base.Open();
 
+        _window.SetState(State as SecurityGrantUiState); // Arcane
         _window.OpenCentered();
     }
+
+    // Arcane-Start
+    protected override void UpdateState(BoundUserInterfaceState state)
+    {
+        base.UpdateState(state);
+        _window.SetState(state as SecurityGrantUiState);
+    }
+    // Arcane-End
 }

@@ -2,77 +2,54 @@
 
 using Content.Shared.Access.Systems;
 using Content.Shared.Administration.Logs;
-using Content.Shared.Cargo;
 using Content.Shared.Database;
 using Content.Shared.Popups;
 using Content.Shared.Station.Systems;
-using Robust.Shared.Timing;
+using Robust.Shared.Network; // Arcane-Edit: IGameTiming > INetManager
 
 namespace Content.Trauma.Shared.Antag;
 
 public abstract partial class SharedAntagSummonerSystem : EntitySystem
 {
+    // Arcane-Edit-Start
+    [Dependency] private INetManager _net = default!;
     [Dependency] private AccessReaderSystem _access = default!;
-    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
-    [Dependency] private SharedCargoSystem _cargo = default!;
     [Dependency] protected SharedPopupSystem Popup = default!;
-    [Dependency] private StationSystem _station = default!;
+    [Dependency] protected StationSystem Station = default!;
 
     public override void Initialize()
     {
         base.Initialize();
-
-        SubscribeLocalEvent<AntagSummonerComponent, MapInitEvent>(OnMapInit);
         Subs.BuiEvents<AntagSummonerComponent>(AntagSummonerUiKey.Key, subs =>
         {
             subs.Event<SummonAntagMessage>(OnSummonAntag);
         });
     }
 
-    private void OnMapInit(Entity<AntagSummonerComponent> ent, ref MapInitEvent args)
-    {
-        ent.Comp.NextSummon = _timing.CurTime + ent.Comp.Cooldown;
-        Dirty(ent);
-    }
-
     private void OnSummonAntag(Entity<AntagSummonerComponent> ent, ref SummonAntagMessage args)
     {
-        var user = args.Actor;
-        if (!_access.IsAllowed(user, ent.Owner))
+        if (!_net.IsServer)
+            return;
+
+        if (!_access.IsAllowed(args.Actor, ent))
         {
-            Popup.PopupEntity("Access denied!", ent, user);
+            Popup.PopupEntity(Loc.GetString("security-grant-access-denied"), ent, args.Actor);
             return;
         }
 
-        var now = _timing.CurTime;
-        if (now < ent.Comp.NextSummon)
+        if (Station.GetOwningStation(ent.Owner) is not { } station ||
+            !TryClaimGrant(ent, station))
         {
-            var minutes = (int) Math.Ceiling((ent.Comp.NextSummon - now).TotalMinutes);
-            Popup.PopupEntity($"Next security grant available in {minutes} minutes!", ent, user, PopupType.SmallCaution);
+            Popup.PopupEntity(Loc.GetString("security-grant-unavailable"), ent, args.Actor, PopupType.SmallCaution);
             return;
         }
 
-        if (_station.GetOwningStation(ent.Owner) is not {} station)
-        {
-            Popup.PopupEntity("You need to use it on a station!", ent, user, PopupType.SmallCaution);
-            return;
-        }
-
-        if (!TrySummonAntag(ent, user))
-            return;
-
-        ent.Comp.NextSummon = now + ent.Comp.Cooldown;
-        Dirty(ent);
-
-        _adminLog.Add(LogType.InteractHand, LogImpact.High, $"{user:user} summoned an antag with {ent:used}!");
-        Popup.PopupEntity("You pressed the red button...", ent, user, PopupType.LargeCaution);
-        _cargo.TryAdjustBankAccount(station, ent.Comp.Account, ent.Comp.Reward);
+        _adminLog.Add(LogType.InteractHand, LogImpact.High,
+            $"{args.Actor:user} released a threat reserve with {ent:used} for a {ent.Comp.Reward} security grant.");
+        Popup.PopupEntity(Loc.GetString("security-grant-received", ("amount", ent.Comp.Reward)), ent, args.Actor);
     }
 
-    protected virtual bool TrySummonAntag(Entity<AntagSummonerComponent> ent, EntityUid user)
-    {
-        // not predicted lol
-        return false;
-    }
+    protected virtual bool TryClaimGrant(Entity<AntagSummonerComponent> ent, EntityUid station) => false;
+    // Arcane-Edit-End
 }

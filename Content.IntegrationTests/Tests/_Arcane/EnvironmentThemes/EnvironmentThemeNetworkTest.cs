@@ -713,14 +713,14 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
                 admins.GetAdminData(Session(name)!)!.Flags = AdminFlags.Moderator;
             }
             var manager = Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>();
-            Assert.That(manager.CanCallVote(Session(name)!, StandardVoteType.Map), Is.True);
+            Assert.That(manager.CanCallVote(Session(name)!, StandardVoteType.Map), Is.EqualTo(moderator));
             Assert.That(manager.CanCallVote(Session(name)!, StandardVoteType.Preset), Is.EqualTo(moderator),
                 "Moderators still bypass ordinary vote configuration restrictions while the lobby is open.");
         });
         await WaitForClient(() =>
         {
             var menu = Client.ResolveDependency<Content.Client.Voting.IVoteManager>();
-            return menu.CanCallVote && menu.CanCallStandardVote(StandardVoteType.Map, out _)
+            return menu.CanCallVote && menu.CanCallStandardVote(StandardVoteType.Map, out _) == moderator
                 && menu.CanCallStandardVote(StandardVoteType.Preset, out _) == moderator;
         });
         await Server.WaitAssertion(() =>
@@ -749,13 +749,13 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
                 ticker.StartRound(force: true);
             }
             Assert.That(ticker.RunLevel, Is.EqualTo(restart ? GameRunLevel.PreRoundLobby : GameRunLevel.InRound));
-            Assert.That(Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>().CanCallVote(Session(name)!, StandardVoteType.Map), Is.EqualTo(restart));
+            Assert.That(Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>().CanCallVote(Session(name)!, StandardVoteType.Map), Is.EqualTo(moderator && restart));
         });
-        await WaitForClient(() => Client.ResolveDependency<Content.Client.Voting.IVoteManager>().CanCallStandardVote(StandardVoteType.Map, out _) == restart);
+        await WaitForClient(() => Client.ResolveDependency<Content.Client.Voting.IVoteManager>().CanCallStandardVote(StandardVoteType.Map, out _) == (moderator && restart));
     }
 
     [Test]
-    public async Task ServerMapBallotLeavesPresetAvailableInTheLobbyMenu()
+    public async Task ModeratorCanReplaceBothLobbyBallotsUntilPreload()
     {
         var name = await Connect();
         IVoteHandle map = null!;
@@ -775,6 +775,9 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
             manager.CreateStandardVote(null, StandardVoteType.Map);
             map = manager.ActiveVotes.Single();
             var session = Session(name)!;
+            var admins = Server.ResolveDependency<IAdminManager>();
+            admins.PromoteHost(session);
+            admins.GetAdminData(session)!.Flags = AdminFlags.Moderator;
             var ticker = SEntMan.System<ServerGameTicker>();
             var start = ticker.LobbyRoundStartTime!.Value;
             var tooLate = SGameTiming.CurTime + ticker.RoundPreloadTime + TimeSpan.FromSeconds(10);
@@ -785,14 +788,14 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
             Assert.That(manager.CanCallVote(session, StandardVoteType.Preset), Is.True);
             Assert.That(manager.CanCallVote(session, StandardVoteType.Restart), Is.False);
             cfg.SetCVar(CCVars.VotePresetEnabled, false);
-            Assert.That(manager.CanCallVote(session, StandardVoteType.Preset), Is.False);
+            Assert.That(manager.CanCallVote(session, StandardVoteType.Preset), Is.True);
             cfg.SetCVar(CCVars.VotePresetEnabled, true);
         });
         await WaitForClient(() =>
         {
             var menu = Client.ResolveDependency<Content.Client.Voting.IVoteManager>();
             return menu.CanCallVote && menu.CanCallStandardVote(StandardVoteType.Preset, out _)
-                && !menu.CanCallStandardVote(StandardVoteType.Map, out _)
+                && menu.CanCallStandardVote(StandardVoteType.Map, out _)
                 && !menu.CanCallStandardVote(StandardVoteType.Restart, out _);
         });
 
@@ -804,9 +807,12 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
             var preset = manager.ActiveVotes.Single(vote => vote != map);
             Assert.That(preset.VotesPerOption.Keys, Is.All.InstanceOf<string>());
             Assert.That(map.Finished, Is.False);
-            Assert.That(manager.CanCallVote(Session(name)!, StandardVoteType.Preset), Is.False);
-            manager.CreateStandardVote(null, StandardVoteType.Preset);
-            Assert.That(manager.ActiveVotes.Count(), Is.EqualTo(2), "Even the server cannot create a duplicate preset ballot.");
+            Assert.That(manager.CanCallVote(Session(name)!, StandardVoteType.Preset), Is.True);
+            manager.CreateStandardVote(Session(name)!, StandardVoteType.Preset);
+            Assert.That(preset.Cancelled, Is.True);
+            manager.Update();
+            preset = manager.ActiveVotes.Single(v => v != map);
+            Assert.That(manager.ActiveVotes.Count(), Is.EqualTo(2), "The replacement must be the only live preset ballot.");
 
             var ticker = SEntMan.System<ServerGameTicker>();
             var currentPreset = ticker.Preset;

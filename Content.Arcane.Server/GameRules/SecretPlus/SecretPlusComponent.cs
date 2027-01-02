@@ -23,6 +23,10 @@ public sealed partial class SecretPlusComponent : Component
     [ViewVariables]
     public float ChaosScore;
 
+    // Unlike ChaosScore, a positive reserve is available to release; penalties can leave a debt.
+    [ViewVariables]
+    public float SecurityReserve;
+
     [DataField]
     public float MinStartingChaos;
 

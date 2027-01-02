@@ -4,4 +4,5 @@
 
 - type: gamePreset
   id: Secret
-  showInVote: false
+  showInVote: true
+  minPlayers: 40

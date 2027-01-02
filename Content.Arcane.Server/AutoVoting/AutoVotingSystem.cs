@@ -8,6 +8,7 @@ using Content.Arcane.Common.CCVar;
 using Content.Shared.GameTicking;
 using Content.Shared.Random.Helpers;
 using Content.Shared.Voting;
+using Content.Trauma.Common.CCVar;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
@@ -66,12 +67,12 @@ public sealed partial class AutoVotingSystem : EntitySystem
     private void OnRoundRestart(RoundRestartCleanupEvent args)
     {
         var generation = ++_restartGeneration;
-        if (!_enabled || !_ticker.LobbyEnabled || _ticker.DummyTicker)
+        if (!_enabled || _cfg.GetCVar(TraumaCVars.AutomaticMapVote) || !_ticker.LobbyEnabled || _ticker.DummyTicker)
             return;
 
         Timer.Spawn(TimeSpan.FromSeconds(25), () =>
         {
-            if (!_enabled || generation != _restartGeneration || _ticker.RunLevel != GameRunLevel.PreRoundLobby
+            if (!_enabled || _cfg.GetCVar(TraumaCVars.AutomaticMapVote) || generation != _restartGeneration || _ticker.RunLevel != GameRunLevel.PreRoundLobby
                 || _ticker.LobbyRoundStartTime is not { } startTime
                 || startTime - _ticker.RoundPreloadTime <= _timing.CurTime)
                 return;

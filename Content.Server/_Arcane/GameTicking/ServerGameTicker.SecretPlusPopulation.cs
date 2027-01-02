@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._Arcane.GameTicking;
+using Content.Server.Voting.Managers;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.GameTicking.Prototypes;
@@ -15,7 +16,10 @@ public sealed partial class ServerGameTicker
     private const string SecretPlusHighPreset = "SecretPlusHigh";
     private const int HighCalmRoundsRequired = 2;
 
-    private int _consecutiveCalmRounds;
+    [Dependency] private IVoteManager _lobbyVotes = default!;
+
+    private string? _lastCompletedPreset;
+    private int _consecutiveCompletedPresets;
 
     public static bool IsSecretPlusHigh(GamePresetPrototype? preset)
     {
@@ -24,7 +28,7 @@ public sealed partial class ServerGameTicker
 
     private static bool IsPopulationRestrictedSecretPlusPreset(GamePresetPrototype? preset)
     {
-        return preset?.ID is SecretPlusMidPreset or SecretPlusHighPreset;
+        return preset?.ID is "Secret" or SecretPlusMidPreset or SecretPlusHighPreset;
     }
 
     internal bool CanForceSecretPlusOnPreloadedMap(GamePresetPrototype? preset)
@@ -42,12 +46,20 @@ public sealed partial class ServerGameTicker
 
     public bool CanStartSecretPlusPreset(GamePresetPrototype? preset, int connectedPlayers)
     {
-        if (!IsPopulationRestrictedSecretPlusPreset(preset))
+        if (preset == null)
             return true;
 
-        return connectedPlayers >= (preset!.MinPlayers ?? 0) &&
-            (!IsSecretPlusHigh(preset) || _consecutiveCalmRounds >= HighCalmRoundsRequired);
+        return AllowedByPlayedHistory(preset.ID, _lastCompletedPreset, _consecutiveCompletedPresets) &&
+            (!IsPopulationRestrictedSecretPlusPreset(preset) || connectedPlayers >= (preset.MinPlayers ?? 0));
     }
+
+    internal static bool AllowedByPlayedHistory(string id, string? last, int count) => id switch
+    {
+        CalmPreset or SecretPlusLowPreset => last != id || count < 2,
+        "Secret" or SecretPlusMidPreset => last is not ("Secret" or SecretPlusMidPreset),
+        SecretPlusHighPreset => last == CalmPreset && count >= HighCalmRoundsRequired,
+        _ => true,
+    };
 
     /// <summary>
     /// Counts participants admitted to the game, excluding waiting connections.
@@ -85,9 +97,12 @@ public sealed partial class ServerGameTicker
         if (ev.Old != GameRunLevel.InRound || ev.New != GameRunLevel.PostRound)
             return;
 
-        _consecutiveCalmRounds = CurrentPreset?.ID == CalmPreset
-            ? Math.Min(_consecutiveCalmRounds + 1, HighCalmRoundsRequired)
-            : 0;
+        var played = CurrentPreset?.ID;
+        _consecutiveCompletedPresets = played == _lastCompletedPreset
+            ? Math.Min(_consecutiveCompletedPresets + 1, HighCalmRoundsRequired)
+            : 1;
+        _lastCompletedPreset = played;
+        _lobbyVotes.CommitPlayedLobbyVotes(RoundId, _loadedMapForVote, played);
     }
 
     private static string[] GetSecretPlusPopulationFallbacks(GamePresetPrototype? failedPreset)

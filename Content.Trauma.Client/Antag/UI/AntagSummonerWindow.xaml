@@ -10,7 +10,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         <BoxContainer VerticalExpand="True"/>
 
         <BoxContainer Margin="20">
-            <RichTextLabel Text="NanoTrasen's trusted partners in the defense sector are offering grants to security. Should all threats to a station be eliminated, you may use this to receive an immediate cash reward!"/>
+            <RichTextLabel Text="{Loc 'security-grant-description'}"/> <!-- Arcane-Edit: Threats eliminated > reserve exchange -->
         </BoxContainer>
         <Label Name="RewardLabel" Align="Center"/>
 

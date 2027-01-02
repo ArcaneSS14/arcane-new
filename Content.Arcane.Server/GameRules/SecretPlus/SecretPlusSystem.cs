@@ -10,12 +10,15 @@ using Content.Server.StationEvents;
 using Content.Shared.Antag;
 using Content.Shared.Antag.Components;
 using Content.Shared.Antag.Selectors;
+using Content.Shared.Bed.Cryostorage;
+using Content.Shared.Body.Components;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.GameTicking.Rules;
-using Content.Shared.Ghost.Components;
+using Content.Shared.Mind;
 using Content.Shared.Humanoid;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Random.Helpers;
 using Robust.Server.Player;
@@ -40,11 +43,16 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private ServerGameTicker _ticker = default!;
+    [Dependency] private SharedMindSystem _minds = default!;
+    [Dependency] private SharedCryostorageSystem _cryo = default!;
+
+    private readonly HashSet<EntityUid> _crewMinds = new();
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawnComplete);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _crewMinds.Clear());
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevelChanged);
         SubscribeLocalEvent<SecretPlusRulePopulationComponent, GameRuleStartedEvent>(OnSelectedRuleStarted);
         SubscribeLocalEvent<SecretPlusRulePopulationComponent, GameRuleEndedEvent>(OnSelectedRuleEnded);
@@ -76,6 +84,7 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
     protected override void Started(Entity<SecretPlusComponent, GameRuleComponent> ent, ref GameRuleStartedEvent args)
     {
         base.Started(ent, ref args);
+        RaiseLocalEvent(new SecurityGrantChangedEvent());
         foreach (var child in ent.Comp1.PreparedRules)
             GameTicker.StartGameRule(child);
 
@@ -85,6 +94,7 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
     protected override void Ended(Entity<SecretPlusComponent> ent, ref GameRuleEndedEvent args)
     {
         base.Ended(ent, ref args);
+        RaiseLocalEvent(new SecurityGrantChangedEvent());
         foreach (var child in ent.Comp.PreparedRules)
             GameTicker.EndGameRule(child);
 
@@ -95,6 +105,9 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
     {
         if (ev.JobId is not { } job)
             return;
+
+        if (_minds.GetMind(ev.Player.UserId) is { } mind)
+            _crewMinds.Add(mind);
 
         foreach (var rule in GameTicker.GetAddedGameRules<SecretPlusComponent>())
         {
@@ -111,7 +124,12 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
     private void OnRunLevelChanged(GameRunLevelChangedEvent ev)
     {
         if (ev.New != GameRunLevel.InRound)
+        {
+            RaiseLocalEvent(new SecurityGrantChangedEvent());
             return;
+        }
+
+        _nextSecurityGrant = null;
 
         foreach (var rule in GameTicker.GetAddedGameRules<SecretPlusComponent>())
         {
@@ -133,8 +151,12 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
         var elapsed = GameTicker.RoundDuration();
         var speed = _events.EventSpeedup;
 
-        scheduler.ChaosScore += (living * scheduler.LivingChaosChange + dead * scheduler.DeadChaosChange) *
+        var storedDelta = (living * scheduler.LivingChaosChange + dead * scheduler.DeadChaosChange) *
             frameTime * speed * scheduler.ChaosChangeVariation;
+        var hadReserve = scheduler.SecurityReserve > 0;
+        ApplyPassiveDelta(scheduler, storedDelta);
+        if (hadReserve != (scheduler.SecurityReserve > 0))
+            RaiseLocalEvent(new SecurityGrantChangedEvent());
 
         if (!_events.EventsEnabled || Timing.CurTime < scheduler.TimeNextEvent)
             return;
@@ -191,6 +213,13 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
         requirement.MinimumPlayers = Math.Max(chosenRule.MinPlayers, chosenEvent.MinimumPlayers);
         requirement.Scheduler = uid;
         requirement.ChaosCost = spent;
+    }
+
+    internal static void ApplyPassiveDelta(SecretPlusComponent scheduler, float storedDelta)
+    {
+        var half = storedDelta * 0.5f;
+        scheduler.ChaosScore += half;
+        scheduler.SecurityReserve -= half;
     }
 
     private void OnSelectedRuleStarted(Entity<SecretPlusRulePopulationComponent> ent, ref GameRuleStartedEvent args)
@@ -327,21 +356,22 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
 
         foreach (var player in _players.Sessions)
         {
-            if (player.AttachedEntity is not { } entity)
+            if (player.AttachedEntity == null || !_minds.TryGetMind(player.UserId, out var mindId, out var mind) ||
+                !_crewMinds.Contains(mindId.Value) || mind.OwnedEntity is not { } body ||
+                _cryo.IsInPausedMap(body))
                 continue;
 
-            if (TryComp<GhostComponent>(entity, out var ghost))
+            if (!HasComp<HumanoidProfileComponent>(body) || !TryComp<MobStateComponent>(body, out var state))
             {
-                if (ghost.CanReturnToBody)
+                if (HasComp<BrainComponent>(body) && _minds.IsCharacterDeadPhysically(mind))
                     dead++;
+                continue;
             }
-            else if (HasComp<HumanoidProfileComponent>(entity))
-            {
-                if (_mobState.IsDead(entity))
-                    dead++;
-                else
-                    living++;
-            }
+
+            if (_mobState.IsDead(body, state))
+                dead++;
+            else
+                living++;
         }
 
         return (Math.Max(0, living + _events.PlayerCountBias), dead);

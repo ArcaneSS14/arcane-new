@@ -46,6 +46,10 @@ namespace Content.Server.Voting.Managers
             if (voteType == StandardVoteType.Restart && !CanStartRestartVote())
                 return;
 
+            if (voteType is StandardVoteType.Map or StandardVoteType.Preset &&
+                initiator != null && !CanCallVote(initiator, voteType))
+                return;
+
             if (voteType == StandardVoteType.Map)
             {
                 CloseUnavailableLobbyMapVote();
@@ -245,7 +249,7 @@ namespace Content.Server.Voting.Managers
             CloseUnavailableLobbyPresetVote();
             var ticker = _entityManager.System<ServerGameTicker>();
             var duration = GetPresetVoteDuration(initiator != null);
-            if (initiator != null ? !CanCallVote(initiator, StandardVoteType.Preset) : !CanStartPresetVote(duration, ticker))
+            if (!CanStartPresetVote(duration, ticker))
                 return false;
 
             var startedRound = ticker.RoundId;
@@ -269,10 +273,26 @@ namespace Content.Server.Voting.Managers
             if (alone)
                 options.InitiatorTimeout = TimeSpan.FromSeconds(10);
 
-            foreach (var (k, v) in presets)
+            // Arcane-Edit-Start
+            var ids = presets.Keys.ToArray();
+            foreach (var id in ids)
             {
-                options.Options.Add((Loc.GetString(v), k));
+                var name = Loc.GetString(presets[id]);
+                var carried = _presetVoteWeights.Get(id);
+                options.Options.Add((carried > 0 ? $"{name} [+{carried}]" : name, id));
             }
+
+            if (WouldReplaceActiveMapVote(ticker, duration))
+            {
+                // A late moderator rerun cannot let the superseded map finish against the previous preset.
+                _lobbyMapVote!.Value.Handle.Cancel();
+                _lobbyMapVote = null;
+                _pendingMapRound = startedRound;
+            }
+
+            if (_lobbyPresetVote is { } prior && !prior.Handle.Finished)
+                prior.Handle.Cancel();
+            // Arcane-Edit-End
 
             WirePresetVoteInitiator(options, initiator);
 
@@ -285,12 +305,28 @@ namespace Content.Server.Voting.Managers
                 if (ticker.RoundId != startedRound || !CanApplyPresetVote(ticker))
                     return;
 
-                var picked = (string) (args.Winner ?? _random.Pick(args.Winners));
+                var scores = _presetVoteWeights.Score(ids, args.Votes);
+                var max = scores.Values.Max();
+                var winners = ids.Where(id => scores[id] == max).ToArray();
+                var picked = winners.Length > 1 ? _random.Pick(winners) : winners[0];
                 if (!GetGamePresets().TryGetValue(picked, out var title))
                     return;
 
+                var previousMap = _gameMapManager.GetSelectedMap();
                 ticker.SetGamePreset(picked, resetDelay: 1);
-                var message = args.Winner == null
+                if (ticker.Preset?.ID != picked)
+                    return;
+
+                // Changing the mode may invalidate an already accepted map instead of the active ballot.
+                if (previousMap != null && previousMap.ID != _gameMapManager.GetSelectedMap()?.ID)
+                {
+                    if (_lobbyMapVote is { Handle.Finished: true })
+                        _lobbyMapVote = null;
+                    _pendingMapRound = startedRound;
+                }
+
+                _presetVoteWeights.Stage(startedRound, picked, scores);
+                var message = winners.Length > 1
                     ? Loc.GetString("ui-vote-gamemode-tie", ("picked", Loc.GetString(title)))
                     : Loc.GetString("ui-vote-gamemode-win", ("winner", Loc.GetString(title)));
                 _chatManager.DispatchServerAnnouncement(message);
@@ -316,26 +352,26 @@ namespace Content.Server.Voting.Managers
         private bool CanStartPresetVote(TimeSpan? duration = null, ServerGameTicker? ticker = null)
         {
             ticker ??= _entityManager.System<ServerGameTicker>();
-            if (!CanApplyPresetVote(ticker) ||
-                (_lobbyPresetVote is { } ballot && ballot.RoundId == ticker.RoundId && !ballot.Handle.Finished))
+            if (!CanApplyPresetVote(ticker))
                 return false;
 
             var voteDuration = duration ?? GetPresetVoteDuration(playerCalled: true);
-            if (voteDuration <= TimeSpan.Zero || GetLobbyVoteRealTicksLeft(ticker) < voteDuration.Ticks)
+            var remainingTicks = GetLobbyVoteRealTicksLeft(ticker);
+            if (voteDuration <= TimeSpan.Zero || remainingTicks < voteDuration.Ticks)
                 return false;
 
-            // Finish before an existing map ballot so it can check its winner against the new preset.
-            if (GetActiveLobbyMapVote(ticker) is not { } map)
+            if (!WouldReplaceActiveMapVote(ticker, voteDuration))
                 return true;
 
-            var tick = _timing.TickPeriod.Ticks * (double) _timing.TimeScale;
-            return (map.EndTime - _timing.RealTime).Ticks - tick >= voteDuration.Ticks;
+            var minimumMapDuration = TimeSpan.FromSeconds(Math.Min(_cfg.GetCVar(CCVars.VoteTimerMap),
+                _cfg.GetCVar(CCVars.VoteTimerAlone)));
+            var margin = _timing.TickPeriod * _timing.TimeScale * 2;
+            return remainingTicks >= (voteDuration + minimumMapDuration + margin).Ticks;
         }
 
         private bool CanApplyPresetVote(ServerGameTicker ticker)
         {
-            return _lastAppliedMapVoteRound != ticker.RoundId &&
-                ticker.CanUpdateMap() && ticker.LobbyRoundStartTime != null;
+            return ticker.CanUpdateMap() && ticker.LobbyRoundStartTime != null;
         }
 
         private void CloseUnavailableLobbyPresetVote()
@@ -359,13 +395,16 @@ namespace Content.Server.Voting.Managers
                 && _votes.TryGetValue(map.Handle.Id, out var vote) && !vote.Finished ? vote : null;
         }
 
+        private bool WouldReplaceActiveMapVote(ServerGameTicker ticker, TimeSpan duration)
+        {
+            return GetActiveLobbyMapVote(ticker) is { } map &&
+                map.EndTime - _timing.RealTime <= duration + _timing.TickPeriod * _timing.TimeScale;
+        }
+
         private bool CanStartMapVote(ServerGameTicker? ticker = null)
         {
             ticker ??= _entityManager.System<ServerGameTicker>();
-            return _lastAppliedMapVoteRound != ticker.RoundId
-                && CanApplyMapVote(ticker)
-                && GetLobbyVoteRealTicksLeft(ticker) >= 1
-                && (_lobbyMapVote is not { } ballot || ballot.RoundId != ticker.RoundId || ballot.Handle.Finished);
+            return CanApplyMapVote(ticker) && GetLobbyVoteRealTicksLeft(ticker) >= 1;
         }
 
         private bool CanApplyMapVote(ServerGameTicker ticker)
@@ -448,14 +487,16 @@ namespace Content.Server.Voting.Managers
                 return;
             }
 
-            var carryover = new long[maps.Length];
-            for (var i = 0; i < maps.Length; i++)
+            var ids = maps.Select(map => map.ID).ToArray();
+            foreach (var map in maps)
             {
-                var map = maps[i];
-                carryover[i] = _mapVoteCarryover.GetValueOrDefault(map.ID);
-                var name = carryover[i] > 0 ? $"{map.MapName} [+{carryover[i]}]" : map.MapName;
+                var carried = _mapVoteWeights.Get(map.ID);
+                var name = carried > 0 ? $"{map.MapName} [+{carried}]" : map.MapName;
                 options.Options.Add((name, map));
             }
+
+            if (_lobbyMapVote is { } prior && !prior.Handle.Finished)
+                prior.Handle.Cancel();
             // Arcane-Edit-End
 
             WirePresetVoteInitiator(options, initiator);
@@ -466,12 +507,12 @@ namespace Content.Server.Voting.Managers
             vote.OnFinished += (_, args) =>
             {
                 // Arcane-Edit-Start
-                if (ticker.RoundId != startedRound || _lastAppliedMapVoteRound == startedRound || !CanApplyMapVote(ticker))
+                if (ticker.RoundId != startedRound || !CanApplyMapVote(ticker))
                     return;
 
-                var scores = GetMapVoteScores(maps, carryover, args.Votes);
-                var max = scores.Max(entry => entry.Total);
-                var winners = scores.Where(entry => entry.Total == max).Select(entry => entry.Map).ToArray();
+                var scores = _mapVoteWeights.Score(ids, args.Votes);
+                var max = scores.Values.Max();
+                var winners = maps.Where(map => scores[map.ID] == max).ToArray();
                 var tied = winners.Length > 1;
                 var picked = tied ? _random.Pick(winners) : winners[0];
 
@@ -486,7 +527,7 @@ namespace Content.Server.Voting.Managers
                 if (_gameMapManager.GetSelectedMap()?.ID != picked.ID)
                     return;
 
-                SaveMapVoteCarryover(scores, picked.ID, startedRound);
+                _mapVoteWeights.Stage(startedRound, picked.ID, scores);
                 ticker.UpdateInfoText();
                 AnnounceMapVoteWinner(picked, tied);
                 // Arcane-Edit-End
@@ -759,8 +800,11 @@ namespace Content.Server.Voting.Managers
 
             foreach (var preset in _prototypeManager.EnumeratePrototypes<GamePresetPrototype>())
             {
-                if(!preset.ShowInVote)
+                // Arcane-Edit-Start
+                if ((!preset.ShowInVote && !ServerGameTicker.IsSecretPlusHigh(preset)) ||
+                    !_entityManager.System<ServerGameTicker>().CanStartSecretPlusPreset(preset, _playerManager.PlayerCount))
                     continue;
+                // Arcane-Edit-End
 
                 if(_playerManager.PlayerCount < (preset.MinPlayers ?? int.MinValue))
                     continue;
