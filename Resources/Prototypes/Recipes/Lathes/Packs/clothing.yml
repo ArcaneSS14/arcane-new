@@ -122,6 +122,7 @@
   - ClothingHeadHatWarden
   - ClothingUniformJumpsuitWarden
   - ClothingUniformJumpskirtWarden
+  - ClothingHatBeretSecurityComouflage # Arcane
 
 - type: latheRecipePack
   id: ClothingService

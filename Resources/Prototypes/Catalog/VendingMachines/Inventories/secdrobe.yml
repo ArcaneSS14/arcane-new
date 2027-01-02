@@ -50,6 +50,7 @@
     ClothingOuterArmorMiliraSecShort: 2
     ClothingOuterArmorMiliraSecLong: 2
     # Arcane-End
+    ClothingHatBeretSecurityComouflage: 1 # Arcane
   contrabandInventory:
     ClothingMaskClownSecurity: 1
     ClothingMaskMimeSecurity: 1

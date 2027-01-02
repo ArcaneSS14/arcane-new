@@ -1,0 +1,16 @@
+- type: entity
+  parent: [BaseItem]
+  id: ClothingRibbons
+  name: ribbon spool
+  description: A white spool with a red gift ribbon wound around it.
+  components:
+  - type: Sprite
+    sprite: _Arcane/ERP/other/ribbons.rsi
+    state: icon
+  - type: Clothing
+    sprite: _Arcane/ERP/other/ribbons.rsi
+    slots:
+    - FEET
+    - INNERCLOTHING
+  - type: Item
+    size: Tiny
