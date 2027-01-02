@@ -18,3 +18,6 @@ uplink-rifle-caseless-mag-desc = Запасной магазин WSPR на 30 б
 
 uplink-m90-ammo-name = Магазин (5,56 мм винтовочные)
 uplink-laser-musket-syndicate-name = Лазерный мушкет Синдиката
+
+uplink-cortical-borer-egg-name = Яйцо кортикального паразита
+uplink-cortical-borer-egg-desc = Яйцо с паразитом, который может стать вашим худшим другом или лучшим врагом, паразит способен вводить полезные и не очень химикаты в носителя. Покорность не гарантирована.

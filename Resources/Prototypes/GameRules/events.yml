@@ -47,6 +47,7 @@
     #- id: RevenantSpawn  # GoobStation - removed till rework
     - !type:NestedSelector
       tableId: DerelictBorgEventTable
+    - id: CorticalBorerInfestation # Arcane
 
 - type: entityTable
   id: ModerateAntagEventsTable # Stop letting this shit spawn before 50 minutes or ill repo ban everyone

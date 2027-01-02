@@ -183,7 +183,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
     /// <param name="target">The entity to start analyzing</param>
     /// <param name="part">Optional selected body part entity to inspect</param>
     /// <param name="openUi">Whether to immediately switch an open PDA interface to the MedTek view</param>
-    private void BeginAnalyzingEntity(Entity<HealthAnalyzerComponent> healthAnalyzer, EntityUid target,
+    public void BeginAnalyzingEntity(Entity<HealthAnalyzerComponent> healthAnalyzer, EntityUid target, // Arcane-Edit: private > public
         EntityUid? part = null, // Arcane-Edit: EntityUid? part = null > add comma for openUi
         bool openUi = false) // Arcane
     {
@@ -206,7 +206,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
     /// </summary>
     /// <param name="healthAnalyzer">The health analyzer that's receiving the updates</param>
     /// <param name="target">The entity to analyze</param>
-    private void StopAnalyzingEntity(Entity<HealthAnalyzerComponent> healthAnalyzer, EntityUid target)
+    public void StopAnalyzingEntity(Entity<HealthAnalyzerComponent> healthAnalyzer, EntityUid target) // Arcane-Edit: private > public
     {
         //Unlink the analyzer
         healthAnalyzer.Comp.ScannedEntity = null;

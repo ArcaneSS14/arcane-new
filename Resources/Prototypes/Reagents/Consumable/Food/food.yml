@@ -94,6 +94,11 @@
           reagent: Nutriment
           min: 0.1
         factor: 1
+      # Arcane-Start
+      - !type:ModifyStatusEffect
+        effectProto: CorticalBorerProtection
+        time: 3
+      # Arcane-End
   plantMetabolism:
   - !type:PlantAdjustNutrition
     amount: 0.1

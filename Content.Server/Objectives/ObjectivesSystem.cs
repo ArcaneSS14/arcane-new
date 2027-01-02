@@ -64,6 +64,7 @@ public sealed partial class ObjectivesSystem : SharedObjectivesSystem
     {
         // go through each gamerule getting data for the roundend summary.
         var summaries = new Dictionary<string, Dictionary<string, List<(EntityUid, string)>>>();
+        var collector = new ObjectivesTextCollectEvent(summaries); // Arcane
         var query = EntityQueryEnumerator<ActiveGameRuleComponent, GameRuleComponent>();
         while (query.MoveNext(out var uid, out _, out var comp))
         {
@@ -72,27 +73,12 @@ public sealed partial class ObjectivesSystem : SharedObjectivesSystem
             if (info.Minds.Count == 0)
                 continue;
 
-            // first group the gamerules by their agents, for example 2 different dragons
-            var agent = info.AgentName;
-            if (!summaries.ContainsKey(agent))
-                summaries[agent] = new Dictionary<string, List<(EntityUid, string)>>();
-
             var prepend = new ObjectivesTextPrependEvent("");
             RaiseLocalEvent(uid, ref prepend);
-
-            // next group them by their prepended texts
-            // for example with traitor rule, group them by the codewords they share
-            var summary = summaries[agent];
-            if (summary.ContainsKey(prepend.Text))
-            {
-                // same prepended text (usually empty) so combine them
-                summary[prepend.Text].AddRange(info.Minds);
-            }
-            else
-            {
-                summary[prepend.Text] = info.Minds.ToList();
-            }
+            collector.Add(info.AgentName, info.Minds, prepend.Text); // Arcane-Edit: Inline grouping > Shared collector
         }
+
+        RaiseLocalEvent(ref collector); // Arcane
 
         // convert the data into summary text
         foreach (var (agent, summary) in summaries)
@@ -355,3 +341,26 @@ public record struct ObjectivesTextGetInfoEvent(List<(EntityUid, string)> Minds,
 /// </summary>
 [ByRefEvent]
 public record struct ObjectivesTextPrependEvent(string Text);
+
+// Arcane-Start
+/// <summary>
+/// Collects objective participants outside active game rules into the same round-end report.
+/// </summary>
+[ByRefEvent]
+public readonly record struct ObjectivesTextCollectEvent(Dictionary<string, Dictionary<string, List<(EntityUid, string)>>> Summaries)
+{
+    public void Add(string agent, List<(EntityUid, string)> minds, string prepend = "")
+    {
+        if (minds.Count == 0)
+            return;
+
+        if (!Summaries.TryGetValue(agent, out var summary))
+            Summaries[agent] = summary = new();
+
+        if (summary.TryGetValue(prepend, out var existing))
+            existing.AddRange(minds);
+        else
+            summary[prepend] = minds.ToList();
+    }
+}
+// Arcane-End
