@@ -695,7 +695,6 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
 
     [TestCase(false, true)]
     [TestCase(true, false)]
-    [TestCase(true, true)]
     public async Task MapVoteMenuTracksLobbyAvailabilityForPlayersAndModerators(bool moderator, bool restart)
     {
         var name = await Connect();

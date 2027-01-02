@@ -31,18 +31,25 @@ public sealed class ReserveAndLobbyPolicyTest
         Assert.That(new[] { weights.Get(ids[0]), weights.Get(ids[1]), weights.Get(ids[2]) }, Is.EqualTo(new long[] { 0, 2, 2 }));
     }
 
-    [TestCase(null, 0, true, true, true, true, false)]
-    [TestCase("TheGhost", 1, true, true, true, true, false)]
-    [TestCase("TheGhost", 2, false, true, true, true, true)]
-    [TestCase("SecretPlusLow", 2, true, false, true, true, false)]
-    [TestCase("SecretPlusMid", 1, true, true, false, false, false)]
-    [TestCase("Secret", 1, true, true, false, false, false)]
-    [TestCase("SecretPlusHigh", 1, true, true, true, true, false)]
-    public void PlayedHistoryGatesTheWholeModeFamily(string? last, int count, params bool[] allowed)
+    [Test]
+    public void PlayedHistoryGatesTheWholeModeFamily()
     {
         string[] modes = ["TheGhost", "SecretPlusLow", "SecretPlusMid", "Secret", "SecretPlusHigh"];
-        for (var i = 0; i < modes.Length; i++)
-            Assert.That(ServerGameTicker.AllowedByPlayedHistory(modes[i], last, count), Is.EqualTo(allowed[i]), modes[i]);
+        (string? Last, int Count, bool[] Allowed)[] cases =
+        [
+            (null, 0, [true, true, true, true, false]),
+            ("TheGhost", 1, [true, true, true, true, false]),
+            ("TheGhost", 2, [false, true, true, true, true]),
+            ("SecretPlusLow", 2, [true, false, true, true, false]),
+            ("SecretPlusMid", 1, [true, true, false, false, false]),
+            ("Secret", 1, [true, true, false, false, false]),
+            ("SecretPlusHigh", 1, [true, true, true, true, false]),
+        ];
+        foreach (var (last, count, allowed) in cases)
+        {
+            for (var i = 0; i < modes.Length; i++)
+                Assert.That(ServerGameTicker.AllowedByPlayedHistory(modes[i], last, count), Is.EqualTo(allowed[i]), $"{last}/{count}: {modes[i]}");
+        }
     }
 
     [Test]
