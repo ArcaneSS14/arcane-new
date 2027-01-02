@@ -710,8 +710,12 @@ public sealed class EnvironmentThemeVoteTest : GameTest
                 cfg.SetCVar(ArcaneCVars.AutoVotingEnabled, false);
                 _ticker.RestartRound();
                 Assert.That(_ticker.CanUpdateMap(), Is.True);
-                Assert.That(_manager.CanCallVote(player.Object, StandardVoteType.Map), Is.True,
-                    "A rejected request must not start a cooldown that survives into the next lobby.");
+                foreach (var type in new[] { StandardVoteType.Map, StandardVoteType.Preset })
+                {
+                    Assert.That(_manager.CanCallVote(player.Object, type), Is.False);
+                    _manager.CreateStandardVote(player.Object, type);
+                }
+                Assert.That(_manager.ActiveVotes, Is.Empty, "Opening the next lobby cannot authorize a player to initiate a ballot.");
             }
             finally
             {
@@ -761,6 +765,16 @@ public sealed class EnvironmentThemeVoteTest : GameTest
                 Assert.That(_ticker.CanUpdateMap(), Is.True);
                 Assert.That(_manager.ActiveVotes, Is.Empty, "The run-level notification must only queue the ballot.");
                 automatic.Update(0f);
+                var mode = _manager.ActiveVotes.Single();
+                Assert.That(mode.VotesPerOption.Keys, Does.Contain("TheGhost"));
+                Assert.That(mode.VotesPerOption.Keys, Does.Contain("SecretPlusLow"));
+                Assert.That(mode.VotesPerOption.Keys, Does.Not.Contain("Secret"));
+                Assert.That(mode.VotesPerOption.Keys, Does.Not.Contain("SecretPlusMid"));
+                Assert.That(mode.VotesPerOption.Keys, Does.Not.Contain("SecretPlusHigh"));
+                Assert.That(mode.IsEligible(ServerSession!), Is.True, "Players may vote, even though they may not initiate.");
+                VoteFor(mode, "SecretPlusLow");
+                FinishVote();
+                Assert.That(_ticker.Preset?.ID, Is.EqualTo("SecretPlusLow"));
                 var vote = _manager.ActiveVotes.Single();
                 var winner = (GameMapPrototype) vote.VotesPerOption.Keys.First();
                 Assert.That(vote.VotesPerOption.Keys, Is.All.InstanceOf<GameMapPrototype>());
@@ -855,6 +869,10 @@ public sealed class EnvironmentThemeVoteTest : GameTest
                 Assert.That(_ticker.LobbyRoundStartTime, Is.Not.Null);
                 Assert.That(_ticker.CanUpdateMap(), Is.True);
                 Assert.That(_manager.ActiveVotes.Count(), Is.EqualTo(1));
+                var mode = _manager.ActiveVotes.Single();
+                Assert.That(mode.VotesPerOption.Keys, Does.Contain("SecretPlusLow"));
+                VoteFor(mode, "SecretPlusLow");
+                FinishVote();
                 Assert.That(_manager.ActiveVotes.Single().VotesPerOption.Keys, Is.All.InstanceOf<GameMapPrototype>());
             });
         }
@@ -990,10 +1008,10 @@ public sealed class EnvironmentThemeVoteTest : GameTest
                 var deadline = SGameTiming.CurTime + _ticker.RoundPreloadTime + window;
                 Assert.That(_ticker.DelayStart(deadline - _ticker.LobbyRoundStartTime!.Value), Is.True);
                 _manager.CreateStandardVote(null, StandardVoteType.Map);
-                var first = _manager.ActiveVotes.Single();
-                Assert.That(_manager.CanCallVote(ServerSession!, StandardVoteType.Preset), Is.True);
+                var replaced = _manager.ActiveVotes.Single();
                 _manager.CreateStandardVote(null, StandardVoteType.Map);
-                Assert.That(_manager.ActiveVotes.Single(), Is.SameAs(first), "A second caller must not create another lobby ballot.");
+                Assert.That(replaced.Cancelled, Is.True, "A host or moderator can replace an open ballot.");
+                var first = _manager.ActiveVotes.Single(v => !v.Finished);
                 var winner = (GameMapPrototype) first.VotesPerOption.Keys.First();
                 first.CastVote(ServerSession!, 0);
 
@@ -1002,11 +1020,11 @@ public sealed class EnvironmentThemeVoteTest : GameTest
                 Assert.That(first.Finished && !first.Cancelled, Is.True);
                 Assert.That(maps.GetSelectedMap()?.ID, Is.EqualTo(winner.ID));
                 Assert.That(_ticker.CanUpdateMap(), Is.True);
-                Assert.That(_manager.CanCallVote(ServerSession!, StandardVoteType.Preset), Is.False,
-                    "Applying the map closes preset voting even if the lobby still has time.");
-
                 _manager.CreateStandardVote(null, StandardVoteType.Map);
-                Assert.That(_manager.ActiveVotes, Is.Empty, "An applied result closes map voting for this lobby.");
+                var rerun = _manager.ActiveVotes.Single();
+                Assert.That(rerun.Finished, Is.False, "A completed ballot must not lock an otherwise open lobby.");
+                rerun.Cancel();
+                _manager.Update();
 
                 _ticker.RestartRound();
                 var selectedBeforeCancellation = maps.GetSelectedMap()?.ID;

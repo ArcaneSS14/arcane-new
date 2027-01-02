@@ -113,6 +113,47 @@ public sealed class SecretPlusPrototypeTest
     }
 
     [Test]
+    public async Task TwoCompletedCalmShiftsAndHighPopulationUnlockHighTogether()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var ticker = server.System<ServerGameTicker>();
+        var prototypes = server.ResolveDependency<IPrototypeManager>();
+        var calm = prototypes.Index(new ProtoId<GamePresetPrototype>("TheGhost"));
+        var light = prototypes.Index(new ProtoId<GamePresetPrototype>("SecretPlusLow"));
+        var medium = prototypes.Index(new ProtoId<GamePresetPrototype>("SecretPlusMid"));
+        var secret = prototypes.Index(new ProtoId<GamePresetPrototype>("Secret"));
+        var high = prototypes.Index(new ProtoId<GamePresetPrototype>("SecretPlusHigh"));
+        await server.WaitAssertion(() =>
+        {
+            foreach (var mode in new[] { secret, medium })
+            {
+                Assert.That(ticker.CanStartSecretPlusPreset(mode, 39), Is.False);
+                Assert.That(ticker.CanStartSecretPlusPreset(mode, 40), Is.True);
+            }
+
+            ticker.RestartRound();
+            Assert.That(ticker.CanStartSecretPlusPreset(high, 100), Is.False);
+            for (var completed = 1; completed <= 2; completed++)
+            {
+                ticker.SetGamePreset(calm, resetDelay: 1);
+                ticker.StartRound(force: true);
+                Assert.That(ticker.CurrentPreset, Is.SameAs(calm));
+                ticker.EndRound();
+                Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.PostRound));
+                ticker.RestartRound();
+                // Re-running a vote or aborting a lobby cannot advance or erase the history.
+                ticker.RestartRound();
+                Assert.That(ticker.CanStartSecretPlusPreset(high, 69), Is.False);
+                Assert.That(ticker.CanStartSecretPlusPreset(high, 70), Is.EqualTo(completed == 2));
+                Assert.That(ticker.CanStartSecretPlusPreset(calm, 1), Is.EqualTo(completed < 2));
+                Assert.That(ticker.CanStartSecretPlusPreset(light, 1), Is.True);
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task HiddenPresetsKeepThePublicPresetAfterPreloadAndRoundStart()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true });

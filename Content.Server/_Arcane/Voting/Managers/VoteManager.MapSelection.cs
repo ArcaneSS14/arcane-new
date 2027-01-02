@@ -1,12 +1,54 @@
 using System.Linq;
+using Content.Server.GameTicking;
 using Content.Shared.Maps;
+using Content.Shared.Voting;
 
 namespace Content.Server.Voting.Managers;
 
 public sealed partial class VoteManager
 {
-    private readonly Dictionary<string, long> _mapVoteCarryover = new(StringComparer.Ordinal);
-    private int? _lastAppliedMapVoteRound;
+    private readonly LobbyVoteWeights _mapVoteWeights = new();
+    private readonly LobbyVoteWeights _presetVoteWeights = new();
+    private int? _automaticLobbyRound;
+    private int? _pendingMapRound;
+
+    public void StartLobbyVotes()
+    {
+        var ticker = _entityManager.System<ServerGameTicker>();
+        if (!ticker.CanUpdateMap() || ticker.LobbyRoundStartTime == null || _automaticLobbyRound == ticker.RoundId)
+            return;
+
+        _automaticLobbyRound = ticker.RoundId;
+        _pendingMapRound = ticker.RoundId;
+        if (_lobbyPresetVote is not { } prior || prior.RoundId != ticker.RoundId)
+            CreateStandardVote(null, StandardVoteType.Preset);
+    }
+
+    private void StartPendingMapVote()
+    {
+        if (_pendingMapRound is not { } expectedRound)
+            return;
+
+        var ticker = _entityManager.System<ServerGameTicker>();
+        if (ticker.RoundId != expectedRound || !ticker.CanUpdateMap())
+        {
+            _pendingMapRound = null;
+            return;
+        }
+
+        if (_lobbyPresetVote is { } preset && preset.RoundId == ticker.RoundId && !preset.Handle.Finished)
+            return;
+
+        _pendingMapRound = null;
+        if (_lobbyMapVote is not { } map || map.RoundId != ticker.RoundId)
+            CreateStandardVote(null, StandardVoteType.Map);
+    }
+
+    public void CommitPlayedLobbyVotes(int round, string? map, string? preset)
+    {
+        _mapVoteWeights.CommitPlayed(round, map);
+        _presetVoteWeights.CommitPlayed(round, preset);
+    }
 
     private static GameMapPrototype[] GetMapVoteCandidates(
         IEnumerable<GameMapPrototype> eligible,
@@ -26,32 +68,43 @@ public sealed partial class VoteManager
         return available.Length != 0 ? available : maps;
     }
 
-    private static (GameMapPrototype Map, long Total)[] GetMapVoteScores(
-        IReadOnlyList<GameMapPrototype> maps,
-        IReadOnlyList<long> carryover,
-        IReadOnlyList<int> freshVotes)
+    // A replacement in the same lobby reads the original weights, never its predecessor's votes.
+    internal sealed class LobbyVoteWeights
     {
-        var scores = new (GameMapPrototype Map, long Total)[maps.Count];
-        for (var i = 0; i < scores.Length; i++)
-            scores[i] = (maps[i], carryover[i] + freshVotes[i]);
+        private readonly Dictionary<string, long> _carryover = new(StringComparer.Ordinal);
+        private (int Round, string Winner, Dictionary<string, long> Scores)? _pending;
 
-        return scores;
-    }
+        public long Get(string id) => _carryover.GetValueOrDefault(id);
 
-    private void SaveMapVoteCarryover(
-        IEnumerable<(GameMapPrototype Map, long Total)> scores,
-        string winner,
-        int roundId)
-    {
-        // Carry over losing votes for the duration of this server process (RMC-14 #5067).
-        foreach (var (map, total) in scores)
+        public Dictionary<string, long> Score(IReadOnlyList<string> ids, IReadOnlyList<int> fresh)
         {
-            if (map.ID == winner || total == 0)
-                _mapVoteCarryover.Remove(map.ID);
-            else
-                _mapVoteCarryover[map.ID] = total;
+            var scores = new Dictionary<string, long>(ids.Count, StringComparer.Ordinal);
+            for (var i = 0; i < ids.Count; i++)
+                scores.Add(ids[i], Get(ids[i]) + fresh[i]);
+            return scores;
         }
 
-        _lastAppliedMapVoteRound = roundId;
+        public void Stage(int round, string winner, Dictionary<string, long> scores)
+        {
+            _pending = (round, winner, scores);
+        }
+
+        public void CommitPlayed(int round, string? played)
+        {
+            if (_pending is not { } vote)
+                return;
+
+            _pending = null;
+            if (vote.Round != round || vote.Winner != played)
+                return;
+
+            foreach (var (id, total) in vote.Scores)
+            {
+                if (id == played || total == 0)
+                    _carryover.Remove(id);
+                else
+                    _carryover[id] = total;
+            }
+        }
     }
 }

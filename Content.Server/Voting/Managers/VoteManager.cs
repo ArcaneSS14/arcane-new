@@ -238,6 +238,7 @@ namespace Content.Server.Voting.Managers
             }
 
             // Arcane-Start
+            StartPendingMapVote();
             var canStartRestartVote = CanStartRestartVote();
             var canStartMapVote = CanStartMapVote();
             var canStartPresetVote = CanStartPresetVote();
@@ -403,6 +404,11 @@ namespace Content.Server.Voting.Managers
                 return true;
             }
 
+            // Arcane-Start
+            if (voteType is StandardVoteType.Preset or StandardVoteType.Map)
+                return false;
+            // Arcane-End
+
             // If voting is disabled, block votes.
             if (!_cfg.GetCVar(CCVars.VoteEnabled))
                 return false;
@@ -410,17 +416,15 @@ namespace Content.Server.Voting.Managers
             if (voteType != null && VoteTypesToEnableCVars.TryGetValue(voteType.Value, out var cvar) && !_cfg.GetCVar(cvar))
                 return false;
 
-            // Arcane-Edit-Start: A server map ballot is the only vote a player may call a preset vote alongside.
-            if (_votes.Count != 0 && !(voteType == StandardVoteType.Preset && _votes.Count == 1
-                && GetActiveLobbyMapVote() is { Initiator: null }))
+            if (_votes.Count != 0)
                 return false;
-            // Arcane-Edit-End
 
             // Standard vote on timeout, no calling.
             // Ghosts I understand you're dead but stop spamming the restart vote bloody hell.
             if (voteType != null && _standardVoteTimeout.TryGetValue(voteType.Value, out timeSpan))
                 return false;
 
+            /* // Arcane-Edit-Start
             // If only one Preset available thats not really a vote
             // Still allow vote if availbable one is different from current one
             if (voteType == StandardVoteType.Preset)
@@ -429,6 +433,7 @@ namespace Content.Server.Voting.Managers
                 if (presets.Count == 0 || (presets.Count == 1 && presets.Keys.Single() == _entityManager.System<ServerGameTicker>().Preset?.ID)) // Arcane-Edit: reject a lone current preset > also reject an empty ballot
                     return false;
             }
+            */ // Arcane-Edit-End
 
             return !_voteTimeout.TryGetValue(initiator.UserId, out timeSpan);
         }

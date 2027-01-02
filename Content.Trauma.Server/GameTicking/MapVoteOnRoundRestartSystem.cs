@@ -73,7 +73,7 @@ public sealed partial class MapVoteOnRoundRestartSystem : EntitySystem
 
         // Arcane-Edit-Start
         _voteDelay = null;
-        _vote.CreateStandardVote(null, StandardVoteType.Map);
+        _vote.StartLobbyVotes();
         // Arcane-Edit-End
     }
 }
