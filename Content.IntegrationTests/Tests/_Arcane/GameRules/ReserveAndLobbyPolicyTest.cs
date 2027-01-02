@@ -1,3 +1,5 @@
+#nullable enable
+
 using Content.Arcane.Server.GameRules.SecretPlus;
 using Content.Server.GameTicking;
 using Content.Server.Voting.Managers;

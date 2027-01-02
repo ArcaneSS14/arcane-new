@@ -837,6 +837,76 @@ public sealed class EnvironmentThemeVoteTest : GameTest
     }
 
     [Test]
+    public async Task StartupDelayCannotConsumeTheShortLobbyVoteWindow()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var cfg = Server.ResolveDependency<IConfigurationManager>();
+            var automatic = SEntMan.System<MapVoteOnRoundRestartSystem>();
+            var uptime = SGameTiming.CurTime;
+            Assert.That(uptime, Is.LessThan(TimeSpan.FromMinutes(2)));
+            InjectSystemClock(automatic, () => uptime);
+            cfg.SetCVar(CCVars.GameLobbyDuration, 70);
+            cfg.SetCVar(CCVars.VoteTimerPreset, 30);
+            cfg.SetCVar(CCVars.VoteTimerMap, 30);
+            cfg.SetCVar(TraumaCVars.AutoMapVoteDelay, TimeSpan.FromMinutes(1));
+            cfg.SetCVar(TraumaCVars.AutomaticMapVote, true);
+            cfg.SetCVar(ArcaneCVars.AutoVotingEnabled, true);
+            try
+            {
+                _ticker.RestartRound();
+                automatic.Update(0f);
+                var mode = _manager.ActiveVotes.Single();
+                Assert.That(mode.VotesPerOption.Keys, Does.Contain("SecretPlusLow"));
+                VoteFor(mode, "SecretPlusLow");
+                FinishVote();
+                Assert.That(_manager.ActiveVotes.Single().VotesPerOption.Keys, Is.All.InstanceOf<GameMapPrototype>());
+            }
+            finally
+            {
+                cfg.SetCVar(ArcaneCVars.AutoVotingEnabled, false);
+                cfg.SetCVar(TraumaCVars.AutomaticMapVote, false);
+                SEntMan.EntitySysManager.DependencyCollection.InjectDependencies(automatic, oneOff: true);
+                ExpireStandardMapVote();
+            }
+        });
+    }
+
+    [Test]
+    public async Task LatePresetRerunDoesNotCancelMapWithoutTimeToReplaceIt()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var cfg = Server.ResolveDependency<IConfigurationManager>();
+            cfg.SetCVar(CCVars.GameMap, string.Empty);
+            cfg.SetCVar(CCVars.VoteTimerMap, 120);
+            cfg.SetCVar(CCVars.VoteTimerPreset, 30);
+            var deadline = SGameTiming.CurTime + _ticker.RoundPreloadTime + TimeSpan.FromSeconds(30) + SGameTiming.TickPeriod;
+            Assert.That(_ticker.DelayStart(deadline - _ticker.LobbyRoundStartTime!.Value), Is.True);
+            _manager.CreateStandardVote(null, StandardVoteType.Map);
+            var map = _manager.ActiveVotes.Single();
+            try
+            {
+                _manager.CreateStandardVote(null, StandardVoteType.Preset);
+                Assert.That(map.Cancelled, Is.False);
+                Assert.That(_manager.ActiveVotes.Single(), Is.SameAs(map));
+
+                Assert.That(_ticker.DelayStart(TimeSpan.FromSeconds(120)), Is.True);
+                _manager.CreateStandardVote(null, StandardVoteType.Preset);
+                Assert.That(map.Cancelled, Is.True);
+                var mode = _manager.ActiveVotes.Single(vote => !vote.Finished);
+                VoteFor(mode, "SecretPlusLow");
+                FinishVote();
+                Assert.That(_manager.ActiveVotes.Single().VotesPerOption.Keys, Is.All.InstanceOf<GameMapPrototype>());
+            }
+            finally
+            {
+                ExpireStandardMapVote();
+            }
+        });
+    }
+
+    [Test]
     public async Task NativeAutomaticMapVoteWaitsForPlayersAfterAnEmptyRestart()
     {
         var name = ServerSession!.Name;

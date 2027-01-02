@@ -10,8 +10,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         <BoxContainer VerticalExpand="True"/>
 
         <BoxContainer Margin="20">
-            <!-- Arcane-Edit: Describe the reserve exchange -->
-            <RichTextLabel Text="{Loc 'security-grant-description'}"/>
+            <RichTextLabel Text="{Loc 'security-grant-description'}"/> <!-- Arcane-Edit: Threats eliminated > reserve exchange -->
         </BoxContainer>
         <Label Name="RewardLabel" Align="Center"/>
 

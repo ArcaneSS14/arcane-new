@@ -11,6 +11,7 @@ using Content.Shared.Antag;
 using Content.Shared.Antag.Components;
 using Content.Shared.Antag.Selectors;
 using Content.Shared.Bed.Cryostorage;
+using Content.Shared.Body.Components;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
@@ -357,9 +358,15 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
         {
             if (player.AttachedEntity == null || !_minds.TryGetMind(player.UserId, out var mindId, out var mind) ||
                 !_crewMinds.Contains(mindId.Value) || mind.OwnedEntity is not { } body ||
-                !HasComp<HumanoidProfileComponent>(body) || !TryComp<MobStateComponent>(body, out var state) ||
                 _cryo.IsInPausedMap(body))
                 continue;
+
+            if (!HasComp<HumanoidProfileComponent>(body) || !TryComp<MobStateComponent>(body, out var state))
+            {
+                if (HasComp<BrainComponent>(body) && _minds.IsCharacterDeadPhysically(mind))
+                    dead++;
+                continue;
+            }
 
             if (_mobState.IsDead(body, state))
                 dead++;

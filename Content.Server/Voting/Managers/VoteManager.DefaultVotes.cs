@@ -282,8 +282,7 @@ namespace Content.Server.Voting.Managers
                 options.Options.Add((carried > 0 ? $"{name} [+{carried}]" : name, id));
             }
 
-            if (GetActiveLobbyMapVote(ticker) is { } map &&
-                map.EndTime - _timing.RealTime <= duration + _timing.TickPeriod * _timing.TimeScale)
+            if (WouldReplaceActiveMapVote(ticker, duration))
             {
                 // A late moderator rerun cannot let the superseded map finish against the previous preset.
                 _lobbyMapVote!.Value.Handle.Cancel();
@@ -357,7 +356,17 @@ namespace Content.Server.Voting.Managers
                 return false;
 
             var voteDuration = duration ?? GetPresetVoteDuration(playerCalled: true);
-            return voteDuration > TimeSpan.Zero && GetLobbyVoteRealTicksLeft(ticker) >= voteDuration.Ticks;
+            var remainingTicks = GetLobbyVoteRealTicksLeft(ticker);
+            if (voteDuration <= TimeSpan.Zero || remainingTicks < voteDuration.Ticks)
+                return false;
+
+            if (!WouldReplaceActiveMapVote(ticker, voteDuration))
+                return true;
+
+            var minimumMapDuration = TimeSpan.FromSeconds(Math.Min(_cfg.GetCVar(CCVars.VoteTimerMap),
+                _cfg.GetCVar(CCVars.VoteTimerAlone)));
+            var margin = _timing.TickPeriod * _timing.TimeScale * 2;
+            return remainingTicks >= (voteDuration + minimumMapDuration + margin).Ticks;
         }
 
         private bool CanApplyPresetVote(ServerGameTicker ticker)
@@ -384,6 +393,12 @@ namespace Content.Server.Voting.Managers
             ticker ??= _entityManager.System<ServerGameTicker>();
             return _lobbyMapVote is { } map && map.RoundId == ticker.RoundId
                 && _votes.TryGetValue(map.Handle.Id, out var vote) && !vote.Finished ? vote : null;
+        }
+
+        private bool WouldReplaceActiveMapVote(ServerGameTicker ticker, TimeSpan duration)
+        {
+            return GetActiveLobbyMapVote(ticker) is { } map &&
+                map.EndTime - _timing.RealTime <= duration + _timing.TickPeriod * _timing.TimeScale;
         }
 
         private bool CanStartMapVote(ServerGameTicker? ticker = null)

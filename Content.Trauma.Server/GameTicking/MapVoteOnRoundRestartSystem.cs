@@ -58,7 +58,7 @@ public sealed partial class MapVoteOnRoundRestartSystem : EntitySystem
 
     public override void Update (float frameTime)
     {
-        if (_voteDelay is not { } delay || _timing.CurTime < delay) return;
+        if (_voteDelay is not { } delay) return; // Arcane-Edit: Fit the queued vote to the remaining lobby
 
         // Arcane-Start
         if (!_voteEnabled || !_lobbyEnabled || _ticker.RunLevel != GameRunLevel.PreRoundLobby)
@@ -67,8 +67,17 @@ public sealed partial class MapVoteOnRoundRestartSystem : EntitySystem
             return;
         }
 
-        if (_ticker.LobbyRoundStartTime == null)
+        if (_ticker.LobbyRoundStartTime is not { } startTime)
             return;
+
+        if (_timing.CurTime < delay)
+        {
+            var ballotTime = TimeSpan.FromSeconds(_cfg.GetCVar(CCVars.VoteTimerPreset)) +
+                TimeSpan.FromSeconds(_cfg.GetCVar(CCVars.VoteTimerMap));
+            var remainingAtDelay = startTime - _ticker.RoundPreloadTime - delay - _timing.TickPeriod * 2;
+            if (remainingAtDelay.Ticks * (double) _timing.TimeScale >= ballotTime.Ticks)
+                return;
+        }
         // Arcane-End
 
         // Arcane-Edit-Start

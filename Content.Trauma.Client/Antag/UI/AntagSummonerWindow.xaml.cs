@@ -2,7 +2,11 @@
 
 using Content.Client.UserInterface.Controls;
 using Content.Trauma.Shared.Antag;
-using Robust.Shared.Timing; // Arcane
+// Arcane-Start
+using System.Globalization;
+using Content.Client.Localizations;
+using Robust.Shared.Timing;
+// Arcane-End
 
 namespace Content.Trauma.Client.Antag.UI;
 
@@ -11,7 +15,9 @@ public sealed partial class AntagSummonerWindow : FancyWindow
 {
     // Arcane-Start
     [Dependency] private IGameTiming _timing = default!;
-    private TimeSpan? _readyAt;
+    [Dependency] private DynamicLocalizationManager _localization = default!;
+    private SecurityGrantUiState? _state;
+    private bool _grantAvailable;
     // Arcane-End
 
     public event Action? OnSummonPressed;
@@ -20,6 +26,7 @@ public sealed partial class AntagSummonerWindow : FancyWindow
     {
         IoCManager.InjectDependencies(this); // Arcane
         RobustXamlLoader.Load(this);
+        SummonButton.Disabled = true; // Arcane
 
         SummonButton.OnPressed += _ => OnSummonPressed?.Invoke();
     }
@@ -27,18 +34,47 @@ public sealed partial class AntagSummonerWindow : FancyWindow
     // Arcane-Edit-Start
     public void SetState(SecurityGrantUiState? state)
     {
-        _readyAt = state?.ReadyAt;
-        RewardLabel.Text = _readyAt == null
-            ? Loc.GetString("security-grant-unavailable")
-            : Loc.GetString("security-grant-reward", ("amount", state!.Reward));
-        SummonButton.Disabled = _readyAt == null || _timing.CurTime < _readyAt.Value;
+        _state = state;
+        RefreshRewardLabel();
+        RefreshAvailability();
+    }
+
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _localization.CultureChanged += OnCultureChanged;
+        RefreshRewardLabel();
+    }
+
+    protected override void ExitedTree()
+    {
+        _localization.CultureChanged -= OnCultureChanged;
+        base.ExitedTree();
+    }
+
+    private void OnCultureChanged(CultureInfo previous, CultureInfo current) => RefreshRewardLabel();
+
+    private void RefreshRewardLabel()
+    {
+        RewardLabel.Text = _state is { ReadyAt: not null } state
+            ? Loc.GetString("security-grant-reward", ("amount", state.Reward))
+            : Loc.GetString("security-grant-unavailable");
+    }
+
+    private void RefreshAvailability()
+    {
+        var available = _state?.ReadyAt is { } ready && _timing.CurTime >= ready;
+        if (_grantAvailable == available)
+            return;
+
+        _grantAvailable = available;
+        SummonButton.Disabled = !available;
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
-        if (_readyAt is { } ready && SummonButton.Disabled && _timing.CurTime >= ready)
-            SummonButton.Disabled = false;
+        RefreshAvailability();
     }
     // Arcane-Edit-End
 }

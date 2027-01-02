@@ -112,19 +112,51 @@ public sealed class SecurityGrantButtonsTest : InteractionTest
                 SEntMan.EntitySysManager.DependencyCollection.InjectDependencies(system, oneOff: true);
             }
         });
-        await Client.WaitAssertion(() =>
+        AntagSummonerWindow window = default!;
+        ConfirmButton button = default!;
+        var pressed = 0;
+        try
         {
-            using var window = new AntagSummonerWindow();
-            var button = window.FindControl<ConfirmButton>("SummonButton");
-            window.SetState(null);
-            Assert.That(button.Disabled, Is.True);
-            var now = CGameTiming.CurTime;
-            window.SetState(new SecurityGrantUiState(now + TimeSpan.FromMinutes(1), 10000));
-            Assert.That(button.Disabled, Is.True);
-            window.SetState(new SecurityGrantUiState(now, 10000));
-            Assert.That(button.Disabled, Is.False);
-            window.SetState(new SecurityGrantUiState(null, 10000));
-            Assert.That(button.Disabled, Is.True);
-        });
+            await Client.WaitAssertion(() =>
+            {
+                window = new AntagSummonerWindow();
+                button = window.FindControl<ConfirmButton>("SummonButton");
+                window.OnSummonPressed += () => pressed++;
+                window.OpenCentered();
+                window.SetState(null);
+                Assert.That(button.Disabled, Is.True);
+                var now = CGameTiming.CurTime;
+                window.SetState(new SecurityGrantUiState(now + TimeSpan.FromSeconds(0.25), 10000));
+                Assert.That(button.Disabled, Is.True);
+            });
+            await Pair.RunSeconds(0.5f);
+            await Client.WaitAssertion(() => Assert.That(button.Disabled, Is.False));
+            await ClickControl(button);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(button.IsConfirming, Is.True);
+                Assert.That(button.Disabled, Is.True);
+                window.SetState(new SecurityGrantUiState(CGameTiming.CurTime, 10000));
+                Assert.That(button.IsConfirming, Is.True, "A ready-to-ready state refresh must not cancel confirmation.");
+                Assert.That(pressed, Is.Zero);
+            });
+            await Pair.RunSeconds(0.75f);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(button.IsConfirming, Is.True);
+                Assert.That(button.Disabled, Is.False);
+            });
+            await ClickControl(button);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(pressed, Is.EqualTo(1));
+                window.SetState(new SecurityGrantUiState(null, 10000));
+                Assert.That(button.Disabled, Is.True);
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() => window?.Close());
+        }
     }
 }

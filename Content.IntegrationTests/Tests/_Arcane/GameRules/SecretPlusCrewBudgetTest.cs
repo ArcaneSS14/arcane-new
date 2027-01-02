@@ -53,10 +53,20 @@ public sealed class SecretPlusCrewBudgetTest : GameTest
             var states = SEntMan.System<MobStateSystem>();
             states.ChangeMobState(body, MobState.Dead);
             Tick(0, 1);
+            minds.UnVisit(mind);
+            var brain = SEntMan.SpawnEntity("OrganHumanBrain", position);
+            minds.TransferTo(mind, brain);
+            Assert.That(minds.IsCharacterDeadPhysically(SEntMan.GetComponent<MindComponent>(mind)), Is.True);
+            Tick(0, 1);
+            var brainGhost = SEntMan.SpawnEntity(ServerGameTicker.ObserverPrototypeName, position);
+            minds.Visit(mind, brainGhost);
+            Assert.That(session.AttachedEntity, Is.EqualTo(brainGhost));
+            Tick(0, 1);
+            minds.UnVisit(mind);
+            minds.TransferTo(mind, body);
             states.ChangeMobState(body, MobState.Alive);
             Tick(1, 0);
 
-            minds.UnVisit(mind);
             var cryo = SEntMan.SpawnEntity("CryogenicSleepUnit", position);
             var contained = SEntMan.EnsureComponent<CryostorageContainedComponent>(body);
             contained.Cryostorage = cryo;
