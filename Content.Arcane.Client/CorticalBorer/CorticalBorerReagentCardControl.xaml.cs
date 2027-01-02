@@ -20,7 +20,7 @@ public sealed partial class CorticalBorerReagentCardControl : Control
         RobustXamlLoader.Load(this);
 
         ColorPanel.PanelOverride = new StyleBoxFlat{ BackgroundColor = set.ReagentColor};
-        ReagentNameLabel.Text = reagentName;
+        ReagentNameLabel.SetMessage(reagentName, Color.White);
         FillLabel.Text = Loc.GetString("cortical-borer-dispenser-window-cost", ("cost", set.Cost * set.Amount));
 
         // disable the button if you can't afford it, makes it easier

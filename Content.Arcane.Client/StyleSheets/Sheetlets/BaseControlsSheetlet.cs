@@ -187,6 +187,7 @@ public sealed class BaseControlsSheetlet : Sheetlet<Stylesheet>
             E<HScrollBar>().PseudoHovered().Prop(ScrollBar.StylePropertyGrabber, scrollbarHovered),
             E<HScrollBar>().PseudoPressed().Prop(ScrollBar.StylePropertyGrabber, scrollbarPressed),
 
+            E<RichTextLabel>().Class("CorticalBorerReagentName").Modulate(sheet.SecondaryPalette.Text),
             E<Label>().Class(BaseStyleClass.LabelSubText).FontColor(sheet.SecondaryPalette.TextDark),
             E<Label>().Class(BaseStyleClass.LabelWeak).FontColor(sheet.SecondaryPalette.TextDark),
             E<Label>().Class(BaseStyleClass.LabelHeading).FontColor(sheet.HighlightPalette.Text),

@@ -4,7 +4,7 @@
     xmlns:ui="clr-namespace:Content.Client.Chemistry.UI;assembly=Content.Client"
     Title="{Loc 'reagent-dispenser-bound-user-interface-title'}"
     MinSize="400 175"
-    SetSize="600 300">
+    SetSize="800 500">
     <BoxContainer Orientation="Horizontal">
         <BoxContainer Orientation="Vertical" MinWidth="170">
             <Label Text="{Loc 'reagent-dispenser-window-amount-to-dispense-label'}" HorizontalAlignment="Center" />
@@ -18,7 +18,7 @@
                 RadioGroup="True">
             </ui:ButtonGrid>
         </BoxContainer>
-        <ScrollContainer HScrollEnabled="False"
+        <ScrollContainer Name="ReagentScroll" HScrollEnabled="False"
                          HorizontalExpand="True"
                          VerticalExpand="True"
                          MinHeight="50">
@@ -26,6 +26,7 @@
                            HorizontalExpand="True"
                            VerticalExpand="True"
                            Access="Public"
+                           HSeparationOverride="4"
                            Columns="3" />
         </ScrollContainer>
     </BoxContainer>
