@@ -1,0 +1,84 @@
+light_mode unshaded;
+blend_mode none;
+
+uniform highp float outline_width; // blur radius around the sprite, in texels (up to 5.5)
+uniform highp vec2 frame_size;
+
+const highp int KERNEL = 7;
+const highp float MAX_RADIUS = 5.5;
+// Extra color-sampling radius beyond outline_width so hardware bilinear filtering across the
+// alpha=0 boundary blends into the halo's own hue instead of darkening toward black.
+const highp float COLOR_PAD = 1.5;
+const highp float FRAME_MARGIN = 6.0;
+
+bool inFrame(highp vec2 p) {
+    return all(greaterThanEqual(p, vec2(0.0))) && all(lessThan(p, frame_size));
+}
+
+void fragment() {
+    highp vec2 ps = TEXTURE_PIXEL_SIZE;
+    highp vec2 frame = UV2 * (frame_size + 2.0 * FRAME_MARGIN) - FRAME_MARGIN;
+    highp vec2 p = UV / ps - 0.5;
+    highp vec2 base = floor(p);
+    highp float radius = clamp(outline_width, 0.5, MAX_RADIUS);
+    highp float radiusSq = radius * radius;
+    highp float padRadius = radius + COLOR_PAD;
+    highp float padRadiusSq = padRadius * padRadius;
+    highp int limit = int(ceil(padRadius));
+
+    highp float alphaSum = 0.0;
+    highp float alphaWeight = 0.0;
+    highp vec3 colorSum = vec3(0.0);
+    highp float colorWeight = 0.0;
+    highp vec3 padColorSum = vec3(0.0);
+    highp float padColorWeight = 0.0;
+
+    for (int row = 0; row < 2 * KERNEL; row++) {
+        if (row >= 2 * limit)
+            break;
+        int y = row + 1 - limit;
+        highp float dy = base.y + float(y) - p.y;
+        highp float dy2 = dy * dy;
+        if (dy2 < padRadiusSq) {
+            for (int col = 0; col < 2 * KERNEL; col++) {
+                if (col >= 2 * limit)
+                    break;
+                int x = col + 1 - limit;
+                highp float dx = base.x + float(x) - p.x;
+                highp float d2 = dx * dx + dy2;
+                if (d2 < padRadiusSq) {
+                    highp float ka = 1.0 - d2 / radiusSq;
+                    highp float wa = ka > 0.0 ? ka * ka : 0.0;
+                    alphaWeight += wa;
+
+                    highp vec2 sampleFrame = frame + vec2(dx, dy);
+                    if (inFrame(sampleFrame)) {
+                        highp vec4 c = zTexture(UV + vec2(dx, dy) * ps);
+                        if (c.a > 0.0) {
+                            highp vec3 prem = c.rgb * c.a;
+                            if (wa > 0.0) {
+                                alphaSum += c.a * wa;
+                                colorSum += prem * wa;
+                                colorWeight += c.a * wa;
+                            }
+                            highp float kp = 1.0 - d2 / padRadiusSq;
+                            highp float wp = kp * kp;
+                            padColorSum += prem * wp;
+                            padColorWeight += c.a * wp;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    highp float alpha = alphaSum / max(alphaWeight, 0.0001);
+    highp vec3 rgb = vec3(0.0);
+    if (colorWeight > 0.00001) {
+        rgb = colorSum / colorWeight;
+    } else if (padColorWeight > 0.00001) {
+        rgb = padColorSum / padColorWeight;
+    }
+
+    COLOR = vec4(rgb, alpha);
+}

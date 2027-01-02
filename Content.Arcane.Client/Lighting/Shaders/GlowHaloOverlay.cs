@@ -32,9 +32,13 @@ public sealed partial class GlowHaloOverlay : Overlay
     private static readonly ProtoId<ShaderPrototype> LightGlowShader = LightingOverlaySystem.LampShader;
     private static readonly ProtoId<ShaderPrototype> UnshadedHaloShader = "UnshadedGlowHalo";
     private static readonly ProtoId<ShaderPrototype> LightHaloShader = "LightGlowHalo";
+    private static readonly ProtoId<ShaderPrototype> UnshadedCachedHaloShader = "UnshadedGlowHaloCached";
+    private static readonly ProtoId<ShaderPrototype> LightCachedHaloShader = "LightGlowHaloCached";
 
     private static readonly ProtoId<ShaderPrototype> UnshadedSpriteHaloShader = "UnshadedSpriteHalo";
     private static readonly ProtoId<ShaderPrototype> LightSpriteHaloShader = "LightSpriteHalo";
+    private static readonly ProtoId<ShaderPrototype> UnshadedCachedSpriteHaloShader = "UnshadedSpriteHaloCached";
+    private static readonly ProtoId<ShaderPrototype> LightCachedSpriteHaloShader = "LightSpriteHaloCached";
 
     private const int HaloMargin = 6;
 
@@ -64,16 +68,20 @@ public sealed partial class GlowHaloOverlay : Overlay
     private readonly EntityQuery<SpriteComponent> _spriteQuery;
     private readonly EntityQuery<GhostComponent> _ghostQuery;
 
+    private readonly GlowHaloAtlas _haloAtlas;
     private readonly ShaderInstance _unshadedHalo;
     private readonly ShaderInstance _lightHalo;
+    private readonly ShaderInstance _unshadedCachedHalo;
+    private readonly ShaderInstance _lightCachedHalo;
     private readonly ShaderInstance _unshadedSpriteHalo;
     private readonly ShaderInstance _lightSpriteHalo;
+    private readonly ShaderInstance _unshadedCachedSpriteHalo;
+    private readonly ShaderInstance _lightCachedSpriteHalo;
     private ShaderInstance? _hoverHalo;
+    private ShaderInstance? _pendingHoverOutline;
     private readonly HaloDepthPass _hoverLayers;
     private IRenderTexture? _hoverTarget;
     private bool _strong;
-    private int _rayCount = 32;
-    private float _haloBoost = 1.0f;
 
     private readonly OverlayResourceCache<ViewportGlow> _viewports = new();
     private readonly HashSet<ViewportGlow> _activeViewports = new();
@@ -86,14 +94,24 @@ public sealed partial class GlowHaloOverlay : Overlay
     private readonly Dictionary<EntityUid, Vector2> _gridSnaps = new();
 
     private readonly Dictionary<HaloKey, ShaderInstance> _active = new();
+    private readonly Dictionary<CachedSpriteHaloKey, ShaderInstance> _activeCached = new();
+    private readonly Dictionary<CachedQuadHaloKey, ShaderInstance> _activeCachedQuad = new();
     private readonly List<ShaderInstance> _lampPool = new();
     private readonly List<ShaderInstance> _glowPool = new();
+    private readonly List<PooledCachedShader> _cachedLampPool = new();
+    private readonly List<PooledCachedShader> _cachedGlowPool = new();
+    private readonly List<PooledCachedShader> _cachedQuadLampPool = new();
+    private readonly List<PooledCachedShader> _cachedQuadGlowPool = new();
     private readonly List<(Entity<SpriteComponent> Sprite, int Index, Layer Layer)> _restore = new();
     private readonly Dictionary<Layer, HaloLayerCache> _layers = new();
     private readonly List<Layer> _expiredLayers = new();
     private TimeSpan _nextLayerCachePrune;
     private int _lampsUsed;
     private int _glowsUsed;
+    private int _cachedLampsUsed;
+    private int _cachedGlowsUsed;
+    private int _cachedQuadLampsUsed;
+    private int _cachedQuadGlowsUsed;
 
     public override OverlaySpace Space => _strong
         ? OverlaySpace.WorldSpaceBelowEntities | OverlaySpace.WorldSpaceBelowFOV
@@ -111,10 +129,15 @@ public sealed partial class GlowHaloOverlay : Overlay
         _spriteQuery = _entities.GetEntityQuery<SpriteComponent>();
         _ghostQuery = _entities.GetEntityQuery<GhostComponent>();
 
+        _haloAtlas = new GlowHaloAtlas(_clyde, _prototypes);
         _unshadedHalo = _prototypes.Index(UnshadedHaloShader).Instance().Duplicate();
         _lightHalo = _prototypes.Index(LightHaloShader).Instance().Duplicate();
+        _unshadedCachedHalo = _prototypes.Index(UnshadedCachedHaloShader).Instance().Duplicate();
+        _lightCachedHalo = _prototypes.Index(LightCachedHaloShader).Instance().Duplicate();
         _unshadedSpriteHalo = _prototypes.Index(UnshadedSpriteHaloShader).Instance().Duplicate();
         _lightSpriteHalo = _prototypes.Index(LightSpriteHaloShader).Instance().Duplicate();
+        _unshadedCachedSpriteHalo = _prototypes.Index(UnshadedCachedSpriteHaloShader).Instance().Duplicate();
+        _lightCachedSpriteHalo = _prototypes.Index(LightCachedSpriteHaloShader).Instance().Duplicate();
         _hoverLayers = new HaloDepthPass<HoverPass>(this, 0);
 
         _passes =
@@ -142,7 +165,6 @@ public sealed partial class GlowHaloOverlay : Overlay
             OverlayManager.AddOverlay(pass);
 
         _cfg.OnValueChanged(ArcaneCCVars.LightingShaderQuality, OnQualityChanged, true);
-        _cfg.OnValueChanged(ArcaneCCVars.LightingHaloSamples, OnHaloSamplesChanged, true);
     }
 
     private void OnQualityChanged(int quality)
@@ -152,42 +174,30 @@ public sealed partial class GlowHaloOverlay : Overlay
         {
             RestoreLayers();
             _layers.Clear();
+            ReleaseCachedAtlas();
         }
     }
 
-    private void OnHaloSamplesChanged(int samples)
+    private void ReleaseCachedAtlas()
     {
-        // Приводим к ближайшему допустимому значению: 16, 32 или 64 выборки
-        var clamped = samples switch
-        {
-            <= 24 => 16, // 8 лучей x 2 кольца (резкий лучистый свет, в 9 раз быстрее оригинала)
-            <= 48 => 32, // 16 лучей x 2 кольца (сбалансированный, в 4.5 раза быстрее)
-            _ => 64,     // 32 луча x 2 кольца (максимум плавности, в 2.25 раза быстрее)
-        };
-
-        _rayCount = clamped / 2;
-        _haloBoost = clamped switch
-        {
-            16 => 1.45f, // Компенсация яркости при 16 выборках
-            32 => 1.20f, // Компенсация яркости при 32 выборках
-            _ => 1.00f,  // Базовая яркость при 64 выборках
-        };
-
-        ApplyHaloParams(_unshadedHalo);
-        ApplyHaloParams(_lightHalo);
-        ApplyHaloParams(_unshadedSpriteHalo);
-        ApplyHaloParams(_lightSpriteHalo);
-
-        foreach (var shader in _lampPool)
-            ApplyHaloParams(shader);
-        foreach (var shader in _glowPool)
-            ApplyHaloParams(shader);
+        UnbindCachedAtlas(_cachedLampPool);
+        UnbindCachedAtlas(_cachedGlowPool);
+        UnbindCachedAtlas(_cachedQuadLampPool);
+        UnbindCachedAtlas(_cachedQuadGlowPool);
+        _haloAtlas.ReleaseTarget();
     }
 
-    private void ApplyHaloParams(ShaderInstance shader)
+    private static void UnbindCachedAtlas(List<PooledCachedShader> pool)
     {
-        shader.SetParameter("ray_count", _rayCount);
-        shader.SetParameter("halo_boost", _haloBoost);
+        for (var i = 0; i < pool.Count; i++)
+        {
+            var entry = pool[i];
+            if (entry.Generation == 0)
+                continue;
+
+            entry.Shader.SetParameter("halo_atlas", Texture.Transparent);
+            entry.Generation = 0;
+        }
     }
 
     protected override void Draw(in OverlayDrawArgs args)
@@ -197,13 +207,23 @@ public sealed partial class GlowHaloOverlay : Overlay
             return;
 
         _active.Clear();
+        _activeCached.Clear();
+        _activeCachedQuad.Clear();
         _lampsUsed = 0;
         _glowsUsed = 0;
+        _cachedLampsUsed = 0;
+        _cachedGlowsUsed = 0;
+        _cachedQuadLampsUsed = 0;
+        _cachedQuadGlowsUsed = 0;
+        _pendingHoverOutline = null;
+        _hoverLayers.Clear();
         foreach (var pass in _passes)
             pass.Clear();
 
         if (args.Viewport.Eye is not { } eye)
             return;
+
+        _haloAtlas.BeginFrame();
 
         var now = _timing.RealTime;
         PruneLayerCache(now);
@@ -257,10 +277,11 @@ public sealed partial class GlowHaloOverlay : Overlay
 
             var entity = new Entity<SpriteComponent>(uid, sprite);
             var postShaders = _sprite.GetPostShaders(sprite);
-            if (_hoverHalo == null && postShaders.Count == 1 && postShaders[0].Shader.Mutable &&
-                postShaders[0].Id == ContentPostShaderIds.InteractionOutline &&
-                PrepareHoverHalo(entity, postShaders[0].Shader, args, eyeRotation, worldRotation, worldPosition))
+            if (_pendingHoverOutline == null && postShaders.Count == 1 && postShaders[0].Shader.Mutable &&
+                postShaders[0].Id == ContentPostShaderIds.InteractionOutline)
             {
+                _pendingHoverOutline = postShaders[0].Shader;
+                CollectLayers(entity, eyeRotation, worldRotation, worldPosition, _hoverLayers);
                 continue;
             }
 
@@ -274,6 +295,12 @@ public sealed partial class GlowHaloOverlay : Overlay
             // Preserve the established behavior for outline render targets and sources at a viewport boundary.
             CollectLayers(entity, eyeRotation, worldRotation, worldPosition, PassForDepth(sprite.DrawDepth));
         }
+
+        // Bake any newly seen RSI frames once before sprite, depth-pass, and hover draws sample the atlas.
+        _haloAtlas.FlushBakes(args.RenderHandle);
+
+        if (_pendingHoverOutline is { } outline)
+            FinishHoverHalo(outline, args);
     }
 
     private void RestoreLayers()
@@ -296,12 +323,8 @@ public sealed partial class GlowHaloOverlay : Overlay
         _restore.Clear();
     }
 
-    private bool PrepareHoverHalo(Entity<SpriteComponent> sprite, ShaderInstance outline, in OverlayDrawArgs args, Angle eyeRotation,
-        Angle worldRotation, Vector2 worldPosition)
+    private void FinishHoverHalo(ShaderInstance outline, in OverlayDrawArgs args)
     {
-        _hoverLayers.Clear();
-        CollectLayers(sprite, eyeRotation, worldRotation, worldPosition, _hoverLayers);
-
         var worldToScreen = args.Viewport.GetWorldToLocalMatrix();
         var bounds = Box2.Empty;
         var found = false;
@@ -309,7 +332,7 @@ public sealed partial class GlowHaloOverlay : Overlay
         AccumulateBounds(_hoverLayers.GlowLayers, worldToScreen, ref bounds, ref found);
 
         if (!found)
-            return true;
+            return;
 
         // Only render the small area around the hovered emitter, not another copy of the viewport.
         var left = Math.Clamp((int) MathF.Floor(bounds.Left) - 1, 0, args.Viewport.Size.X);
@@ -317,7 +340,7 @@ public sealed partial class GlowHaloOverlay : Overlay
         var top = Math.Clamp((int) MathF.Floor(bounds.Bottom) - 1, 0, args.Viewport.Size.Y);
         var bottom = Math.Clamp((int) MathF.Ceiling(bounds.Top) + 1, 0, args.Viewport.Size.Y);
         if (right <= left || bottom <= top)
-            return true;
+            return;
 
         var sizePx = new Vector2i(right - left, bottom - top);
         if (_hoverTarget == null || _hoverTarget.Size.X < sizePx.X || _hoverTarget.Size.Y < sizePx.Y)
@@ -334,8 +357,8 @@ public sealed partial class GlowHaloOverlay : Overlay
         var handle = args.RenderHandle.DrawingHandleScreen;
         args.RenderHandle.RenderInRenderTarget(_hoverTarget, () =>
         {
-            DrawHoverLayers(handle, _lightHalo, _hoverLayers.LampLayers, screenToTarget);
-            DrawHoverLayers(handle, _unshadedHalo, _hoverLayers.GlowLayers, screenToTarget);
+            DrawHoverLayers(handle, _hoverLayers.LampLayers, screenToTarget);
+            DrawHoverLayers(handle, _hoverLayers.GlowLayers, screenToTarget);
         }, new Color(0f, 0f, 0f, 0f)); // The halo texture is premultiplied; clear to transparent black.
 
         var viewportSize = (Vector2) args.Viewport.Size;
@@ -345,10 +368,9 @@ public sealed partial class GlowHaloOverlay : Overlay
         outline.SetParameter("arcane_halo_rect", new Vector4(left, viewportSize.Y - bottom, right, viewportSize.Y - top));
         outline.SetParameter("arcane_halo_active", true);
         _hoverHalo = outline;
-        return true;
     }
 
-    private static void AccumulateBounds(List<(Matrix3x2 Matrix, Texture Texture, Color Color)> layers,
+    private static void AccumulateBounds(List<HaloDrawEntry> layers,
         Matrix3x2 worldToScreen, ref Box2 bounds, ref bool found)
     {
         foreach (var layer in layers)
@@ -361,15 +383,20 @@ public sealed partial class GlowHaloOverlay : Overlay
         }
     }
 
-    private static void DrawHoverLayers(DrawingHandleScreen handle, ShaderInstance shader,
-        List<(Matrix3x2 Matrix, Texture Texture, Color Color)> layers, Matrix3x2 worldToTarget)
+    private static void DrawHoverLayers(DrawingHandleScreen handle, List<HaloDrawEntry> layers, Matrix3x2 worldToTarget)
     {
         if (layers.Count == 0)
             return;
 
-        handle.UseShader(shader);
+        ShaderInstance? activeShader = null;
         foreach (var layer in layers)
         {
+            if (!ReferenceEquals(activeShader, layer.Shader))
+            {
+                handle.UseShader(layer.Shader);
+                activeShader = layer.Shader;
+            }
+
             var texture = layer.Texture;
             var size = (texture.Size + new Vector2i(HaloMargin * 2, HaloMargin * 2)) / (float) EyeManager.PixelsPerMeter;
             var region = new UIBox2(-HaloMargin, -HaloMargin, texture.Width + HaloMargin, texture.Height + HaloMargin);
@@ -381,7 +408,7 @@ public sealed partial class GlowHaloOverlay : Overlay
         handle.UseShader(null);
     }
 
-    private ShaderInstance GetShader(HaloKey key)
+    private ShaderInstance GetFallbackSpriteShader(HaloKey key)
     {
         if (_active.TryGetValue(key, out var shader))
             return shader;
@@ -389,11 +416,7 @@ public sealed partial class GlowHaloOverlay : Overlay
         var pool = key.Lamp ? _lampPool : _glowPool;
         var index = key.Lamp ? _lampsUsed++ : _glowsUsed++;
         if (index == pool.Count)
-        {
-            var created = (key.Lamp ? _lightSpriteHalo : _unshadedSpriteHalo).Duplicate();
-            ApplyHaloParams(created);
-            pool.Add(created);
-        }
+            pool.Add((key.Lamp ? _lightSpriteHalo : _unshadedSpriteHalo).Duplicate());
 
         shader = pool[index];
         shader.SetParameter("frame_size", key.FrameSize);
@@ -402,6 +425,54 @@ public sealed partial class GlowHaloOverlay : Overlay
         return shader;
     }
 
+    private ShaderInstance GetCachedSpriteShader(CachedSpriteHaloKey key)
+    {
+        if (_activeCached.TryGetValue(key, out var shader))
+            return shader;
+
+        var pool = key.Lamp ? _cachedLampPool : _cachedGlowPool;
+        var index = key.Lamp ? _cachedLampsUsed++ : _cachedGlowsUsed++;
+        if (index == pool.Count)
+            pool.Add(new PooledCachedShader((key.Lamp ? _lightCachedSpriteHalo : _unshadedCachedSpriteHalo).Duplicate()));
+
+        var entry = pool[index];
+        shader = entry.Shader;
+        if (entry.Generation != _haloAtlas.Generation)
+        {
+            shader.SetParameter("halo_atlas", _haloAtlas.AtlasTexture!);
+            entry.Generation = _haloAtlas.Generation;
+        }
+
+        shader.SetParameter("frame_size", key.FrameSize);
+        shader.SetParameter("axes", key.Axes);
+        shader.SetParameter("halo_uv", key.HaloUv);
+        _activeCached.Add(key, shader);
+        return shader;
+    }
+
+    private ShaderInstance GetCachedQuadShader(CachedQuadHaloKey key)
+    {
+        if (_activeCachedQuad.TryGetValue(key, out var shader))
+            return shader;
+
+        var pool = key.Lamp ? _cachedQuadLampPool : _cachedQuadGlowPool;
+        var index = key.Lamp ? _cachedQuadLampsUsed++ : _cachedQuadGlowsUsed++;
+        if (index == pool.Count)
+            pool.Add(new PooledCachedShader((key.Lamp ? _lightCachedHalo : _unshadedCachedHalo).Duplicate()));
+
+        var entry = pool[index];
+        shader = entry.Shader;
+        if (entry.Generation != _haloAtlas.Generation)
+        {
+            shader.SetParameter("halo_atlas", _haloAtlas.AtlasTexture!);
+            entry.Generation = _haloAtlas.Generation;
+        }
+
+        shader.SetParameter("frame_size", key.FrameSize);
+        shader.SetParameter("halo_uv", key.HaloUv);
+        _activeCachedQuad.Add(key, shader);
+        return shader;
+    }
 
     private void PruneLayerCache(TimeSpan now)
     {
@@ -430,6 +501,7 @@ public sealed partial class GlowHaloOverlay : Overlay
         var cardinal = comp is { NoRotation: false, SnapCardinals: true } ? angle.RoundToCardinalAngle() : Angle.Zero;
         var entityMatrix = Matrix3Helpers.CreateTransform(Vector2.Zero, comp.NoRotation ? -eyeRotation : worldRotation - cardinal);
         var spriteMatrix = Matrix3x2.Multiply(comp.LocalMatrix, entityMatrix);
+        Direction? overrideDirection = comp.EnableDirectionOverride ? comp.DirectionOverride : null;
 
         var layers = (IReadOnlyList<ISpriteLayer>) comp.AllLayers;
         var count = layers.Count;
@@ -444,13 +516,26 @@ public sealed partial class GlowHaloOverlay : Overlay
             var state = layer.ActualState;
             var dir = state == null ? RsiDirection.South : Layer.GetDirection(state.RsiDirections, angle);
             layer.GetLayerDrawMatrix(dir, out var layerMatrix);
+
+            var resolvedDir = overrideDirection != null && state != null
+                ? overrideDirection.Value.Convert(state.RsiDirections)
+                : dir;
+            resolvedDir = resolvedDir.OffsetRsiDir(layer.DirOffset);
+            var texture = state != null ? state.GetFrame(resolvedDir, layer.AnimationFrame) : layer.Texture;
+            if (texture == null)
+                continue;
+
             var frame = layer.PixelSize;
             if (frame.X <= 0 || frame.Y <= 0)
                 continue;
 
+            var lamp = proto == LightGlowShader;
             var matrix = Matrix3x2.Multiply(layerMatrix, LayerSpriteMatrix(comp, layer, spriteMatrix, Vector2.Zero, worldRotation, eyeRotation, angle));
             var axes = new Vector4(matrix.M11, matrix.M12, matrix.M21, matrix.M22) / EyeManager.PixelsPerMeter;
-            var shader = GetShader(new HaloKey(proto == LightGlowShader, (Vector2) frame, axes));
+            var shader = _haloAtlas.TryGetOrQueue(texture, lamp, HaloMargin, out var haloUv)
+                ? GetCachedSpriteShader(new CachedSpriteHaloKey(lamp, (Vector2) frame, axes, haloUv))
+                : GetFallbackSpriteShader(new HaloKey(lamp, (Vector2) frame, axes));
+
             // The halo is a separate draw after every original layer. Its geometry grows only on the GPU.
             // Copying the source layer preserves the exact CPU bounds and the current directional/animated frame.
             var stateKey = new LayerKey(layer.Texture, layer.RSI, layer.State, layer.ActualState, layer.Scale,
@@ -499,14 +584,22 @@ public sealed partial class GlowHaloOverlay : Overlay
     }
 
     /// <param name="margin">Texels to draw past the frame on every side, room for a halo to spread into.</param>
-    private static void DrawLayers(DrawingHandleWorld handle, ShaderInstance shader, List<(Matrix3x2 Matrix, Texture Texture, Color Color)> layers, int margin)
+    private static void DrawLayers(DrawingHandleWorld handle, List<HaloDrawEntry> layers, int margin)
     {
-        handle.UseShader(shader);
+        ShaderInstance? activeShader = null;
         foreach (var layer in layers)
+        {
+            if (!ReferenceEquals(activeShader, layer.Shader))
+            {
+                handle.UseShader(layer.Shader);
+                activeShader = layer.Shader;
+            }
+
             DrawLayer(handle, layer, margin);
+        }
     }
 
-    private static void DrawLayer(DrawingHandleWorld handle, (Matrix3x2 Matrix, Texture Texture, Color Color) layer, int margin)
+    private static void DrawLayer(DrawingHandleWorld handle, HaloDrawEntry layer, int margin)
     {
         var texture = layer.Texture;
         var size = (texture.Size + new Vector2i(margin * 2, margin * 2)) / (float) EyeManager.PixelsPerMeter;
@@ -676,9 +769,14 @@ public sealed partial class GlowHaloOverlay : Overlay
             if (texture == null)
                 continue;
 
+            var lamp = proto == LightGlowShader;
+            var shader = _haloAtlas.TryGetOrQueue(texture, lamp, HaloMargin, out var haloUv)
+                ? GetCachedQuadShader(new CachedQuadHaloKey(lamp, (Vector2) texture.Size, haloUv))
+                : lamp ? _lightHalo : _unshadedHalo;
+
             var matrix = Matrix3x2.Multiply(layerMatrix, LayerSpriteMatrix(comp, layer, spriteMatrix, worldPosition, worldRotation, eyeRotation, angle));
-            var target = proto == LightGlowShader ? pass.LampLayers : pass.GlowLayers;
-            target.Add((matrix, texture, comp.Color * layer.Color));
+            var target = lamp ? pass.LampLayers : pass.GlowLayers;
+            target.Add(new HaloDrawEntry(matrix, texture, comp.Color * layer.Color, shader));
         }
     }
 
@@ -711,15 +809,28 @@ public sealed partial class GlowHaloOverlay : Overlay
     {
         RestoreLayers();
         _cfg.UnsubValueChanged(ArcaneCCVars.LightingShaderQuality, OnQualityChanged);
-        _cfg.UnsubValueChanged(ArcaneCCVars.LightingHaloSamples, OnHaloSamplesChanged);
+        ReleaseCachedAtlas();
+        _haloAtlas.Dispose();
         _unshadedHalo.Dispose();
         _lightHalo.Dispose();
+        _unshadedCachedHalo.Dispose();
+        _lightCachedHalo.Dispose();
         _unshadedSpriteHalo.Dispose();
         _lightSpriteHalo.Dispose();
+        _unshadedCachedSpriteHalo.Dispose();
+        _lightCachedSpriteHalo.Dispose();
         foreach (var shader in _lampPool)
             shader.Dispose();
         foreach (var shader in _glowPool)
             shader.Dispose();
+        foreach (var entry in _cachedLampPool)
+            entry.Shader.Dispose();
+        foreach (var entry in _cachedGlowPool)
+            entry.Shader.Dispose();
+        foreach (var entry in _cachedQuadLampPool)
+            entry.Shader.Dispose();
+        foreach (var entry in _cachedQuadGlowPool)
+            entry.Shader.Dispose();
 
         foreach (var pass in _passes)
         {
@@ -745,14 +856,26 @@ public sealed partial class GlowHaloOverlay : Overlay
         public TimeSpan LastUsed;
     }
 
+    private sealed class PooledCachedShader(ShaderInstance shader)
+    {
+        public readonly ShaderInstance Shader = shader;
+        public int Generation;
+    }
+
     private readonly record struct HaloKey(bool Lamp, Vector2 FrameSize, Vector4 Axes);
+
+    private readonly record struct CachedSpriteHaloKey(bool Lamp, Vector2 FrameSize, Vector4 Axes, Vector4 HaloUv);
+
+    private readonly record struct CachedQuadHaloKey(bool Lamp, Vector2 FrameSize, Vector4 HaloUv);
+
+    private readonly record struct HaloDrawEntry(Matrix3x2 Matrix, Texture Texture, Color Color, ShaderInstance Shader);
 
     private abstract class HaloDepthPass : Overlay
     {
         private readonly GlowHaloOverlay _owner;
         public readonly int SourceDepth;
-        public readonly List<(Matrix3x2 Matrix, Texture Texture, Color Color)> GlowLayers = new();
-        public readonly List<(Matrix3x2 Matrix, Texture Texture, Color Color)> LampLayers = new();
+        public readonly List<HaloDrawEntry> GlowLayers = new();
+        public readonly List<HaloDrawEntry> LampLayers = new();
 
         public override OverlaySpace Space => _owner._strong && (GlowLayers.Count != 0 || LampLayers.Count != 0)
             ? OverlaySpace.WorldSpaceEntities
@@ -775,9 +898,9 @@ public sealed partial class GlowHaloOverlay : Overlay
         {
             var handle = args.WorldHandle;
             if (GlowLayers.Count != 0)
-                DrawLayers(handle, _owner._unshadedHalo, GlowLayers, HaloMargin);
+                DrawLayers(handle, GlowLayers, HaloMargin);
             if (LampLayers.Count != 0)
-                DrawLayers(handle, _owner._lightHalo, LampLayers, HaloMargin);
+                DrawLayers(handle, LampLayers, HaloMargin);
 
             handle.UseShader(null);
             handle.SetTransform(Matrix3x2.Identity);

@@ -30,7 +30,7 @@
     glow_brightness: 25
     draw_sprite: 1
 
-# Drawn by GlowHaloOverlay around LightGlow lamp layers.
+# Drawn by GlowHaloOverlay around LightGlow lamp layers (fallback when uncached).
 - type: shader
   id: LightGlowHalo
   kind: source
@@ -39,10 +39,8 @@
     glow_brightness: 25
     outline_width: 4.0
     outline_alpha: 1
-    ray_count: 32
-    halo_boost: 1.0
 
-# Drawn by GlowHaloOverlay around every plain unshaded layer.
+# Drawn by GlowHaloOverlay around every plain unshaded layer (fallback when uncached).
 - type: shader
   id: UnshadedGlowHalo
   kind: source
@@ -51,8 +49,38 @@
     glow_brightness: 1
     outline_width: 3.0
     outline_alpha: 0.5
-    ray_count: 32
-    halo_boost: 1.0
+
+# Bakes smooth halos once per unique RSI frame into GlowHaloAtlas.
+- type: shader
+  id: LightGlowHaloBake
+  kind: source
+  path: "/Textures/_Arcane/Shaders/glow_halo_bake.swsl"
+  params:
+    outline_width: 4.0
+
+- type: shader
+  id: UnshadedGlowHaloBake
+  kind: source
+  path: "/Textures/_Arcane/Shaders/glow_halo_bake.swsl"
+  params:
+    outline_width: 3.0
+
+# Draws cached halos from GlowHaloAtlas in boundary and hover passes.
+- type: shader
+  id: LightGlowHaloCached
+  kind: source
+  path: "/Textures/_Arcane/Shaders/glow_halo_cached.swsl"
+  params:
+    glow_brightness: 25
+    outline_alpha: 1
+
+- type: shader
+  id: UnshadedGlowHaloCached
+  kind: source
+  path: "/Textures/_Arcane/Shaders/glow_halo_cached.swsl"
+  params:
+    glow_brightness: 1
+    outline_alpha: 0.5
 
 - type: shader
   id: LightingHighlights
@@ -72,8 +100,6 @@
     glow_brightness: 1
     outline_width: 3
     outline_alpha: 0.5
-    ray_count: 32
-    halo_boost: 1.0
 
 - type: shader
   id: LightSpriteHalo
@@ -83,8 +109,22 @@
     glow_brightness: 25
     outline_width: 4
     outline_alpha: 1
-    ray_count: 32
-    halo_boost: 1.0
+
+- type: shader
+  id: UnshadedSpriteHaloCached
+  kind: source
+  path: /Textures/_Arcane/Shaders/glow_sprite_halo_cached.swsl
+  params:
+    glow_brightness: 1
+    outline_alpha: 0.5
+
+- type: shader
+  id: LightSpriteHaloCached
+  kind: source
+  path: /Textures/_Arcane/Shaders/glow_sprite_halo_cached.swsl
+  params:
+    glow_brightness: 25
+    outline_alpha: 1
 
 - type: shader
   id: ArcaneHairGradient

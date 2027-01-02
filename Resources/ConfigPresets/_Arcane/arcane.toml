@@ -6,6 +6,10 @@ lobby_music_collection = "ArcaneLobbyMusic"
 [game]
 defaultpreset = "SecretPlusLow"
 
+[net]
+# Raise from engine default (500) to prevent entity pop-in during fast movement.
+pvs_unacked_enter_budget = 1000
+
 [vote]
 # Players can vote for the round preset. The map vote starts on every round restart.
 preset_enabled = true
