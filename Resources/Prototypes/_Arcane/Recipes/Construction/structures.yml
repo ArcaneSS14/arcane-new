@@ -48,6 +48,57 @@
   # </Trauma>
 
 - type: construction
+  id: VeilCultClockworkLathe
+  graph: VeilCultStructureLatheGraph
+  startNode: start
+  targetNode: VeilCultClockworkLathe
+  category: construction-category-antagonist
+  entityWhitelist:
+    components:
+    - VeilCultist
+  theory: {}
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: false
+  canBuildInImpassable: false
+  conditions:
+  - !type:TileNotBlocked
+
+- type: construction
+  id: VeilCultStructureAltar
+  graph: VeilCultStructureAltarGraph
+  startNode: start
+  targetNode: VeilCultStructureAltar
+  category: construction-category-antagonist
+  entityWhitelist:
+    components:
+    - VeilCultist
+  theory: {}
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: false
+  canBuildInImpassable: false
+  conditions:
+  - !type:TileNotBlocked
+
+- type: construction
+  id: VeilCultBeacon
+  graph: VeilCultStructureBeaconGraph
+  startNode: start
+  targetNode: VeilCultBeacon
+  category: construction-category-antagonist
+  entityWhitelist:
+    components:
+    - VeilCultist
+  theory: {}
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: false
+  canBuildInImpassable: false
+  conditions:
+  - !type:TileNotBlocked
+
+- type: construction
   id: UraniumWindowDirectionalCorner
   graph: WindowDirectionalCorner
   startNode: start

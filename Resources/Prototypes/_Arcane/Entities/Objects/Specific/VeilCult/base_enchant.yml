@@ -1,0 +1,9 @@
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: BaseEnchantable
+  components:
+  - type: UserInterface
+    interfaces:
+      enum.EnchantUiKey.Key:
+        type: EnchantBoundUserInterface

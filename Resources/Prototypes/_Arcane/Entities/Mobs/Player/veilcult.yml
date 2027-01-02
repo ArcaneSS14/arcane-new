@@ -1,0 +1,177 @@
+- type: entity
+  id: MobClockworkMarouder
+  parent: [ SimpleMobBase, MobCombat, BaseMobDestructible ]
+  name: clockwork marauder
+  description: A brass knight that protects the faithful and attacks their enemies.
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _Arcane/Mobs/Lavaland/clockwork_defender.rsi
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: base
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: base
+      Dead:
+        Base: dead
+  - type: MeleeWeapon
+    damage:
+      types:
+        Slash: 14
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      160: Dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 4
+    baseSprintSpeed: 4
+  - type: ToolRefinable
+    refineResult:
+    - id: SheetBrass1
+      amount: 3
+      prob: 0.5
+  - type: NoSlip
+  - type: CombatMode
+  - type: VeilCultConstruct
+  - type: MindContainer
+  - type: PermanentStatusEffects
+    statusEffects:
+    - StatusEffectPressureImmunity
+  - type: ActiveRadio
+    channels:
+    - Binary
+  - type: FactionException
+  - type: NpcFactionMember
+    factions:
+    - VeilCult
+  - type: HTN
+    rootTask:
+      task: SimpleHostileCompound
+
+- type: entity
+  id: MobCogscarab
+  parent: SimpleSpaceMobBase
+  name: cogscarab
+  description: A compact clockwork drone built to carry tools and assist the cult.
+  components:
+  - type: Sprite
+    drawdepth: SmallMobs
+    sprite: _Arcane/Mobs/VeilCult/cogscarab.rsi
+    layers:
+    - state: cogscarab
+    - state: eyes
+      shader: unshaded
+  - type: Item
+    size: Normal
+  - type: Physics
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.2
+        density: 100
+        mask:
+        - SmallMobMask
+        layer:
+        - SmallMobLayer
+  - type: Hands
+    hands:
+      hand_right:
+        location: Right
+        whitelist:
+          components:
+          - Tool
+          - Material
+          tags:
+          - InteractionCog
+      hand_left:
+        location: Left
+        whitelist:
+          components:
+          - Tool
+          - Material
+          tags:
+          - InteractionCog
+    sortedHands:
+    - hand_right
+    - hand_left
+  - type: ComplexInteraction
+  - type: Puller
+    needsHands: false
+  - type: MobState
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      50: Dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.5
+    baseSprintSpeed: 5
+  - type: MeleeWeapon
+    damage:
+      types:
+        Piercing: 5
+  - type: StaminaDamageOnHit
+    damage: 15
+  - type: Damageable
+    damageModifierSet: Metallic
+  - type: Injurable
+    damageContainer: Inorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 50
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Loadout
+    prototypes: [ MobCogscarabGear ]
+  - type: NoSlip
+  - type: Cogscarab
+  - type: VeilCultConstruct
+  - type: GhostRole
+    allowMovement: true
+    allowSpeech: false
+    name: ghost-role-information-cogscarab-name
+    description: ghost-role-information-cogscarab-description
+    rules: ghost-role-information-familiar-rules
+    raffle:
+      settings: default
+  - type: GhostTakeoverAvailable
+  - type: PermanentStatusEffects
+    statusEffects:
+    - StatusEffectPressureImmunity
+  - type: IntrinsicRadioReceiver
+  - type: ActiveRadio
+    channels:
+    - Binary
+  - type: NpcFactionMember
+    factions:
+    - VeilCult
+
+- type: entity
+  id: MobRatvarVeilCult
+  parent: MobRatvar
+  name: Ratvar
+  description: Your mind aches as it fails to understand the complex mechanics of what is before you.
+  components:
+  - type: AnnounceOnSpawn
+    sound: null
+
+- type: entity
+  id: MobRatvarVeilCultSpawn
+  parent: MobRatvarSpawn
+  name: Ratvar
+  suffix: Spawn
+  description: Your mind aches as it fails to understand the complex mechanics of what is before you.
+  components:
+  - type: SpawnOnDespawn
+    prototype: MobRatvarVeilCult
+
+- type: startingGear
+  id: MobCogscarabGear
+  inhand:
+  - OmnitoolUnremovable

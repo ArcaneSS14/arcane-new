@@ -1,0 +1,129 @@
+# SWORD
+- type: entity
+  id: WeaponClockworkSwordSwordsmen
+  parent: WeaponClockworkSword
+  suffix: Swordsmen
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Melee/clockwork_sword.rsi
+    layers:
+    - state: icon
+    - state: swordsmen
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: SwordsmenEnchant
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateSwordsmen
+  - type: ItemActionGrant
+
+- type: entity
+  id: WeaponClockworkSwordBloodshed
+  parent: WeaponClockworkSword
+  suffix: Bloodshed
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Melee/clockwork_sword.rsi
+    layers:
+    - state: icon
+    - state: bloodshed
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateBloodshed
+  - type: ItemActionGrant
+
+# SPEAR
+
+- type: entity
+  parent: WeaponRatvarianSpear
+  id: WeaponRatvarianSpearConfusion
+  suffix: Confusion
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Melee/clock_spear.rsi
+    layers:
+    - state: icon
+    - state: confusion
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateConfusion
+  - type: ItemActionGrant
+
+- type: entity
+  parent: WeaponRatvarianSpear
+  id: WeaponRatvarianSpearElectricalTouch
+  suffix: Electrical Touch
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Melee/clock_spear.rsi
+    layers:
+    - state: icon
+    - state: electricaltouch
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: ElectricalTouchEnchant
+
+# HAMMER
+
+- type: entity
+  id: WeaponClockHammerKnockback
+  parent: WeaponClockHammer
+  suffix: Knockback
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Melee/clock_hammer.rsi
+    layers:
+    - state: icon
+    - state: knockback
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateKnockback
+  - type: ItemActionGrant
+
+- type: entity
+  id: WeaponClockHammerCrusher
+  parent: WeaponClockHammer
+  suffix: Crusher
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Melee/clock_hammer.rsi
+    layers:
+    - state: icon
+    - state: crusher
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateCrusher
+  - type: ItemActionGrant
+
+- type: entity
+  id: WeaponClockHammerDismantling
+  parent: WeaponClockHammer
+  suffix: Dismantling
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Melee/clock_hammer.rsi
+    layers:
+    - state: icon
+    - state: dismantling
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateDismantling
+  - type: ItemActionGrant
+

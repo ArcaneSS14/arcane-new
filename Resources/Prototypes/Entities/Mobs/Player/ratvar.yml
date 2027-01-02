@@ -34,7 +34,7 @@
     message: ratvar-has-risen
     sender: ratvar-has-risen-sender
     sound:
-      path: /Audio/Misc/ratvar_reveal.ogg
+      path: /Audio/Misc/ratvar_rises.ogg # Arcane-Edit: /Audio/Misc/ratvar_reveal.ogg > /Audio/Misc/ratvar_rises.ogg
     color: "#BE8700"
   - type: CargoSellBlacklist
   - type: ContentEye

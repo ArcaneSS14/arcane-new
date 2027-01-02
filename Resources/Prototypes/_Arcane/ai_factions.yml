@@ -35,3 +35,12 @@
   # Goob-End-Factions
   friendly:
   - InteQ
+
+- type: npcFaction
+  id: VeilCult
+  hostile:
+  - NanoTrasen
+  - Zombie
+  - SimpleHostile
+  - Xeno
+  - Dragon

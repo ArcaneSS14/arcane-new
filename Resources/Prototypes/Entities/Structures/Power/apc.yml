@@ -158,6 +158,19 @@
         density: 5
         mask:
         - FullTileMask
+  # Arcane-Start
+  - type: ContainerContainer
+    containers:
+      integration_cog: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      integration_cog:
+        name: ent-VeilCultInteractionCog
+        whitelist:
+          tags:
+          - InteractionCog
+        ejectOnInteract: false
+  # Arcane-End
 
 # APC under construction
 - type: entity

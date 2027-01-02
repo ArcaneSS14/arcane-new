@@ -1,0 +1,25 @@
+- type: entity
+  id: OmnitoolUnremovable
+  parent: Omnitool
+  name: cogscarab's omnitool
+  description: An unremovable cogscarab tool.
+  components:
+  - type: Unremoveable
+
+- type: entity
+  id: BorgModuleClockwork
+  parent: [ BaseBorgModule, BaseProviderBorgModule, BaseSyndicateContraband ]
+  name: clockwork cyborg module
+  description: A cyborg module containing clockwork engineering tools.
+  components:
+  - type: Sprite
+    layers:
+    - state: generic
+    - state: icon-tools
+  - type: ItemBorgModule
+    hands:
+    - item: JawsOfLife
+    - item: VeilCultClockworkSlab
+    - item: WeaponClockworkSword
+  - type: BorgModuleIcon
+    icon: { sprite: Interface/Actions/actions_borg.rsi, state: tool-module }

@@ -1,0 +1,168 @@
+- type: entity
+  parent: ClothingHandsClockworkGauntlets
+  id: ClothingHandsClockworkGauntletsNorthStar
+  suffix: North Star
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Hands/clockwork_gauntlets.rsi
+    layers:
+    - state: icon
+    - state: northstar
+      shader: unshaded
+  - type: VeilCultEnchanted
+  - type: NorthStarEnchant
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateNorthStar
+  - type: ItemActionGrant
+    activeIfWorn: true
+    restrictedSlots:
+    - GLOVES
+
+- type: entity
+  parent: ClothingHandsClockworkGauntlets
+  id: ClothingHandsClockworkGauntletsRedFlame
+  suffix: Red Flame
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Hands/clockwork_gauntlets.rsi
+    layers:
+    - state: icon
+    - state: redflame
+      shader: unshaded
+  - type: VeilCultEnchanted
+  - type: RedFlameEnchant
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateRedFlame
+  - type: ItemActionGrant
+    activeIfWorn: true
+    restrictedSlots:
+    - GLOVES
+
+- type: entity
+  parent: ClothingHandsClockworkGauntlets
+  id: ClothingHandsClockworkGauntletsStun
+  suffix: Stun
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Hands/clockwork_gauntlets.rsi
+    layers:
+    - state: icon
+    - state: stun
+      shader: unshaded
+  - type: VeilCultEnchanted
+  - type: StunEnchant
+    stunTime: 2
+    mute: false
+    empBorgs: false
+
+- type: entity
+  parent: ClothingOuterVeilCultRobes
+  id: ClothingOuterVeilCultRobesHaste
+  suffix: Haste
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/OuterClothing/Coats/clockrobe.rsi
+    layers:
+    - state: icon
+    - state: haste
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: HasteEnchant
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateHaste
+  - type: ItemActionGrant
+    activeIfWorn: true
+    restrictedSlots:
+    - OUTERCLOTHING
+
+- type: entity
+  parent: ClothingOuterVeilCultRobes
+  id: ClothingOuterVeilCultRobesCamouflage
+  suffix: Camouflage
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/OuterClothing/Coats/clockrobe.rsi
+    layers:
+    - state: icon
+    - state: camouflage
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: CamouflageEnchant
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateCamouflage
+  - type: ItemActionGrant
+    activeIfWorn: true
+    restrictedSlots:
+    - OUTERCLOTHING
+
+- type: entity
+  parent: VeilCultBrassCuirass
+  id: VeilCultBrassCuirassSmoke
+  suffix: Smoke
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/OuterClothing/Armor/cuirass.rsi
+    layers:
+    - state: icon
+    - state: flash
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: SmokeEnchant
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateSmoke
+  - type: ItemActionGrant
+    activeIfWorn: true
+    restrictedSlots:
+    - OUTERCLOTHING
+
+- type: entity
+  parent: VeilCultBrassCuirass
+  id: VeilCultBrassCuirassReflection
+  suffix: Reflection
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/OuterClothing/Armor/cuirass.rsi
+    layers:
+    - state: icon
+    - state: reflection
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: ReflectionEnchant
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateReflection
+  - type: ItemActionGrant
+    activeIfWorn: true
+    restrictedSlots:
+    - OUTERCLOTHING
+
+- type: entity
+  parent: VeilCultBrassCuirass
+  id: VeilCultBrassCuirassHardenPlates
+  suffix: Harden Plates
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/OuterClothing/Armor/cuirass.rsi
+    layers:
+    - state: icon
+    - state: hardenplates
+      shader: unshaded
+      visible: true
+  - type: VeilCultEnchanted
+  - type: HardenPlatesEnchant
+  - type: ActionGrant
+    actions:
+    - ActionVeilCultActivateHardenPlates
+  - type: ItemActionGrant
+    activeIfWorn: true
+    restrictedSlots:
+    - OUTERCLOTHING

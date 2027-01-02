@@ -1,0 +1,11 @@
+- type: statusIcon
+  id: VeilCultistFaction
+  isShaded: true
+  priority: 11
+  showTo:
+    components:
+    - VeilCultist
+  locationPreference: Right
+  icon:
+    sprite: /Textures/_Arcane/Interface/Misc/veilcult_icons.rsi
+    state: Cultist

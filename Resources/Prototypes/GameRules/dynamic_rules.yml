@@ -83,6 +83,15 @@
           - !type:MaxRuleOccurenceCondition
           - !type:PlayerCountCondition
             min: 35
+        # Arcane-Start
+        - id: VeilCult
+          weight: 10
+          conditions:
+          - !type:HasBudgetCondition
+          - !type:MaxRuleOccurenceCondition
+          - !type:PlayerCountCondition
+            min: 15
+        # Arcane-End
       # Roundstart Minor Rules
       - !type:GroupSelector
         conditions:

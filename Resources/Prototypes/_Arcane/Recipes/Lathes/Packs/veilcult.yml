@@ -1,0 +1,19 @@
+- type: latheRecipePack
+  id: VeilCultStatic
+  recipes:
+  - VeilCultSoulVessel
+  - VeilCultStrangeShard
+  - VeilCultInteractionCog
+  - VeilCultClockworkSlab
+  - WeaponClockworkSword
+  - WeaponClockworkHammer
+  - WeaponRatvarianSpear
+  - ClothingHandsClockworkGauntlets
+  - ClothingEyesJudicialVisor
+  - ClothingShoesClockworkTreads
+  - VeilCultBrassCuirass
+  - ClothingOuterVeilCultRobes
+  - BorgModuleClockwork
+  - MobCogscarab
+  - MobClockworkMarouder
+  - ClockworkShield

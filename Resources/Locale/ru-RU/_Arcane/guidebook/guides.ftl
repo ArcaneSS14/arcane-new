@@ -102,3 +102,4 @@ guide-entry-sop-service-passenger = Пассажир
 
 guide-entry-arcane-nanochem = Химический терминал NanoChem
 guide-entry-arcane-nanochem-restricted = Нелицензированная картотека
+guide-entry-veilcult = Праведники Ратвара
