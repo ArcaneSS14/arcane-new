@@ -132,3 +132,7 @@ language-NewKinPidgin-description = A debased dialect cobbled together by lower-
     While a primitive and clumsy attempt resulting in a dull, simplified mockery of their true language,
     higher-caste Vox can still discern meaning within the crude approximations.
     It sounds like chaotic shrieking to everyone else.
+
+language-Sign-name = Sign Language
+language-Sign-description =
+    Tau-Ceti Basic Sign Language, this sign language is prevalent among mute and deaf people.

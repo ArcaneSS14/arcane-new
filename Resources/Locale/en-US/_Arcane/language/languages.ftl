@@ -45,3 +45,8 @@ language-CorporateVeya-description = The common corporate language Veya.
 language-Gruntish-name = Gruntish
 chat-language-Gruntish-name = Gruntish
 language-Gruntish-description = To the casual observer, this language is an incomprehensible mess of grunting sounds. To oni, the mess is somehow comprehensible.
+
+chat-language-Sign-name = Sign Language
+language-Sign-name = Sign Language
+language-Sign-description = 
+    Tau-Ceti Basic Sign Language, this sign language is prevalent among mute and deaf people.

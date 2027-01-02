@@ -107,3 +107,13 @@
   - type: SkillChipModifiers
     skills:
       LanguageMiliran: 2
+
+- type: entity
+  parent: BaseArcaneSkillChip
+  id: SkillChipLanguageSign
+  name: Sign language chip
+  description: A neural language chip that allows its wearer to understand and speak Sign language.
+  components:
+  - type: SkillChipModifiers
+    skills:
+      LanguageSign: 2

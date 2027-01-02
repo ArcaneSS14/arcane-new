@@ -4,6 +4,7 @@
   - SkillChipLanguageKarshan
   - SkillChipLanguageDwarvish
   - SkillChipLanguageMiliran
+  - SkillChipLanguageSign
 
 - type: latheRecipePack
   id: Translators
@@ -11,3 +12,4 @@
   - KarshanTranslator
   - DwarvishTranslator
   - MiliranTranslator
+  - SignTranslator

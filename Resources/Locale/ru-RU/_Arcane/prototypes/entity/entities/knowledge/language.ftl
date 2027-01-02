@@ -33,3 +33,6 @@ ent-LanguageSiikMaas = Язык
 
 ent-LanguageGruntish = Язык
     .desc = Умение говорить на языке и понимать его.
+
+ent-LanguageSign = Язык
+    .desc = Умение говорить на языке и понимать его.

@@ -30,3 +30,6 @@ ent-SkillChipLanguageDwarvish = скиллчип языка «{ language-Dwarvis
 
 ent-SkillChipLanguageMiliran = скиллчип языка «{ language-Miliran-name }»
     .desc = Пока установлен, позволяет понимать речь и говорить на языке «{ language-Miliran-name }».
+
+ent-SkillChipLanguageSign = скиллчип языка «{ language-Sign-name }»
+    .desc = Пока установлен, позволяет понимать речь и говорить на языке «{ language-Sign-name }».

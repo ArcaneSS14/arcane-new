@@ -36,3 +36,7 @@ language-CorporateVeya-description = Общекорпоративный язык
 language-Gruntish-name = Грунтич
 chat-language-Gruntish-name = Грунтич
 language-Gruntish-description = Для обычного слушателя этот язык — непостижимая солянка ворчащих звуков. Для Они этот хаос каким-то образом понятен.
+
+chat-language-Sign-name = Жесты
+language-Sign-name = Язык Жестов
+language-Sign-description = Стандартный межгалактический язык жестов, распространённый среди немых и глухих.
