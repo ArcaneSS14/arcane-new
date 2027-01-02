@@ -4945,3 +4945,46 @@ Entries:
   - Resprite
   - Port
   media: []
+- author: Ioomaioo
+  changes:
+  - type: Add
+    message: Добавлен акцент для резоми и воксов.
+  id: 257
+  time: '2027-01-02T12:11:41.000Z'
+  url: https://github.com/ArcaneSS14/arcane-new/pull/388
+  prNumber: 388
+  labels:
+  - Port
+  media:
+  - https://github.com/user-attachments/assets/d91a65ab-50b0-471d-9765-e373e4666ae6
+- author: hekkra
+  changes:
+  - type: Add
+    message: Добавлены чёрные спортивные шорты.
+  id: 258
+  time: '2027-01-02T12:39:26.000Z'
+  url: https://github.com/ArcaneSS14/arcane-new/pull/390
+  prNumber: 390
+  labels:
+  - Feature
+  - Translate
+  media:
+  - https://github.com/user-attachments/assets/5a7f8af5-cbf4-4b37-ab2b-6723a69b6294
+- author: UmbiMax
+  changes:
+  - type: Add
+    message: Сервер автоматически запускает голосование за режим. Secret+ High доступен после двух смен со спокойным режимом. Секрет+средний и секрет не могут быть в голосовании, если в прошлом раунде был секрет+средний или секрет. Спокойный и секрет+лёгкий отсутствуют в голосовании, если в прошлых двух раундах режим повторялся 2 раза.
+  - type: Tweak
+    message: В Secret+ половина мидраундовых начислений и штрафов уходит в резерв. ГСБ может вернуть его в бюджет угроз и получить грант для СБ раз в 30 минут с помощью своего особого устройства в шкафичке.
+  - type: Fix
+    message: Уход в крио и временный выход в призрака из живого тела больше не учитываются как смерть члена экипажа при расчёте мидраундового бюджета.
+  id: 259
+  time: '2027-01-02T13:36:40.000Z'
+  url: https://github.com/ArcaneSS14/arcane-new/pull/392
+  prNumber: 392
+  labels:
+  - Fix
+  - Feature
+  - Tweak
+  - Balance
+  media: []
