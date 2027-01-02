@@ -73,6 +73,7 @@
   - SouthernAccent
   - SpanishAccent
   - StutteringAccent
+  - CharactersAccent # Arcane
   eventComponents:
   - Damageable # Sprites and damage modifier
   - Flammable # Displacements

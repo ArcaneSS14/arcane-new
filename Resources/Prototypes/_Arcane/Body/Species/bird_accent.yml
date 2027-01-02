@@ -1,0 +1,24 @@
+- type: entity
+  abstract: true
+  id: BaseMobBirdAccent
+  components:
+  - type: CharactersAccent
+    chars:
+      k:
+      - "k"
+      - "kik"
+      K:
+      - "K"
+      - "Kik"
+      ч:
+      - "ч"
+      - "чич"
+      Ч:
+      - "Ч"
+      - "Чич"
+      к:
+      - "к"
+      - "кик"
+      К:
+      - "К"
+      - "Кик"

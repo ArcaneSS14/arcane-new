@@ -39,6 +39,7 @@
   - StutteringAccent
   - LanguageSpeaker
   - ForeignerTrait
+  - CharactersAccent # Arcane
   forceCloning: true # IPC/Vox cloning for paradox ghostrole
   copyInternalStorage: false
   copyStorage: false
