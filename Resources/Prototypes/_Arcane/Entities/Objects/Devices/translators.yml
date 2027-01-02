@@ -48,3 +48,20 @@
     requires:
     - TauCetiBasic
     - Miliran
+    
+- type: entity
+  parent: [ TranslatorPoweredBase ]
+  id: SignTranslator
+  name: Sign translator
+  description: Translates speech between sign and Tau-Ceti Basic.
+  components:
+  - type: HandheldTranslator
+    spoken:
+    - TauCetiBasic
+    - Sign
+    understood:
+    - TauCetiBasic
+    - Sign
+    requires:
+    - TauCetiBasic
+    - Sign

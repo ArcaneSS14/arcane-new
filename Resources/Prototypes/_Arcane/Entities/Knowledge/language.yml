@@ -81,3 +81,10 @@
   components:
   - type: LanguageKnowledge
     languageId: Gruntish
+
+- type: entity
+  parent: BaseLanguageKnowledge
+  id: LanguageSign
+  components:
+  - type: LanguageKnowledge
+    languageId: Sign
