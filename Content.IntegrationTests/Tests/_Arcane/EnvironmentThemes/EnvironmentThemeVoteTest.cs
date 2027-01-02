@@ -843,13 +843,15 @@ public sealed class EnvironmentThemeVoteTest : GameTest
         {
             var cfg = Server.ResolveDependency<IConfigurationManager>();
             var automatic = SEntMan.System<MapVoteOnRoundRestartSystem>();
-            var uptime = SGameTiming.CurTime;
-            Assert.That(uptime, Is.LessThan(TimeSpan.FromMinutes(2)));
+            var uptime = TimeSpan.FromSeconds(10);
+            var epochOffset = SGameTiming.CurTime - uptime;
+            var originalDelay = cfg.GetCVar(TraumaCVars.AutoMapVoteDelay);
             InjectSystemClock(automatic, () => uptime);
             cfg.SetCVar(CCVars.GameLobbyDuration, 70);
             cfg.SetCVar(CCVars.VoteTimerPreset, 30);
             cfg.SetCVar(CCVars.VoteTimerMap, 30);
-            cfg.SetCVar(TraumaCVars.AutoMapVoteDelay, TimeSpan.FromMinutes(1));
+            // The pooled ticker keeps its clock epoch; the synthetic startup deadline must still be 60 seconds away.
+            cfg.SetCVar(TraumaCVars.AutoMapVoteDelay, TimeSpan.FromMinutes(1) + epochOffset);
             cfg.SetCVar(TraumaCVars.AutomaticMapVote, true);
             cfg.SetCVar(ArcaneCVars.AutoVotingEnabled, true);
             try
@@ -866,6 +868,7 @@ public sealed class EnvironmentThemeVoteTest : GameTest
             {
                 cfg.SetCVar(ArcaneCVars.AutoVotingEnabled, false);
                 cfg.SetCVar(TraumaCVars.AutomaticMapVote, false);
+                cfg.SetCVar(TraumaCVars.AutoMapVoteDelay, originalDelay);
                 SEntMan.EntitySysManager.DependencyCollection.InjectDependencies(automatic, oneOff: true);
                 ExpireStandardMapVote();
             }
