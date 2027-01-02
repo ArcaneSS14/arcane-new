@@ -96,6 +96,7 @@
   description: greenshift-description
   rules:
   - BasicRoundstartVariation
+  - ArcaneGreenshiftSecurity # Arcane
 
 - type: gamePreset
   id: Dynamic

@@ -197,6 +197,11 @@ namespace Content.Server.Communications
             var stationUid = _stationSystem.GetOwningStation(uid);
             if (stationUid != null)
             {
+                // Arcane-Start
+                if (!_alertLevelSystem.IsConsoleAlertLevelAllowed(stationUid.Value, message.Level))
+                    return;
+                // Arcane-End
+
                 // <Trauma>
                 _adminLogger.Add(LogType.Chat, LogImpact.Medium,
                     $"{mob:user} set alert level to {message.Level:level} using {uid:console}");
