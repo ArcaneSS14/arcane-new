@@ -1,0 +1,10 @@
+- type: entity
+  parent: UnsensoredClothingUniformBase
+  id: ClothingUniformAthleticBlackShorts
+  name: black athletic shorts
+  description: A pair of black shorts designed for exercise.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Innerclothing/athletic_black_shorts.rsi
+  - type: Clothing
+    sprite: _Arcane/Clothing/Innerclothing/athletic_black_shorts.rsi
