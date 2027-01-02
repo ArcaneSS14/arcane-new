@@ -1,0 +1,15 @@
+- type: entity
+  id: ArcaneMechChargingDockCircuitboard
+  parent: BaseMachineCircuitboard
+  name: mech charging dock machine board
+  description: A printed circuit board for a mech charging dock.
+  components:
+  - type: Sprite
+    state: charger_APC
+  - type: MachineBoard
+    prototype: ArcaneMechChargingDock
+    stackRequirements:
+      Cable: 5
+    partRequirements:
+      Capacitor: 2
+      Servo: 1

@@ -1,0 +1,9 @@
+mech-dock-title = Mech charging dock
+mech-dock-no-power = No power
+mech-dock-unanchored = Secure the dock to the floor.
+mech-dock-no-floor = The charging tile must have a floor.
+mech-dock-ready = Ready. Park a mech on the highlighted tile.
+mech-dock-charging = Charging
+mech-dock-charged = Fully charged
+mech-dock-charge = Battery: { $value }%
+mech-dock-integrity = Integrity: { $value }%
