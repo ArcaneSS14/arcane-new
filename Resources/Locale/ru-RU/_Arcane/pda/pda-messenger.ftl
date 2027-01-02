@@ -1,7 +1,7 @@
 device-frequency-prototype-name-pda-messenger-server = Сервер мессенджера КПК
 device-address-prefix-pda-messenger-server = PMS-
 
-pda-messenger-program-name = НаноМакс
+pda-messenger-program-name = НаноЧат
 pda-messenger-unknown-name = Неизвестно
 pda-messenger-notification-header = Сообщение от { $sender }
 pda-messenger-not-delivered = Сообщение не доставлено.

@@ -1,5 +1,3 @@
-ghost-role-information-goidabot-name = гойдабот
-ghost-role-information-goidabot-desc = ГОЙДА
 
 ghost-role-information-facehugger-name = Лицехват
 ghost-role-information-facehugger-description = Извивающийся кошмар. Лицехват цепляется за лицо жертвы и внедряет в неё зародыш ксеноморфа.

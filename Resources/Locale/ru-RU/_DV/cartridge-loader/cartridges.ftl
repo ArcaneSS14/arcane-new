@@ -135,8 +135,10 @@ mail-metrics-money-header = Спесосы
 mail-metrics-total = Всего
 mail-metrics-progress = { $opened } из { $total } посылок открыто!
 mail-metrics-progress-percent = Успешность: { $successRate }%
-nano-chat-program-name = НаноМакс
-nano-chat-title = НаноМакс
+# Arcane-edit
+nano-chat-program-name = НаноЧат
+# Arcane-edit
+nano-chat-title = НаноЧат
 nano-chat-new-chat = Новый чат
 nano-chat-contacts = КОНТАКТЫ
 nano-chat-no-chats = Нет активных чатов
@@ -160,9 +162,11 @@ nano-chat-number-placeholder = Введите номер
 nano-chat-name-placeholder = Введите имя
 nano-chat-job-placeholder = Введите должность (опционально)
 nano-chat-cancel = Отмена
-log-probe-scan-nanochat = Просканированы логи НаноМакс { $card }
+# Arcane-edit
+log-probe-scan-nanochat = Просканированы логи НаноЧат { $card }
 log-probe-header-access = Доступ сканера логов
-log-probe-header-nanochat = Сканер логов НаноМакс
+# Arcane-edit
+log-probe-header-nanochat = Сканер логов НаноЧат
 log-probe-label-message = Сообщение
 log-probe-card-number = Карта: { $number }
 log-probe-recipients = { $count } Получателей
